@@ -78,12 +78,13 @@ let out = [];
 {
   out = run(day1.getTime(), 12);
   out.forEach(say);
-  const ids = out.map(c => c.cardId);
+  // (r299 §122.187 a winter day may be the city's turn instead: its own message, not the winter pool's)
+  const ids = out.map(c => c.cardId).filter(id => !/^city_/.test(id));
   const defs = Object.fromEntries(WINTER_POOL.map(x => [x.id, x]));
   check(`most quiet days get one (${out.length} in 12)`, out.length >= 9);
   check('only messages for this stretch (out, or any)', ids.every(id => ['out', 'any'].includes(defs[id]._winter)));
   check('none past its limit', Object.entries(ids.reduce((m, id) => ({ ...m, [id]: (m[id] || 0) + 1 }), {})).every(([id, n]) => n <= (defs[id]._winterMax || 1)));
-  const dec = out.find(c => !c._raw?._toastOnly);
+  const dec = out.find(c => !c._raw?._toastOnly && !/^city_/.test(c.cardId));   // (r299 the city's own wait four)
   check('a decision waits three days', !!dec && dec.expiresAtMs - dec.deliverAtMs === 3 * DAY);
   const sl = out.find(c => c.cardId === 'wtn_series');
   check('the series result, when it came, is the real one', !sl || sl.body.startsWith(`The ${c2.name} beat`));
@@ -106,7 +107,7 @@ console.log('\nAfter the postseason');
   const got = run(day1.getTime() + 12 * DAY, 10);
   got.forEach(say);
   const defs = Object.fromEntries(WINTER_POOL.map(x => [x.id, x]));
-  check(`the winter's messages (${got.length} in 10 days)`, got.length >= 7 && got.every(c => ['winter', 'any'].includes(defs[c.cardId]._winter)));
+  check(`the winter's messages (${got.length} in 10 days; the city's turn among them)`, got.length >= 7 && got.filter(c => !/^city_/.test(c.cardId)).every(c => ['winter', 'any'].includes(defs[c.cardId]._winter)));
   const used = S().winter.used;
   check('a message used up while we were out isn\'t sent again', Object.entries(used).every(([id, n]) => n <= (defs[id]._winterMax || 1)));
 }

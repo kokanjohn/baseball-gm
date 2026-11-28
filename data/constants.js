@@ -1822,6 +1822,22 @@ export const CITY = Object.freeze({
   policeK: Object.freeze({ cool: 3, sour: 6 }),
 });
 
+/**
+ * r300 §122.189 The calendar (the design: §122.188): about ten events a season (4 yearly, 4 new, 2 once-only), the
+ * first contact 8 weeks ahead for a big one and 4 for a small one. A lot or plaza event on a home game's day takes
+ * `parkingHit` off the crowd (`parkingShuttle` with the shuttles). Without the extra security a big event has
+ * `troubleChance` of trouble; a field left uncovered costs `repairShare` of the fee to patch.
+ */
+export const CALENDAR = Object.freeze({
+  yearly: 4, fresh: 4, once: 2,
+  leadBig: 56, leadSmall: 28,
+  parkingHit: -0.06, parkingShuttle: -0.015,
+  troubleChance: 0.3, repairShare: 0.15,
+  costK: Object.freeze({ parking: [15, 35], security: [20, 45], field: [15, 35], eve: [10, 25] }),
+  tieinK: [15, 40],
+  smallCost: 0.35,   // a small event's costs, of a big one's
+});
+
 export const AROUND = Object.freeze({
   budget: Object.freeze({
     scout: Object.freeze({ spring: 0, season: 99, stretch: 99 }),

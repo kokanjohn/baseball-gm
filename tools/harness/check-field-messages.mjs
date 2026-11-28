@@ -26,6 +26,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? `\n      ${info}` : ''}`); };
 const all = (x) => (Array.isArray(x) ? x.flatMap(all) : x && typeof x === 'object' ? (x.id && (x.body || x.subject) ? [x] : Object.values(x).flatMap(all)) : []);
 const H = 3_600_000;
+import { EVENT_STEPS } from '../../data/cards-events.js';
 
 {
   const cards = all([MOMENT_CARDS, Object.values(POOL), WINTER_POOL, AWAY_FOLLOWUPS, ROAD_POOL, OFFDAY_POOL, EMERGENCIES]).filter(c => !c._retired);
@@ -33,7 +34,8 @@ const H = 3_600_000;
   const ops = cards.filter(c => /^Stadium Ops/.test(c.sender || '') && FIELD.test(`${c.subject} ${c.body} ${c.yesMsg} ${c.noMsg}`));
   check(`no Stadium Ops message talks about the field (${cards.filter(c => /^Stadium Ops/.test(c.sender || '')).length} of theirs)`, ops.length === 0, ops.map(c => c.id).join(', '));
   const gk = cards.filter(c => c.sender === 'Head Groundskeeper' && c.noLabel && !c._toastOnly && c.type === 'urgent');
-  check(`every field problem the groundskeeper sends carries a field report line (${gk.length})`, gk.length >= 6 && gk.every(c => c._fieldNote?.yes && c._fieldNote?.no),
+  // (r300 §122.189 the ballpark bookings' repair messages retired with them: the calendar's field step, ev_field, asks first)
+  check(`every field problem the groundskeeper sends carries a field report line (${gk.length}, and the calendar's ev_field)`, gk.length >= 1 && gk.every(c => c._fieldNote?.yes && c._fieldNote?.no) && !!EVENT_STEPS.find(d => d.id === 'ev_field')?._fieldNote?.yes,
     gk.filter(c => !c._fieldNote).map(c => c.id).join(', '));
   const sp8 = cards.find(c => c.id === 'sp8');
   check('spring travel: the context is its own sentence (no "standard, but several veterans asked for the charter")',

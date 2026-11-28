@@ -51,6 +51,7 @@ import { knownRetiring } from './Retirement.js';   // r224 §122.103
 import { dayOf } from './PitchingEngine.js';
 import { eventRand } from './Dice.js';
 import { cityTerms } from './City.js';   // r299 §122.187 the city's lasting effects
+import { calendarTerms } from './Calendar.js';   // r300 §122.189 the calendar's
 
 const DAY = 86_400_000;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -59,7 +60,9 @@ const PAID_GROUPS = new Set([PLAYER_GROUP.BENCH_HITTERS, PLAYER_GROUP.STARTING_H
                              PLAYER_GROUP.BULLPEN, PLAYER_GROUP.PITCHER_BENCH, PLAYER_GROUP.IL]);
 export const STAGES = Object.freeze(['content', 'watching', 'concerned', 'cuts']);
 export const INCOME_LABELS = Object.freeze({ gate: 'Home gates', media: 'League media share', local: 'Local media & sponsors',
-  cards: 'Deals & promotions', allstar: 'All-Star Game', trade: 'Cash in trades', owner: 'Owner covered the shortfall', other: 'Other' });
+  cards: 'Deals & promotions', allstar: 'All-Star Game', trade: 'Cash in trades', owner: 'Owner covered the shortfall',
+  events: 'Hosting events',   // r300 §122.189 the calendar
+  other: 'Other' });
 export const SPEND_LABELS = Object.freeze({ payroll: 'Player payroll', staff: 'Coaching staff',
   cards: 'Front-office decisions', bonus: 'Signing bonuses', trade: 'Cash in trades',
   facilities: 'Ballpark & facilities', marketing: 'Season-ticket campaign', events: 'Fan events',
@@ -433,10 +436,12 @@ export function crowdFor(state, teamId, { atMs, playoff = false, atmosphere = nu
   const tp = fin.ticketPrice || 1;
   const camp = !playoff && fin.campaign?.season === (state.seasonNum || 1) ? fin.campaign.fill || 0 : 0;
   const comfort = teamId === 'user' ? 0.015 * (t.facilities?.concourse || 0) : 0;
+  // r300 §122.189 an event in the lot or on the plaza that day: the parking (with the shuttles, less)
+  const lot = teamId === 'user' && !playoff ? calendarTerms(state, atMs).fill : 0;
   // r299 §122.187 transit's late trains (or their absence) at our night games, by its standing with the club
   const trains = teamId === 'user' && !playoff && new Date(atMs).getHours() >= 18 ? cityTerms(state, atMs).nightFill : 0;
   let fill = clamp((A.base + A.perAtmo * (atmosphere ?? t.atmosphere ?? 60)) * form * dayMult * noise * wf
-                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains, A.min, 1);
+                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains + lot, A.min, 1);
   if (playoff) fill = Math.min(1, fill + A.playoffLift);
   // A ticket promotion (§78.8): its price and its crowd, regular-season home games.
   const promo = !playoff && fin.promo?.gamesLeft > 0 ? fin.promo : null;

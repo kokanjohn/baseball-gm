@@ -19,7 +19,8 @@ import { _expireCards } from './Resolution.js';
 import { _createInstance, _selectCards } from './Selection.js';
 import { toSchedule, VIA } from './Entry.js';   // r291 §122.172
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
-import { planRuns, roomOn } from '../DayPlan.js';                                   // r297 §122.183 the day plan
+import { planRuns, roomOn } from '../DayPlan.js';
+import { deliverEventSteps } from './EventCards.js';                                 // r300 §122.189 the calendar                                   // r297 §122.183 the day plan
 import { aroundCandidates, noteAround, AROUND_DEFS } from '../AroundGame.js';         // r297 §122.183 around the game
 
 // ─────────────────────────────────────────────────────────────
@@ -46,6 +47,10 @@ export function checkAndDeliver(context) {
   // 1. Expire old cards first
   _expireCards(state, context);
 
+  // r300 §122.189 the calendar's stories: their steps, the weather on their days, how they went (not drawn: a story's
+  // step can't wait for room; they count toward the day plan like the world's own)
+  deliverEventSteps(context);
+
   // (IL return, injury and open-roster-spot cards run on the roster clock —
   //  syncRosterCards(), called by GameEngine.advanceClock — not per game.)
 
@@ -53,7 +58,7 @@ export function checkAndDeliver(context) {
   // Capacity counts cards already scheduled to arrive, not just the inbox.
   const currentInbox = [
     ...(state.inbox || []).filter(c => !c.resolved),
-    ...(state.scheduledCards || []),
+    ...(state.scheduledCards || []).filter(c => !c._eventId),   // (r300 a calendar story's steps, parked ahead on their own days, take no room)
   ];
   if (currentInbox.length >= MAX_INBOX_SIZE) { if (cardDebug.onFull) cardDebug.onFull(); return; }
 

@@ -28,6 +28,12 @@ export const PARTIES = Object.freeze([
   { id: 'university',  kind: 'community', names: ['{city} State', 'the University of {city}', '{city} College'] },
   { id: 'charity',     kind: 'community', names: ['the {city} Children\'s Fund', 'Hope Harbor', 'the {city} Food Bank', 'Second Wind'] },
   { id: 'boosters',    kind: 'community', names: ['the Booster Club'] },
+  // r300 §122.189 the calendar's organizers
+  { id: 'fair_board',  kind: 'community', names: ['the {city} County Fair board', 'the Tri-County Fair board'] },
+  { id: 'race_org',    kind: 'community', names: ['the {city} Marathon', 'the {city} Running Club'] },
+  { id: 'food_fest',   kind: 'sponsor',   names: ['Taste of {city}', 'the {city} Food & Music Festival'] },
+  { id: 'promoter',    kind: 'sponsor',   names: ['Bright Lights Live', 'Northstar Concerts', 'Grandstand Presents'] },
+  { id: 'youth_league', kind: 'community', names: ['{city} Youth Baseball', 'the {city} Little League'] },
   { id: 'neighbors',   kind: 'community', names: ['the Eastside Neighborhood Association', 'the Mill District Association', 'the Riverside Neighbors\' Council'] },
 ]);
 

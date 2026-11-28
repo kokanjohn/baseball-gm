@@ -32,6 +32,7 @@ import { tierOf } from '../../engine/MessageTiers.js';
 import * as Finance from '../../engine/FinanceEngine.js';
 import { CITY } from '../../data/constants.js';
 import { liveUntil } from './drive.mjs';
+import { ballDate } from '../../engine/BallDate.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? `\n      ${info}` : ''}`); };
@@ -100,9 +101,10 @@ const opener = reg.find(g => g.isHome);
 SM.mutate(s => { s.phase = 'REGULAR_SEASON'; });
 const c1 = cityCandidate(S(), { nextGame: opener }, at(opener), log0);
 check(`the home opener: the mayor's first pitch (${c1?.id})`, c1?.id === 'city_first_pitch' && c1.party === 'city' && c1.facts.values.person.startsWith('Mayor'));
-const july = reg.find(g => g.isHome && new Date(g.gameTime).getMonth() === 6 && new Date(g.gameTime).getDate() <= 6);
+const near4th = (g) => { const b = ballDate(S(), g.gameTime); return (b.getMonth() === 6 && b.getDate() <= 6) || (b.getMonth() === 5 && b.getDate() >= 28); };
+const july = reg.find(g => g.isHome && near4th(g));   // (r300 the baseball calendar's Fourth: June 28 to July 6)
 const c2 = july && cityCandidate(S(), { nextGame: july }, at(july), log0);
-check(`…the summer celebration around the Fourth (${july ? new Date(july.gameTime).toDateString() : 'no home game'}: ${c2?.id})`, !july || c2?.id === 'city_celebration');
+check(`…the summer celebration around the Fourth, on the baseball calendar (${july ? july.date : 'no home game'}: ${c2?.id})`, !!july && c2?.id === 'city_celebration', 'no home game from June 28 to July 6 this season');
 const sits = new Set();
 for (const g of reg.slice(5, 120)) { for (let k = 0; k < 6; k++) { const c = cityCandidate(S(), { nextGame: g }, at(g) + k, { done: { 'city:pitch:1': 0, 'city:celebrate:1': 0 }, n: {} }); if (c) sits.add(c.id); } }
 check(`…over the season, the rest: ${[...sits].join(', ')}`, ['city_police_crowd', 'city_late_trains', 'city_council_seats', 'city_chamber_lunch'].every(x => sits.has(x)) && sits.size >= 6);
@@ -110,14 +112,18 @@ const night = reg.find(g => g.isHome && new Date(g.gameTime).getHours() >= 18), 
 let trainsDay = false;
 for (let k = 0; k < 30 && dayG; k++) if (cityCandidate(S(), { nextGame: dayG }, at(dayG) + k, { done: { 'city:pitch:1': 0, 'city:celebrate:1': 0 }, n: {} })?.id === 'city_late_trains') trainsDay = true;
 check('…transit\'s late trains only before a night game', !trainsDay);
-const winterIds = new Set(), byMonth = {};
+// r300 the winter is a short span of real days with no baseball date: each of its asks once a winter
+const winterIds = new Set();
 SM.mutate(s => { s.phase = 'OFFSEASON'; });
-for (let m = 0; m < 12; m++) for (let dd = 1; dd <= 28; dd += 3) {
-  const t = new Date(2401, m, dd, 13).getTime();
-  const c = cityWinterCandidate(S(), t, log0);
-  if (c) { winterIds.add(c.id); byMonth[m + 1] = (byMonth[m + 1] || 0) + 1; }
+const wlog = { done: {}, n: {} };
+let wt = new Date(2401, 0, 1, 13).getTime();
+for (let i = 0; i < 30; i++, wt += 11 * DAY) {
+  const c = cityWinterCandidate(S(), wt, wlog);
+  if (!c) continue;
+  winterIds.add(c.id);
+  for (const k of [c.key, ...c.also]) wlog.done[k] = wt;
 }
-check(`the winter's, by the month (${[...winterIds].join(', ')}); none from April to September`, winterIds.size >= 5 && [4, 5, 6, 7, 8, 9].every(m => !byMonth[m]));
+check(`the winter's asks, each once a winter (${[...winterIds].join(', ')})`, winterIds.size === 6);
 
 // ── The pace ──
 const pn = cityPace(S());

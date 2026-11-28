@@ -31,6 +31,7 @@ export function noteOf(c) {
   pick('_senderId'); pick('_from');   // r294 §122.177 whose history it's in (MessageParts.historyWith)
   pick('_staffHandle'); pick('_staffHandled'); pick('_tier');   // r296 §122.180 the staff's, in Important only; its tier
   pick('_party'); pick('_partyW'); pick('_partyBig'); pick('_partyMoment'); pick('_partySeason');   // r298 §122.185 memory: its party, how answers weigh
+  pick('_eventId'); pick('_eventStep');   // r300 §122.189 the calendar: which event's story, which step (Calendar.answerOf)
   if (c._party && c._partyBig != null && (c._partyBig === true || c._partyBig === _answerOf(c))) n._keep = true;   // (a big moment, kept always)
   if (c.isCompose) {
     n.isCompose = true; pick('_composeTopic'); pick('_sentAtMs');

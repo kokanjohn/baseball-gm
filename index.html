@@ -695,6 +695,13 @@ button.staff-card:active{background:var(--surface2);}
 .playoff-round-divider.eliminated{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.07);color:var(--danger);}
 .playoff-round-divider.champion{border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.07);color:#4ade80;}
 .game-item.playoff-game{border-color:rgba(245,210,83,.25);}
+/* r300 §122.189 an event the club hosts, on the Schedule like a game */
+.game-item.event-item{border-style:dashed;}
+.event-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);
+  border:1px solid var(--border);border-radius:6px;padding:1px 5px;margin-right:4px;vertical-align:1px;}
+.event-status{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-left:auto;}
+.game-item.event-off{opacity:.6;}
+.game-item.event-off .game-opp-name{text-decoration:line-through;}
 .asb-divider{display:flex;align-items:center;gap:10px;padding:14px 16px;color:var(--text);
   font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   border:1px solid var(--border);border-radius:12px;background:var(--chip-accent-bg);margin-bottom:10px;}

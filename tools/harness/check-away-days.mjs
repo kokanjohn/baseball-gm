@@ -6,8 +6,7 @@
  *   - a player's hometown series names a player from there, and a yes moves the player's view of the GM;
  *   - golf with another club's GM moves our rapport with that club; an off-day session starts real work
  *     with no games away;
- *   - a ballpark booking: the fee comes in, how it went comes the morning of our first home game back (a repair
- *     costs what it says); one booking a road trip.
+ *   - r300 the ballpark's bookings are the calendar's now (check-calendar): none offered as a single message.
  */
 import { clock, seedRandom } from './shims.js';
 import * as SM from '../../store/StateManager.js';
@@ -153,42 +152,16 @@ console.log('\nEvery message, with real tokens');
 
 console.log('\nThe ballpark while we\'re away');
 {
-  // The first game of a road trip three games or longer.
+  // r300 §122.189 the ballpark's bookings are the calendar's now (planned weeks ahead, check-calendar): the single
+  // messages are retired, so none is offered at a road trip's start.
   const tripIdx = sched.findIndex((g, i) => i > SPRING_TRAINING_GAME_COUNT + 40 && reg(i) && sched[i - 1].isHome && [0, 1, 2].every(k => reg(i + k) && !sched[i + k].isHome));
-  const ctx = at(tripIdx);
-  const funds0 = S().userTeam.finances.funds;
-  const rv6 = CE.deliverCardById('rv6', ctx);
-  CE.resolve(rv6.instanceId, 'yes');
-  check(`the festival booked: the fee comes in (${rv6._revenueK}K)`, rv6._revenueK > 0 && Math.round(S().userTeam.finances.funds - funds0) === rv6._revenueK,
-    `${S().userTeam.finances.funds - funds0}`);
-  const home = sched.find(g => g.isHome && g.gameTime > clock.get() + 2 * HOUR);
-  const after = (S().scheduledCards || []).find(c => ['rv6_damage', 'rv6_good', 'rv6_noise'].includes(c.cardId));
-  check(`how it went comes the morning we're home (${after?.cardId}, ${after && new Date(after.deliverAtMs).toString().slice(0, 21)}; first pitch ${new Date(home.gameTime).toString().slice(16, 21)})`,
-    !!after && dayOf(after.deliverAtMs) === dayOf(home.gameTime) && hr(after.deliverAtMs) >= 10 && hr(after.deliverAtMs) <= 11.5 && after.deliverAtMs < home.gameTime);
-  // Every outcome is possible: over many bookings each comes up, damage most often.
-  const seen = {};
-  for (let k = 0; k < 60; k++) SM.speculate(() => {
-    seedRandom(500 + k);
-    const c = CE.deliverCardById('rv6', ctx); CE.resolve(c.instanceId, 'yes');
-    const o = SM.get().scheduledCards.filter(x => x.cardId.startsWith('rv6_')).at(-1);
-    seen[o.cardId] = (seen[o.cardId] || 0) + 1;
-  });
-  check(`each outcome comes up (${JSON.stringify(seen)})`, seen.rv6_damage > 15 && seen.rv6_good > 10 && seen.rv6_noise > 2);
-
-  const dmg = CE.deliverCardById('rv6_damage', ctx);
-  const f1 = S().userTeam.finances.funds;
-  CE.resolve(dmg.instanceId, 'yes');
-  check(`a repair costs what it says (${dmg._budgetCost}K)`, dmg._budgetCost > 0 && Math.round(f1 - S().userTeam.finances.funds) === dmg._budgetCost);
-
-  // One booking a road trip: with the festival dealt on this trip, no other booking is offered.
   let elig = [];
   CE.cardDebug.onEligible = (moment, ids) => { if (moment === 'road') elig = ids; };
-  SM.speculate(() => { at(tripIdx + 1); SM.mutate(s => { (s.cardLog ||= {}).rv6 = { n: { [s.seasonNum || 1]: 1 }, lastMs: clock.get() - HOUR, choice: 'yes', choiceSeason: s.seasonNum || 1 }; }); CE.checkAndDeliver(buildCardContext()); });
-  const withOne = elig.filter(id => PARK_EVENT_IDS.includes(id));
   SM.speculate(() => { at(tripIdx); CE.checkAndDeliver(buildCardContext()); });
-  const fresh = elig.filter(id => PARK_EVENT_IDS.includes(id));
   CE.cardDebug.onEligible = null;
-  check(`one booking a road trip (offered at the trip's start: ${fresh.length}; once one is booked: ${withOne.length})`, fresh.length >= 5 && withOne.length === 0);
+  const offered = elig.filter(id => PARK_EVENT_IDS.includes(id));
+  check(`the ballpark's bookings are the calendar's now: none offered at a road trip's start (${offered.length}); each retired`,
+    offered.length === 0 && ROAD_POOL.map(e => e?.card || e).filter(d => PARK_EVENT_IDS.includes(d?.id)).every(d => d._retired));
 }
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);

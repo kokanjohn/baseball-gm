@@ -202,7 +202,7 @@ export const ROAD_POOL = [
 
   // ── the ballpark while we're away (one booking a road trip; how it went comes when we're home) ──
   // rv1: Concert/large event — can recur with cooldown, each resolves different tokens
-  {id:'rv1',autoResolve:'no',_weight:0.85,type:'good',tag:'REVENUE',sender:'Partnerships',relay:"{road_event_promoter}",avatar:'🎤',
+  {id:'rv1', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */autoResolve:'no',_weight:0.85,type:'good',tag:'REVENUE',sender:'Partnerships',relay:"{road_event_promoter}",avatar:'🎤',
    _requiresRoadAhead:3,_parkEvent:true,_requeueOnNo:false,_requeueCooldown:20,
    subject:"{road_event_type} at the ballpark while we're on the road?",
    preview:"{road_event_promoter} wants the ballpark for {road_event_type}…",
@@ -215,7 +215,7 @@ export const ROAD_POOL = [
    _oncePerSeason:false},
 
   // rv2: Youth tournament — once per season, full vs field-only access tradeoff
-  {id:'rv2',autoResolve:'yes',_weight:0.8,type:'good',tag:'REVENUE',sender:"{tournament_org}",avatar:'⚾',
+  {id:'rv2', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */autoResolve:'yes',_weight:0.8,type:'good',tag:'REVENUE',sender:"{tournament_org}",avatar:'⚾',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"Using your ballpark while you're on the road",
    preview:"We'd love to bring our tournament to your ballpark…",
@@ -227,7 +227,7 @@ export const ROAD_POOL = [
    _revenueToken:'rev_amount',_rawBudgetCostNo:15,onYes:'park_event',_outcomes:[['rv2_clubhouse_issue',0.2],['rv2_good',0.8]]},
 
   // rv3: University/college game — once per season, revenue vs brand identity tradeoff
-  {id:'rv3', _promise:{yes:{kind:'college_look',when:'fa_opens'}},autoResolve:'no',_weight:0.75,type:'good',tag:'REVENUE',sender:'Community Relations',avatar:'🏫',
+  {id:'rv3', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */ _promise:{yes:{kind:'college_look',when:'fa_opens'}},autoResolve:'no',_weight:0.75,type:'good',tag:'REVENUE',sender:'Community Relations',avatar:'🏫',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"{university_name} wants to host {university_game} here",
    preview:"{university_name} has a capacity problem for {university_game}…",
@@ -239,7 +239,7 @@ export const ROAD_POOL = [
    _revenueToken:'rev_amount',onYes:'park_event',_outcomes:[['rv3_good',1]]},
 
   // rv4: Corporate rental — requeues with cooldown, each resolves different corp/controversy
-  {id:'rv4',autoResolve:'no',_weight:0.8,type:'normal',tag:'REVENUE',sender:'Partnerships',avatar:'💼',
+  {id:'rv4', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */autoResolve:'no',_weight:0.8,type:'normal',tag:'REVENUE',sender:'Partnerships',avatar:'💼',
    _requiresRoadAhead:3,_parkEvent:true,_requeueCooldown:15,_oncePerSeason:false,
    subject:"{corp_event_name} wants to rent the ballpark",
    preview:"{corp_event_name} wants the venue for {corp_event_type}…",
@@ -251,7 +251,7 @@ export const ROAD_POOL = [
    _revenueToken:'rev_amount',onYes:'park_event',_outcomes:[['rv4_good',0.7],['rv4_press',0.3]]},
 
   // rv6: a music festival — the most money, the most wear
-  {id:'rv6',autoResolve:'no',_weight:0.85,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'🎶',
+  {id:'rv6', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */autoResolve:'no',_weight:0.85,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'🎶',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"A music festival at the ballpark while we're away",
    preview:"A festival company wants the ballpark for a weekend…",
@@ -262,7 +262,7 @@ export const ROAD_POOL = [
    _revenueToken:'event_rev_lg',onYes:'park_event',_outcomes:[['rv6_damage',0.45],['rv6_good',0.4],['rv6_noise',0.15]]},
 
   // rv7: the state high school championship
-  {id:'rv7', party:'schools', partyMoment:{ no:'the championship you wouldn\'t host' },  /* r298 §122.185 memory */autoResolve:'no',_weight:0.85,type:'good',tag:'MARKETING',sender:'Community Relations',avatar:'🏆',
+  {id:'rv7', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */ party:'schools', partyMoment:{ no:'the championship you wouldn\'t host' },  /* r298 §122.185 memory */autoResolve:'no',_weight:0.85,type:'good',tag:'MARKETING',sender:'Community Relations',avatar:'🏆',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"The high school championship, at our ballpark?",
    preview:"The state high school association wants to play its final here…",
@@ -273,7 +273,7 @@ export const ROAD_POOL = [
    _revenueToken:'event_rev_sm',onYes:'park_event',_outcomes:[['rv7_good',0.85],['rv7_mound',0.15]]},
 
   // rv8: a film shoot
-  {id:'rv8',autoResolve:'no',_weight:0.75,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'🎬',
+  {id:'rv8', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */autoResolve:'no',_weight:0.75,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'🎬',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"A film shoot at the ballpark",
    preview:"A film production wants to shoot a baseball scene here…",
@@ -284,7 +284,7 @@ export const ROAD_POOL = [
    _revenueToken:'event_rev_lg',onYes:'park_event',_outcomes:[['rv8_good',0.5],['rv8_wall',0.3],['rv8_overstay',0.2]]},
 
   // rv9: a charity run
-  {id:'rv9', party:'charity', partyMoment:{ no:'the charity run you turned away' },  /* r298 §122.185 memory */autoResolve:'no',_weight:0.8,type:'good',tag:'MARKETING',sender:'Community Relations',avatar:'🏃',
+  {id:'rv9', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */ party:'charity', partyMoment:{ no:'the charity run you turned away' },  /* r298 §122.185 memory */autoResolve:'no',_weight:0.8,type:'good',tag:'MARKETING',sender:'Community Relations',avatar:'🏃',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"A charity run that finishes at home plate",
    preview:"A local charity wants its 5K to finish inside the ballpark…",
@@ -295,7 +295,7 @@ export const ROAD_POOL = [
    _revenueToken:'event_rev_sm',onYes:'park_event',_outcomes:[['rv9_good',0.8],['rv9_track',0.2]]},
 
   // rv10: the city's fireworks
-  {id:'rv10', party:'city', partyMoment:{ yes:'the fireworks show', no:'the fireworks show you passed on' },  /* r298 §122.185 memory */autoResolve:'no',_weight:0.8,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'🎆',
+  {id:'rv10', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */ party:'city', partyMoment:{ yes:'the fireworks show', no:'the fireworks show you passed on' },  /* r298 §122.185 memory */autoResolve:'no',_weight:0.8,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'🎆',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"The city's fireworks show, at the ballpark",
    preview:"The city wants to hold its fireworks show here…",
@@ -306,7 +306,7 @@ export const ROAD_POOL = [
    _revenueToken:'rev_amount',onYes:'park_event',_outcomes:[['rv10_good',0.6],['rv10_scorch',0.4]]},
 
   // rv11: a wedding at home plate
-  {id:'rv11',autoResolve:'no',_weight:0.7,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'💍',
+  {id:'rv11', _retired:true, /* r300 §122.189 now an event in the calendar (data/cards-events.js) */autoResolve:'no',_weight:0.7,type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'💍',
    _requiresRoadAhead:3,_parkEvent:true,_oncePerSeason:true,
    subject:"A wedding at home plate",
    preview:"Two longtime season-ticket holders want to get married here…",
@@ -388,3 +388,6 @@ export const AWAY_FOLLOWUPS = [
     'Roll and Patch It', 'Leave It', { morale: -1 }, 'Rolling it now.', 'Left as is. Watch the hops.',
     { days: 3, yes: 'We rolled and patched the infield after the wedding.', no: 'There are still a few soft spots in the infield grass from the wedding.', open: 'The wedding left marks in the infield grass, and I\'m waiting on your word about rolling it.' }),
 ];
+
+// r300 §122.189 the ballpark's bookings are events in the calendar now (data/cards-events.js): their follow-ups retire with them
+for (const e of AWAY_FOLLOWUPS) if (/^rv(1|2|3|4|6|7|8|9|10|11)_/.test(e?.card?.id || '')) e.card._retired = true;

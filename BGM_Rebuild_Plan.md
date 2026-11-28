@@ -16442,3 +16442,107 @@ The city's full cast is its own release; how rivals act on trades is the rivals 
 1. the calendar and its weather;
 2. the stories, with the existing eleven converted;
 3. the Schedule card.
+
+---
+
+## §122.189 — r300: the calendar and events (the design: §122.188)
+
+**The baseball calendar** (`engine/BallDate.js`, new):
+- A season's days run one for one from its first game's real day, so the date the schedule shows is the real day moved by a fixed number of days. `ballDate(state, ms)` and `realDay(state, y, m, d)`.
+- **Fixed on the way (r299):** the city read the real clock's months and weekdays. The real clock isn't the game's: a season started in November plays its April in November. Now they're the baseball calendar's:
+  - the celebration around the Fourth (June 28 to July 6);
+  - the schools' reading program, April to June;
+  - "Saturday's game".
+- The winter (a short span of real days, with no baseball date) has no months now: each of its city asks comes once a winter.
+
+**The calendar** (`engine/Calendar.js`, pure; `data/cards-events.js`; `CALENDAR` in constants):
+- **Twenty-four events:**
+  - 6 yearly: the county fair in the lot every July (the user's ballpark), the city marathon finishing on the plaza, the state high school championship, the charity run, the food and music festival, the college rivalry game;
+  - 9 new: a stadium concert, a youth tournament, a corporate field day, a music festival, a film shoot, a fireworks night, a wedding at home plate, a classic car show, a craft beer festival;
+  - 9 once-only: the world tour, a soccer friendly, a film premiere, the national youth finals, a balloon festival, a drone show, a college football game, a jazz night, a TV finale.
+  - Each has its size (big: a 6–8 message story; small: 2–3), its place (the field, the lot, the plaza, the concourse), its days and hour, its organizer (the cast gains the fair board, the marathon, the food festival, a promoter, the youth league), its fee, and its own rain line.
+- **The layout:** a season's events laid out from the save's dice and the schedule.
+  - The save keeps four yearly ones, the fair always one, on the same week each year.
+  - Four new ones, none of last season's.
+  - Two once-only ones, the save's order, never twice.
+  - On the baseball calendar, April to September, a weekend event on its weekend; the nearest week or day that fits within five weeks.
+  - An event on the field never shares a day with a home game; two events never share a day.
+- **The ten single messages retired** (rv1–rv4, rv6–rv11; `_retired`), each now an event. The festival's noise, the championship and the charity run's moments are in the wrap-up and memory.
+
+**The story** (`engine/cards/EventCards.js`, run from checkAndDeliver after each game; everything due before the next one is written at its own moment):
+- **Steps:**
+  - the first contact (8 weeks ahead for a big one, 4 for a small);
+  - once it's a yes: the terms (big: a flat fee, or a share of the gate that rides on the crowd and the weather);
+  - a sponsor's tie-in (big);
+  - the parking (in the lot or on the plaza on a home game's day: shuttles, or the crowd down);
+  - security (big: without it, trouble 30% of the time);
+  - the field's covers (on the field: without them, repairs at 15% of the fee);
+  - the eve (big: a setup snag, overtime or a late opening).
+- **The weather:** each day read at 7 AM from the forecast the GM sees, at the event's own line.
+  - A single day called off moves to the next open day within two weeks, never onto a home game if it's on the field.
+  - For one in the lot, the organizer may ask for a nearer game day, and the GM decides.
+  - A second rain-out, or no day left: cancelled.
+  - A long one loses the day.
+- **How it went** (the morning after): the take, from the fee or the share, the crowd, a day lost, trouble, the field.
+  - It's posted under a new income line, "Hosting events", with field repairs under facilities. The atmosphere moves.
+  - The organizer remembers: a good one a big moment, kept always.
+- **Through the one way in** (`_deliverAt`, keyed `event:<id>:<step>`). Each event's history is its own (`from: event:<id>`), so a yearly organizer is "back about" it the next year.
+- **The money:** the club's fees run $5K (a charity run) to $600K (the world tour).
+- **Tiers:**
+  - the event messages are tagged MARKETING (optional);
+  - a big event's first contact, terms, move, weather news and wrap-up are important (they reach the GM in Important only);
+  - a small event's are the staff's, who host it (its first contact's default is yes; a big one's, no).
+- **The parking's effect** (`Calendar.calendarTerms`, in `crowdFor`): a home crowd on a lot or plaza event's day is −6%, or −1.5% with the shuttles.
+
+**The Schedule** (the user's choice: a full card):
+- An event the club agreed to host is on the Schedule screen like a game: in its month with the games, by time, with its date, name, "Hosting · in the parking lot", its time, and a dashed border.
+- Its forecast within ten days, as a game's line; tap for the forecast sheet.
+- A moved one says from when; a lost day is noted; a cancelled one is struck through; a declined one isn't there.
+
+**In play** (two seasons each, contender seed 1, ember seed 2):
+- About 30 event messages a season, ten first contacts.
+- Agreed stories: big 7, small 2–3.
+- Rain moved, shortened and now and then cancelled an event.
+
+**Fixed on the way:**
+- **A season's first contacts:**
+  - The season's early events (April and May, 8 weeks' lead) all came due at the season's start, landing beside the first days' welcomes.
+  - The parked steps also filled the inbox's room, so the day's draw found none (check-gm-profile caught it: Finance's word never came).
+  - A first contact due before the season opens now comes in turn, two days apart, after the first two days.
+  - A calendar step parked ahead takes no room (`checkAndDeliver`'s capacity leaves out `_eventId`).
+- **The retired bookings' follow-ups** (rv*_good, rv6_damage, rv1_field_condition…) retired with them (check-card-pools).
+- **The checks that tested the old bookings:**
+  - check-away-days now checks none is offered;
+  - check-winter lets a winter day be the city's turn;
+  - check-field-messages counts the groundskeeper's remaining field problems and the calendar's field step (which carries a field-report line).
+- **The wrap-up's money:** the wrap-up carried a revenue token though its take is posted by EventCards. sim-season's "money shown == money applied" caught it, and the token is gone.
+
+**Checks:**
+- check-calendar (new, 19):
+  - the layout: ten, the fair in July on the baseball calendar, field events off home game days, no two on a day, the yearly the same, the new fresh, the once-only never twice;
+  - the messages right in parts, a notice its own two, gender-neutral, in the voice rules;
+  - the ten bookings retired;
+  - the new-date rule;
+  - a season played:
+    - first contacts weeks ahead;
+    - the steps by size and place;
+    - stories big 7, small 2–3;
+    - the wrap-up the morning after, its money posted;
+    - declined: nothing more, and remembered;
+    - the weather read on every day;
+  - the parking's −6%;
+  - the Schedule's list;
+  - the tiers.
+- test-event-schedule-ui (new, Chrome, 9, both themes):
+  - the hosted events on the Schedule like games, in their month by time;
+  - the place and time, the forecast filled in, the sheet on a tap;
+  - a moved one from when, a cancelled one struck through, a declined one absent;
+  - no page errors.
+- check-city: the baseball calendar's Fourth and a once-a-winter winter.
+- The records kept again (play changed on purpose).
+- All 107 `check-*.mjs`. The season harness 3,825/3,825.
+- Screen tests 61 of 65, the same four as since r289.
+
+**App:** `tfo-v2-r300`. Calendar.js, BallDate.js, EventCards.js and cards-events.js precached. "Hosting events" under Money in. Fresh team: not needed (an old save lays out its season's calendar at its next delivery; events already past are left behind).
+
+**Next** (§122.169's order): rivals and history. Backstories with other clubs (an invented past and history made in play), which the GM must become aware of, and which change how a rival's GM deals with us on trades. Design choices to the user first.

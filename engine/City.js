@@ -19,6 +19,7 @@ import { PHASE, CITY } from '../data/constants.js';
 import { standingOf, partyName, personOf } from './Memory.js';
 import { planOf } from './DayPlan.js';
 import { dice, diceSeed } from './Dice.js';
+import { ballDate } from './BallDate.js';   // r300 the baseball calendar's months and weekdays (not the real clock's)
 
 const DAY = 86_400_000;
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -63,7 +64,7 @@ function facts(state, party, key, range, extra = {}) {
 }
 
 /** The game's words: "Saturday's game against the Hartford Mariners". */
-const gameDay = (g) => `${WEEKDAY[new Date(g.gameTime).getDay()]}'s game against the ${g.opponent || 'visitors'}`;
+const gameDay = (state, g) => `${WEEKDAY[ballDate(state, g.gameTime).getDay()]}'s game against the ${g.opponent || 'visitors'}`;
 
 /**
  * The season's situations, most timely first: [{ id, party, key, gap }]. `gap`: days before the same situation again.
@@ -74,7 +75,8 @@ function seasonSituations(state, context, atMs) {
   const sched = state.schedule || [];
   const i = sched.indexOf(g);
   const season = state.seasonNum || 1;
-  const d = new Date(g.gameTime), dow = d.getDay(), month = d.getMonth(), date = d.getDate();
+  const b = ballDate(state, g.gameTime), dow = b.getDay(), month = b.getMonth(), date = b.getDate();
+  const hour = new Date(g.gameTime).getHours();
   const out = [];
   const spring = state.phase === PHASE.SPRING_TRAINING;
   const homes = sched.filter(x => x._committed && x.isHome && !x.isSpring && !x.isPlayoff && x.attendance);
@@ -87,7 +89,7 @@ function seasonSituations(state, context, atMs) {
     if ((month === 6 && date <= 6) || (month === 5 && date >= 28)) out.push({ id: 'city_celebration', party: 'city', key: `city:celebrate:${season}`, gap: 365 });
     const sellouts = homes.slice(-4).filter(x => x.sellout).length;
     if (dow === 6 || dow === 0 || dow === 5 || sellouts >= 2) out.push({ id: 'city_police_crowd', party: 'police', key: 'city:police', gap: 20 });
-    if (d.getHours() >= 18) out.push({ id: 'city_late_trains', party: 'transit', key: 'city:trains', gap: 30 });
+    if (hour >= 18) out.push({ id: 'city_late_trains', party: 'transit', key: 'city:trains', gap: 30 });
     if (opener && (dow === 5 || dow === 6)) out.push({ id: 'city_street_closure', party: 'council', key: 'city:street', gap: 30 });
     const last3 = homes.slice(-3);
     if (capacity && last3.length === 3 && last3.reduce((a, x) => a + x.attendance, 0) / 3 >= capacity * 0.85
@@ -114,23 +116,22 @@ export function cityCandidate(state, context, atMs, log) {
   const g = context.nextGame;
   const range = CITY.cost[sit.id] || null;
   return { id: sit.id, kind: 'city', key: sit.key, also: ['city'], rank: 1.5, party: sit.party,
-           facts: facts(state, sit.party, `${sit.key}:${g.gameTime}`, range, { game_day: gameDay(g), opp_club: `the ${g.opponent || 'visitors'}` }), preset: null };
+           facts: facts(state, sit.party, `${sit.key}:${g.gameTime}`, range, { game_day: gameDay(state, g), opp_club: `the ${g.opponent || 'visitors'}` }), preset: null };
 }
 
 /** A winter one (a quiet winter day): two or three a month. */
 export function cityWinterCandidate(state, atMs, log) {
   const pace = cityPace(state);
   if (!since(log, 'cityWinter', pace.winterGapDays, atMs)) return null;
-  const month = new Date(atMs).getMonth();
-  const fits = [];
-  const day = new Date(atMs).getDate();
-  if (month === 10 || month === 11 || month <= 1) fits.push({ id: 'city_budget_hearing', party: 'council', key: 'city:budget', gap: 300 });
-  if ((month === 10 && day >= 15) || month === 11) fits.push({ id: 'city_holiday_drive', party: 'city', key: 'city:holiday', gap: 300 });
-  if (month <= 2) fits.push({ id: 'city_season_planning', party: 'police', key: 'city:planning', gap: 300 });
-  if (month === 10 || month === 11 || month <= 1) fits.push({ id: 'city_chamber_dinner', party: 'chamber', key: 'city:dinner', gap: 300 });
-  if (month >= 9 || month <= 2) fits.push({ id: 'city_transit_winter', party: 'transit', key: 'city:transitWinter', gap: 300 });
-  // (the season's ask that fits a winter too: the councilmember's district night, for next season)
-  if (month >= 9 || month <= 2) fits.push({ id: 'city_council_seats', party: 'council', key: 'city:seatsWinter', gap: 45 });
+  // (the winter is a short span of real days with no baseball date: each of the winter's asks once a winter, in any order)
+  const fits = [
+    { id: 'city_budget_hearing', party: 'council', key: 'city:budget', gap: 120 },
+    { id: 'city_holiday_drive', party: 'city', key: 'city:holiday', gap: 120 },
+    { id: 'city_season_planning', party: 'police', key: 'city:planning', gap: 120 },
+    { id: 'city_chamber_dinner', party: 'chamber', key: 'city:dinner', gap: 120 },
+    { id: 'city_transit_winter', party: 'transit', key: 'city:transitWinter', gap: 120 },
+    { id: 'city_council_seats', party: 'council', key: 'city:seatsWinter', gap: 45 },
+  ];
   const open = fits.filter(x => since(log, x.key, x.gap, atMs));
   if (!open.length) return null;
   const sit = open[Math.floor(dice(diceSeed(state), 'city-winter', String(atMs))() * open.length)];

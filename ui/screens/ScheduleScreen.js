@@ -35,6 +35,8 @@ import { gameForecastFor, peekGameForecast } from '../components/ForecastSource.
 import { openForecastSheet, forecastLine } from '../components/ForecastSheet.js';
 import { openOutlookSheet, warmOutlook } from '../components/OutlookSheet.js';   // r277 §122.156, r288 warmOutlook
 import { sameOpponent } from '../../engine/Opponents.js';   // r282 §122.161
+import { hosted as hostedEvents } from '../../engine/Calendar.js';   // r300 §122.189 the events the club hosts
+import { ballDate } from '../../engine/BallDate.js';
 import {
   formatDate, formatRecord, formatTeamRecord, formatGameLabel,
   formatGameStatus, formatPhaseLabel,
@@ -162,6 +164,15 @@ function _groupGames(schedule, gameIdx, phase, state) {
     byMonth[mo].push(game);
   }
 
+  // r300 §122.189 the events the club agreed to host, on their days (the baseball calendar's, as the games' dates)
+  const events = {};
+  for (const ev of hostedEvents(state)) {
+    const b = ballDate(state, ev.start);
+    const mo = `${b.getFullYear()}-${String(b.getMonth() + 1).padStart(2, '0')}`;
+    (events[mo] ||= []).push({ ...ev, date: `${mo}-${String(b.getDate()).padStart(2, '0')}`, at: ev.start + (ev.hour || 12) * 3_600_000 });
+    if (!byMonth[mo]) byMonth[mo] = [];
+  }
+
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   // Current month key — used to default open state
@@ -181,6 +192,7 @@ function _groupGames(schedule, gameIdx, phase, state) {
       label,
       meta:      wins + losses > 0 ? `${wins}–${losses}` : '',
       games,
+      events:    events[mo] || [],
       isCurrent: hasCurrent,
       isSpring:  hasSpring,
       isPlayoff: false,
@@ -264,10 +276,62 @@ function _renderGroup(group, gameIdx, state) {
         <span class="month-game-count">${countLabel}</span>
       </div>
       <div class="month-body ${isOpen ? 'open' : ''}">
-        ${isOpen ? group.games.map(g => _renderGameRow(g, schedule.indexOf(g), gameIdx, state, false)).join('') : ''}
+        ${isOpen ? _withEvents(group).map(x => (x._event ? _renderEventRow(x.ev, state) : _renderGameRow(x.g, schedule.indexOf(x.g), gameIdx, state, false))).join('') : ''}
       </div>
     </div>
   `;
+}
+
+// ─────────────────────────────────────────────────────────────
+// r300 §122.189 EVENT ROWS: an event the club hosts, on the Schedule like a game (its forecast too)
+// ─────────────────────────────────────────────────────────────
+
+/** A month's games with its events among them, by time. */
+function _withEvents(group) {
+  const items = group.games.map(g => ({ g, t: g.gameTime ?? 0 }));
+  for (const ev of group.events || []) items.push({ _event: true, ev, t: ev.at });
+  return items.sort((a, b) => a.t - b.t);
+}
+
+const _MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const _shortDay = (state, ms) => { const b = ballDate(state, ms); return `${_MO[b.getMonth()]} ${b.getDate()}`; };
+
+function _renderEventRow(ev, state) {
+  const [, mo, dy] = ev.date.split('-');
+  const notes = [];
+  if (ev.moved) notes.push(`Moved from ${_shortDay(state, ev.moved.from)} (rain)`);
+  for (const d of ev.lost || []) notes.push(`${_shortDay(state, d)} lost to rain`);
+  const status = ev.cancelled ? 'Cancelled' : ev.done ? 'Done' : '';
+  const span = ev.days > 1 ? ` · ${ev.days} days` : '';
+  const time = new Date(ev.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const upcoming = !ev.cancelled && !ev.done && ev.at > Date.now() && ev.at - Date.now() <= _FC_DAYS_MS;
+  return `
+    <div class="game-item event-item${ev.cancelled ? ' event-off' : ''}" data-event-id="${_escape(ev.id)}">
+      <div class="game-date">
+        <div class="mo">${_MO[parseInt(mo, 10) - 1] || ''}</div>
+        <div class="dy">${String(parseInt(dy, 10)).padStart(2, '0')}</div>
+      </div>
+      <div class="game-vs">
+        <div class="game-opp"><span class="event-tag">Event</span> <span class="game-opp-name">${_escape(ev.name)}</span></div>
+        <div class="game-loc">Hosting · ${_escape(ev.placeWords)}${span} · <span style="font-weight:600;color:var(--soft)">${_escape(time)}</span></div>
+        ${notes.length ? `<div class="game-wx-notes">${notes.map(n => _escape(n)).join(' · ')}</div>` : ''}
+        ${upcoming ? `<button type="button" class="game-fc" data-ev-fc="${_escape(ev.id)}">Forecast…</button>` : ''}
+      </div>
+      ${status ? `<div class="event-status">${status}</div>` : ''}
+    </div>`;
+}
+
+function _fillEventForecasts(state) {
+  const now = Date.now();
+  const byId = Object.fromEntries(hostedEvents(state).map(e => [e.id, e]));
+  document.querySelectorAll('#schedule-content [data-ev-fc]').forEach(el => {
+    const ev = byId[el.dataset.evFc];
+    if (!ev) return;
+    const game = { gameTime: ev.start + (ev.hour || 12) * 3_600_000, venueId: 'user', isHome: true };
+    el.addEventListener('click', (e) => { e.stopPropagation(); App.playClick(); openForecastSheet({ state: StateManager.get(), game }); });
+    gameForecastFor(state, game, now).then(f => { if (el.isConnected) el.textContent = forecastLine(f); })
+      .catch(err => console.warn('[forecast]', err));
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -505,6 +569,7 @@ function _scheduledTime(game) {
 
 function _attachListeners(state) {
   _fillForecasts(state);   // §102.7
+  _fillEventForecasts(state);   // r300 §122.189
   // r288 §122.167 the outlook worked out ahead, once things are quiet (the Forecast sheet opens with it there)
   (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => warmOutlook(StateManager.get()));
 

@@ -48,6 +48,7 @@ export const TEXT_FIELDS = Object.freeze(['subject', 'preview', 'body', 'sender'
 /** The parts every new message has, each with at least MIN_VERSIONS versions (the user's choice). */
 export const CORE_PARTS = Object.freeze(['open', 'ask', 'stakes', 'close']);
 export const MIN_VERSIONS = 3;
+export const NOTICE_PARTS = Object.freeze(['open', 'more']);   // r300 a notice's parts
 /** What a version's `when` may name. */
 export const CONDITIONS = Object.freeze({
   first:            'the first message from them (true), or not the first (false)',
@@ -292,7 +293,8 @@ export function partsProblems(def) {
     if (_versions(list).some(v => HAS_PART_REF.test(v?.text || ''))) out.push(`${id}.parts.${name}: a part can't join in another`);
   }
   for (const f of TEXT_FIELDS) if (def?.[f] != null) checkList(f, def[f]);
-  for (const name of CORE_PARTS) {
+  // r300 §122.189 a notice (no decision: Understood) has its own two: what happened, and what follows
+  for (const name of (def?._toastOnly ? NOTICE_PARTS : CORE_PARTS)) {
     const n = Array.isArray(parts[name]) ? parts[name].length : parts[name] != null ? 1 : 0;
     if (n < MIN_VERSIONS) out.push(`${id}.parts.${name}: ${n} version${n === 1 ? '' : 's'} (at least ${MIN_VERSIONS})`);
   }

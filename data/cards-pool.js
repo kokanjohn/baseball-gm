@@ -1897,7 +1897,7 @@ export const FOLLOWUP_POOL = [
 
 
   // rv1: lighting teardown ran long — field condition issue first home game back
-  {type:'rv1', card:{id:'rv1_field_condition',autoResolve:'no',type:'urgent',tag:'FACILITIES',sender:'Head Groundskeeper',avatar:'🌱',
+  {type:'rv1', card:{id:'rv1_field_condition', _retired:true, /* r300 §122.189 its booking is an event in the calendar now */autoResolve:'no',type:'urgent',tag:'FACILITIES',sender:'Head Groundskeeper',avatar:'🌱',
     _fieldNote:{days:3,yes:"We made the repairs on the warning track and in foul territory after the teardown.",no:"The warning track and foul territory are still uneven from the teardown.",open:"The teardown left the warning track uneven, and I'm waiting on your word about the repairs."},
     subject:"The event teardown ran into the morning",
     preview:"The teardown ran long, and the field shows it…",
@@ -1910,7 +1910,7 @@ export const FOLLOWUP_POOL = [
   }},
 
   // rv2: clubhouse issue after full access tournament
-  {type:'rv2', card:{id:'rv2_clubhouse_issue', _promise:{yes:{kind:'insurance',afterDays:21}},autoResolve:'yes',type:'normal',tag:'OPERATIONS',sender:'Equipment Mgr.',avatar:'🧢',
+  {type:'rv2', card:{id:'rv2_clubhouse_issue', _retired:true, /* r300 §122.189 its booking is an event in the calendar now */ _promise:{yes:{kind:'insurance',afterDays:21}},autoResolve:'yes',type:'normal',tag:'OPERATIONS',sender:'Equipment Mgr.',avatar:'🧢',
     subject:"After the tournament — a few clubhouse items",
     preview:"Some missing gear and a small damage item from the tournament…",
     body:"As expected with a big group through the clubhouse, there are a few things to sort out — some missing equipment and one minor damage item. Nothing serious. Filing a claim against the tournament's event insurance gets the money back in a few weeks, though the clubhouse staff will find it petty. Absorbing it costs us now and keeps the relationship clean for future bookings.",
