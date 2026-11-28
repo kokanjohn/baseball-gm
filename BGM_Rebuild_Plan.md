@@ -16326,3 +16326,71 @@ The city's full cast is its own release; how rivals act on trades is the rivals 
 4. **A few in winter:** two or three a month in the offseason (budget hearings, holiday events, planning for next season), so the relationship doesn't go silent.
 
 **Next:** build the city (r299) on the user's go.
+
+---
+
+## §122.187 — r299: the city (the design: §122.186)
+
+**The cast** (`data/parties.js`):
+- The city's offices in memory: the mayor's office, the city council, the Chamber of Commerce, the police department, transit, the visitors bureau, and the schools (now the city's kind).
+- **The people** (`Memory.personOf`, drawn from the save's dice, not stored): each office has a person, named by title and surname ("Mayor Nakamura", "Commander Castellano").
+  - The mayor and the councilmember face an election every four seasons, their cycles two seasons apart; the person in office wins again half the time.
+  - The others retire now and then (15% a season).
+  - **A new face** (the user's choice): the office keeps its record of the club, but what came before the person now in office counts 0.6 as much. Entry stamps each party message's season (`_partySeason`) for it.
+
+**The messages** (`data/cards-city.js`, fifteen in parts, `_around: 'city'`):
+- The mayor's office writes as the office; the others' person for theirs.
+- Each office's standing sets the tone: warm and cool versions of the opening.
+- **In season** (`City.cityCandidate`, drawn by the day plan, the timely ones first):
+  - the mayor's first pitch at the home opener (`city_first_pitch`; a no is a big moment, kept always);
+  - the summer celebration around the Fourth (`city_celebration`);
+  - the police's overtime for a weekend or sellout crowd (`city_police_crowd`);
+  - transit's late trains before a night game (`city_late_trains`: night crowds +4% for four home games);
+  - a block party on a weekend series (`city_street_closure`) and parking complaints after full houses (`city_parking`), from the council;
+  - the councilmember's district night (`city_council_seats`);
+  - the Chamber's luncheon (`city_chamber_lunch`);
+  - the visitors bureau's push for a long homestand (`city_visitors_push`: +5% for six home games);
+  - the schools' reading program, April to June (`city_reading`).
+  - Each situation has its own gap (20–45 days).
+- **The winter** (`City.cityWinterCandidate`, at the winter's daily moment, before its own message; a busy day too):
+  - the council's budget hearing, the holiday drive, the police's planning for next season, the Chamber's dinner, transit's partnership for next season;
+  - the district night again.
+  - Each once a winter, by the month.
+
+**The pace** (`City.cityPace`, the user's choice):
+- **Normal:** one about every six days at most; 2 in spring, 20 in the season, 5 in the stretch run.
+- **Hardcore:** twice that, every three days.
+- **The winter:** ten days apart, five in Hardcore.
+
+**The lasting effects** (`City.cityTerms`, following the standing):
+- Transit warm: night home crowds +3% (cool −1%, sour −2%), in `crowdFor`.
+- The police cool: $3K overtime at each home game ($6K sour), posted by GameEngine as "Police overtime" under a new spend line, "Game-day operations".
+
+**In two seasons** (contender seed 1):
+- 42 city messages, about three or four a month all year: the winter's included, the season's about one a week.
+- The home opener's first pitch each season.
+
+**Fixed on the way:**
+- **The look-ahead and around the game's gaps:**
+  - Every gap (the city's, a player's run of form, the crowds, the media, memory's) was measured in milliseconds from the last send. The look-ahead's catch-up and live play deliver a few seconds apart, so a gap landing on its boundary went one way in one and the other in the other. The city's weekly gap lands on it all the time, since games come at the same hours week to week.
+  - check-message-lookahead and check-game-pushes caught it: a message foreseen at 15:01 came at 15:39, a final foreseen 7–3 came 10–2.
+  - Gaps are now counted in calendar days (`AroundGame.daysApart`), the same either way.
+- **check-memory:** the schools are the city's kind now, so a warm schools' favor is the city's (`mem_favor_city`).
+
+**Checks:**
+- check-city (new, 24):
+  - the cast and its people, the people changing at elections and retirements, the same every time;
+  - a new face's 0.6;
+  - the fifteen messages right in parts, gender-neutral, in the voice rules, each in the cast, optional, the right sender;
+  - the situations: the opener's first pitch, the rest over a season, late trains only before night games, the winter's by the month and none from April to September;
+  - the pace, Normal and Hardcore, and the gaps;
+  - transit's crowd lift (warm +3%, sour −2%, day games unchanged) and the police's overtime;
+  - 60 games played: the city's messages from the person in office, facts filled, none alike, overtime posted while the police stayed sour;
+  - Important only: the staff's.
+- The records kept again (play changed on purpose).
+- All 106 `check-*.mjs`. The season harness 3,822/3,822 (its count of checks moves with what a season brings).
+- Screen tests 60 of 64, the same four as since r289.
+
+**App:** `tfo-v2-r299`. City.js and cards-city.js precached. "Game-day operations" in Money out. Fresh team: not needed (an old save's city starts with this release; its people are drawn, not stored).
+
+**Next** (§122.169's order): the calendar and events. A mix of fixed yearly events (a fair sharing our parking lot every July), events new each season, and events that happen once; each a story planned ahead. Design choices to the user first.

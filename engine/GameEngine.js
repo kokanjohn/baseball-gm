@@ -171,6 +171,7 @@ import { planEmergencies, nextEmergencyAt } from './Emergencies.js';   // r213 �
 import { nextStepAt as nextDeadlineStep } from './DeadlineStory.js';   // r215 §122.94
 import { nextStepAt as nextStretchStep } from './StretchStory.js';   // r216 §122.95
 import { nextStepAt as nextWinterStep } from './WinterStory.js';   // r218 §122.97
+import { cityTerms } from './City.js';                                // r299 §122.187
 import { GM_RELATIONSHIP_DEFAULT } from '../data/constants.js';
 import { naturalFor, seedSwingman } from './Positions.js';
 import * as Teaching from './PlayerWork.js';   // r166 the Bench Coach's position work
@@ -946,6 +947,9 @@ function _commitAt(gameIndex) {
         const crowd = g.attendance ? { attendance: g.attendance, gateK: g.gateK, sellout: !!g.sellout } : null;
         const gate = Finance.homeGate(s, 'user', { atMs: _gameEndMs(g), dayMs: g.gameTime, playoff: !!g.isPlayoff, crowd, weather: _gateWeather(s, g, true), noTicket: g.makeup?.ticket === 'one' });
         if (gate) { g.attendance = gate.attendance; g.gateK = gate.gateK; g.sellout = gate.sellout; }
+        // r299 §122.187 the police's overtime at a home game while the department is cool on the club
+        const ot = !g.isPlayoff ? cityTerms(s, g.gameTime).policeK : 0;
+        if (ot) Finance.post(s.userTeam.finances, -ot, 'operations', 'Police overtime', _gameEndMs(g));   // ($K)
       } else {
         // §78.5 on the road, the home club's crowd pays the home club.
         const host = opponentOf(s, g);

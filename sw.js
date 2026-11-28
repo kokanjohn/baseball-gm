@@ -16,7 +16,7 @@
  *   - If both cache and network fail, serve the offline fallback
  */
 
-const CACHE_VERSION  = 'tfo-v2-r298';
+const CACHE_VERSION  = 'tfo-v2-r299';
 const CACHE_NAME     = `the-front-office-${CACHE_VERSION}`;
 const OFFLINE_URL    = '/baseball-gm/index.html';
 
@@ -71,6 +71,8 @@ const PRECACHE_ASSETS = [
   '/baseball-gm/data/cards-around.js',     // r297 §122.183 its messages
   '/baseball-gm/engine/Memory.js',         // r298 §122.185 memory
   '/baseball-gm/data/parties.js',          // r298 §122.185 the parties
+  '/baseball-gm/engine/City.js',           // r299 §122.187 the city
+  '/baseball-gm/data/cards-city.js',       // r299 §122.187 its messages
   '/baseball-gm/engine/FirstDay.js',   // r211 §122.89
   '/baseball-gm/engine/Senders.js',   // r212 §122.90
   '/baseball-gm/engine/People.js',   // r281 §122.160

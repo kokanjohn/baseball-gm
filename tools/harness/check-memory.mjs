@@ -119,8 +119,8 @@ check(`the most strongly felt party is heard from: a sour one pulls back (${c1?.
   c1?.id === 'mem_cold_community' && c1.party === 'charity' && c1.facts.amountsK.mend_cost >= 5 && c1.facts.values.party_moment === 'the bad day' && c1.facts.values.party_name === cast.charity.name);
 SM.mutate(s => { s.around = { season: s.seasonNum || 1, done: { 'mem:charity': now() - 5 * DAY, memory: now() - 5 * DAY }, n: {} }; });
 const c2 = pick();
-check(`…a warm one offers a favor (${c2?.id}, ${c2?.party}, recalling "${c2?.facts.values.party_moment}"); the sour one not again within a month`,
-  c2?.id === 'mem_favor_community' && c2.party === 'schools' && c2.facts.values.party_moment === 'the state championship');
+check(`…a warm one offers a favor (the schools are the city's since r299: ${c2?.id}, ${c2?.party}, recalling "${c2?.facts.values.party_moment}"); the sour one not again within a month`,
+  c2?.id === 'mem_favor_city' && c2.party === 'schools' && c2.facts.values.party_moment === 'the state championship');
 SM.mutate(s => { s.around = { season: s.seasonNum || 1, done: { 'mem:charity': now() - 5 * DAY, 'mem:schools': now() - 5 * DAY }, n: {} }; });
 const c3 = pick();
 check(`…a sponsor's favor comes with its money (${c3?.id}, ${c3?.facts.values.favor_amt})`, c3?.id === 'mem_favor_sponsor' && c3.party === 'bank' && c3.facts.amountsK.favor_amt >= 15);

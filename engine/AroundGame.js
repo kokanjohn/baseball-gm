@@ -9,6 +9,7 @@
  *   crowd   a soft stretch of crowds, or a run of sellouts, at our park
  *   media   our last game was a big one: a walk-off, a shutout, a win in extra innings, a blowout either way
  *   memory  r298 §122.185 a warm party offers a favor, a cool or sour one pulls back (Memory.js)
+ *   city    r299 §122.187 the city's offices (City.js, data/cards-city.js)
  *
  *   aroundCandidates(state, context, atMs) → [{ id, kind, key, rank, facts: { values, amountsK }, preset, segment }]
  *     most timely first. `preset` names the player the message is about (the usual role tokens).
@@ -22,12 +23,20 @@
  */
 import { AROUND, PHASE, PLAYER_GROUP } from '../data/constants.js';
 import { AROUND_POOL } from '../data/cards-around.js';
+import { CITY_POOL } from '../data/cards-city.js';                                  // r299 §122.187
+import { cityCandidate, cityPace } from './City.js';
 import { sameOpponent } from './Opponents.js';
 import { dice, diceSeed } from './Dice.js';
 import { partiesWithRecord, standingOf, partyName, kindOf } from './Memory.js';   // r298 §122.185
 import { MEMORY } from '../data/parties.js';
 
 const DAY = 86_400_000;
+/**
+ * r299 Days between two times, by the calendar (local midnights): a gap measured this way is the same whether a
+ * delivery runs a few seconds sooner or later (the look-ahead's catch-up and live play), so the same messages come.
+ */
+export const daysApart = (a, b) => { const x = new Date(a); x.setHours(0, 0, 0, 0); const y = new Date(b); y.setHours(0, 0, 0, 0); return Math.round((y - x) / DAY); };
+const gapOk = (done, atMs, days) => done == null || daysApart(done, atMs) >= days;
 const isP = (p) => p?.pos === 'SP' || p?.pos === 'RP';
 const ACTIVE = new Set([PLAYER_GROUP.STARTING_HITTERS, PLAYER_GROUP.BENCH_HITTERS, PLAYER_GROUP.STARTING_PITCHERS, PLAYER_GROUP.BULLPEN]);
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -41,7 +50,7 @@ const kFmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(k % 1000 === 0 ? 0 : 1)}
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The definitions, by id. */
-export const AROUND_DEFS = Object.freeze(Object.fromEntries(AROUND_POOL.map(d => [d.id, d])));
+export const AROUND_DEFS = Object.freeze(Object.fromEntries([...AROUND_POOL, ...CITY_POOL].map(d => [d.id, d])));
 
 /** A player's last `n` log entries, summed. */
 function recent(p, n) {
@@ -68,13 +77,13 @@ export function noteAround(draft, cand, atMs) {
   const season = draft.seasonNum || 1;
   if (!draft.around || draft.around.season !== season) draft.around = { season, done: {}, n: {} };
   for (const k of [cand.key, ...(cand.also || [])]) draft.around.done[k] = atMs;
-  const n = (draft.around.n[cand.kind] ||= { spring: 0, season: 0, stretch: 0 });
+  const n = (draft.around.n[cand.kind] ||= { spring: 0, season: 0, stretch: 0, winter: 0 });
   n[cand.segment] = (n[cand.segment] || 0) + 1;
 }
 
 /** Is one of this kind waiting (unanswered or on its way)? */
 function waiting(state, kind) {
-  const ids = new Set(AROUND_POOL.filter(d => d._around === kind).map(d => d.id));
+  const ids = new Set([...AROUND_POOL, ...CITY_POOL].filter(d => d._around === kind).map(d => d.id));
   return [...(state.inbox || []).filter(c => !c.resolved), ...(state.scheduledCards || [])].some(c => ids.has(c.cardId));
 }
 
@@ -135,7 +144,7 @@ function scoutCandidate(state, context, atMs, log) {
 
 /** A player of ours on a run. */
 function formCandidate(state, context, atMs, log) {
-  const since = (k, days) => log.done[k] == null || atMs - log.done[k] >= days * DAY;
+  const since = (k, days) => gapOk(log.done[k], atMs, days);
   if (!since('form', AROUND.formTeamGapDays)) return null;
   const starting = new Set((state.userTeam?.lineupSlots || []).map(s => s?.playerId).filter(Boolean));
   let best = null;
@@ -166,7 +175,7 @@ function formCandidate(state, context, atMs, log) {
 /** Our crowds: soft, or selling out. */
 function crowdCandidate(state, context, atMs, log) {
   if (state.phase === PHASE.SPRING_TRAINING) return null;
-  if (log.done.crowd != null && atMs - log.done.crowd < AROUND.crowdGapDays * DAY) return null;
+  if (!gapOk(log.done.crowd, atMs, AROUND.crowdGapDays)) return null;
   const homes = (state.schedule || []).filter(g => g._committed && g.isHome && !g.isSpring && !g.isPlayoff && g.attendance);
   const last = homes.slice(-AROUND.crowdGames);
   if (last.length < AROUND.crowdGames) return null;
@@ -184,7 +193,7 @@ function crowdCandidate(state, context, atMs, log) {
 
 /** Was our last game a big one? */
 function mediaCandidate(state, context, atMs, log) {
-  if (log.done.media != null && atMs - log.done.media < AROUND.mediaGapDays * DAY) return null;
+  if (!gapOk(log.done.media, atMs, AROUND.mediaGapDays)) return null;
   const played = (state.schedule || []).filter(g => g._committed && !g.isPlayoff && g.result && g.result !== 'postponed' && g.score);
   const g = played[played.length - 1];
   if (!g || !Number.isFinite(g.endedAt) || atMs - g.endedAt > 18 * 3_600_000) return null;
@@ -210,13 +219,13 @@ function mediaCandidate(state, context, atMs, log) {
  * heard from this way in `MEMORY.partyGapDays`; clubs wait for the rivals release.
  */
 function memoryCandidate(state, context, atMs, log) {
-  if (log.done.memory != null && atMs - log.done.memory < AROUND.memoryGapDays * DAY) return null;
+  if (!gapOk(log.done.memory, atMs, AROUND.memoryGapDays)) return null;
   let best = null;
   for (const party of partiesWithRecord(state)) {
     const kind = kindOf(party);
     if (!kind || kind === 'club') continue;
     const k = `mem:${party}`;
-    if (log.done[k] != null && atMs - log.done[k] < MEMORY.partyGapDays * DAY) continue;
+    if (!gapOk(log.done[k], atMs, MEMORY.partyGapDays)) continue;
     const st = standingOf(state, party, atMs);
     if (st.standing === 'neutral') continue;
     if (!best || Math.abs(st.score) > Math.abs(best.st.score)) best = { party, kind, st };
@@ -237,14 +246,16 @@ function memoryCandidate(state, context, atMs, log) {
  * The situations calling for one of the set now, most timely first; each within its part of the year's budget and
  * with none of its kind waiting.
  */
+export const aroundLog = (state) => logOf(state);   // r299 (the winter's city reads it)
+
 export function aroundCandidates(state, context = {}, atMs) {
   const log = logOf(state);
   const segment = aroundSegment(state, context);
   const out = [];
-  for (const find of [scoutCandidate, mediaCandidate, formCandidate, crowdCandidate, memoryCandidate]) {
+  for (const find of [scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate]) {
     const c = find(state, context, atMs, log);
     if (!c) continue;
-    const budget = AROUND.budget[c.kind]?.[segment] ?? 0;
+    const budget = (c.kind === 'city' ? cityPace(state).budget : AROUND.budget[c.kind])?.[segment] ?? 0;   // (r299 the city's by the mode)
     if ((log.n[c.kind]?.[segment] || 0) >= budget) continue;
     if (waiting(state, c.kind)) continue;
     out.push({ ...c, segment });

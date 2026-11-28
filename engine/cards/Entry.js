@@ -42,7 +42,7 @@ function _tell(via, where, cards) {
 /** Park `cards` (each with its deliverAtMs) in the schedule, in delivery order. Returns them. */
 export function toSchedule(s, cards, via) {
   for (const c of cards) if (!c._tier) c._tier = tierOf(c);   // r295 §122.178 its tier, decided once
-  for (const c of cards) { const t = partyTags(c); if (t) Object.assign(c, t); }   // r298 §122.185 its party, if it has one
+  for (const c of cards) { const t = partyTags(c); if (t) Object.assign(c, t, { _partySeason: c._season ?? s.seasonNum ?? 1 }); }   // r298 §122.185 its party, if it has one (r299 and its season)
   s.scheduledCards = [...(s.scheduledCards || []), ...cards].sort((a, b) => a.deliverAtMs - b.deliverAtMs);
   _tell(via, 'schedule', cards);
   return cards;
@@ -53,7 +53,7 @@ export function toSchedule(s, cards, via) {
  * `sort: false` leaves the inbox's order as it is (expire() never sorted). Returns them as they arrived.
  */
 export function toInbox(s, cards, arrivedAt, via, { sort = true } = {}) {
-  const arrived = cards.map(c => stampSender({ ...c, ...(partyTags(c) || {}), arrivedAtMs: arrivedAt(c), _tier: c._tier || tierOf(c) }, s));   // (r295 its tier; r298 its party)
+  const arrived = cards.map(c => stampSender({ ...c, ...(partyTags(c) ? { ...partyTags(c), _partySeason: c._season ?? s.seasonNum ?? 1 } : {}), arrivedAtMs: arrivedAt(c), _tier: c._tier || tierOf(c) }, s));   // (r295 its tier; r298 its party)
   // r296 §122.180 Important only: an optional message arriving now is the staff's (answered at the release; shown nowhere)
   if (importantOnly(s) && via !== VIA.EXPIRED && via !== VIA.DEBUG) for (const c of arrived) if (c._tier === TIERS.OPTIONAL) c._staffHandle = true;
   s.inbox = [...(s.inbox || []), ...arrived];

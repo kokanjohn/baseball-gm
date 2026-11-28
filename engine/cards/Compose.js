@@ -34,6 +34,8 @@ import * as LeagueTrades from '../LeagueTrades.js';
 import { clockNow } from '../Clock.js';
 import { dice, diceId, diceSeed, eventRand } from '../Dice.js';
 import { _logDealt } from './CardLog.js';
+import { cityWinterCandidate } from '../City.js';                       // r299 §122.187 the city in the winter
+import { aroundLog, noteAround, AROUND_DEFS } from '../AroundGame.js';
 import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
 import { releaseDueCards } from './FirstMoments.js';
 import { _uuid } from './Helpers.js';
@@ -333,6 +335,21 @@ export function deliverWinterStep(atMs, context = {}) {
   const m = Winter.winterDays(st, atMs).find(x => x.atMs === atMs && !(st.winter?.season === season && st.winter.done?.[x.key]));
   if (!m) return [];
   const late = clockNow() - atMs > 36 * 3_600_000;
+  // r299 §122.187 the winter's moment: the city's turn when one is due (two or three a month), else the winter's message
+  const city = late ? null : cityWinterCandidate(st, atMs, aroundLog(st));   // (a busy winter day too: the city doesn't wait for a quiet one)
+  if (city) {
+    StateManager.mutate(s => {
+      if (s.winter?.season !== season) s.winter = { season, done: {}, used: {} };
+      s.winter.done = { ...(s.winter.done || {}), [m.key]: true };
+    });
+    const inst = _createInstance({ ...AROUND_DEFS[city.id], party: city.party }, { ...context, _facts: city.facts }, StateManager.get());
+    if (inst) {
+      const card = _deliverAt({ ...inst, _winterCard: true, _rosterKey: `winter:${season}:${m.key}`, expiresAtMs: atMs + 4 * 86_400_000 }, atMs);
+      if (card) StateManager.mutate(s => noteAround(s, { ...city, segment: 'winter' }, atMs));
+      releaseDueCards(atMs);
+      return card ? [card] : [];
+    }
+  }
   const def = late ? null : Winter.pickCard(st, atMs, WINTER_POOL);
   StateManager.mutate(s => {
     if (s.winter?.season !== season) s.winter = { season, done: {}, used: {} };

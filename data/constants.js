@@ -1805,6 +1805,23 @@ export const DAY_PLAN = Object.freeze({
  *   media    PR after a big game: a walk-off, a shutout, a win in extra innings, a blowout (`blowout` runs); again after
  *            `mediaGapDays`
  */
+/**
+ * r299 §122.187 The city (the design: §122.186). Normal about one city message a week (Hardcore two: City.cityPace),
+ * `gapDays` apart; a few in the winter, `winterGapDays` apart. The costs by message ($K). The lasting effects by the
+ * standing: transit's night-crowd lift (`nightFill`), the police's overtime on each home game (`policeK`).
+ */
+export const CITY = Object.freeze({
+  budget: Object.freeze({ spring: 2, season: 20, stretch: 5 }),
+  gapDays: 6, winterGapDays: 10,
+  cost: Object.freeze({
+    city_police_crowd: [10, 30], city_late_trains: [15, 40], city_street_closure: [5, 15], city_parking: [10, 25],
+    city_council_seats: [5, 10], city_visitors_push: [15, 35], city_reading: [5, 15], city_celebration: [10, 30],
+    city_holiday_drive: [5, 20], city_chamber_dinner: [5, 15], city_transit_winter: [10, 30],
+  }),
+  nightFill: Object.freeze({ warm: 0.03, cool: -0.01, sour: -0.02 }),
+  policeK: Object.freeze({ cool: 3, sour: 6 }),
+});
+
 export const AROUND = Object.freeze({
   budget: Object.freeze({
     scout: Object.freeze({ spring: 0, season: 99, stretch: 99 }),
@@ -1812,6 +1829,7 @@ export const AROUND = Object.freeze({
     crowd: Object.freeze({ spring: 0, season: 9, stretch: 3 }),
     media: Object.freeze({ spring: 1, season: 22, stretch: 7 }),
     memory: Object.freeze({ spring: 1, season: 14, stretch: 4 }),   // r298 §122.185 a party's favor, or pulling back
+    city: Object.freeze({ spring: 2, season: 20, stretch: 5 }),     // r299 §122.187 (City.cityPace: Hardcore twice this)
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,

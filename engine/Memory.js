@@ -20,10 +20,11 @@
  *   recordOf(state, party, atMs)        [{ atMs, answer, w, big, moment }] oldest first
  *   standingOf(state, party, atMs)      { score, standing, moment }   (moment: the words of the latest that fits it)
  *   memoryOf(state, party, atMs)        { standing, recall, partyKind }   (what `when` reads, MessageParts)
+ *   personOf(state, party, season)      r299 the person in a city office ({ name, since, … }); a new face softens the record
  *
  * PURE: no StateManager.
  */
-import { PARTIES, PARTY_ASK, MEMORY } from '../data/parties.js';
+import { PARTIES, PARTY_ASK, MEMORY, CITY_PEOPLE, ELECTION_SEASONS, RETIRE_CHANCE, CITY_SURNAMES } from '../data/parties.js';
 import { withHistory } from './MessageHistory.js';
 import { dice, diceSeed } from './Dice.js';
 
@@ -55,6 +56,29 @@ export function partyName(state, party) {
     return t ? `the ${t.name}` : 'another club';
   }
   return castOf(state)[party]?.name || null;
+}
+
+/**
+ * r299 §122.187 The person in an office in a season: { name ('Mayor Okafor'), title, last, since (the season they
+ * took office), term (its count) }, or null for a party without one. Drawn from the save's dice: an election every
+ * four seasons (the mayor, the councilmember), a retirement now and then (the others).
+ */
+export function personOf(state, party, season = state?.seasonNum || 1) {
+  const role = CITY_PEOPLE[party];
+  if (!role) return null;
+  const seed = diceSeed(state);
+  let since = 1, term = 0;
+  if (role.term === 'election') {
+    // the cycle: the first election `offset` seasons in (a person already in office before it)
+    for (let y = 2; y <= season; y++) if ((y - 1 - (role.offset || 0)) % ELECTION_SEASONS === 0 && y - 1 >= (role.offset || 0)) {
+      // an election: the person in office may win again (half the time), or a new face
+      if (dice(seed, 'election', party, y)() < 0.5) { since = y; term++; }
+    }
+  } else {
+    for (let y = 2; y <= season; y++) if (dice(seed, 'retire', party, y)() < RETIRE_CHANCE) { since = y; term++; }
+  }
+  const last = CITY_SURNAMES[Math.floor(dice(seed, 'person', party, term)() * CITY_SURNAMES.length)];
+  return { name: `${role.title} ${last}`, title: role.title, last, since, term };
 }
 
 /** The kind of party ('sponsor', 'community', 'media', 'city', 'club'). */
@@ -95,7 +119,7 @@ export function recordOf(state, party, atMs = Infinity) {
     if (!answer) continue;
     const w = Number(c._partyW?.[answer]) || 0;
     const moment = c._partyMoment?.[answer] || c._partyMoment?.any || null;
-    out.push({ atMs: c.arrivedAtMs, answer, w, big: isBig(c, answer), moment });
+    out.push({ atMs: c.arrivedAtMs, answer, w, big: isBig(c, answer), moment, season: c._partySeason ?? c._season });
   }
   return out.sort((a, b) => a.atMs - b.atMs);
 }
@@ -104,10 +128,11 @@ export function recordOf(state, party, atMs = Infinity) {
 export function standingOf(state, party, atMs) {
   let score = 0, moment = null;
   const rec = recordOf(state, party, atMs);
+  const since = personOf(state, party)?.since ?? 0;   // r299 a new face in office: the record before counts less
   for (const e of rec) {
     const age = Math.max(0, (atMs - e.atMs) / DAY);
     const fade = e.big ? 1 : Math.max(0, 1 - age / (e.w < 0 ? MEMORY.slightDays : MEMORY.goodDays));
-    score += e.w * fade;
+    score += e.w * fade * (Number.isFinite(e.season) && e.season < since ? MEMORY.newFace : 1);
   }
   const standing = score >= MEMORY.warm ? 'warm' : score <= MEMORY.sour ? 'sour' : score <= MEMORY.cool ? 'cool' : 'neutral';
   // the latest moment that fits the standing: a good one for a warm party, a slight for a cool one
