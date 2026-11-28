@@ -173,7 +173,7 @@ export function deliverEventSteps(context = {}) {
       const e = s.calendar.events.find(x => x.id === evNow.id);
       if (e) e.done = true;
       const fin = s.userTeam?.finances;
-      if (o.takeK) Finance.post(fin, o.takeK, 'events', `Hosting: ${Cal.eventFacts(st, evNow).values.event}`, at);
+      if (o.takeK) Finance.post(fin, o.takeK, 'events', `Hosting: ${edef.title}`, at);
       if (o.repairK) Finance.post(fin, -o.repairK, 'facilities', 'Field repairs after an event', at);
       if (o.atmo) s.userTeam.atmosphere = Math.max(0, Math.min(100, (s.userTeam.atmosphere ?? 60) + o.atmo));
     });

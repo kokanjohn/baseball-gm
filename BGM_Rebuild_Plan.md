@@ -16546,3 +16546,19 @@ The city's full cast is its own release; how rivals act on trades is the rivals 
 **App:** `tfo-v2-r300`. Calendar.js, BallDate.js, EventCards.js and cards-events.js precached. "Hosting events" under Money in. Fresh team: not needed (an old save lays out its season's calendar at its next delivery; events already past are left behind).
 
 **Next** (§122.169's order): rivals and history. Backstories with other clubs (an invented past and history made in play), which the GM must become aware of, and which change how a rival's GM deals with us on trades. Design choices to the user first.
+
+---
+
+## §122.190 — r301: events by their titles (Nov 28)
+
+**The user's word:** the Schedule showed "A classic car show"; it should say "Classic Car Show", for every event like it.
+
+- Each event has a `title` (data/cards-events.js): "Classic Car Show", "County Fair", "City Marathon", "State High School Championship", "Food & Music Festival", "Wedding at Home Plate", "Hot-Air Balloon Festival", "TV Series Finale Shoot"…
+- The title shows on the Schedule card (`Calendar.hosted`) and on the books ("Hosting: Classic Car Show").
+- The messages still say it the way a sentence does ("We heard from the organizer about a classic car show"): `name`.
+- **Checks:**
+  - check-calendar (20): every event has a title in Title Case with no "a" or "the", and the Schedule's list uses it;
+  - test-event-schedule-ui: the card reads "Classic Car Show".
+  - The records kept again: only the books' label changed; the messages and the games match.
+  - The season harness 3,825/3,825.
+- **App:** `tfo-v2-r301`. No fresh team.

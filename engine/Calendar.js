@@ -302,7 +302,7 @@ export function hosted(state) {
   return cal.events.filter(ev => answerOf(state, ev, 'ask') === 'yes').map(ev => {
     const def = EVENT_DEFS[ev.defId];
     const f = eventFacts(state, ev);
-    return { id: ev.id, name: f.values.event_cap, place: def.place, placeWords: PLACE_WORDS[def.place], start: startOf(ev), days: ev.days, hour: def.hour,
+    return { id: ev.id, name: def.title, place: def.place, placeWords: PLACE_WORDS[def.place], start: startOf(ev), days: ev.days, hour: def.hour,
              moved: ev.moved || null, lost: ev.lost || [], cancelled: !!ev.cancelled, done: !!ev.done, size: def.size };
   });
 }

@@ -60,6 +60,10 @@ const y1 = Cal.yearlyOf(S()), n1 = Cal.newOf(S(), 1), n2 = Cal.newOf(S(), 2), o 
 check(`…the yearly ones the same each season (${y1.join(', ')}); the new none of last season's; the once-only never twice (${o.length} over six seasons)`,
   JSON.stringify(Cal.yearlyOf(S())) === JSON.stringify(y1) && y1[0] === 'county_fair' && !n2.some(id => n1.includes(id)) && new Set(o).size === o.length);
 
+check('…each with its title, as the Schedule shows it (Title Case, no "a" or "the")',
+  EVENTS.every(e => e.title && !/^(a|an|the) /i.test(e.title) && e.title.split(' ').every(w => /^(at|of|on|in|and|&|the)$/.test(w) || /^[A-Z0-9]/.test(w))),
+  EVENTS.filter(e => !e.title || /^(a|an|the) /i.test(e.title)).map(e => e.id).join(', '));
+
 // ── The messages ──
 const defs = [...EVENT_STEPS, ...EVENT_NOTICES];
 const probs = defs.flatMap(d => partsProblems(d));
@@ -140,7 +144,7 @@ if (lotEv) {
 
 // ── The Schedule ──
 const h = Cal.hosted(S());
-check(`the Schedule: the events agreed to (${h.length}), with their dates as they stand`, h.length === agreed.length && h.every(x => x.name && x.placeWords && Number.isFinite(x.start)));
+check(`the Schedule: the events agreed to (${h.length}: ${h.map(x => x.name).join(', ')}), by title, with their dates as they stand`, h.length === agreed.length && h.every(x => x.name === Cal.EVENT_DEFS[x.id.split(':')[1]].title && x.placeWords && Number.isFinite(x.start)));
 
 // ── Important only ──
 SM.mutate(s => { s.settings.messageMode = 'important'; });

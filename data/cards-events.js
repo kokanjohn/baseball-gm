@@ -4,6 +4,7 @@
  *
  * EVENTS: what can happen at the ballpark. Each save keeps four yearly events (the county fair in the lot always one
  * of them), draws four new ones each season, and two once-only ones that never come again (Calendar.js lays them out).
+ *   title    its name as a title, on the Schedule and the books ('Classic Car Show'); `name` is how a sentence says it
  *   kind     'yearly' | 'new' | 'once'
  *   size     'big' (a story of 6–8 messages) | 'small' (2–3)
  *   place    'field' (never on a home game's day) | 'lot' | 'plaza' | 'concourse' (may meet a home game: the parking)
@@ -22,57 +23,57 @@
 
 export const EVENTS = [
   // ── Yearly (the save keeps four; the fair always) ─────────────────────────
-  { id: 'county_fair', kind: 'yearly', size: 'big', place: 'lot', days: 3, hour: 10, month: 6, week: 2, weekend: true, party: 'fair_board', dept: 'Community Relations', feeK: [90, 140], wx: 80,
+  { id: 'county_fair', title: 'County Fair', kind: 'yearly', size: 'big', place: 'lot', days: 3, hour: 10, month: 6, week: 2, weekend: true, party: 'fair_board', dept: 'Community Relations', feeK: [90, 140], wx: 80,
     name: 'the County Fair', hook: 'Rides, livestock barns and a midway fill the lot for three days, the same as every July.', worry: 'Half the parking lot disappears for three days.' },
-  { id: 'marathon', kind: 'yearly', size: 'small', place: 'plaza', days: 1, hour: 7, month: 3, week: 4, sunday: true, party: 'race_org', dept: 'Community Relations', feeK: [15, 25], wx: 90,
+  { id: 'marathon', title: 'City Marathon', kind: 'yearly', size: 'small', place: 'plaza', days: 1, hour: 7, month: 3, week: 4, sunday: true, party: 'race_org', dept: 'Community Relations', feeK: [15, 25], wx: 90,
     name: 'the city marathon', hook: 'The finish line sits on the plaza outside the gates, with the runners crossing in view of the ballpark.', worry: 'The streets around the ballpark close until early afternoon.' },
-  { id: 'hs_championship', kind: 'yearly', size: 'small', place: 'field', days: 1, hour: 13, month: 5, week: 1, party: 'schools', dept: 'Community Relations', feeK: [10, 20], wx: 60, from: 'rv7',
+  { id: 'hs_championship', title: 'State High School Championship', kind: 'yearly', size: 'small', place: 'field', days: 1, hour: 13, month: 5, week: 1, party: 'schools', dept: 'Community Relations', feeK: [10, 20], wx: 60, from: 'rv7',
     name: 'the state high school championship', hook: 'The two best high school teams in the state want to play the final on a big-league field.', worry: 'Two teams of teenagers on the grass, and their cleats.' },
-  { id: 'charity_run', kind: 'yearly', size: 'small', place: 'plaza', days: 1, hour: 8, month: 4, week: 2, weekend: true, party: 'charity', dept: 'Community Relations', feeK: [0, 5], wx: 90, from: 'rv9',
+  { id: 'charity_run', title: 'Charity Run', kind: 'yearly', size: 'small', place: 'plaza', days: 1, hour: 8, month: 4, week: 2, weekend: true, party: 'charity', dept: 'Community Relations', feeK: [0, 5], wx: 90, from: 'rv9',
     name: 'the charity run', hook: 'The run finishes with a lap of the warning track and a crossing at home plate.', worry: 'Thousands of runners and their families on the concourse at once.' },
-  { id: 'food_festival', kind: 'yearly', size: 'big', place: 'lot', days: 2, hour: 11, month: 8, week: 2, weekend: true, party: 'food_fest', dept: 'Partnerships', feeK: [60, 100], wx: 80,
+  { id: 'food_festival', title: 'Food & Music Festival', kind: 'yearly', size: 'big', place: 'lot', days: 2, hour: 11, month: 8, week: 2, weekend: true, party: 'food_fest', dept: 'Partnerships', feeK: [60, 100], wx: 80,
     name: 'the food and music festival', hook: 'Food trucks, two small stages and a beer garden take over the lot for a weekend.', worry: 'The lot is gone for two days, and the cleanup runs long.' },
-  { id: 'college_classic', kind: 'yearly', size: 'small', place: 'field', days: 1, hour: 18, month: 3, week: 2, party: 'university', dept: 'Community Relations', feeK: [20, 35], wx: 60, from: 'rv3',
+  { id: 'college_classic', title: 'College Rivalry Game', kind: 'yearly', size: 'small', place: 'field', days: 1, hour: 18, month: 3, week: 2, party: 'university', dept: 'Community Relations', feeK: [20, 35], wx: 60, from: 'rv3',
     name: 'the college rivalry game', hook: 'The two local universities want their rivalry game under the lights at a big-league park.', worry: 'A night game on our grass right before we come home.' },
 
   // ── New each season ───────────────────────────────────────────────────────
-  { id: 'concert', kind: 'new', size: 'big', place: 'field', days: 1, hour: 19, weekend: true, party: 'promoter', dept: 'Partnerships', feeK: [150, 250], wx: 70, from: 'rv1',
+  { id: 'concert', title: 'Stadium Concert', kind: 'new', size: 'big', place: 'field', days: 1, hour: 19, weekend: true, party: 'promoter', dept: 'Partnerships', feeK: [150, 250], wx: 70, from: 'rv1',
     name: 'a stadium concert', hook: 'A stage goes up in center field and the floor fills with fans for one night.', worry: 'Lighting towers in the outfield and a teardown right before we come home.' },
-  { id: 'youth_tournament', kind: 'new', size: 'small', place: 'field', days: 2, hour: 9, weekend: true, party: 'youth_league', dept: 'Community Relations', feeK: [15, 30], wx: 60, from: 'rv2',
+  { id: 'youth_tournament', title: 'Youth Tournament', kind: 'new', size: 'small', place: 'field', days: 2, hour: 9, weekend: true, party: 'youth_league', dept: 'Community Relations', feeK: [15, 30], wx: 60, from: 'rv2',
     name: 'a youth tournament', hook: 'Sixteen youth teams want to play their championship rounds on our field.', worry: 'Two days of games on the infield dirt.' },
-  { id: 'corporate_day', kind: 'new', size: 'small', place: 'field', days: 1, hour: 11, party: 'presenting_sponsor', dept: 'Partnerships', feeK: [30, 50], wx: 70, from: 'rv4',
+  { id: 'corporate_day', title: 'Corporate Field Day', kind: 'new', size: 'small', place: 'field', days: 1, hour: 11, party: 'presenting_sponsor', dept: 'Partnerships', feeK: [30, 50], wx: 70, from: 'rv4',
     name: 'a corporate field day', hook: 'The presenting sponsor wants its employees on the field for batting practice and a softball game.', worry: 'Three hundred office workers on the grass.' },
-  { id: 'music_festival', kind: 'new', size: 'big', place: 'field', days: 2, hour: 14, weekend: true, party: 'promoter', dept: 'Partnerships', feeK: [200, 300], wx: 75, from: 'rv6',
+  { id: 'music_festival', title: 'Music Festival', kind: 'new', size: 'big', place: 'field', days: 2, hour: 14, weekend: true, party: 'promoter', dept: 'Partnerships', feeK: [200, 300], wx: 75, from: 'rv6',
     name: 'a music festival', hook: 'Two stages in the outfield and a weekend of bands, the biggest thing in town that weekend.', worry: 'Two days of crowds on the grass, and the neighbors and the noise.' },
-  { id: 'film_shoot', kind: 'new', size: 'small', place: 'field', days: 2, hour: 7, party: null, dept: 'Partnerships', feeK: [50, 80], wx: 60, from: 'rv8',
+  { id: 'film_shoot', title: 'Film Shoot', kind: 'new', size: 'small', place: 'field', days: 2, hour: 7, party: null, dept: 'Partnerships', feeK: [50, 80], wx: 60, from: 'rv8',
     name: 'a film shoot', hook: 'A film crew wants the ballpark for the big game scene, empty seats dressed as a full house.', worry: 'Cranes and camera track on the field for two days.' },
-  { id: 'fireworks', kind: 'new', size: 'small', place: 'field', days: 1, hour: 21, party: 'city', dept: 'Community Relations', feeK: [5, 15], wx: 60, from: 'rv10',
+  { id: 'fireworks', title: 'Fireworks Night', kind: 'new', size: 'small', place: 'field', days: 1, hour: 21, party: 'city', dept: 'Community Relations', feeK: [5, 15], wx: 60, from: 'rv10',
     name: 'a fireworks night', hook: 'The city wants to launch its fireworks show from the outfield.', worry: 'The launch crew on the grass, and the debris after.' },
-  { id: 'wedding', kind: 'new', size: 'small', place: 'field', days: 1, hour: 16, weekend: true, party: null, dept: 'Partnerships', feeK: [20, 35], wx: 60, from: 'rv11',
+  { id: 'wedding', title: 'Wedding at Home Plate', kind: 'new', size: 'small', place: 'field', days: 1, hour: 16, weekend: true, party: null, dept: 'Partnerships', feeK: [20, 35], wx: 60, from: 'rv11',
     name: 'a wedding at home plate', hook: 'A couple of lifelong fans want to marry at home plate, with the reception on the concourse.', worry: 'A tent on the warning track and a dance floor by the dugout.' },
-  { id: 'car_show', kind: 'new', size: 'small', place: 'lot', days: 1, hour: 9, sunday: true, party: null, dept: 'Partnerships', feeK: [10, 20], wx: 85,
+  { id: 'car_show', title: 'Classic Car Show', kind: 'new', size: 'small', place: 'lot', days: 1, hour: 9, sunday: true, party: null, dept: 'Partnerships', feeK: [10, 20], wx: 85,
     name: 'a classic car show', hook: 'Two hundred classic cars park in rows across the lot for a Sunday.', worry: 'The lot is full of cars that aren\'t going anywhere.' },
-  { id: 'beer_fest', kind: 'new', size: 'big', place: 'lot', days: 1, hour: 12, weekend: true, party: 'brewery', dept: 'Partnerships', feeK: [40, 70], wx: 80,
+  { id: 'beer_fest', title: 'Craft Beer Festival', kind: 'new', size: 'big', place: 'lot', days: 1, hour: 12, weekend: true, party: 'brewery', dept: 'Partnerships', feeK: [40, 70], wx: 80,
     name: 'a craft beer festival', hook: 'Forty local breweries pour in tents across the lot and up onto the plaza.', worry: 'A lot full of tents, and a crowd that has been drinking all afternoon.' },
 
   // ── Once only ─────────────────────────────────────────────────────────────
-  { id: 'world_tour', kind: 'once', size: 'big', place: 'field', days: 2, hour: 19, weekend: true, party: 'promoter', dept: 'Partnerships', feeK: [400, 600], wx: 75,
+  { id: 'world_tour', title: 'World Tour Concert', kind: 'once', size: 'big', place: 'field', days: 2, hour: 19, weekend: true, party: 'promoter', dept: 'Partnerships', feeK: [400, 600], wx: 75,
     name: 'the world tour', hook: 'One of the biggest bands on the planet wants two nights here on its farewell world tour.', worry: 'Two nights of fifty thousand fans on the field.' },
-  { id: 'soccer_friendly', kind: 'once', size: 'big', place: 'field', days: 1, hour: 19, party: 'promoter', dept: 'Partnerships', feeK: [250, 350], wx: 85,
+  { id: 'soccer_friendly', title: 'International Soccer Friendly', kind: 'once', size: 'big', place: 'field', days: 1, hour: 19, party: 'promoter', dept: 'Partnerships', feeK: [250, 350], wx: 85,
     name: 'an international soccer friendly', hook: 'Two famous European clubs want to play a summer friendly here, with a full-size pitch laid over the field.', worry: 'Sod laid over the infield, and a field to rebuild in a hurry.' },
-  { id: 'film_premiere', kind: 'once', size: 'small', place: 'field', days: 1, hour: 20, party: null, dept: 'Partnerships', feeK: [60, 100], wx: 60,
+  { id: 'film_premiere', title: 'Film Premiere', kind: 'once', size: 'small', place: 'field', days: 1, hour: 20, party: null, dept: 'Partnerships', feeK: [60, 100], wx: 60,
     name: 'a film premiere on the field', hook: 'A studio wants to premiere its baseball film on a giant screen in center field.', worry: 'A screen the size of a building in the outfield.' },
-  { id: 'youth_finals', kind: 'once', size: 'big', place: 'field', days: 3, hour: 10, party: 'youth_league', dept: 'Community Relations', feeK: [80, 120], wx: 65,
+  { id: 'youth_finals', title: 'National Youth Baseball Finals', kind: 'once', size: 'big', place: 'field', days: 3, hour: 10, party: 'youth_league', dept: 'Community Relations', feeK: [80, 120], wx: 65,
     name: 'the national youth baseball finals', hook: 'The national youth finals want our ballpark for three days, broadcast across the country.', worry: 'Three straight days of games on the field.' },
-  { id: 'balloon_festival', kind: 'once', size: 'big', place: 'lot', days: 2, hour: 6, weekend: true, party: null, dept: 'Partnerships', feeK: [70, 110], wx: 70,
+  { id: 'balloon_festival', title: 'Hot-Air Balloon Festival', kind: 'once', size: 'big', place: 'lot', days: 2, hour: 6, weekend: true, party: null, dept: 'Partnerships', feeK: [70, 110], wx: 70,
     name: 'a hot-air balloon festival', hook: 'Forty balloons launch from the lot at dawn and glow over the ballpark at night.', worry: 'The lot is a launch field for two days.' },
-  { id: 'drone_show', kind: 'once', size: 'small', place: 'field', days: 1, hour: 21, party: null, dept: 'Partnerships', feeK: [40, 70], wx: 60,
+  { id: 'drone_show', title: 'Record-Setting Drone Show', kind: 'once', size: 'small', place: 'field', days: 1, hour: 21, party: null, dept: 'Partnerships', feeK: [40, 70], wx: 60,
     name: 'a record-setting drone show', hook: 'A tech company wants to set a world record with five thousand drones over the ballpark.', worry: 'A launch grid across the outfield.' },
-  { id: 'college_football', kind: 'once', size: 'big', place: 'field', days: 1, hour: 15, month: 8, party: 'university', dept: 'Partnerships', feeK: [200, 300], wx: 90,
+  { id: 'college_football', title: 'College Football Game', kind: 'once', size: 'big', place: 'field', days: 1, hour: 15, month: 8, party: 'university', dept: 'Partnerships', feeK: [200, 300], wx: 90,
     name: 'a college football game', hook: 'A college wants to play a football game on a gridiron laid across the outfield.', worry: 'Goalposts in the outfield and a field torn up by cleats.' },
-  { id: 'jazz_night', kind: 'once', size: 'small', place: 'concourse', days: 1, hour: 18, party: null, dept: 'Community Relations', feeK: [20, 40], wx: 70,
+  { id: 'jazz_night', title: 'Jazz Night', kind: 'once', size: 'small', place: 'concourse', days: 1, hour: 18, party: null, dept: 'Community Relations', feeK: [20, 40], wx: 70,
     name: 'a jazz night on the concourse', hook: 'A summer jazz series wants an evening of bands along the concourse.', worry: 'Stages and chairs on the concourse.' },
-  { id: 'tv_finale', kind: 'once', size: 'small', place: 'field', days: 2, hour: 8, party: null, dept: 'Partnerships', feeK: [90, 140], wx: 60,
+  { id: 'tv_finale', title: 'TV Series Finale Shoot', kind: 'once', size: 'small', place: 'field', days: 2, hour: 8, party: null, dept: 'Partnerships', feeK: [90, 140], wx: 60,
     name: 'a TV series finale shoot', hook: 'A hit TV series wants to film its finale at the ballpark.', worry: 'Two days of crew, lights and cables on the field.' },
 ];
 

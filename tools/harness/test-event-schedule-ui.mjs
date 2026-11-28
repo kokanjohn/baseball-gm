@@ -44,8 +44,8 @@ await page.evaluate(() => document.querySelectorAll('#schedule-content .month-he
 await page.waitForTimeout(500);
 const rows = await page.evaluate(() => [...document.querySelectorAll('#schedule-content .event-item')].map(r => ({ text: r.innerText.replace(/\s+/g, ' '), off: r.classList.contains('event-off'), fc: !!r.querySelector('[data-ev-fc]') })));
 check(`the hosted events are on the Schedule (${rows.length})`, rows.length === 3, JSON.stringify(rows));
-const car = rows.find(r => /classic car show/i.test(r.text));
-check(`…like a game: its date, name, place and time (“${car?.text.slice(0, 90)}”)`, !!car && /Hosting · in the parking lot/.test(car.text) && /\d{1,2}:\d{2}/.test(car.text) && /event/i.test(car.text));
+const car = rows.find(r => /Classic Car Show/.test(r.text));
+check(`…like a game: its date, title, place and time (“${car?.text.slice(0, 90)}”)`, !!car && !/\bA classic car show/i.test(car.text) && /Hosting · in the parking lot/.test(car.text) && /\d{1,2}:\d{2}/.test(car.text) && /event/i.test(car.text));
 check('…with its forecast within ten days', !!car?.fc);
 await page.waitForTimeout(2500);
 const fcText = await page.evaluate(() => document.querySelector('#schedule-content [data-ev-fc]')?.textContent.trim());
