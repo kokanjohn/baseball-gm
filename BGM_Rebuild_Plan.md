@@ -16587,3 +16587,45 @@ Three of the four had gone stale behind decisions made since they were written, 
 - The day strip stays as it is sideways (one-line chips, or one chip with the rest a tap away, were offered).
 - test-landscape-ui now expects three whole player rows beneath it.
 - With that, all four pass: the screen tests are 65 of 65 (the rename test with its save made).
+
+---
+
+## §122.192 — Rivals and history: the design, decided with the user (Nov 28; not built yet)
+
+**What it is** (§122.169): backstories with other clubs, a mix of an invented past (before the save) and history made in play by the GM's decisions. The GM must become aware of them. A rival's history changes how its GM deals with us on trades (harder terms, refusing to call).
+
+**Today:**
+- Trade rapport per club (0–100, shown as a grade in the trade screen; lowballs and backing out lower it, golf raises it).
+- Memory, with each club's GM a party.
+- The rival-series situation (the closest division club in town).
+- Nothing ties them together; no club has a past; nothing remembers a playoff series, a pennant race or a soured trade.
+
+**The proposal:**
+1. **A history engine** (pure): each club's past with ours as moments (when, what, who came out ahead, how much it still stings).
+2. **An invented past per save,** with names and years: a famous playoff series, a lopsided old trade, a manager who jumped ship, a city rivalry over a stadium vote.
+3. **History made in play,** recorded as it happens.
+4. **Awareness:**
+   - a briefing early in the first season;
+   - mentions where they matter (series previews, trade messages, the rival series);
+   - a message when new history forms.
+5. **Trades:** built on rapport and memory.
+6. **The crowd:** a rival's visit draws a bigger, louder crowd.
+
+**Decided with the user (Nov 28):**
+1. **3–4 clubs start with a past:**
+   - one bitter arch-rival, usually in our division;
+   - one or two old grudges;
+   - one friendly club.
+   - Others can join through play.
+2. **History made in play, this release:**
+   - playoff series and pennant races (eliminating them or being eliminated; a division title decided late between us);
+   - trades that soured (a player traded either way who breaks down or blossoms soon after; a deal backed out of);
+   - tense series (a run of hit batters in a series between us; the sim's own hit-by-pitches, no new brawl mechanics).
+   - Coaches and managers hired away: not this release.
+3. **Messages only:** no team-sheet history; told and felt through messages (as memory).
+4. **Noticeable on trades, and both ways** (the user's own answer):
+   - A rival: harder terms (it wants about 15% more back in a deal) and it calls about half as often. A bitter one won't take our calls for a stretch.
+   - A friendly club: easier terms (about 10% less) and it calls more often.
+   - The user read the proposal's "asks more" as how often a club asks. It meant the price. Recorded both ways here: a rival calls less, a friendly club more.
+
+**Next:** build rivals and history (r302) on the user's go.
