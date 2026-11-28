@@ -16394,3 +16394,51 @@ The city's full cast is its own release; how rivals act on trades is the rivals 
 **App:** `tfo-v2-r299`. City.js and cards-city.js precached. "Game-day operations" in Money out. Fresh team: not needed (an old save's city starts with this release; its people are drawn, not stored).
 
 **Next** (§122.169's order): the calendar and events. A mix of fixed yearly events (a fair sharing our parking lot every July), events new each season, and events that happen once; each a story planned ahead. Design choices to the user first.
+
+---
+
+## §122.188 — The calendar and events: the design, decided with the user (Nov 28; not built yet)
+
+**What it is** (§122.169):
+- A mix of events:
+  - fixed yearly events (a fair sharing our parking lot every July, from the user's own ballpark);
+  - events new each season;
+  - events that happen once and never again.
+- Every event is a story planned ahead: first contact weeks or months before, planning decisions, the days around it, how it went.
+- Events at the ballpark happen before and during road trips, not only while we're away.
+
+**Today:** eleven ballpark events in the road pool (rv1–rv11: a concert, a tournament, a college game, a corporate day, a music festival, the high school championship, a film shoot, a charity run, fireworks, a wedding…). Each is one message ("host it while we're on the road?"), now and then with a follow-up. None is planned ahead, none comes every year, and none falls on a home game.
+
+**The proposal:**
+1. **A calendar engine** (pure) that lays out the season's events when the season is built:
+   - yearly ones on their dates every year;
+   - new ones drawn for the season;
+   - once-only ones never again in the save.
+   - Each has its dates, its place (the field, the parking lot, the concourse, the plaza), and whether it meets a homestand or a road trip.
+2. **Each a story in messages:** first contact weeks or months ahead; planning decisions on the way (staffing, parking, security, the field's protection, a sponsor tie-in); the days around it; how it went.
+3. **Its party in memory:** the fair board, a promoter, the school association. Saying no is remembered, and a yearly event's organizer remembers last year.
+4. **The daily count:** its messages count toward the day plan like the rest.
+
+**Decided with the user (Nov 28):**
+1. **About ten events a season:** 4 yearly, 4 new each season, 2 once-only (the user's choice).
+2. **The story varies by size:** a big event 6–8 messages, a small one 2–3.
+3. **The existing eleven turned into stories,** in the new calendar; their single messages retire.
+4. **Crowds, money, goodwill:**
+   - an event in the lot during a homestand cuts parking, and the crowd with it, unless it's planned for;
+   - events earn money; their parties remember.
+   - The field's condition waits for "decisions that change play".
+5. **On the Schedule, a full card** (the user's own answer): an event the club agreed to host shows on the Schedule screen like a game.
+   - Its card carries its weather (the forecast, as a game's).
+   - The weather can hit an event: it may be postponed and rescheduled, as games are.
+   - Messages carry it (the organizer asking for a new date, the clash with a home game it may bring).
+6. **The same calendar in every mode.** In Important only the staff answer a small event's optional messages; the big decisions still reach the GM.
+
+**Open, to settle in the build's first step:**
+- how an event's weather is drawn (WeatherEngine's day at the ballpark, as a game's);
+- what calls one off (its own thresholds: an outdoor concert in rain, a fair in a storm);
+- where a rescheduled date may go (the next open day, never over a home game unless the organizer asks and the GM agrees).
+
+**Next:** build the calendar (r300) on the user's go, in phases:
+1. the calendar and its weather;
+2. the stories, with the existing eleven converted;
+3. the Schedule card.
