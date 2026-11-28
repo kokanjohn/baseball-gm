@@ -23,7 +23,9 @@ const people = await page.evaluate(async (theme) => {
   const GE = await import('/baseball-gm/engine/GameEngine.js');
   await GE.startNewGame({ archetypeId: 'contender', gmName: 'GM', city: 'Riverton', nickname: 'Rails', icon: '⚾', primaryColor: '#1B2A4A', secondaryColor: '#3A1F1F', region: 'east', gameMode: 'live' });
   const SM = await import('/baseball-gm/store/StateManager.js');
-  const { state } = await (await fetch('/ms-state.json')).json();
+  const res = await fetch('/ms-state.json');
+  if (!res.ok || !/json/.test(res.headers.get('content-type') || '')) throw new Error('No three-season save at the test server\'s root (/ms-state.json). Make it first: STATE_DUMP=<server root>/ms-state.json ARCH=contender GM=all node tools/harness/multi-season.mjs 3 1');
+  const { state } = await res.json();
   state.settings = { ...(state.settings || {}), theme };
   SM.mutate(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, state); });   // (this slot, holding the save)
   const App = await import('/baseball-gm/ui/App.js'); await App.init();

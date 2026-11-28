@@ -16562,3 +16562,23 @@ The city's full cast is its own release; how rivals act on trades is the rivals 
   - The records kept again: only the books' label changed; the messages and the games match.
   - The season harness 3,825/3,825.
 - **App:** `tfo-v2-r301`. No fresh team.
+
+---
+
+## §122.191 — The four screen tests failing since r289, looked into (Nov 28)
+
+Three of the four had gone stale behind decisions made since they were written, or were missing what they run on. The game wasn't broken.
+
+1. **test-rename-everywhere-ui:**
+   - It runs on a three-season save at the test server's root (/ms-state.json, made by multi-season.mjs with `STATE_DUMP`, §122.163). The save wasn't there, so the page fetched HTML where it expected JSON.
+   - With the save made, it passes (51 views, no old name).
+   - It now says what's missing, and how to make it, when the save isn't there.
+2. **test-swipe-close-ui:**
+   - It still held the first spring game's starters to two innings (r154). §122.151 (r272, the user's request) changed that to an inning or two short of a regular-season start (two short at camp's start).
+   - Its starters went 3.0 of 3 and 6.0 of 6: right. It now checks each against `springStarterInnings(0, seasonStarterInnings(p))`.
+3. **test-roster-advice-ui:**
+   - It looked for the manager's reply ("I'll leave it unless something changes") the moment "I Have a Plan" was tapped. §122.150 (r271) ended instant replies: the headline is the choice, and a reply isn't shown.
+   - It now checks the headline is "I Have a Plan" and no instant reply.
+4. **test-landscape-ui ("3 whole player rows" sideways, 5 expected):**
+   - A real change in what the GM sees. The day strip (r242, §122.121), above the Hitters table, takes about 60px; sideways that leaves 3 player rows above the nav where there were 6.
+   - A layout question for the user: see the next section.

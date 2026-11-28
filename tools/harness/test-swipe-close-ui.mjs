@@ -1,5 +1,5 @@
 // r154 Every bottom sheet closes with a swipe down (ui/components/SwipeClose.js), in the real app on a
-// touch screen — and the first spring game's starter goes two innings, not eight.
+// touch screen — and the first spring game's starter goes an inning or two short of a season start (r272 §122.151), not eight.
 //   node tools/harness/test-swipe-close-ui.mjs outDir [theme]
 // Needs a static server on :8765 serving the repo's parent (…/baseball-gm/).
 import { createRequire } from 'node:module';
@@ -47,14 +47,18 @@ for (let k = 0; k < 4 && !g0?.committed; k++) {
     const done = SM.get().schedule[k];
     const box = done.boxScore;
     const sp = (side) => box?.[side]?.pitchers?.[0];
+    // r272 §122.151 a spring starter goes an inning or two short of a regular-season start (two short at camp's start)
+    const PE = await import('/baseball-gm/engine/PitchingEngine.js');
+    const st = SM.get();
+    const limit = (p) => { const pl = p && (st.players?.[p.id] || Object.values(st.players || {}).find(x => x.name === p.name)); return pl ? PE.springStarterInnings(0, PE.seasonStarterInnings(pl)) : null; };
     return { committed: !!done._committed && done.status !== 'postponed' && !!box, spring: !!g.isSpring, status: done.status, k,
-             starters: ['away', 'home'].map(s => ({ name: sp(s)?.name, outs: sp(s)?.ipOuts })) };
+             starters: ['away', 'home'].map(s => ({ name: sp(s)?.name, outs: sp(s)?.ipOuts, limit: limit(sp(s)) })) };
   }, k);
   gi = k;
 }
 check(`the first spring game played (game ${gi + 1}) is on the schedule`, g0.committed && g0.spring, JSON.stringify(g0));
-check(`first spring game: each starter goes two innings, no more (${g0.starters.map(s => `${s.name} ${Math.floor((s.outs || 0) / 3)}.${(s.outs || 0) % 3}`).join(', ')})`,
-      g0.starters.every(s => s.outs > 0 && s.outs <= 6), JSON.stringify(g0.starters));
+check(`first spring game: each starter goes no more than two innings short of a season start (r272: ${g0.starters.map(s => `${s.name} ${Math.floor((s.outs || 0) / 3)}.${(s.outs || 0) % 3} of ${s.limit}`).join(', ')})`,
+      g0.starters.every(s => s.outs > 0 && Number.isFinite(s.limit) && s.outs <= s.limit * 3), JSON.stringify(g0.starters));
 await page.evaluate(async () => { const App = await import('/baseball-gm/ui/App.js'); await App.init(); });
 await page.waitForTimeout(800);
 

@@ -59,7 +59,8 @@ const after = await page.evaluate(async (id) => {
   return { choice: c?.choice, quiet: Object.keys(SM.get().adviceQuiet || {}).length, text: document.body.innerText };
 }, first.id);
 check('"I Have a Plan": answered, and quiet for that pairing', after.choice === 'no' && after.quiet === 1);
-check('…the reply shows', /leave it unless something changes/.test(after.text));
+// r271 §122.150 no instant reply from the sender: the headline is the choice, and the manager's reply isn't shown
+check('…the headline is the choice ("I Have a Plan"), not an instant reply', /I Have a Plan/.test(after.text) && !/leave it unless something changes/.test(after.text));
 await page.waitForTimeout(2600);
 await page.screenshot({ path: `${out}/advice-plan-${theme}.png` });
 
