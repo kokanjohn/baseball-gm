@@ -16582,3 +16582,8 @@ Three of the four had gone stale behind decisions made since they were written, 
 4. **test-landscape-ui ("3 whole player rows" sideways, 5 expected):**
    - A real change in what the GM sees. The day strip (r242, §122.121), above the Hitters table, takes about 60px; sideways that leaves 3 player rows above the nav where there were 6.
    - A layout question for the user: see the next section.
+
+**Decided with the user (Nov 28):**
+- The day strip stays as it is sideways (one-line chips, or one chip with the rest a tap away, were offered).
+- test-landscape-ui now expects three whole player rows beneath it.
+- With that, all four pass: the screen tests are 65 of 65 (the rename test with its save made).

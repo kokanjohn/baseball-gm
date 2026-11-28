@@ -122,7 +122,8 @@ const fold = await page.evaluate(() => {
   return { oneLine: [...h].every(r => Math.abs(r.getBoundingClientRect().top - t.top) < 16), top: Math.round(top.getBoundingClientRect().height), rows, imp: Math.round(imp) };
 });
 check(`sideways, Team: the title, payroll, OVR and both bars on one line, ${fold.top}px with the sub-tabs`, fold.oneLine && fold.top <= 90);
-check(`sideways, Team: ${fold.rows} whole player rows show (was 2)`, fold.rows >= 5);
+// (§122.191 the user's choice: the day strip stays as it is sideways, so three whole rows show beneath it)
+check(`sideways, Team: ${fold.rows} whole player rows show beneath the day strip`, fold.rows >= 3);
 check(`sideways, Team: the season line spreads to the right edge (IMP ends at ${fold.imp}px)`, fold.imp >= 830);
 await page.screenshot({ path: `${out}/landscape-team-${theme}.png` });
 
