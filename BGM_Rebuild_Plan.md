@@ -16931,3 +16931,32 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 111 `check-*.mjs`; the season harness 3,829/3,829; screen tests 65 of 65.
 
 **App:** `tfo-v2-r305`. Fresh team: not needed.
+
+## §122.199 — Varied wording for the older messages: the measure and the plan (Nov 29; decided with the user, not built yet)
+
+**The measure** (the three kept records, four seasons, 3,541 messages):
+- **Data messages:** 385 live; 57 in parts; **328 in a single wording**. They are **30%** of deliveries; each comes at most 2–4 times a season (the pools' repeat rules). The top 80 make up 66% of their deliveries. **102 never came** in four seasons.
+- **Messages the engine writes in code:** **48%** of deliveries, and they repeat most. Per season:
+  - roster_advice 41, rest_ask 35.5, open_spots 20.5;
+  - injury_act1 and injury_act2 16 each;
+  - lt_offer 14.5, il_return 12.8, manager_fill 11.8, cb_work 10.3, lineup_return 10, roster_need 9.3;
+  - sit_* situations, field_prep, talk_accepted and others below that.
+  - The weather story (WeatherMessages: the groundskeeper's rain, tarp and delay messages) already varies a little.
+- Those code-written messages vary only by situation and names (LineupAdvice, RosterCards, RosterAdvice: no random choice of words).
+
+**Decided with the user:**
+1. **Most-seen first, both kinds:** the code-written repeaters first, then the data messages by how often they come, in batches.
+2. **The tone follows the relationship, for staff:** the manager and the coaches, the groundskeeper and the ticket office write warmer or curter by their relationship with the GM, as their Compose replies already do (68 or more warm, 35 or less curt).
+3. **Text that's wrong for the game is fixed as found** (like s5's "just designated"), and each fix is listed in the release.
+4. **The 102 never seen: find out why first.** Convert the ones that can come; bring the dead ones to the user.
+5. Unchanged: what each message is about, its choices, its effects. The no-duplicates check covers every new version. The standing rule (read the existing messages on a topic) holds.
+
+**The batches:**
+- **r306, the code-written repeaters:** roster_advice, rest_ask, open_spots, injury_act1/act2, il_return, manager_fill, lineup_return, roster_need. With them:
+  - a shared way for code-written messages to have versions;
+  - a staff-relationship condition (`rel`) for the data messages too.
+- **r307, the rest of the code-written:** lt_offer, cb_work, field_prep, the situations (sit_*), talk_accepted, the rehab messages, and the weather story's least-varied lines.
+- **r308 and on, the data messages by frequency:**
+  - the top 80 first (game-day moments, off days, the road);
+  - then the rest;
+  - with the never-seen audit beside them.
