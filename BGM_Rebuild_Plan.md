@@ -16846,3 +16846,36 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 109 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65.
 
 **App:** `tfo-v2-r304`.
+
+## §122.197 — The next sets, after the survey of existing messages (Nov 29; decided with the user, not built yet)
+
+**The standing rule, applied:** the existing messages (387 live) were searched on each topic, and what the game itself supports was checked, before anything was proposed.
+
+**What the survey found:**
+- **Rehab:** nothing. The game has the injury, the diagnosis (Act 2), the injured list, and the team physician's "cleared to return" decision (RosterCards `_deliverILReturnCard`). Nothing comes between them. The game has **no minor leagues** (§122: no farm), so a literal rehab assignment would contradict the world.
+- **League news:** bg11 ("Around the league") names a real club, but its move, relevance and implication come from phrase lists (data/card-tokens.js). It can report a call-up (impossible: no farm) or a trade that never happened. Real trades between other clubs do happen and are recorded (LeagueTrades `findLeagueTrades` → `leagueTradeTx` in `state.transactions`).
+- **The TV network and media outlet:** 15 messages name `{tv_network}` and 7 name `{media_outlet}`, each a random pick from a phrase list for every message. So one network offers the renewal and another renegotiates it. The remembered parties (data/parties.js: broadcaster, radio, paper) have one fixed name per save. Only fn3, mon_media_losing and ig_broadcast_feed are tied to the broadcaster.
+- **Foundation and charity:** covered. The remembered charity, fr1, charity_run, rv9, ms_6, rd8 and wt_caravan already exist. No new set; ms_6 (donate merchandise) gets the charity as its party.
+- **Alumni:** o3 (Legends Night) and fr2 (alumni pledge drive) each have one wording. The legend is the same person throughout a save (CardTokens).
+- **Another overlap, missed by check-duplicates:** b2 ("Waiver claim: a {pos} just DFA'd") and s5 ("{name} is available", just designated, sign them) are the same event.
+
+**Decided with the user:**
+1. **Rehab (new): simulated games at home.**
+   - Between the diagnosis and the return, the player faces our own bench in a simulated game at the ballpark, as real clubs do.
+   - **The decision trades days against setback risk:** a rehab game adds two days out; skipping it brings the player back sooner, with a chance the injury flares up and puts them back on the injured list.
+   - Assumed, for the user to adjust before building:
+     - only Grade 2 and worse injuries (moderate, significant; not season-ending);
+     - one progress notice from the trainer midway through the stay;
+     - the decision about three days before the player is eligible;
+     - skipping carries a 20% chance of a setback: back on the injured list for about a third of the original stay;
+     - unanswered, the trainer's default is the rehab game.
+2. **League news made real.** "Around the league" reports actual trades between other clubs, with the relevance from facts: our division, our next opponent, a club we have history with, a player we've been watching. The invented phrase lists are retired.
+3. **One TV network and one outlet.**
+   - `{tv_network}` becomes the remembered broadcaster's name, and each message that names it carries the broadcaster as its party (remembered).
+   - `{media_outlet}` becomes the remembered paper (or the radio station, where the message is about radio).
+   - No new messages.
+4. **Alumni extended.**
+   - o3 and fr2 move into parts with varied wording.
+   - The legend becomes a remembered party: warm and cool versions, and how you treated them recalled.
+   - No new messages.
+5. **The DFA pair merges into one message** (r303's way): the designated veteran, claimed on waivers if possible, otherwise signed.
