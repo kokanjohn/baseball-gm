@@ -36,6 +36,7 @@ import * as Finance from './FinanceEngine.js';
 import { isAvailable } from './PlayerFactory.js';
 import { clockNow } from './Clock.js';
 import { dice } from './Dice.js';
+import { tradeTerms } from './Rivals.js';   // r302 §122.193 a club's history with ours: how often it calls
 
 const _club = (state, id) => (id === 'user' ? state.userTeam : (state.leagueTeams || []).find(t => t.id === id) || null);
 const _isPitcher = (p) => ['SP', 'RP'].includes(p?.pos);
@@ -326,7 +327,10 @@ export function findLeagueTrades(state, atMs, rand) {
     // A club waiting on our answer to its offer isn't shopping elsewhere.
     if (offerAwaitingUs(state, buyer.id)) continue;
     const needs = clubNeeds(state, buyer.id, norms);
-    if (!needs.length || rand() > chance) continue;
+    // r302 §122.193 its history with ours: a rival calls about half as often, a bitter one never; a friendly club is
+    // on the phone more (it shops more often, and takes us when we're close to its best elsewhere, by more)
+    const hist = tradeTerms(state, buyer.id, atMs);
+    if (!needs.length || rand() > chance * Math.max(1, hist.callShare)) continue;
     const need = needs[0];
     const slack = LEAGUE_TRADES.buyerSlack[clubMode(state, buyer.id)] ?? 0;
     const opts = _needOpts(state, buyer.id, need);
@@ -351,7 +355,8 @@ export function findLeagueTrades(state, atMs, rand) {
     // It asks about its two weakest spots; for the second, our player has to
     // be clearly better than anything it can get for the first elsewhere.
     let ours = null;
-    if (calls > 0 && !busyWithUs(state, buyer.id, atMs)) {
+    const callsUs = hist.callShare >= 1 || rand() < hist.callShare;
+    if (calls > 0 && callsUs && !busyWithUs(state, buyer.id, atMs)) {
       for (const [i, n] of needs.slice(0, 2).entries()) {
         // §109 its best three fits, and its cheapest three: a contender's stars are often more than a
         // buyer can pay, and a spare arm or a bench bat that fills the hole is the call real clubs make.
@@ -368,7 +373,7 @@ export function findLeagueTrades(state, atMs, rand) {
       }
     }
     const why = (d, n = need) => ({ need: { kind: n.kind, slot: n.slot || null, incumbentId: n.incumbentId }, buyerMode: clubMode(state, buyer.id), sellerMode: clubMode(state, d.b) });
-    if (ours && (!best || ours.gain >= best.gain - LEAGUE_TRADES.callMargin)) {
+    if (ours && (!best || ours.gain >= best.gain - LEAGUE_TRADES.callMargin * Math.max(1, hist.callShare * 2 - 1))) {
       deals.push({ ...ours.deal, call: true, room: ours.room, why: why(ours.deal, ours.need) });
       used.add(buyer.id);
       calls--;

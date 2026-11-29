@@ -20,7 +20,8 @@ import { _createInstance, _selectCards } from './Selection.js';
 import { toSchedule, VIA } from './Entry.js';   // r291 §122.172
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 import { planRuns, roomOn } from '../DayPlan.js';
-import { deliverEventSteps } from './EventCards.js';                                 // r300 §122.189 the calendar                                   // r297 §122.183 the day plan
+import { deliverEventSteps } from './EventCards.js';                                 // r300 §122.189 the calendar
+import { recordHistory } from './RivalCards.js';                                     // r302 §122.193 rivals and history                                   // r297 §122.183 the day plan
 import { aroundCandidates, noteAround, AROUND_DEFS } from '../AroundGame.js';         // r297 §122.183 around the game
 
 // ─────────────────────────────────────────────────────────────
@@ -50,6 +51,7 @@ export function checkAndDeliver(context) {
   // r300 §122.189 the calendar's stories: their steps, the weather on their days, how they went (not drawn: a story's
   // step can't wait for room; they count toward the day plan like the world's own)
   deliverEventSteps(context);
+  recordHistory(clockNow());   // r302 §122.193 the history play has made since (and, once, the manager's briefing)
 
   // (IL return, injury and open-roster-spot cards run on the roster clock —
   //  syncRosterCards(), called by GameEngine.advanceClock — not per game.)
@@ -104,14 +106,16 @@ export function checkAndDeliver(context) {
         ...(cand.kind === 'scout' && Number.isFinite(nextT) ? { _byFirstPitch: nextT } : {}) });
       day.room--;
     }
-    // The game's day takes the pregame, in-game, leave and road messages; the off day its own. Between games goes on
-    // either day, with the room left (r298: placed on the day it was counted for, not anywhere in the window).
-    let over = (want.pregame + want.ingame + want.leave + want.road) - plan.game.room;
-    for (const m of ['pregame', 'ingame', 'road', 'leave']) { const cut = Math.min(over > 0 ? over : 0, want[m]); want[m] -= cut; over -= cut; }
+    // The game's day takes the pregame and in-game messages; the off day its own. Between games, the road's and a
+    // leave's go on either day, with the room left, each placed on the day it was counted for (r298 between games;
+    // r302 the road's and a leave's too: they were placed anywhere in the window and could take an off day past its count).
+    let over = (want.pregame + want.ingame) - plan.game.room;
+    for (const m of ['pregame', 'ingame']) { const cut = Math.min(over > 0 ? over : 0, want[m]); want[m] -= cut; over -= cut; }
     if (plan.off) want.offday = Math.min(want.offday, plan.off.room);
-    plan.gameLeft = plan.game.room - (want.pregame + want.ingame + want.leave + want.road);
+    plan.gameLeft = plan.game.room - (want.pregame + want.ingame);
     plan.offLeft = plan.off ? plan.off.room - want.offday : 0;
-    want.between = Math.max(0, Math.min(want.between, plan.gameLeft + plan.offLeft));
+    let flex = (want.between + want.road + want.leave) - Math.max(0, plan.gameLeft + plan.offLeft);
+    for (const m of ['between', 'road', 'leave']) { const cut = Math.min(flex > 0 ? flex : 0, want[m]); want[m] -= cut; flex -= cut; }
   }
   const taken = new Set();
   // r214 §122.93 the once-a-season stories, paced over the regular season (so the last weeks aren't bare).
@@ -149,9 +153,9 @@ export function checkAndDeliver(context) {
     if (cardDebug.onMade) cardDebug.onMade(moment, want[moment], made, eligible.length);
   }
   if (pace) StateManager.mutate(s => { s.storyPace = { season: state.seasonNum || 1, credit: pace.credit }; });
-  // r298 §122.183 the plan's between-games messages, each on a day it was counted for (the off day or the game's day)
+  // r298 §122.183 the plan's between-games (r302 and road and leave) messages, each on a day it was counted for (the off day or the game's day)
   if (plan) for (const c of delivered) {
-    if (c._moment !== 'between') continue;
+    if (!['between', 'road', 'leave'].includes(c._moment)) continue;
     const off = plan.offLeft > 0 && (plan.gameLeft <= 0 || eventRand() < plan.offLeft / (plan.offLeft + plan.gameLeft));
     if (off) { c._planDay = plan.off.window; plan.offLeft--; }
     else { c._planDay = plan.game.window; plan.gameLeft--; }

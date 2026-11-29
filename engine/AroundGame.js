@@ -24,6 +24,8 @@
 import { AROUND, PHASE, PLAYER_GROUP } from '../data/constants.js';
 import { AROUND_POOL } from '../data/cards-around.js';
 import { CITY_POOL } from '../data/cards-city.js';                                  // r299 §122.187
+import { RIVAL_POOL } from '../data/cards-rivals.js';                               // r302 §122.193
+import { levelWith, worstLine } from './Rivals.js';
 import { cityCandidate, cityPace } from './City.js';
 import { sameOpponent } from './Opponents.js';
 import { dice, diceSeed } from './Dice.js';
@@ -50,7 +52,7 @@ const kFmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(k % 1000 === 0 ? 0 : 1)}
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The definitions, by id. */
-export const AROUND_DEFS = Object.freeze(Object.fromEntries([...AROUND_POOL, ...CITY_POOL].map(d => [d.id, d])));
+export const AROUND_DEFS = Object.freeze(Object.fromEntries([...AROUND_POOL, ...CITY_POOL, ...RIVAL_POOL.filter(d => d._around)].map(d => [d.id, d])));
 
 /** A player's last `n` log entries, summed. */
 function recent(p, n) {
@@ -83,7 +85,7 @@ export function noteAround(draft, cand, atMs) {
 
 /** Is one of this kind waiting (unanswered or on its way)? */
 function waiting(state, kind) {
-  const ids = new Set([...AROUND_POOL, ...CITY_POOL].filter(d => d._around === kind).map(d => d.id));
+  const ids = new Set([...AROUND_POOL, ...CITY_POOL, ...RIVAL_POOL].filter(d => d._around === kind).map(d => d.id));
   return [...(state.inbox || []).filter(c => !c.resolved), ...(state.scheduledCards || [])].some(c => ids.has(c.cardId));
 }
 
@@ -243,6 +245,29 @@ function memoryCandidate(state, context, atMs, log) {
 }
 
 /**
+ * r302 §122.193 A series against a club with history: the manager's reminder, before the opener. Not for a neutral
+ * club; the same club again after RIVAL_SERIES_GAP_DAYS.
+ */
+const RIVAL_SERIES_GAP_DAYS = 14;
+const SERIES_LINE = { bitter: 'It\'ll be loud, and it\'ll be personal.', rival: 'Expect a loud crowd and a long series.', friendly: 'It\'s always a friendly series between us.' };
+function rivalSeriesCandidate(state, context, atMs, log) {
+  const g = context?.nextGame;
+  if (!g || g.isSpring || g.isPlayoff || state.phase === PHASE.SPRING_TRAINING) return null;
+  const sched = state.schedule || [];
+  const i = sched.indexOf(g), prev = i > 0 ? sched[i - 1] : null;
+  if (prev && sameOpponent(prev, g) && !!prev.isHome === !!g.isHome) return null;   // (the opener only)
+  const level = levelWith(state, g.opponentId, atMs);
+  if (level === 'neutral') return null;
+  const key = `rivalSeries:${g.opponentId}`;
+  if (!gapOk(log.done[key], atMs, RIVAL_SERIES_GAP_DAYS)) return null;
+  const line = worstLine(state, g.opponentId, atMs);
+  if (!line) return null;
+  const club = `the ${(state.leagueTeams || []).find(t => t.id === g.opponentId)?.name || g.opponent || 'visitors'}`;
+  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null,
+           facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: SERIES_LINE[level] }, amountsK: {} } };
+}
+
+/**
  * The situations calling for one of the set now, most timely first; each within its part of the year's budget and
  * with none of its kind waiting.
  */
@@ -252,7 +277,7 @@ export function aroundCandidates(state, context = {}, atMs) {
   const log = logOf(state);
   const segment = aroundSegment(state, context);
   const out = [];
-  for (const find of [scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate]) {
+  for (const find of [rivalSeriesCandidate, scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate]) {
     const c = find(state, context, atMs, log);
     if (!c) continue;
     const budget = (c.kind === 'city' ? cityPace(state).budget : AROUND.budget[c.kind])?.[segment] ?? 0;   // (r299 the city's by the mode)

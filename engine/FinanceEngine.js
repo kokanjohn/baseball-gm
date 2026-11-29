@@ -52,6 +52,7 @@ import { dayOf } from './PitchingEngine.js';
 import { eventRand } from './Dice.js';
 import { cityTerms } from './City.js';   // r299 §122.187 the city's lasting effects
 import { calendarTerms } from './Calendar.js';   // r300 §122.189 the calendar's
+import { crowdLift } from './Rivals.js';   // r302 §122.193 a rival's visit
 
 const DAY = 86_400_000;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -436,12 +437,15 @@ export function crowdFor(state, teamId, { atMs, playoff = false, atmosphere = nu
   const tp = fin.ticketPrice || 1;
   const camp = !playoff && fin.campaign?.season === (state.seasonNum || 1) ? fin.campaign.fill || 0 : 0;
   const comfort = teamId === 'user' ? 0.015 * (t.facilities?.concourse || 0) : 0;
+  // r302 §122.193 a rival's visit: a bigger crowd
+  const visitor = teamId === 'user' ? (state.schedule || []).find(g => g.isHome && g.gameTime === atMs)?.opponentId : null;
+  const rivalry = visitor ? crowdLift(state, visitor, atMs) : 0;
   // r300 §122.189 an event in the lot or on the plaza that day: the parking (with the shuttles, less)
   const lot = teamId === 'user' && !playoff ? calendarTerms(state, atMs).fill : 0;
   // r299 §122.187 transit's late trains (or their absence) at our night games, by its standing with the club
   const trains = teamId === 'user' && !playoff && new Date(atMs).getHours() >= 18 ? cityTerms(state, atMs).nightFill : 0;
   let fill = clamp((A.base + A.perAtmo * (atmosphere ?? t.atmosphere ?? 60)) * form * dayMult * noise * wf
-                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains + lot, A.min, 1);
+                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains + lot + rivalry, A.min, 1);
   if (playoff) fill = Math.min(1, fill + A.playoffLift);
   // A ticket promotion (§78.8): its price and its crowd, regular-season home games.
   const promo = !playoff && fin.promo?.gamesLeft > 0 ? fin.promo : null;

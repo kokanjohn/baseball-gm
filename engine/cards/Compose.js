@@ -34,7 +34,8 @@ import * as LeagueTrades from '../LeagueTrades.js';
 import { clockNow } from '../Clock.js';
 import { dice, diceId, diceSeed, eventRand } from '../Dice.js';
 import { _logDealt } from './CardLog.js';
-import { cityWinterCandidate } from '../City.js';                       // r299 §122.187 the city in the winter
+import { cityWinterCandidate } from '../City.js';
+import { recordHistory } from './RivalCards.js';   // r302 §122.193                       // r299 §122.187 the city in the winter
 import { aroundLog, noteAround, AROUND_DEFS } from '../AroundGame.js';
 import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
 import { releaseDueCards } from './FirstMoments.js';
@@ -330,6 +331,7 @@ export function deliverStretchStep(atMs, context = {}) {
  * app closed for days) is marked done and skipped. A decision waits three days for an answer. Returns the cards parked.
  */
 export function deliverWinterStep(atMs, context = {}) {
+  recordHistory(atMs);   // r302 §122.193 a postseason series of ours, told after it
   const st = StateManager.get();
   const season = st.seasonNum || 1;
   const m = Winter.winterDays(st, atMs).find(x => x.atMs === atMs && !(st.winter?.season === season && st.winter.done?.[x.key]));

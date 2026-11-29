@@ -35,6 +35,7 @@ import { computeAge, baseballYear, isAvailable } from './PlayerFactory.js';
 import * as Finance from './FinanceEngine.js';
 import { clockNow } from './Clock.js';
 import { eventRand } from './Dice.js';
+import { tradeTerms } from './Rivals.js';   // r302 §122.193 a club's history with ours
 import { canPlay, coversRole, primaryPos } from './Positions.js';   // r163 §122.35
 
 // ─────────────────────────────────────────────────────────────
@@ -649,9 +650,10 @@ export function ourSideBlocker(state, offer) {
 }
 
 /** The bar this club sets (net value it needs), by its GM's rapport with ours. */
-export function clubBar(state, teamId) {
+export function clubBar(state, teamId, atMs = clockNow()) {
   const g = rapportGrade(rapportOf(state, teamId)).toLowerCase();
-  return TRADE.bar[g] ?? 0;
+  // r302 §122.193 and by its history with ours: a rival wants about 15% more back, a friendly club about 10% less
+  return (TRADE.bar[g] ?? 0) + tradeTerms(state, teamId, atMs).bar;
 }
 
 /**
@@ -664,6 +666,9 @@ export function tradeBlockers(offer, state, atMs, teamId) {
   const w = tradeWindow(state);
   if (!w.open) return w.reason;
   if (cooldownUntil(state, teamId) > atMs) return `${_club(state, teamId)?.name || 'They'} aren't taking calls from us for a couple of days`;
+  // r302 §122.193 a bitter rival won't take our calls at all, for a stretch (until the sting fades)
+  const hist = tradeTerms(state, teamId, atMs);
+  if (hist.refuses) return `${_club(state, teamId)?.name ? `The ${_club(state, teamId).name}` : 'They'} aren't taking our calls${hist.why ? `, not after ${hist.why}` : ''}`;
   const ins = offer.incomingIds || [], outs = offer.outgoingIds || [];
   if (ins.length > TRADE.maxPerSide || outs.length > TRADE.maxPerSide) return `a deal can have at most ${TRADE.maxPerSide} players a side`;
   if (!ins.length && !outs.length) return 'there is nothing in the deal';

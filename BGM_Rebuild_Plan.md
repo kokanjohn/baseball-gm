@@ -16629,3 +16629,91 @@ Three of the four had gone stale behind decisions made since they were written, 
    - The user read the proposal's "asks more" as how often a club asks. It meant the price. Recorded both ways here: a rival calls less, a friendly club more.
 
 **Next:** build rivals and history (r302) on the user's go.
+
+---
+
+## §122.193 — r302: rivals and history (the design: §122.192)
+
+**The past** (`engine/Rivals.js`, pure; `data/rivals.js`):
+- Drawn per save from its dice and the league, not stored. Four clubs (three now and then):
+  - the arch-rival, a division club with two grudges;
+  - one or two old grudges;
+  - one friendly club.
+- **Grudges:** a division series lost in the last game, a lopsided old trade, a manager who walked out for their job, a stadium vote, a bench-clearing fight, a pennant won at our ballpark.
+- **Goodwill:** twenty years of fair prospect swaps, help when we rebuilt, a shared spring complex.
+- With years before the save and the names of the time ("the 2376 trade that sent Buddy Ostrowski there…").
+- Each has a sting (a grudge −3, goodwill +3). The past's don't fade.
+
+**Made in play** (`engine/cards/RivalCards.js`, `recordHistory` from checkAndDeliver and each winter day; s.rivals.moments, once each by key):
+
+| Moment | Sting | Fades over |
+|---|---|---|
+| A playoff series: we eliminated them | −4 | 3 years |
+| A playoff series: they eliminated us | −2 | 3 years |
+| A division race between the top two, 3 games or fewer: we won | −3 | 2 years |
+| A division race between the top two, 3 games or fewer: they won | −2 | 2 years |
+| A soured trade: the player we sent on their IL 15+ days within 45 days of the deal | −2 | 2 years |
+| A soured trade: the player we got up 3+ OVR within 45 days (`_ovrAtTrade` noted at the trade) | −2 | 2 years |
+| A completed trade | +1 | 2 years |
+| Backing out of a deal they'd accepted (Negotiation, `Rivals.noteBackout`) | −2 | 1 year |
+| A tense series: 3+ hit batters between us (the sim's own) | −1.5 | 1 year |
+
+**The level** (the summed stings):
+- bitter at −9 or less;
+- rival at −2.5 or less;
+- friendly at +2.5 or more;
+- otherwise neutral.
+
+A fresh playoff sting on the arch-rival makes it bitter for most of a season.
+
+**What it does** (the user's choices):
+- **Deals:** `TradeEngine.clubBar` adds +6 for a rival (about 15% of a deal), +10 bitter, −4 friendly (about 10%).
+- **A bitter club won't take our calls,** and says why (`tradeBlockers`: "The Lightshore Breakers aren't taking our calls, not after the 2399 division series we took from them"). It does again once the sting fades.
+- **Calls** (`LeagueTrades.findLeagueTrades`):
+  - a rival calls us about half as often (3 calls to 7 over the same desks);
+  - a bitter one never;
+  - a friendly club shops more often and takes us when we're close to its best elsewhere (16 to 12).
+- **The crowd:** a rival's visit +4% of the seats, a bitter one's +6% (`crowdFor`).
+
+**Told** (`data/cards-rivals.js`; messages only, the user's choice: no screen reads the history):
+- **The manager's briefing,** once a save (a new save's first days; an old save's next day after r302), naming each club with a past ("The Lightshore Breakers are the ones the fans circle: …").
+- **New history** (`riv_new`, important): what happened and what follows. A completed trade only when it makes a friend.
+- **The series reminder** (`riv_series`, optional, the day plan draws it as around the game's `rivalSeries`): before a series with a club with history ("The fans haven't forgotten …").
+  - Budget: season 20, stretch run 8.
+  - A club again after 14 days.
+
+**In two seasons:** about 20 rival messages a season (the briefing, ~5 new history, ~14 reminders).
+
+**Checks:**
+- check-rivals (new, 21):
+  - the past, its arch-rival in our division, the same every time, its years, neutral words;
+  - the levels;
+  - the bars;
+  - bitter refusing and saying why, then not after the fade;
+  - the calls over 600 desks, against a neutral baseline;
+  - the crowd;
+  - each kind made in play, once each, told, adding up;
+  - the briefing once, naming each club;
+  - the messages in parts and neutral;
+  - no screen reading it;
+  - 50 games played with the series reminders.
+
+**Fixed on the way:**
+- **The day plan's road and leave messages** were placed anywhere in the window, like between games before r298. One landed on an off day already at its count (check-day-plan: an off day with 4 drawn, plan 3). They now go on a day they were counted for, as between games does.
+- **The briefing** came on the save's first day, beside the welcomes. It took the inbox's last room, so the day's draw found none (check-gm-profile). It now comes two days into the schedule.
+- **The look-ahead:**
+  - The rival messages (and the calendar's) drew their words from the world's random stream, at a moment that can differ by a few seconds between live play and the look-ahead's catch-up. That moved later draws: a final and a waiver claim foreseen wrong (check-message-lookahead).
+  - Their words now come from their own seeded streams, by key (`withDice`, as the roster's and the advice's do).
+  - A rival message's moment is rounded to the next quarter hour.
+
+**Checks:**
+- check-rivals (new, 21);
+- check-day-plan (the road and leave fix);
+- the records kept again (play changed on purpose);
+- all 108 `check-*.mjs`;
+- the season harness 3,829/3,829;
+- screen tests 65 of 65.
+
+**App:** `tfo-v2-r302`. Rivals.js, RivalCards.js, rivals.js and cards-rivals.js precached. Fresh team: not needed (an old save's past is drawn from its league; its briefing comes at its next delivery).
+
+**Next** (§122.169's order): around the game, a set per release (league news that opens a chance, road logistics, clubhouse requests, the foundation, the broadcast partner, alumni nights, rehab assignments). Then decisions that change play. Design choices to the user first.

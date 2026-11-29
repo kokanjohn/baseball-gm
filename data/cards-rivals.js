@@ -1,0 +1,62 @@
+/**
+ * data/cards-rivals.js
+ * r302 §122.193 Rivals and history (the design: §122.192): how the GM hears of it, written in parts.
+ *
+ *   riv_brief    the manager's word on the clubs with a past (early in the first season; an old save's next day)
+ *   riv_new      new history made in play: what happened, and what it means for dealing with that club
+ *   riv_series   a series against a club with history: the manager's reminder (the day plan draws it)
+ *
+ * The facts are RivalCards' and AroundGame's: {rival_lines}, {club}, {club_cap}, {moment}, {moment_cap}, {after_line},
+ * {history_line}, {come_words}, {where_short}. Notices: what happened, and what follows (MessageParts.NOTICE_PARTS).
+ */
+const notice = (id, extra) => ({ id, sender: '{manager_name} (Manager)', avatar: '⚔️', tag: 'TRADE', type: 'normal', body: '{@open} {@more}',
+  autoResolve: 'yes', yesLabel: 'Understood', noLabel: 'Understood', _toastOnly: true, yesEffect: {}, noEffect: {}, _ttl: 2, ...extra });
+
+export const RIVAL_POOL = [
+  notice('riv_brief', {
+    from: 'rivals:brief', _tier: 'important',
+    parts: {
+      open: [
+        'Before the season gets going, a word on the clubs we have history with.',
+        'You should know who has a past with this club. Some of it goes back a long way.',
+        'Every club has its old scores. Here are ours.',
+      ],
+      more: [
+        '{rival_lines} Their front offices remember all of it, and it shows when we try to deal with them.',
+        '{rival_lines} None of it is forgotten on their side, so expect it to come up in any trade talk.',
+        '{rival_lines} Keep it in mind when the phone rings.',
+      ],
+    },
+    subject: ['The clubs we have history with', 'Old scores around the league', 'A word on our rivals'],
+    preview: ['A word on the clubs we have history with…', 'Who has a past with this club…'] }),
+
+  notice('riv_new', {
+    from: 'rivals:new', _tier: 'important',
+    parts: {
+      open: [
+        '{club_cap} won\'t forget {moment}.',
+        'That one will stick with {club}: {moment}.',
+        'Add {moment} to our history with {club}.',
+      ],
+      more: ['{after_line}', 'From what I hear, {after_line_lc}', 'For what it\'s worth, {after_line_lc}'],
+    },
+    subject: ['{club_cap} won\'t forget this one', 'New history with {club}', 'After this, {club}'],
+    preview: ['{club_cap} won\'t forget {moment}…', 'That one will stick with {club}…'] }),
+
+  notice('riv_series', {
+    from: 'rivals:series', _around: 'rivalSeries', tag: 'SCOUTING', _ttl: 1,
+    parts: {
+      open: [
+        '{club_cap} {come_words}, and you know the history.',
+        'It\'s {club} next, {where_short}.',
+        'Next up: {club}, {where_short}.',
+      ],
+      more: [
+        'Everyone remembers {history_line}. {series_line}',
+        '{history_line_cap} still comes up whenever we play them. {series_line}',
+        'The fans haven\'t forgotten {history_line}. {series_line}',
+      ],
+    },
+    subject: ['{club_cap} {come_words}', 'History with {club}', 'This series means more'],
+    preview: ['{club_cap} {come_words}…', 'It\'s {club} next…'] }),
+];

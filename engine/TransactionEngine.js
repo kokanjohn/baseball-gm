@@ -778,7 +778,7 @@ function _executeTrade(draft, tx, events, touched) {
         touched.add(m.to);
       }
     }
-    Object.assign(player, patch, { _acquiredAtMs: at, _tradedFrom: m.from });   // §85 no flipping a player for a few days
+    Object.assign(player, patch, { _acquiredAtMs: at, _tradedFrom: m.from, _ovrAtTrade: player.ovr });   // §85 no flipping a player for a few days (r302 and the rating at the trade: one that soured)
     draft.transactions.push(arr);
   }
   // §85 the money: a one-time payment between the clubs, and salary the

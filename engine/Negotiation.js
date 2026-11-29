@@ -18,6 +18,7 @@
  * completed deal warm it, fizzled talks and backing out cool it.
  */
 
+import { noteBackout } from './Rivals.js';   // r302 §122.193
 import * as StateManager from '../store/StateManager.js';
 import { TRADE } from '../data/constants.js';
 import * as Finance from './FinanceEngine.js';
@@ -158,7 +159,7 @@ export function act(teamId, action, atMs = clockNow()) {
   switch (action) {
     case 'finalize':     return finish(talk.offer, 0);
     case 'take_counter': return talk.counter ? finish(talk.counter, TRADE.rapport.counterAccepted) : { ok: false };
-    case 'backout':      close(-3, true); return { ok: true };
+    case 'backout':      close(-3, true); StateManager.mutate(s => noteBackout(s, teamId, atMs)); return { ok: true };   // (r302 §122.193 and they remember it)
     case 'walk':         close(0, talk.round >= TRADE.maxRounds); return { ok: true };
     case 'move_on':      close(0, false); return { ok: true };
     case 'ask': {

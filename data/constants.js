@@ -1846,6 +1846,7 @@ export const AROUND = Object.freeze({
     media: Object.freeze({ spring: 1, season: 22, stretch: 7 }),
     memory: Object.freeze({ spring: 1, season: 14, stretch: 4 }),   // r298 §122.185 a party's favor, or pulling back
     city: Object.freeze({ spring: 2, season: 20, stretch: 5 }),     // r299 §122.187 (City.cityPace: Hardcore twice this)
+    rivalSeries: Object.freeze({ spring: 0, season: 20, stretch: 8 }),   // r302 §122.193 a series against a club with history
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,

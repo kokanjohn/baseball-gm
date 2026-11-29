@@ -17,7 +17,7 @@ import { EVENT_STEPS, EVENT_NOTICES } from '../../data/cards-events.js';
 import * as Cal from '../Calendar.js';
 import * as Finance from '../FinanceEngine.js';
 import { clockNow } from '../Clock.js';
-import { dice, diceSeed } from '../Dice.js';
+import { dice, diceSeed, withDice } from '../Dice.js';
 import { ballDate } from '../BallDate.js';
 import { _deliverAt } from './Delivery.js';
 import { _createInstance } from './Selection.js';
@@ -69,7 +69,8 @@ function send(st, ev, step, atMs, extra = {}, def = null) {
                            partyMoment: { yes: `${f.values.event} at the ballpark`, no: `${f.values.event} the club turned down` } } : {}),
     ...(big && ['ask', 'terms', 'wx_move', 'wx_off', 'wx_lost', 'wx_cancel', 'done'].includes(step) ? { _tier: 'important' } : {}),   // (a big event's decisions and news reach the GM in Important only)
   };
-  const inst = _createInstance(cardDef, { _facts: { values: f.values, amountsK: f.amountsK } }, st);
+  // (its words from its own seeded stream, by its key: the same message in live play and the look-ahead's catch-up)
+  const inst = withDice(dice(diceSeed(st), 'event-msg', ev.id, step), () => _createInstance(cardDef, { _facts: { values: f.values, amountsK: f.amountsK } }, st));
   if (!inst) return null;
   const expiresAtMs = extra.expiresAtMs ?? Math.min(atMs + 4 * DAY, Cal.startOf(ev) + (edef.hour || 12) * HOUR - HOUR);
   return _deliverAt({ ...inst, _eventId: ev.id, _eventStep: step, _rosterKey: `event:${ev.id}:${step}`, expiresAtMs: Math.max(expiresAtMs, atMs + 2 * HOUR) }, atMs);
