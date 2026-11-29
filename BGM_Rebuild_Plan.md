@@ -16757,3 +16757,63 @@ Distinct, no change: the rest of the city set, the events, the memory follow-ups
    - **rivalry night uses real rivals:** mon_pg_rival fires for clubs with real history (Rivals.levelWith), not division opponents only.
 
 **After this:** the around-the-game sets resume with the standing rule. Rehab assignments is the only fully new set. Alumni extends o3/fr2, and league news fills only what bg11/b2/s5 don't cover. The foundation and the broadcast partner become remembered parties rather than new messages. Road and clubhouse sets are not built.
+
+## §122.195 — r303: the duplicate messages merged (the design: §122.194)
+
+**One message, several ways in: angles** (MessageParts):
+- A definition's `_angles: { name: { …fields } }` are laid over it when its situation names that angle: the sender, whose history it is (`from`), the effects, the action, even the parts. `withAngle(def, angle)` does it first in `compose(def, state, atMs, angle)`, before the history is read.
+- Versions may also name an angle (`when: { angle }`, a new condition). An angle's own versions take over that part, so each needs at least three.
+- The situation gives the angle: an around-the-game candidate's `angle` (and `offAngle`, used when the day plan puts it on an off day), the city's situation's `angle`, or `context._angle` for `deliverCardById`. The instance keeps `_angle`.
+- `partsProblems` checks the message with no angle and as each angle reads.
+
+**The merges:**
+- **Sellouts: raise prices** (ag_crowd_hot ← mon_packed_prices). It keeps the old effects: 10% for ten home games, atmosphere −2; holding gives +2 and morale +1.
+- **Soft crowds** (ag_crowd_soft ← mon_soft_promo, o4).
+  - The ticket office's family four-pack: 25% off for six games (mon_soft_promo's effects).
+  - The owner's angle (o4: 15% off for ten games; saying no costs owner trust). It comes in a rebuild (tier ≤ 2), once the ticket office has been told no, and once a season (`crowd:owner`).
+- **Advance scouting report** (ag_scout ← bg1). It keeps bg1's effects: morale +3 for the full package, +1 without.
+- **A big win** (ag_media_win ← o2, rd2).
+  - The owner's angle: the GM on local radio and at a press availability. It comes after the season's first big win (`media:owner`), with o2's effects, `media_boost`/`media_suppress`, and the radio remembered.
+  - The road's angle: with the next game on the road, that city's morning show wants the club's leader (rd2).
+- **A cold arm** (ag_form_arm_cold ← od3). When the day plan puts it on an off day, the `offday` angle offers a session today with nobody around. It does od3's real work: `offday_session`, a development plan on the pitcher it names.
+- **A media feature** (tier_media_feature ← mem_favor_media).
+  - The long-form feature, now in parts.
+  - A warm outlet's favor as its `favor` angle (AroundGame's memory sends it, with the party named and no cost).
+  - AroundGame reaches it through `MERGED_IN`. `waiting()` reads every kind a message can come as.
+- **The mayor's first pitch** moves to the second homestand's first game, never Opening Day. Its words no longer say opener.
+- **The council's district night** (city_council_seats ← mon_soft_community). In a losing year with soft crowds (the last four home games at 70% of capacity or less, fewer wins than losses), its `soft` angle is the schools' ask: the upper deck for three games, for school groups (mon_soft_community's effects; the party is the schools).
+- **The schools** (city_reading ← x5). In March and September (the baseball calendar), its `career` angle is a career day: three players named (`_group`), x5's effects. The reading program keeps April to June.
+- **Rival series** (riv_series ← mon_pg_rival). A rival or bitter club in our park gets the `home` angle: rivalry night, an ask from Marketing with mon_pg_rival's effects and the towels from storage. Away, or a friendly club, it's still the manager's notice. Rivalry night now goes by the real history, not the division.
+- **The road** (the old duplicates):
+  - rd5 ← bg3: one hotel message in parts. Its versions are the problems (a convention, rooms not ready, the air conditioning, a wedding party). Effects: morale +2 / −2.
+  - rd4 ← bg8: one "the trip is wearing on them" message in parts (bg8's team dinner is in it).
+  - fn5 ← bg4: the travel budget in parts. bg4's smaller cuts are a version of the ask ("they don't close the gap"). Its follow-ups are unchanged.
+
+**Retired** (`_retired`, `_retiredWhy` naming the survivor): mon_packed_prices, mon_soft_promo, mon_soft_community, mon_pg_rival, o2, o4, x5, bg1, bg3, bg4, bg8, od3, rd2, mem_favor_media.
+
+**The automatic duplicate check** (tools/harness/check-duplicates.mjs, in CI):
+- Every live message, as each angle reads, is compared with every other by TF-IDF: rarer words count more, and the body and the subject are each compared.
+- A pair at 0.5 or more fails the build, unless it is declared:
+  - **DISTINCT:** a deliberate variant, with why (pitcher/hitter, the tiers, a GM's dinner when we're new and when they are…);
+  - **FLAGGED:** found by the check, waiting on the user's decision. These are reported, not failed.
+- A declared pair that no longer reads alike fails as stale.
+- With the retired ones put back, the measure finds 11 of the 14 merged pairs. It misses bg8, bg4 and od3: those shared an occasion, not words, like the first-pitch clash. So **the standing rule stays:** before a new message is written, the existing ones on its topic are read.
+- The check also tests each merge (the angles' senders, effects and actions) and the situations that pick the angles.
+
+**Found by the new check, for the user's decision (FLAGGED):**
+- fd_mgr_captain ↔ x3 (a captain: the manager's first-day ask, and a leader campaigning for it);
+- s2 ↔ sc2 (an unsigned pitching prospect to sign, twice);
+- m1 ↔ fr3 (a youth clinic, and a youth camp);
+- wt_scouts_october ↔ wtn_series (the postseason without us, and scouts at it).
+
+**Checks changed with it:**
+- check-message-parts: the pools' messages in parts are exactly the merged survivors.
+- check-city: the mayor's first pitch is not on Opening Day; it is on the second homestand's first game.
+- check-away-days: the merged-away messages aren't read as sent; the off-day session is the cold arm's angle.
+- check-card-ovr and test-live-names-ui: the career day is the schools' angle.
+- check-message-timing: rivalry night's towels, in every version.
+- `deliverCardById` finds the around-the-game, city and rival messages too (with `_angle`).
+
+**Checks:** check-duplicates (new, 24); all 109 `check-*.mjs` (check-player-work and check-weather-story failed once under load, beside the season harness, and pass alone); the records kept again (play changed on purpose); the season harness 3,828/3,828; screen tests 65 of 65.
+
+**App:** `tfo-v2-r303`. Fresh team: not needed. An old save's waiting messages keep their own text; retired ones are no longer drawn.

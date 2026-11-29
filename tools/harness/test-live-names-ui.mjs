@@ -23,7 +23,9 @@ const made = await page.evaluate(async (theme) => {
   const CE = await import('/baseball-gm/engine/CardEngine.js');
   SM.mutate(s => { s.settings.theme = theme; });
   // messages from and about the staff and the owner
-  for (const id of ['sp12', 'o1', 'x5', 'bg12']) CE.deliverCardById(id);
+  for (const id of ['sp12', 'o1', 'bg12']) CE.deliverCardById(id);
+  // (r303 the career day is the schools' message's angle now: x5 merged in)
+  CE.deliverCardById('city_reading', { _angle: 'career', _facts: { values: { person: 'Pat Lee', person_last: 'Lee', party_name: 'the schools', party_name_cap: 'The schools' }, amountsK: {} } });
   const App = await import('/baseball-gm/ui/App.js'); await App.init();
   return true;
 }, theme);

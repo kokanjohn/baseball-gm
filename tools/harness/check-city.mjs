@@ -7,7 +7,7 @@
  *     councilmember, a retirement now and then for the rest), the same every time.
  *   - A new face: the record from before counts less (MEMORY.newFace).
  *   - The messages: right in parts, in the voice rules, gender-neutral, each naming an office in the cast.
- *   - The situations: the home opener's first pitch, the summer celebration, a weekend crowd for the police, a night
+ *   - The situations: the mayor's first pitch (the second homestand's first game, r303), the summer celebration, a weekend crowd for the police, a night
  *     game for transit, a long homestand for the visitors bureau; in the winter, by the month.
  *   - The pace: Normal one about every six days (20 a season), Hardcore twice that; the winter's about ten days apart.
  *   - The lasting effects: transit warm, night crowds up (day games not); sour, down; the police cool, overtime at
@@ -99,8 +99,12 @@ const at = (g) => g.gameTime - 20 * HOUR;
 const reg = sched.filter(g => !g.isSpring && !g.isPlayoff);
 const opener = reg.find(g => g.isHome);
 SM.mutate(s => { s.phase = 'REGULAR_SEASON'; });
-const c1 = cityCandidate(S(), { nextGame: opener }, at(opener), log0);
-check(`the home opener: the mayor's first pitch (${c1?.id})`, c1?.id === 'city_first_pitch' && c1.party === 'city' && c1.facts.values.person.startsWith('Mayor'));
+// r303 §122.195 the mayor's first pitch is the second homestand's first game, never Opening Day (the user's choice)
+const stands = reg.filter((g, k) => g.isHome && !(k > 0 && reg[k - 1].isHome));
+const c0 = cityCandidate(S(), { nextGame: opener }, at(opener), log0);
+check(`the home opener: not the mayor's (${c0?.id})`, c0?.id !== 'city_first_pitch');
+const c1 = cityCandidate(S(), { nextGame: stands[1] }, at(stands[1]), log0);
+check(`the second homestand's first game: the mayor's first pitch (${c1?.id})`, c1?.id === 'city_first_pitch' && c1.party === 'city' && c1.facts.values.person.startsWith('Mayor'));
 const near4th = (g) => { const b = ballDate(S(), g.gameTime); return (b.getMonth() === 6 && b.getDate() <= 6) || (b.getMonth() === 5 && b.getDate() >= 28); };
 const july = reg.find(g => g.isHome && near4th(g));   // (r300 the baseball calendar's Fourth: June 28 to July 6)
 const c2 = july && cityCandidate(S(), { nextGame: july }, at(july), log0);

@@ -1,7 +1,7 @@
 /**
  * tools/harness/check-card-ovr.mjs — r270 §122.149 a message's rating effect lands only on the players it names.
  *   - Every card with an `ovr` effect names who it's about: a `_group` of players, or a player token.
- *   - Career day (x5): the body and the reply name three players; saying yes slows exactly those three.
+ *   - Career day (the schools' message, its career angle; x5 before r303): the body and the reply name three players; saying yes slows exactly those three.
  *   - The rainy spring opener: playing on it costs the named infielder, and no one else.
  *   - A card that names one player (bg12) changes that player only.
  *   - A message about no one (a field repair) changes no player: its cost is morale.
@@ -43,7 +43,8 @@ const touched = (fn) => SM.speculate(() => {
   return { ids, morale: S().userTeam.morale - morale };
 });
 
-const x5 = CE.deliverCardById('x5');
+// r303 §122.195 the career day is the schools' message's angle in March and September now (x5 merged in)
+const x5 = CE.deliverCardById('city_reading', { _angle: 'career', _facts: { values: { person: 'Pat Lee', person_last: 'Lee', party_name: 'the schools', party_name_cap: 'The schools' }, amountsK: {} } });
 const names = (x5?._groupPlayerIds || []).map(id => S().players[id]?.name);
 check(`career day: three players named (${names.join(', ')})`, names.length === 3 && names.every(n => x5.body.includes(n)), x5?.body);
 check(`…and the reply names them ("${x5?.yesMsg}")`, names.every(n => (x5?.yesMsg || '').includes(n)));

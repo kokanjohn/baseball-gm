@@ -156,7 +156,7 @@ export function _selectCards(eligible, context, state, maxCount) {
 
 export function _createInstance(cardDef, context, state) {
   // r294 §122.177 a message in parts is put together first (MessageParts); any other comes back as it is
-  cardDef = composeParts(cardDef, state, clockNow());
+  cardDef = composeParts(cardDef, state, clockNow(), context?._angle ?? null);   // r303 §122.195 (the situation's angle)
   if (!cardDef) return null;
   const gameIdx   = state.currentGameIndex || 0;
   const ttl       = cardDef._ttl ?? 3;
@@ -279,6 +279,7 @@ export function _createInstance(cardDef, context, state) {
     _amountsK:        amountsK,
     _intlCountry:     values.intl_country || null,
     _raw:             cardDef,
+    ...(cardDef._angle ? { _angle: cardDef._angle } : {}),   // r303 §122.195 the way it came
     ...(cardDef._parts ? { _from: cardDef._from, _parts: cardDef._parts, ...(cardDef._partsRound ? { _partsRound: cardDef._partsRound } : {}), ...(cardDef._partsRelaxed ? { _partsRelaxed: cardDef._partsRelaxed } : {}) } : {}),   // r294 §122.177 whose history, the versions used
   };
   // §71–73: a card whose action can't happen (nobody to cover, wrong player,

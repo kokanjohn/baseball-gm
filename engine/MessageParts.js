@@ -64,7 +64,24 @@ export const CONDITIONS = Object.freeze({
   standing:         "the standing with the message's party: 'warm', 'neutral', 'cool' or 'sour' (or a list of them)",
   recall:           'a moment with the party fits the standing (true), so a version may call back to it ({party_moment})',
   partyKind:        "the party's kind: 'sponsor', 'community', 'media', 'city', 'club'",
+  // r303 §122.195 one message, several situations: the way it came picks its angle (a name, or a list of them)
+  angle:            "the message's angle, named by the situation it came from (`_angles`): 'owner', 'road', 'offday'…",
 });
+
+/**
+ * r303 §122.195 Angles: one message for a situation that can come several ways (the duplicates merged, §122.194).
+ * A definition's `_angles: { name: { …fields } }` are laid over it when the situation names that angle (the around
+ * game's candidate, the city's, a pool's), before anything else: the sender, whose history it is, the effects, even
+ * the parts. Versions may also name it (`when: { angle }`), so one list of versions can serve every angle.
+ * withAngle(def, angle) → the definition as that angle reads it (`_angle` set; no `_angles`).
+ */
+export function withAngle(def, angle) {
+  if (!def?._angles) return angle ? { ...def, _angle: angle } : def;
+  const { _angles, ...rest } = def;
+  const over = angle ? _angles[angle] : null;
+  if (angle && !over) console.warn(`[MessageParts] '${def.id}' has no angle '${angle}'`);
+  return { ...rest, ...(over || {}), ...(angle ? { _angle: angle } : {}) };
+}
 const STAFF = new Set(['manager', 'pitchingCoach', 'hittingCoach', 'benchCoach', 'scoutingDirector']);
 const PART_REF = /\{@([a-zA-Z_][\w]*)\}/g;
 const HAS_PART_REF = /\{@[a-zA-Z_]\w*\}/;   // (not global: .test keeps no place)
@@ -126,6 +143,7 @@ export function holds(when, h) {
       case 'standing': if (!(Array.isArray(v) ? v : [v]).includes(h.standing)) return false; break;
       case 'recall': if (!!h.recall !== !!v) return false; break;
       case 'partyKind': if (h.partyKind !== v) return false; break;
+      case 'angle': if (!(Array.isArray(v) ? v : [v]).includes(h.angle ?? null)) return false; break;
       case 'daysSinceAtLeast': if (h.daysSince != null && h.daysSince < v) return false; break;
       case 'daysSinceAtMost': if (h.daysSince == null || h.daysSince > v) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
@@ -192,10 +210,12 @@ function _words(def, picks) {
  * piece may have one version left), one piece may take a version used earlier in its round (never its last) — the
  * piece that keeps them apart; failing that, the least alike.
  */
-export function compose(def, state, atMs) {
+export function compose(def, state, atMs, angle = null) {
+  def = withAngle(def, angle);   // r303 §122.195 the situation's angle first: it may change whose history it is
   if (!isParts(def)) return def;
   const h = def.from != null ? historyWith(state, def.from, atMs) : historyWith(state, `msg:${def.id}`, atMs);
   if (def.party) Object.assign(h, memoryOf(state, def.party, atMs));   // r298 §122.185 the party's standing
+  h.angle = def._angle ?? null;
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;
@@ -275,6 +295,23 @@ export function recordUse(draft, card) {
  * or a `from` that names no one.
  */
 export function partsProblems(def) {
+  // r303 §122.195 a message with angles: each angle as it reads, and the message as it reads with none
+  if (def?._angles) {
+    const out = [];
+    for (const a of [null, ...Object.keys(def._angles)]) {
+      const read = withAngle(def, a);
+      for (const p of partsProblems(read)) out.push(a ? `${p} (angle '${a}')` : p);
+      // every part an angle's versions name must have at least one version that fits the angle
+      for (const [name, list] of Object.entries(read.parts || {})) {
+        const fits = _versions(list).filter(v => v.when?.angle == null || (Array.isArray(v.when.angle) ? v.when.angle : [v.when.angle]).includes(a));
+        if (!fits.length) out.push(`${def.id}.parts.${name}: no version for angle '${a ?? 'none'}'`);
+        // (an angle's own versions take over the part: so it needs as many as any part)
+        const own = a ? _versions(list).filter(v => v.when?.angle != null && (Array.isArray(v.when.angle) ? v.when.angle : [v.when.angle]).includes(a)).length : 0;
+        if (own && own < MIN_VERSIONS) out.push(`${def.id}.parts.${name}: ${own} version${own === 1 ? '' : 's'} for angle '${a}' (at least ${MIN_VERSIONS})`);
+      }
+    }
+    return [...new Set(out)];
+  }
   const out = [];
   const id = def?.id || '?';
   const parts = def?.parts || {};

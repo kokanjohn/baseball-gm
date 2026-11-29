@@ -588,16 +588,67 @@ export const DECISIONS_POOL = [
 
   // ── TIER-GATED CARDS ─────────────────────────────────────────────────────
 
-  {id:'tier_media_feature',autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
+  // r303 §122.195 one message for a media feature: the long-form piece on the franchise, and a warm outlet's favor
+  // (mem_favor_media, merged in) as the `favor` angle (AroundGame's memory, the outlet named as the party).
+  {id:'tier_media_feature', from:'dept:media_relations', autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
    _minTier:2,_requiresRegular:true,_oncePerSeason:true,_minGames:20,_maxGames:100,
-   subject:"{media_outlet} wants a feature on the franchise",
-   preview:"{media_outlet} is asking for access for a long-form feature…",
-   body:"{media_outlet} is asking for access for a long-form feature on the franchise — our trajectory, the front office approach and what this club is building toward. The exposure is meaningful: the kind of coverage that changes how players and agents see us. The risk is that access means cameras in places you might prefer to control.",
-   yesLabel:'Grant full access',noLabel:'Decline — keep it internal',
+   parts: {
+     open: [
+       '{media_outlet} is asking for access for a long-form feature on the franchise.',
+       'A request from {media_outlet}: a long feature on the club, the kind that runs nationally.',
+       '{media_outlet} wants to tell the story of this franchise, at length.',
+     ],
+     ask: [
+       'Our trajectory, the front office approach and what this club is building toward, with access across the building.',
+       'They want time with you, the staff and the roster, plus a few days behind the scenes.',
+       'A week of access: the clubhouse, the front office, a sit-down with you about where this is going.',
+     ],
+     stakes: [
+       'The exposure is meaningful: the kind of coverage that changes how players and agents see us. Access means cameras in places you might prefer to control.',
+       'Coverage like this changes how the league sees us. It also means a crew where we usually keep the doors shut.',
+       'Players and agents read pieces like this. The cost is a few days of cameras in the clubhouse.',
+     ],
+     close: ['Do we grant it?', 'Your call.', 'Shall we open the doors?'],
+   },
+   subject: ['{media_outlet} wants a feature on the franchise', 'A national feature on the club?', 'A long-form piece from {media_outlet}'],
+   preview: ['{media_outlet} is asking for access for a long-form feature…', 'A request from {media_outlet}…'],
+   body:'{@open} {@ask} {@stakes} {@close}',
+   yesLabel:['Grant full access','Open the doors','Do the feature'],noLabel:['Decline, keep it internal','Not this season','Pass'],
    yesEffect:{atmo:7,morale:3},noEffect:{atmo:-2},
-   yesMsg:"Confirmed. It runs mid-season — a genuine national profile.",
-   noMsg:"Passed. Some opportunities are not worth the exposure.",
-   _budgetCost:'misc_cost_xs'},
+   yesMsg:['Confirmed. It runs mid-season, a genuine national profile.','The feature is on; the crew starts next week.'],
+   noMsg:['Passed. Some opportunities are not worth the exposure.','We passed, politely.'],
+   _budgetCost:'misc_cost_xs',
+   _angles: {
+     favor: {
+       _around:'memory', partyAsk:'offer', partyMoment:{ yes:'the feature they ran on the club' }, _ttl:3, autoResolveTax:null,
+       parts: {
+         open: [
+           '{party_name_cap} wants to do a feature on the club.',
+           'An offer from {party_name}: a long feature, the kind they rarely do.',
+           'Good relationship, good timing: {party_name} wants a big piece on us.',
+           { text: '{party_name_cap} remembers {party_moment}, and they\'d like to do more with us.', when: { recall: true } },
+           { text: 'Since {party_moment}, {party_name} has been in our corner. Now they want a feature.', when: { recall: true } },
+         ],
+         ask: [
+           'Behind the scenes for a full day: the clubhouse, the front office, the field crew.',
+           'A week of access: batting practice, the training room, a sit-down with you.',
+           'A profile of the club this season, with interviews across the roster and the staff.',
+         ],
+         stakes: [
+           'It\'s great for the club\'s profile. The players lose some privacy for a few days.',
+           'The fans will love it; the clubhouse will put up with it.',
+           'Attention like this sells tickets, though it eats into everyone\'s routine.',
+         ],
+         close: ['Do we open the doors?', 'Your call.', 'Shall we say yes?'],
+       },
+       subject: ['A feature from {party_name}', '{party_name_cap} wants a big piece', 'Behind the scenes, for {party_name}'],
+       preview: ['{party_name_cap} wants to do a feature…', 'An offer from {party_name}…'],
+       yesLabel: ['Open the doors', 'Say yes', 'Do the feature'], noLabel: ['Keep the doors closed', 'Not this season', 'Pass'],
+       yesMsg: ['The crew starts tomorrow.', 'The feature is on; the clubhouse knows.'],
+       noMsg: ['We passed, politely.', 'Not this season.'],
+       yesEffect: { atmo: 2, morale: -1 }, noEffect: {}, _budgetCost: null,
+     },
+   }},
 
   {id:'tier_fa_interest',autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.6,type:'good',tag:'ROSTER',sender:'Scouting',relay:"a veteran's agent",avatar:'🔍',
    _minTier:3,_requiresRegular:true,_oncePerSeason:true,_minGames:30,_maxGames:80,
@@ -675,7 +726,7 @@ export const DECISIONS_POOL = [
    noMsg:"You held the course. I'm frustrated, but I hear the clubhouse is settled.",
    _usesOwnerToken:true,_requeueOnNo:true,_requeueCooldown:18,
    _followup:{on:"no",chance:0.80,delayMin:10,delayMax:21}},
-  {id:'o2', party:'radio', partyW:{ yes:1, no:0, ignored:0 }, partyMoment:{ yes:'your interview on the air' },  /* r298 §122.185 memory */autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
+  {id:'o2',_retired:true,_retiredWhy:'merged into ag_media_win owner angle (§122.195)', party:'radio', partyW:{ yes:1, no:0, ignored:0 }, partyMoment:{ yes:'your interview on the air' },  /* r298 §122.185 memory */autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
    subject:"I want you on local media",
    preview:"I'd like you to do a local radio interview and a press availability…",
    body:"I'd like you to do a local radio interview and a press availability to reinvigorate the fan base. It's good for the brand — sponsors and boosters tend to follow good press. I know it means two days away from scouting prep.",
@@ -972,14 +1023,33 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:-2,atmo:5},noEffect:{atmo:-2},
    yesMsg:"Grant accepted. Strong community response — the players are less thrilled about the obligations.",noMsg:"Passed. The city moves the grant elsewhere.",
    _revenueToken:'rev_amount'},
-  {id:'fn5',autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'urgent',tag:'FINANCE',sender:"{cfo_name} (CFO)",avatar:'💰',
-   subject:"Travel budget overrun",
-   preview:"We're over the travel budget by {misc_cost_sm}…",
-   body:"We're over the travel budget by {misc_cost_sm} mid-season. I want to cut charter flights for the remaining road trips and fly commercial. Cutting saves the overage, but the roster will notice — road fatigue on commercial travel is real. Absorbing it keeps morale intact but takes {misc_cost_sm} out of club funds right now.",
-   yesLabel:'Cut Charter Flights',noLabel:'Absorb the Overage',
+  // r303 §122.195 one message for the travel budget (bg4, the road cost review, merged in: its smaller cuts a version)
+  {id:'fn5',from:'dept:finance',autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'urgent',tag:'FINANCE',sender:"{cfo_name} (CFO)",avatar:'💰',
+   parts: {
+     open: [
+       'We\'re over the travel budget by {misc_cost_sm} mid-season.',
+       'I ran the road numbers: we\'re {misc_cost_sm} over on travel, and the season isn\'t done.',
+       'Travel is {misc_cost_sm} over budget, and the rest of the schedule has some long trips.',
+     ],
+     ask: [
+       'I want to cut charter flights for the remaining road trips and fly commercial.',
+       'I\'d move us off charters and onto commercial flights for the rest of the year.',
+       'The smaller cuts, per diems and ground transport, don\'t close the gap. Commercial flights for the rest of the season do.',
+     ],
+     stakes: [
+       'Cutting saves the overage, but the roster will notice: road fatigue on commercial travel is real.',
+       'Absorbing it keeps morale intact, but takes {misc_cost_sm} out of club funds right now.',
+       'The players will feel commercial travel. The budget will feel the charters.',
+     ],
+     close: ['Your call.', 'Which way do we go?', 'I need a decision this week.'],
+   },
+   subject: ['Travel budget overrun', 'Over on travel', 'The road budget'],
+   preview: ['We\'re over the travel budget by {misc_cost_sm}…', 'I ran the road numbers…'],
+   body:'{@open} {@ask} {@stakes} {@close}',
+   yesLabel:['Cut charter flights','Fly commercial','Make the cut'],noLabel:['Absorb the overage','Keep the charters','Eat the cost'],
    yesEffect:{morale:-7},noEffect:{},
-   yesMsg:"Switched to commercial. The players are grumbling — road fatigue may become a factor.",
-   noMsg:"Overage absorbed. The roster appreciates it; club funds take the hit.",
+   yesMsg:['Switched to commercial. The players are grumbling, and road fatigue may become a factor.','Commercial for the rest of the year. The roster noticed.'],
+   noMsg:['Overage absorbed. The roster appreciates it; club funds take the hit.','The charters stay. The budget takes it.'],
    _budgetCost:{no:'misc_cost_sm'},
    _followup:{on:'yes',chance:0.65,delayMin:8,delayMax:15,subtype:['A','B']}},
   {id:'x3',_oncePerSeason:true,_doneAfterYes:true,autoResolve:'no',autoResolveTax:{morale:-2},type:'normal',tag:'CULTURE',sender:'Player Rep.',relay:"{leader_player_name}",avatar:'🤝',
@@ -1000,7 +1070,7 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:3},noEffect:{morale:-3},
    yesMsg:"Policy set. Both groups are satisfied.",noMsg:"Left unresolved. The tension is quietly simmering.",
    _followup:{on:"no",chance:0.75,delayMin:10,delayMax:24,subtype:["A","D"]}},
-  {id:'x5', party:'schools', partyMoment:{ yes:'the career day', no:'the career day you skipped' },  /* r298 §122.185 memory */autoResolve:'no',autoResolveTax:{morale:-1},type:'good',tag:'CULTURE',sender:'Community Liaison',avatar:'🤝',
+  {id:'x5',_retired:true,_retiredWhy:'merged into city_reading career angle (§122.195)', party:'schools', partyMoment:{ yes:'the career day', no:'the career day you skipped' },  /* r298 §122.185 memory */autoResolve:'no',autoResolveTax:{morale:-1},type:'good',tag:'CULTURE',sender:'Community Liaison',avatar:'🤝',
    _group:{n:3},   // r270 §122.149 the three players, named; the missed workout costs each of them
    subject:"Career day at a local school",
    preview:"A local high school wants three players for career day…",
@@ -1049,7 +1119,7 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:3,atmo:7},noEffect:{morale:-2,atmo:-3},
    yesMsg:"Legends Night is on. I can't wait.",noMsg:"Shelved. I'm disappointed.",
    _budgetCost:'misc_cost_lg'},
-  {id:'o4',autoResolve:'no',autoResolveTax:{morale:-1},_maxTier:2,type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
+  {id:'o4',_retired:true,_retiredWhy:'merged into ag_crowd_soft owner angle (§122.195)',autoResolve:'no',autoResolveTax:{morale:-1},_maxTier:2,type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
    subject:"Let's lower ticket prices",
    preview:"I want 15% off tickets for the next ten home games…",
    body:"I want 15% off tickets for the next ten home games to fill the park during the rebuild. Every seat sells for less, but more of them sell — and a fuller ballpark lifts the whole place. Holding prices protects the take on each ticket, and you'll hear about it from me.",
@@ -2368,7 +2438,7 @@ export const BETWEEN_GAMES_POOL = [
   // Fire on calendar days with no scheduled game between series.
   // Frame: GM is in the front office, team is in transit.
 
-  {id:'bg1',autoResolve:'yes',_weight:1.4,type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'🔭',
+  {id:'bg1',_retired:true,_retiredWhy:'merged into ag_scout (§122.195)',autoResolve:'yes',_weight:1.4,type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'🔭',
    subject:"Travel day — advance report on {next_opponent}",
    preview:"We have a full breakdown on {next_opponent} ready…",
    body:"We have a full breakdown on {next_opponent} ready ahead of the series. We can deliver it as a coaching staff briefing ({misc_cost_xs} to prep the materials and run the session), or as a lighter player-facing report the coaches hand out informally. The full briefing gives our staff a genuine edge. The informal report costs nothing but loses some of the tactical depth.",
@@ -2386,7 +2456,7 @@ export const BETWEEN_GAMES_POOL = [
    yesMsg:"Video session done. They're focused heading in.",noMsg:"Full rest day. Loose and rested going into the series.",
    _requiresTravelDay:true,_minGames:10},
 
-  {id:'bg3',autoResolve:'yes',_weight:1.0,type:'normal',tag:'OPERATIONS',sender:'Travel Coordinator',avatar:'✈️',
+  {id:'bg3',_retired:true,_retiredWhy:'merged into rd5 (§122.195)',autoResolve:'yes',_weight:1.0,type:'normal',tag:'OPERATIONS',sender:'Travel Coordinator',avatar:'✈️',
    subject:"Road trip — a problem with the hotel",
    preview:"The hotel block for the first two nights has a reservation error…",
    body:"The hotel block for the first two nights of this road trip has a reservation error — half the rooms won't be ready until the afternoon. I can push back our arrival ({misc_cost_xs} to adjust the charter) so everyone gets in when the rooms are ready, or we arrive on the original schedule and the players wait in the lobby for hours.",
@@ -2395,7 +2465,7 @@ export const BETWEEN_GAMES_POOL = [
    yesMsg:"Schedule adjusted. A smooth arrival — the players appreciated it.",noMsg:"A long wait in the lobby. Morale took a hit.",
    _budgetCost:'misc_cost_xs',_requiresTravelDay:true,_requiresRoad:true},
 
-  {id:'bg4',autoResolve:'yes',_weight:0.9,type:'normal',tag:'FINANCE',sender:'{cfo_name} (CFO)',avatar:'💼',
+  {id:'bg4',_retired:true,_retiredWhy:'merged into fn5 (§122.195)',autoResolve:'yes',_weight:0.9,type:'normal',tag:'FINANCE',sender:'{cfo_name} (CFO)',avatar:'💼',
    subject:"Road trip costs — a review",
    preview:"We're 12% over the road travel budget for the year…",
    body:"I put together a road trip cost analysis. We're 12% over the road travel budget for the year. I found three areas where we can pull back without touching player accommodations or flight quality: per diem meal allowances down $20 a day, commercial ground transportation instead of charter vans, and minibar access removed from the room blocks. Together that's about {misc_cost_xs} saved over the rest of the season. Your call — some of the players will notice.",
@@ -2437,7 +2507,7 @@ export const BETWEEN_GAMES_POOL = [
 
   // ── ROAD TRIP CULTURE CARDS (_minConsecutiveRoadGames:4) ─────────────────
 
-  {id:'bg8',autoResolve:'yes',_weight:1.2,type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',
+  {id:'bg8',_retired:true,_retiredWhy:'merged into rd4 (§122.195)',autoResolve:'yes',_weight:1.2,type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',
    subject:"Road trip — the clubhouse temperature",
    preview:"Four games in and I'm noticing some fraying…",
    body:"Four games in and I'm noticing some fraying. Nothing serious, but the routine is starting to wear — {bg8_context}. I want to do something to reset the energy. A team dinner ({misc_cost_xs}) — not about baseball, just the group together — would lift the mood. A focused film session keeps everything professional and sharpens one of the players, but the mood stays a little worn.",

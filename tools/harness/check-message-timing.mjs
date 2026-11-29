@@ -8,6 +8,7 @@
  *   - Work that's scheduled reads as scheduled: no "done" the moment it's approved.
  *   - Every decision says what happens either way.
  */
+import { RIVAL_POOL } from '../../data/cards-rivals.js';
 import { FIRST_DAY_CORE, FIRST_DAY_SECONDARY } from '../../data/cards-first-day.js';
 import { MOMENT_CARDS } from '../../data/cards-moments.js';
 import { MONEY_PREGAME, MONEY_BETWEEN } from '../../data/cards-money.js';
@@ -48,8 +49,9 @@ check(`${soon.length} messages that can come an hour or two ahead ask for nothin
   check('the banner is already made', /came back from the printer/.test(banner?.body || ''));
   const gk = all(FIRST_DAY_CORE).find(c => c.id === 'fd_tickets_giveaway');
   check('the first game\'s caps are in the warehouse, not ordered', /in the warehouse/.test(gk?.body || '') && !/Order/.test(gk?.yesLabel || ''));
-  const rival = all(MONEY_PREGAME).find(c => c.id === 'mon_pg_rival');
-  check('the rivalry night\'s towels come from storage', /storage/.test(rival?.body || ''));
+  // r303 §122.195 rivalry night is the rival series' home angle now (mon_pg_rival merged in): every version's towels
+  const night = RIVAL_POOL.find(c => c.id === 'riv_series')?._angles?.home;
+  check('the rivalry night\'s towels come from storage', !!night && night.parts.ask.every(v => /storage/.test(typeof v === 'string' ? v : v.text)));
   const sit = readFileSync(new URL('../../engine/Situations.js', import.meta.url), 'utf8');
   check('the milestone night and the rivalry weekend use what we have (no giveaway ordered that day)', !/giveaway at the gates|Towels are ordered/.test(sit) && /from storage/.test(sit));
 }

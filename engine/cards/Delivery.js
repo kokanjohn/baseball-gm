@@ -100,7 +100,9 @@ export function checkAndDeliver(context) {
       const day = (cand.kind === 'media' || cand.kind === 'form' || cand.kind === 'crowd') && plan.off?.room > 0 ? plan.off : plan.game;
       if (!day || day.room <= 0) continue;
       const def = AROUND_DEFS[cand.id] && cand.party ? { ...AROUND_DEFS[cand.id], party: cand.party } : AROUND_DEFS[cand.id];   // (r298 the party it's about)
-      const instance = def && _createInstance(def, { ...context, ...(cand.preset ? { _preset: cand.preset } : {}), _facts: cand.facts }, state);
+      // r303 §122.195 the way it came picks its angle (and on an off day, the off day's, where it has one)
+      const angle = day === plan.off && cand.offAngle ? cand.offAngle : (cand.angle || null);
+      const instance = def && _createInstance(def, { ...context, ...(cand.preset ? { _preset: cand.preset } : {}), _facts: cand.facts, _angle: angle }, state);
       if (!instance) { if (cardDebug.onDropped) cardDebug.onDropped(cand.id); continue; }
       delivered.push({ ...instance, _pool: 'AROUND_POOL', _moment: 'plan', _planDay: day.window, _around: { kind: cand.kind, key: cand.key, also: cand.also || [], segment: cand.segment },
         ...(cand.kind === 'scout' && Number.isFinite(nextT) ? { _byFirstPitch: nextT } : {}) });

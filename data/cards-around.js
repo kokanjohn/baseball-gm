@@ -14,6 +14,11 @@
  *   ag_media_loss     a blowout loss (PR)
  *
  * Effects are the existing kinds (the user's choice): money, morale, owner trust, atmosphere, a named player's form.
+ *
+ * r303 §122.195 the duplicates merged (the audit, §122.194): one message for each situation, its other ways in as angles
+ * (MessageParts `_angles`): ag_scout (bg1), ag_crowd_hot (mon_packed_prices), ag_crowd_soft (mon_soft_promo; the
+ * owner's o4), ag_media_win (the owner's o2; the road's rd2), ag_form_arm_cold (the off day's od3). A warm outlet's
+ * feature is tier_media_feature's `favor` angle (data/cards-pool.js).
  */
 
 export const AROUND_POOL = [
@@ -61,7 +66,7 @@ export const AROUND_POOL = [
     yesMsg: ['The package was on every locker by batting practice.', 'The staff went through the video twice before the opener.', 'The extra work is done; the coaches had their plan.'],
     noMsg: ['The staff went off the written report.', 'No extra video this series.', 'The report was posted in the clubhouse as it was.'],
     _budgetCost: 'scout_cost',
-    yesEffect: { morale: 1 }, noEffect: {},
+    yesEffect: { morale: 3 }, noEffect: { morale: 1 },   // (r303 §122.195 the travel-day report's, bg1, merged in)
     autoResolve: 'no', _ttl: 1 },
 
   // ── A hitter on a hot run (the hitting coach) ──────────────────────────────
@@ -154,6 +159,10 @@ export const AROUND_POOL = [
         'I\'d like extra side sessions with me until the release point comes back.',
         'Let me set the normal throwing program aside and rework the mechanics in the bullpen.',
         'I\'d add extra side work this week. Something in the delivery has drifted.',
+        // r303 §122.195 on an off day: the session today, with nobody around (od3, merged in)
+        { text: 'It\'s an off day, so I\'d like a bullpen session today, with nobody around, to work on the release point.', when: { angle: 'offday' } },
+        { text: 'With the day off, I want an hour in the bullpen this afternoon to rebuild the delivery.', when: { angle: 'offday' } },
+        { text: 'Nobody is here today. It\'s the best chance for a quiet bullpen session on the mechanics.', when: { angle: 'offday' } },
       ],
       stakes: [
         'More throwing means a more tired arm for a few days, and the frustration is already showing.',
@@ -175,9 +184,13 @@ export const AROUND_POOL = [
     noMsg: ['The normal program stays.', 'No extra work for now.'],
     yesEffect: { ovr: 1, morale: -1 }, noEffect: { morale: 1 },
     _relYes: { act_pi: -1 }, _relNo: { act_pi: 1 },
-    autoResolve: 'no', _ttl: 2 },
+    autoResolve: 'no', _ttl: 2,
+    // r303 §122.195 on an off day, od3's own effect: a session today, real work on the pitcher it names
+    _angles: { offday: { yesMsg: ['Session set for this afternoon.', 'The bullpen is booked for this afternoon.'], yesEffect: {}, onYes: 'offday_session', _trainGain: 1 } } },
 
-  // ── A soft stretch of crowds (the ticket office) ───────────────────────────
+  // ── A soft stretch of crowds (the ticket office; in a rebuild, after a no, the owner) ──────────────────────
+  // r303 §122.195 one message for the soft gate: the ticket office's promotion (mon_soft_promo merged in, its
+  // effects), and the owner's discount (o4) as the `owner` angle: in a rebuild, once the ticket office has been told no.
   { id: 'ag_crowd_soft', _around: 'crowd', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎟️', type: 'normal',
     parts: {
       open: [
@@ -187,13 +200,13 @@ export const AROUND_POOL = [
         'Not great at the gate. {crowd_avg} a game over the last {crowd_games}, out of {capacity} seats.',
       ],
       ask: [
-        'We\'d run a promotion over the next homestand: cheaper seats in the upper deck and a family pack.',
-        'We want to cut prices on the upper deck for the next six home dates and push group tickets.',
-        'A discount on the next six home games would fill some of it: lower prices, a two-for-one night, a kids\' deal.',
-        'We\'d like to drop prices across the cheap seats for the next homestand and promote it hard.',
+        'We\'d run a family four-pack over the next six home games: a quarter off, with a meal voucher.',
+        'We want to take 25% off the next six home dates with a family pack, and push group tickets hard.',
+        'A promotion for the next six home games would fill some of it: family four-packs at a quarter off, a kids\' deal.',
+        'We\'d like a quarter off for families over the next six home games, meal vouchers included, and we\'d promote it hard.',
       ],
       stakes: [
-        'Each ticket brings in less, but a fuller park is louder and sells more at the stands.',
+        'Each ticket brings in less, but a lot more of them sell, and a fuller park is louder.',
         'We give up some money a seat. The players notice a full park, though.',
         'It costs us per ticket, and the full seats pay some of it back at concessions.',
       ],
@@ -208,10 +221,40 @@ export const AROUND_POOL = [
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Run the promotion', 'Cut the prices', 'Fill the park'],
     noLabel: ['Hold prices', 'Not now', 'Leave the prices'],
-    yesMsg: ['The promotion runs over the next six home games.', 'Upper deck prices are down for the homestand.'],
-    noMsg: ['Prices stay where they are.', 'No promotion this time.'],
-    yesEffect: { gate: { price: -0.15, fill: 0.10, homeGames: 6 }, atmo: 1 }, noEffect: { atmo: -1 },
-    autoResolve: 'no', _ttl: 3 },
+    yesMsg: ['Four-packs are on sale for the next six home games.', 'The family promotion runs over the next six home dates.'],
+    noMsg: ['Prices held. The upper deck stays quiet.', 'No promotion this time.'],
+    yesEffect: { gate: { price: -0.25, fill: 0.15, homeGames: 6 }, atmo: 2 }, noEffect: { atmo: -2 },
+    autoResolve: 'no', _ttl: 3,
+    _angles: {
+      owner: {
+        from: 'owner', sender: '{owner_name}', tag: 'OWNERSHIP', avatar: '💼', autoResolveTax: { morale: -1 },
+        parts: {
+          open: [
+            'I\'ve been watching the gate: {crowd_avg} a night over the last {crowd_games} home games.',
+            'The park has looked half empty, {crowd_avg} a game out of {capacity}.',
+            'I know the ticket office already asked, but {crowd_avg} a night isn\'t good enough.',
+          ],
+          ask: [
+            'I want 15% off tickets for the next ten home games to fill the park during the rebuild.',
+            'Take 15% off for the next ten home dates. A rebuilding club needs a full park.',
+            'I\'d like prices down 15% for the next ten home games while we build this thing.',
+          ],
+          stakes: [
+            'Every seat sells for less, but more of them sell, and a fuller ballpark lifts the whole place.',
+            'Holding prices protects the take on each ticket, and you\'ll hear about it from me.',
+            'It costs us at the gate, but the fans who come now are the ones who stay.',
+          ],
+          close: ['Approve it.', 'I\'d like an answer today.', 'Can I count on you?'],
+        },
+        subject: ['Let\'s lower ticket prices', 'The empty seats', 'A discount for the rebuild'],
+        preview: ['I want 15% off tickets for the next ten home games…', 'I\'ve been watching the gate…'],
+        yesLabel: ['Approve the discount', 'Lower the prices', 'Do it'],
+        noLabel: ['Hold prices', 'Not yet', 'Keep them where they are'],
+        yesMsg: ['Prices are lowered for the next ten home games. The crowds will tell us if it works.', 'Done. Fifteen percent off for the next ten home dates.'],
+        noMsg: ['Prices held. I accept it, for now.', 'Fine. We\'ll see how the gate looks.'],
+        yesEffect: { morale: 2, atmo: 4, gate: { price: -0.15, fill: 0.10, homeGames: 10 } }, noEffect: { atmo: -2, ownerTrust: -2 },
+      },
+    } },
 
   // ── A run of sellouts (the ticket office) ──────────────────────────────────
   { id: 'ag_crowd_hot', _around: 'crowd', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎟️', type: 'normal',
@@ -221,12 +264,13 @@ export const AROUND_POOL = [
         'We\'ve sold every seat {sellouts} times in the last {crowd_games} at home.',
         'The phones haven\'t stopped: {sellouts} sellouts over the last {crowd_games} home games.',
         'Demand is way up. {sellouts} of the last {crowd_games} home games were sellouts.',
+        'We\'re averaging {crowd_avg} a night in a {capacity}-seat park, with {sellouts} sellouts in the last {crowd_games}.',
       ],
       ask: [
-        'We\'d like to raise prices for the next homestand while demand is this high.',
-        'We want to put the lower bowl up a few dollars for the next six home dates.',
-        'We think the next homestand can carry higher prices, mostly in the good seats.',
-        'We\'d raise prices for the next six home games and see what the market holds.',
+        'We\'d like to raise prices 10% for the next ten home games while demand is this high.',
+        'We want prices up about 10% for the next ten home dates.',
+        'We think the next ten home games can carry higher prices, mostly in the good seats.',
+        'We\'d raise prices 10% for the next ten home games and see what the market holds.',
       ],
       stakes: [
         'It\'s real money, but a few regulars will grumble, and some seats may go empty.',
@@ -244,9 +288,10 @@ export const AROUND_POOL = [
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Raise the prices', 'Take the money', 'Go ahead'],
     noLabel: ['Keep prices where they are', 'Not during a good run', 'Leave them'],
-    yesMsg: ['Prices are up for the next six home games.', 'The lower bowl costs more for the homestand.'],
-    noMsg: ['Prices stay put; the regulars noticed.', 'No price change.'],
-    yesEffect: { gate: { price: 0.10, fill: -0.03, homeGames: 6 }, atmo: -1 }, noEffect: { atmo: 1 },
+    yesMsg: ['Prices are up 10% for the next ten home games.', 'The good seats cost more for the next ten home dates.'],
+    noMsg: ['Prices held. The fan blogs noticed, in a good way.', 'Prices stay put; the regulars noticed.'],
+    // r303 §122.195 the sellout message's effects (mon_packed_prices, merged in)
+    yesEffect: { gate: { price: 0.10, fill: -0.03, homeGames: 10 }, atmo: -2 }, noEffect: { atmo: 2, morale: 1 },
     autoResolve: 'no', _ttl: 3 },
 
   // ── A big win (PR) ─────────────────────────────────────────────────────────
@@ -263,12 +308,19 @@ export const AROUND_POOL = [
         'We could send the manager and a couple of players to the morning shows and do a radio hit at noon.',
         'TV wants the manager live tomorrow morning, and the papers want an hour in the clubhouse.',
         'We\'d like to say yes to the TV and radio requests: the manager, plus two players before batting practice.',
+        // r303 §122.195 on the road: the morning show there (rd2, merged in)
+        { text: 'The morning show in {road_city} wants {leader_player_name} live tomorrow, and the hosts are friendly.', when: { angle: 'road' } },
+        { text: 'Even on the road it\'s spread: the {road_city} morning show wants {leader_player_name} on air tomorrow.', when: { angle: 'road' } },
+        { text: 'The {road_city} stations have called too. Their morning show wants {leader_player_name} live in the morning.', when: { angle: 'road' } },
       ],
       stakes: [
         'It\'s good for the club\'s profile. It also eats the players\' morning before a game.',
         'Moments like this sell tickets. The clubhouse would rather just get ready to play.',
         'The city loves it, though the players lose some of their routine.',
         'It\'s the kind of attention that builds a fan base. Some players find it a chore.',
+        { text: 'It\'s good for the club\'s name around the league. It\'s also an early call on a road day, and the manager would rather the players rest.', when: { angle: 'road' } },
+        { text: 'A road market hearing about us is worth something. The car comes at six, though.', when: { angle: 'road' } },
+        { text: 'It builds the club\'s name in another market. It costs a player sleep before a road game.', when: { angle: 'road' } },
       ],
       close: [
         'Do we say yes?',
@@ -284,7 +336,40 @@ export const AROUND_POOL = [
     yesMsg: ['The manager was on every morning show.', 'The rounds are booked: TV, radio and the papers.'],
     noMsg: ['A short statement went out instead.', 'The clubhouse stayed quiet.'],
     yesEffect: { atmo: 2, morale: -1 }, noEffect: { atmo: -1 },
-    autoResolve: 'no', _ttl: 1 },
+    autoResolve: 'no', _ttl: 1,
+    _angles: {
+      road: {},   // (its versions above; a road series' morning show)
+      // r303 §122.195 the owner wants the GM on the air (o2, merged in): the first big moment of each season
+      owner: {
+        from: 'owner', sender: '{owner_name}', tag: 'OWNERSHIP', avatar: '💼', autoResolveTax: { morale: -1 },
+        party: 'radio', partyW: { yes: 1, no: 0, ignored: 0 }, partyMoment: { yes: 'your interview on the air' },
+        parts: {
+          open: [
+            'Everyone is talking about {game_line}.',
+            '{game_line_cap} is the best thing that has happened to the fan base in a while.',
+            'After {game_line}, the phones haven\'t stopped.',
+          ],
+          ask: [
+            'I want you on local radio and at a press availability this week. The fans should hear from the front office.',
+            'I\'d like you to do the radio rounds and a press availability while people are listening.',
+            'Do a local radio interview and take questions from the press. You, not just the manager.',
+          ],
+          stakes: [
+            'It\'s good for the brand; sponsors and boosters follow good press. I know it means two days away from scouting prep.',
+            'The fan base needs a face upstairs. It costs you a couple of days of prep.',
+            'Moments like this sell season tickets. It does take you away from the work for a few days.',
+          ],
+          close: ['Will you do it?', 'I\'d like a yes.', 'Can I count on you?'],
+        },
+        subject: ['I want you on local media', 'The front office on the air', 'Your turn at the microphone'],
+        preview: ['I\'d like you to do a local radio interview…', 'Everyone is talking about {game_line}…'],
+        yesLabel: ['Do the media', 'Book the interviews', 'Yes'], noLabel: ['Skip it', 'Let the manager do it', 'Not this week'],
+        yesMsg: ['Great press. The fan buzz is up. Thank you.', 'Good interviews. The fans heard from us.'],
+        noMsg: ['You skipped it. I\'m disappointed.', 'The manager did the talking. I wanted you there.'],
+        yesEffect: { morale: 2, atmo: 4 }, noEffect: { atmo: -4 },
+        onYes: 'media_boost', onNo: 'media_suppress',
+      },
+    } },
 
   // ── A blowout loss (PR) ────────────────────────────────────────────────────
   { id: 'ag_media_loss', _around: 'media', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
@@ -388,7 +473,8 @@ export const AROUND_POOL = [
     yesEffect: { atmo: 2 }, noEffect: {},
     autoResolve: 'no', _ttl: 3 },
 
-  { id: 'mem_favor_media', _around: 'memory', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'good',
+  // r303 §122.195 retired: a warm outlet's feature is tier_media_feature's `favor` angle (data/cards-pool.js)
+  { id: 'mem_favor_media', _retired: true, _retiredWhy: 'merged into tier_media_feature (§122.195)', _around: 'memory', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'good',
     partyAsk: 'offer', partyMoment: { yes: 'the feature they ran on the club' },
     parts: {
       open: [

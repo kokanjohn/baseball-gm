@@ -344,7 +344,7 @@ export function deliverWinterStep(atMs, context = {}) {
       if (s.winter?.season !== season) s.winter = { season, done: {}, used: {} };
       s.winter.done = { ...(s.winter.done || {}), [m.key]: true };
     });
-    const inst = _createInstance({ ...AROUND_DEFS[city.id], party: city.party }, { ...context, _facts: city.facts }, StateManager.get());
+    const inst = _createInstance({ ...AROUND_DEFS[city.id], party: city.party }, { ...context, _facts: city.facts, _angle: city.angle || null }, StateManager.get());
     if (inst) {
       const card = _deliverAt({ ...inst, _winterCard: true, _rosterKey: `winter:${season}:${m.key}`, expiresAtMs: atMs + 4 * 86_400_000 }, atMs);
       if (card) StateManager.mutate(s => noteAround(s, { ...city, segment: 'winter' }, atMs));
@@ -654,6 +654,7 @@ export function deliverCardById(cardId, context = {}) {
     OFFDAY_POOL, ROAD_POOL, AWAY_FOLLOWUPS,       // r217 §122.96 off days and the road
     WINTER_POOL,                                  // r218 §122.97 the winter
     PROFILE_POOL,                                 // r219 §122.98 the GM's reputation
+    Object.values(AROUND_DEFS),                   // r303 around the game, the city, the rivals (an angle by context._angle)
   ];
 
   let cardDef = null;

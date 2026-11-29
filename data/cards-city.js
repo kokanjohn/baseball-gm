@@ -5,9 +5,11 @@
  * answer is remembered there (Memory.js). A version may read the office's standing (`when: { standing }`): the tone.
  * City.js finds the situation and its facts ({game_day}, {opp_club}, {city_cost}).
  *
- *   in season   city_first_pitch, city_celebration (the mayor's office); city_police_crowd (the police);
+ *   in season   city_first_pitch (the second homestand's first game, r303), city_celebration (the mayor's office); city_police_crowd (the police);
  *               city_late_trains (transit); city_street_closure, city_parking, city_council_seats (the council);
  *               city_chamber_lunch (the Chamber); city_visitors_push (the visitors bureau); city_reading (the schools)
+ *               r303 §122.195 angles: city_council_seats `soft` (the schools' seats, mon_soft_community merged in);
+ *               city_reading `career` (a career day in March and September, x5 merged in)
  *   the winter  city_budget_hearing (the council); city_holiday_drive (the mayor's office); city_season_planning
  *               (the police); city_chamber_dinner (the Chamber); city_transit_winter (transit)
  */
@@ -19,19 +21,21 @@ const base = (id, party, avatar, extra) => ({ id, _around: 'city', party, from: 
 export const CITY_POOL = [
 
   base('city_first_pitch', 'city', '🏛️', {
-    partyAsk: 'request', partyBig: 'no', partyMoment: { yes: 'the first pitch on opening day', no: 'the opening-day pitch you turned down' },
+    // r303 §122.195 a later home game (the second homestand's first), never Opening Day: that day's first pitch is the
+    // club's own choice (mo_od_first_pitch), and the two met on the same day
+    partyAsk: 'request', partyBig: 'no', partyMoment: { yes: 'the mayor\'s first pitch at the ballpark', no: 'the first pitch you turned down' },
     parts: {
       open: [
-        'The home opener is coming up, and the office would love to be part of it.',
-        'Opening day at the ballpark is a big day for the whole city.',
-        'A request ahead of the home opener.',
-        { text: 'After the year we\'ve had together, the office would be honored to help open the home season.', when: WARM },
-        { text: 'Things between the city and the club haven\'t been easy lately. Opening day could help.', when: COOL },
+        'The mayor\'s schedule has opened up for {game_day}, and the office would love to be part of it.',
+        'The home season is under way, and the mayor would like to come out to the ballpark.',
+        'A request ahead of {game_day}.',
+        { text: 'After the year we\'ve had together, the office would be honored to be out at the ballpark.', when: WARM },
+        { text: 'Things between the city and the club haven\'t been easy lately. A night at the ballpark could help.', when: COOL },
       ],
       ask: [
-        'The mayor would like to throw the ceremonial first pitch.',
+        'The mayor would like to throw the ceremonial first pitch at {game_day}.',
         'We\'d like the mayor on the mound for the first pitch, with a short word to the crowd.',
-        'The mayor hopes to throw out the first pitch and welcome fans back.',
+        'The mayor hopes to throw out the first pitch and thank the fans for a good start.',
       ],
       stakes: [
         'It\'s a small moment for the club and a big one for City Hall.',
@@ -40,10 +44,10 @@ export const CITY_POOL = [
       ],
       close: ['Can we count on it?', 'Will you have us?', 'We hope to hear yes.'],
     },
-    subject: ['The home opener', 'A first pitch for the mayor', 'Opening day at the ballpark'],
-    preview: ['The home opener is coming up…', 'A request ahead of opening day…'],
+    subject: ['A first pitch for the mayor', 'The mayor at the ballpark', 'A request from the mayor\'s office'],
+    preview: ['The mayor\'s schedule has opened up…', 'A request ahead of {game_day}…'],
     yesLabel: ['Welcome the mayor', 'Yes, the first pitch', 'Make room for it'], noLabel: ['Not this year', 'Keep the ceremony ours', 'Decline'],
-    yesMsg: ['The mayor will throw the first pitch.', 'Done; City Hall is thrilled.'], noMsg: ['We declined; City Hall noticed.', 'The ceremony stays ours this year.'],
+    yesMsg: ['The mayor will throw the first pitch.', 'Done; City Hall is thrilled.'], noMsg: ['We declined; City Hall noticed.', 'The ceremony stays ours.'],
     yesEffect: { atmo: 1, ownerTrust: 1 }, noEffect: {} }),
 
   base('city_celebration', 'city', '🎆', {
@@ -212,7 +216,39 @@ export const CITY_POOL = [
     preview: ['A small ask from the district…', 'A district night for local families…'],
     yesLabel: ['Donate the seats', 'Yes, a section', 'Happy to'], noLabel: ['Not this time', 'We can\'t right now', 'Decline'],
     yesMsg: ['The seats are set aside for the district.', 'Done; the families are coming.'], noMsg: ['We couldn\'t this time.', 'We declined.'],
-    _budgetCost: 'city_cost', yesEffect: { atmo: 1 }, noEffect: {} }),
+    _budgetCost: 'city_cost', yesEffect: { atmo: 1 }, noEffect: {},
+    // r303 §122.195 a losing year with soft crowds: the upper deck for school groups (mon_soft_community, merged in).
+    // The party is the schools (City.js names it), so it's their person writing.
+    _angles: {
+      soft: {
+        from: 'party:schools', partyMoment: { yes: 'the free seats for students', no: 'the empty seats the schools asked for' },
+        parts: {
+          open: [
+            'The upper deck has been empty lately, about {empty_seats} seats a night.',
+            'We\'ve noticed the ballpark has room these days, about {empty_seats} empty seats a game.',
+            'It\'s been a hard year at the ballpark, and the seats show it.',
+            { text: 'The club has been so good to our students that I hope this one is easy.', when: WARM },
+            { text: 'I know the schools and the club haven\'t talked much lately, but this would mean a lot.', when: COOL },
+          ],
+          ask: [
+            'Could the next three home games\' upper-deck seats go to our schools and youth leagues?',
+            'Would the club give the upper deck for three home games to school groups and youth teams?',
+            'We\'d love three nights of upper-deck seats for students and youth leagues.',
+          ],
+          stakes: [
+            'The club takes less at the gate, but the park gets loud, and those kids are next decade\'s season-ticket holders.',
+            'It costs some ticket money. It fills a quiet park with kids who\'ll remember it.',
+            'For a lot of these students, it would be their first game.',
+          ],
+          close: ['Can the club help?', 'I hope you can.', 'Let me know.'],
+        },
+        subject: ['Free seats for our students?', 'The upper deck, for the schools', 'Three nights for the schools'],
+        preview: ['The upper deck has been empty lately…', 'An idea for the empty seats…'],
+        yesLabel: ['Fill it with kids', 'Give them the seats', 'Yes'], noLabel: ['Keep selling the seats', 'Not this time', 'Decline'],
+        yesMsg: ['Three nights of school groups. The park will be loud.', 'Done; the students are coming.'], noMsg: ['The seats stay on sale.', 'We declined.'],
+        _budgetCost: null, yesEffect: { gate: { price: -0.10, fill: 0.20, homeGames: 3 }, atmo: 4, morale: 2 }, noEffect: {},
+      },
+    } }),
 
   base('city_chamber_lunch', 'chamber', '💼', {
     partyAsk: 'request', partyMoment: { yes: 'the players at the business luncheon', no: 'the luncheon the club skipped' },
@@ -296,7 +332,39 @@ export const CITY_POOL = [
     preview: ['The spring reading program…', 'An idea for the school year…'],
     yesLabel: ['Join the program', 'Send the players', 'Yes'], noLabel: ['Not this spring', 'Pass', 'Decline'],
     yesMsg: ['The players start visiting schools next week.', 'Done; the challenge kicks off soon.'], noMsg: ['Not this spring.', 'We passed.'],
-    _budgetCost: 'city_cost', yesEffect: { atmo: 1 }, noEffect: {} }),
+    _budgetCost: 'city_cost', yesEffect: { atmo: 1 }, noEffect: {},
+    // r303 §122.195 March and September: a career day at a high school (x5, merged in), three players named
+    _angles: {
+      career: {
+        _group: { n: 3 }, partyMoment: { yes: 'the career day', no: 'the career day you skipped' },
+        parts: {
+          open: [
+            'One of our high schools is holding a career day.',
+            'A request from the district\'s high schools.',
+            'Our seniors are thinking about what comes next, and a career day helps.',
+            { text: 'The students still talk about the club\'s last visit.', when: WARM },
+            { text: 'The schools haven\'t heard much from the club lately, so we\'re reaching out.', when: COOL },
+          ],
+          ask: [
+            'Could three players come and talk to the students: {group_players}?',
+            'We\'d love {group_players} for a morning with the seniors.',
+            'Would the club send {group_players} to speak at the school?',
+          ],
+          stakes: [
+            'It\'s strong visibility in the community, and players tend to enjoy it, but it pulls them from a workout.',
+            'The players miss a scheduled workout. The students will remember it for years.',
+            'It costs the three of them a morning of work, and it means a lot to the school.',
+          ],
+          close: ['Can the club help?', 'We hope you can.', 'Let us know.'],
+        },
+        subject: ['Career day at a local school', 'Three players for career day?', 'A morning at the high school'],
+        preview: ['A high school wants three players for career day…', 'A request from the high schools…'],
+        yesLabel: ['Send the players', 'Yes, all three', 'Happy to'], noLabel: ['Too busy right now', 'Not this time', 'Decline'],
+        yesMsg: ['{group_players} are going. They\'ll miss the workout, but they\'re looking forward to it.', 'Done; {group_players} will be at the school.'],
+        noMsg: ['Declined. The players who wanted to go are quietly disappointed.', 'Not this time.'],
+        _budgetCost: null, yesEffect: { morale: 2, atmo: 3, ovr: -1 }, noEffect: { morale: -2, atmo: -2 },
+      },
+    } }),
 
   // ── The winter ─────────────────────────────────────────────────────────────
 

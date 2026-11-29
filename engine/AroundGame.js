@@ -25,6 +25,8 @@ import { AROUND, PHASE, PLAYER_GROUP } from '../data/constants.js';
 import { AROUND_POOL } from '../data/cards-around.js';
 import { CITY_POOL } from '../data/cards-city.js';                                  // r299 §122.187
 import { RIVAL_POOL } from '../data/cards-rivals.js';                               // r302 §122.193
+import { DECISIONS_POOL } from '../data/cards-pool.js';                             // r303 §122.195 (a pool message one of ours may be)
+import { historyWith } from './MessageParts.js';
 import { levelWith, worstLine } from './Rivals.js';
 import { cityCandidate, cityPace } from './City.js';
 import { sameOpponent } from './Opponents.js';
@@ -51,8 +53,16 @@ const an = (x) => (/^(8|11|18)(\.|$)/.test(x) ? `an ${x}` : `a ${x}`);
 const kFmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(k % 1000 === 0 ? 0 : 1)}M` : `$${k}K`);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/**
+ * r303 §122.195 Pool messages one of ours may be, by an angle (the duplicates merged): a warm outlet's feature is the
+ * long-form feature's `favor` angle.
+ */
+const MERGED_IN = ['tier_media_feature'];
 /** The definitions, by id. */
-export const AROUND_DEFS = Object.freeze(Object.fromEntries([...AROUND_POOL, ...CITY_POOL, ...RIVAL_POOL.filter(d => d._around)].map(d => [d.id, d])));
+export const AROUND_DEFS = Object.freeze(Object.fromEntries([...AROUND_POOL, ...CITY_POOL, ...RIVAL_POOL.filter(d => d._around),
+  ...DECISIONS_POOL.map(e => e?.card || e).filter(d => MERGED_IN.includes(d?.id))].map(d => [d.id, d])));
+/** The kinds a definition can come as (its own, and any angle's). */
+const kindsOf = (d) => [d._around, ...Object.values(d._angles || {}).map(a => a._around)].filter(Boolean);
 
 /** A player's last `n` log entries, summed. */
 function recent(p, n) {
@@ -85,7 +95,7 @@ export function noteAround(draft, cand, atMs) {
 
 /** Is one of this kind waiting (unanswered or on its way)? */
 function waiting(state, kind) {
-  const ids = new Set([...AROUND_POOL, ...CITY_POOL, ...RIVAL_POOL].filter(d => d._around === kind).map(d => d.id));
+  const ids = new Set(Object.values(AROUND_DEFS).filter(d => kindsOf(d).includes(kind)).map(d => d.id));
   return [...(state.inbox || []).filter(c => !c.resolved), ...(state.scheduledCards || [])].some(c => ids.has(c.cardId));
 }
 
@@ -171,7 +181,8 @@ function formCandidate(state, context, atMs, log) {
     }
   }
   if (!best) return null;
-  return { id: best.id, kind: 'form', key: `form:${best.p.id}`, also: ['form'], rank: 2, facts: { values: { form_line: best.line }, amountsK: {} }, preset: { [best.role]: best.p.id } };
+  return { id: best.id, kind: 'form', key: `form:${best.p.id}`, also: ['form'], rank: 2, facts: { values: { form_line: best.line }, amountsK: {} }, preset: { [best.role]: best.p.id },
+           ...(best.id === 'ag_form_arm_cold' ? { offAngle: 'offday' } : {}) };   // (r303 §122.195 on an off day, today's session: od3 merged in)
 }
 
 /** Our crowds: soft, or selling out. */
@@ -189,7 +200,12 @@ function crowdCandidate(state, context, atMs, log) {
   const sellouts = last.filter(g => g.sellout).length;
   const values = { crowd_games: word(last.length), crowd_avg: avg.toLocaleString('en-US'), capacity: capacity.toLocaleString('en-US'), sellouts: cap(word(sellouts)) };
   if (sellouts >= AROUND.sellouts) return { id: 'ag_crowd_hot', kind: 'crowd', key: `crowd:${newest.gameTime}`, also: ['crowd'], rank: 3, facts: { values, amountsK: {} }, preset: null };
-  if (avg / capacity <= AROUND.softFill) return { id: 'ag_crowd_soft', kind: 'crowd', key: `crowd:${newest.gameTime}`, also: ['crowd'], rank: 3, facts: { values, amountsK: {} }, preset: null };
+  if (avg / capacity <= AROUND.softFill) {
+    // r303 §122.195 the owner's discount (o4, merged in): in a rebuild, once the ticket office has been told no, once a season
+    const owner = (state.prestigeTier || 1) <= 2 && log.done['crowd:owner'] == null && historyWith(state, 'dept:ticket_office', atMs).last === 'no';
+    return { id: 'ag_crowd_soft', kind: 'crowd', key: `crowd:${newest.gameTime}`, also: ['crowd', ...(owner ? ['crowd:owner'] : [])], rank: 3,
+             angle: owner ? 'owner' : null, facts: { values, amountsK: {} }, preset: null };
+  }
   return null;
 }
 
@@ -213,7 +229,14 @@ function mediaCandidate(state, context, atMs, log) {
   else if (us - them >= AROUND.blowout) { id = 'ag_media_win'; line = `the ${us}–${them} win over the ${opp}`; }
   else if (them - us >= AROUND.blowout) { id = 'ag_media_loss'; line = `the ${them}–${us} loss to the ${opp}`; }
   if (!id) return null;
-  return { id, kind: 'media', key, also: ['media'], rank: 1, facts: { values: { game_line: line, game_line_cap: cap(line) }, amountsK: {} }, preset: null };
+  // r303 §122.195 the angles of a big win: the owner wants the GM on the air the first time each season (o2, merged in);
+  // with the next game on the road, it's that city's morning show (rd2, merged in)
+  const next = context?.nextGame;
+  const angle = id !== 'ag_media_win' ? null
+    : log.done['media:owner'] == null ? 'owner'
+    : next && !next.isHome && !next.isSpring && !next.isPlayoff ? 'road' : null;
+  return { id, kind: 'media', key, also: ['media', ...(angle === 'owner' ? ['media:owner'] : [])], rank: 1, angle,
+           facts: { values: { game_line: line, game_line_cap: cap(line) }, amountsK: {} }, preset: null };
 }
 
 /**
@@ -234,13 +257,15 @@ function memoryCandidate(state, context, atMs, log) {
   }
   if (!best) return null;
   const warm = best.st.standing === 'warm';
-  const id = `mem_${warm ? 'favor' : 'cold'}_${best.kind}`;
+  // r303 §122.195 a warm outlet's feature is the long-form feature's `favor` angle (mem_favor_media merged in)
+  const merged = warm && best.kind === 'media';
+  const id = merged ? 'tier_media_feature' : `mem_${warm ? 'favor' : 'cold'}_${best.kind}`;
   const name = partyName(state, best.party);
   const rand = dice(diceSeed(state), 'around', 'mem', best.party, String(log.done[`mem:${best.party}`] || 0));
   const range = warm ? AROUND.favorK : AROUND.mendK[best.kind] || [0, 0];
   const k = range[1] ? Math.max(5, Math.round((range[0] + rand() * (range[1] - range[0])) / 5) * 5) : 0;
   const values = { party_name: name, party_name_cap: cap(name), ...(best.st.moment ? { party_moment: best.st.moment } : {}), ...(warm ? { favor_amt: kFmt(k) } : { mend_cost: kFmt(k) }) };
-  return { id, kind: 'memory', key: `mem:${best.party}`, also: ['memory'], rank: 4, party: best.party,
+  return { id, kind: 'memory', key: `mem:${best.party}`, also: ['memory'], rank: 4, party: best.party, angle: merged ? 'favor' : null,
            facts: { values, amountsK: warm ? { favor_amt: k } : { mend_cost: k } }, preset: null };
 }
 
@@ -263,7 +288,9 @@ function rivalSeriesCandidate(state, context, atMs, log) {
   const line = worstLine(state, g.opponentId, atMs);
   if (!line) return null;
   const club = `the ${(state.leagueTeams || []).find(t => t.id === g.opponentId)?.name || g.opponent || 'visitors'}`;
-  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null,
+  // r303 §122.195 a rival or bitter club in our park: rivalry night (mon_pg_rival, merged in: by the real history now)
+  const angle = g.isHome && (level === 'rival' || level === 'bitter') ? 'home' : null;
+  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle,
            facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: SERIES_LINE[level] }, amountsK: {} } };
 }
 

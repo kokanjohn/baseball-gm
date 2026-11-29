@@ -4,7 +4,8 @@
  *
  *   riv_brief    the manager's word on the clubs with a past (early in the first season; an old save's next day)
  *   riv_new      new history made in play: what happened, and what it means for dealing with that club
- *   riv_series   a series against a club with history: the manager's reminder (the day plan draws it)
+ *   riv_series   a series against a club with history: the manager's reminder (the day plan draws it); r303 a rival or
+ *                bitter club in our park, rivalry night, its `home` angle (mon_pg_rival merged in)
  *
  * The facts are RivalCards' and AroundGame's: {rival_lines}, {club}, {club_cap}, {moment}, {moment_cap}, {after_line},
  * {history_line}, {come_words}, {where_short}. Notices: what happened, and what follows (MessageParts.NOTICE_PARTS).
@@ -58,5 +59,36 @@ export const RIVAL_POOL = [
       ],
     },
     subject: ['{club_cap} {come_words}', 'History with {club}', 'This series means more'],
-    preview: ['{club_cap} {come_words}…', 'It\'s {club} next…'] }),
+    preview: ['{club_cap} {come_words}…', 'It\'s {club} next…'],
+    // r303 §122.195 a rival or bitter club in our park: rivalry night, an ask to dress the park (mon_pg_rival, merged
+    // in; it went by division, and now goes by the real history, the user's choice)
+    _angles: {
+      home: {
+        from: 'dept:marketing', sender: 'Marketing', tag: 'MARKETING', avatar: '⚔️', type: 'good', _toastOnly: false,
+        autoResolve: 'skip', yesLabel: ['Make it an event', 'Dress the park', 'Go big'], noLabel: ['Just play the game', 'Keep it simple', 'No extras'],
+        body: '{@open} {@ask} {@stakes} {@close}',
+        parts: {
+          open: [
+            '{club_cap} are in town, and nobody here has forgotten {history_line}.',
+            'It\'s {club} at home, and the fans remember {history_line}.',
+            '{club_cap} come to our park next. {history_line_cap} still gets brought up.',
+          ],
+          ask: [
+            'We\'d like to make it rivalry night: the rally towels we keep in storage, a pregame video, the old-timers on the field, for {misc_cost_xs}.',
+            'For {misc_cost_xs} we\'d dress the park for it: the towels from storage on every seat and a video before first pitch.',
+            'We want to turn the opener into an event: the towels in storage, a video, the works, at {misc_cost_xs}.',
+          ],
+          stakes: [
+            'Rivalry nights sell themselves; this would sell a few more.',
+            'The crowd will be loud anyway. This makes it louder, and a little fuller.',
+            'It\'s a small spend for a night people talk about.',
+          ],
+          close: ['Shall we?', 'Your call.', 'Can we go ahead?'],
+        },
+        subject: ['Rivalry night: dress the park?', '{club_cap} in town: make it an event?', 'Rivalry night with {club}'],
+        preview: ['{club_cap} are in town…', 'It\'s {club} at home…'],
+        yesMsg: ['Towels on every seat. It\'s going to be loud.', 'Rivalry night is set.'], noMsg: ['Just baseball today.', 'No extras; just the game.'],
+        yesEffect: { gate: { price: 0, fill: 0.06, homeGames: 1 }, atmo: 3, morale: 1 }, noEffect: {}, _budgetCost: 'misc_cost_xs',
+      },
+    } }),
 ];

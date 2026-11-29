@@ -35,8 +35,12 @@ const DAY = 86_400_000;
 
 // ── Every message in the pools, untouched ──
 const defs = Object.values(ALL_POOLS).flat().map(e => e?.card || e).filter(d => d?.id);
-const touched = defs.filter(d => compose(d, {}, 0) !== d || isParts(d));
-check(`every message in the pools comes through untouched (${defs.length})`, touched.length === 0, touched.slice(0, 5).map(d => d.id).join(', '));
+// r303 §122.195 the pools' messages in parts are the merged survivors (the duplicates' audit, §122.194): the rest untouched
+const MERGED = ['fn5', 'rd4', 'rd5', 'tier_media_feature'];
+const touched = defs.filter(d => !MERGED.includes(d.id) && (compose(d, {}, 0) !== d || isParts(d)));
+check(`every other message in the pools comes through untouched (${defs.length})`, touched.length === 0, touched.slice(0, 5).map(d => d.id).join(', '));
+const inParts = [...new Set(defs.filter(d => !d._retired && isParts(d)).map(d => d.id))].sort();
+check(`the pools' messages in parts are the merged ones (${inParts.join(', ')})`, JSON.stringify(inParts) === JSON.stringify([...MERGED].sort()));
 
 // ── The sample: the Visitors Bureau and the summer fair ──
 const FAIR = {

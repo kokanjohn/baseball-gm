@@ -15,7 +15,7 @@
  * (`{person}`: Memory.personOf), and changes with an election or a retirement.
  * PURE: no StateManager.
  */
-import { PHASE, CITY } from '../data/constants.js';
+import { PHASE, CITY, AROUND } from '../data/constants.js';
 import { standingOf, partyName, personOf } from './Memory.js';
 import { planOf } from './DayPlan.js';
 import { dice, diceSeed } from './Dice.js';
@@ -84,8 +84,10 @@ function seasonSituations(state, context, atMs) {
   const prev = i > 0 ? sched[i - 1] : null;
   const opener = !prev || prev.opponentId !== g.opponentId || !!prev.isHome !== !!g.isHome;
   if (g.isHome && !spring) {
-    const firstHome = sched.find(x => x.isHome && !x.isSpring && !x.isPlayoff);
-    if (firstHome === g) out.push({ id: 'city_first_pitch', party: 'city', key: `city:pitch:${season}`, gap: 365 });
+    // r303 §122.195 the mayor's first pitch: the second homestand's first game, never Opening Day (the user's choice)
+    const reg = sched.filter(x => !x.isSpring && !x.isPlayoff);
+    const stands = reg.filter((x, k) => x.isHome && !(k > 0 && reg[k - 1].isHome));
+    if (stands[1] === g) out.push({ id: 'city_first_pitch', party: 'city', key: `city:pitch:${season}`, gap: 365 });
     if ((month === 6 && date <= 6) || (month === 5 && date >= 28)) out.push({ id: 'city_celebration', party: 'city', key: `city:celebrate:${season}`, gap: 365 });
     const sellouts = homes.slice(-4).filter(x => x.sellout).length;
     if (dow === 6 || dow === 0 || dow === 5 || sellouts >= 2) out.push({ id: 'city_police_crowd', party: 'police', key: 'city:police', gap: 20 });
@@ -98,10 +100,20 @@ function seasonSituations(state, context, atMs) {
     if (opener && next8.length === 8 && next8.filter(x => x.isHome).length >= 6) out.push({ id: 'city_visitors_push', party: 'visitors', key: 'city:visitors', gap: 30 });
   }
   if (!spring && dow >= 1 && dow <= 4) out.push({ id: 'city_chamber_lunch', party: 'chamber', key: 'city:chamber', gap: 35 });
-  if (!spring) out.push({ id: 'city_council_seats', party: 'council', key: 'city:seats', gap: 35 });
+  // r303 §122.195 in a losing year with soft crowds, the seats are the schools' ask for the upper deck (mon_soft_community)
+  const recent = homes.slice(-AROUND.crowdGames), ut = state.userTeam || {};
+  const soft = capacity && recent.length === AROUND.crowdGames && recent.reduce((a, x) => a + x.attendance, 0) / recent.length <= capacity * AROUND.softFill
+    && (ut.wins || 0) < (ut.losses || 0);
+  if (!spring) out.push(soft ? { id: 'city_council_seats', party: 'schools', key: 'city:seats', gap: 35, angle: 'soft' }
+                             : { id: 'city_council_seats', party: 'council', key: 'city:seats', gap: 35 });
+  // the schools: the reading program in April to June; a career day in March and September (x5, merged in)
   if (month >= 3 && month <= 5) out.push({ id: 'city_reading', party: 'schools', key: 'city:reading', gap: 45 });
+  else if (month === 2 || month === 8) out.push({ id: 'city_reading', party: 'schools', key: 'city:reading', gap: 45, angle: 'career' });
   return out;
 }
+
+/** For the checks: the season's situations for a next game (r303). */
+export const citySituations = (state, context, atMs) => seasonSituations(state, context, atMs);
 
 /** The season's city message now, if one is due. */
 export function cityCandidate(state, context, atMs, log) {
@@ -115,7 +127,7 @@ export function cityCandidate(state, context, atMs, log) {
   const sit = timely || fits[Math.floor(r() * fits.length)];
   const g = context.nextGame;
   const range = CITY.cost[sit.id] || null;
-  return { id: sit.id, kind: 'city', key: sit.key, also: ['city'], rank: 1.5, party: sit.party,
+  return { id: sit.id, kind: 'city', key: sit.key, also: ['city'], rank: 1.5, party: sit.party, angle: sit.angle || null,
            facts: facts(state, sit.party, `${sit.key}:${g.gameTime}`, range, { game_day: gameDay(state, g), opp_club: `the ${g.opponent || 'visitors'}` }), preset: null };
 }
 

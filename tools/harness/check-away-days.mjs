@@ -121,12 +121,13 @@ console.log('\nEvery message, with real tokens');
   const ctx = at(kidIdx);
   check('…and the hometown pick finds them when we visit', hometownPlayer(S(), sched[kidIdx].opponentId)?.id === kid.id);
   const bad = [];
-  for (const d of [...OFFDAY_POOL, ...ROAD_POOL, ...AWAY_FOLLOWUPS.map(e => e.card)]) {
+  const sent = [...OFFDAY_POOL, ...ROAD_POOL, ...AWAY_FOLLOWUPS.map(e => e.card)].filter(d => !d._retired);   // (r303 the merged-away aren't sent)
+  for (const d of sent) {
     const c = CE.deliverCardById(d.id, ctx);
     if (!c) { bad.push(`${d.id}: not made`); continue; }
     if (!readsRight(c)) bad.push(`${d.id}: ${c.subject} / ${c.body}`);
   }
-  check(`all ${OFFDAY_POOL.length + ROAD_POOL.length + AWAY_FOLLOWUPS.length} read right (voice, tokens, neutral)`, bad.length === 0, bad.join('\n      '));
+  check(`all ${sent.length} read right (voice, tokens, neutral)`, bad.length === 0, bad.join('\n      '));
   const sample = ['od1', 'od6', 'odn1', 'rd1', 'rd3', 'rv6', 'rv6_damage'].map(id => S().inbox.find(c => c.cardId === id)).filter(Boolean);
   sample.forEach(say);
 
@@ -142,7 +143,9 @@ console.log('\nEvery message, with real tokens');
   check(`golf with another club's GM: our rapport with that club goes up (${r0} → ${rapportOf(S(), golf._gmTeamId)})`, !!golf._gmTeamId && rapportOf(S(), golf._gmTeamId) === r0 + 4
     && golf.sender.includes(S().leagueTeams.find(t => t.id === golf._gmTeamId).name));
 
-  const pen = S().inbox.find(c => c.cardId === 'od3');
+  // r303 §122.195 the off-day bullpen session is the cold arm's off-day angle now (od3 merged in)
+  const arm = S().userTeam.rosterIds.map(id => S().players[id]).find(p => p.group === 'bp' && !p.isInjured);
+  const pen = CE.deliverCardById('ag_form_arm_cold', { ...ctx, _angle: 'offday', _preset: { active_pitcher: arm.id }, _facts: { values: { form_line: 'a 7.20 ERA over the last 5 innings' }, amountsK: {} } });
   const plans0 = (S().developmentPlans || []).length;
   CE.resolve(pen.instanceId, 'yes');
   const p = S().players[pen._targetPlayerId];
