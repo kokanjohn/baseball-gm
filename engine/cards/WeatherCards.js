@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { say, wordsFor, staffTone } from '../Say.js';   // r307 §122.201
 import * as StateManager from '../../store/StateManager.js';
 import { GAME_WEATHER, FIELD_CARE } from '../../data/constants.js';
 import * as When from '../When.js';
@@ -101,6 +102,10 @@ export function deliverFieldPrepCard(info, atMs) {
   const what = info.kind === 'storms' ? 'storms' : info.kind === 'snow' ? 'snow' : 'rain';
   const wet = info.wetIn >= FIELD_CARE.prep.wetIn;
   const inches = (x) => `${(Math.round(x * 10) / 10).toFixed(1)} inch${Math.round(x * 10) === 10 ? '' : 'es'}`;
+  // r307 §122.201 the groundskeeper's words from the message's own dice, in the groundskeeper's tone with the GM (the
+  // facts in every version: the chance, the price, what it does, what it won't, the answer before first pitch)
+  const pickV = (xs) => say(xs, staffTone(state, 'groundskeeper'), wordsFor(state, `wx:field:${state.seasonNum || 1}:${info.gameTime}`));
+  const cost = formatK(info.costK);
   return _deliverAt(_rosterCard(state, {
     cardId: 'field_prep', tag: 'WEATHER', sender: 'Head Groundskeeper', avatar: '🌱', type: 'normal',
     _rosterKey: `wx:field:${state.seasonNum || 1}:${info.gameTime}`, _fieldGameTime: info.gameTime, _fieldCostK: info.costK,
@@ -108,13 +113,19 @@ export function deliverFieldPrepCard(info, atMs) {
     preview: `${_wxPct(info.chance)} chance of ${what}${wet ? `, and the field is already wet` : ''}. The extra crew and the full tarp setup: ${formatK(info.costK)}.`,
     body: `The forecast for the game against the ${info.opp} (first pitch ${_clock(info.gameTime)}) gives a ${_wxPct(info.chance)} chance of ${what}`
         + `${wet ? `, and we've already taken ${inches(info.wetIn)} of rain in the last day` : ''}. `
-        + `For ${formatK(info.costK)} I can bring in the extra crew and set up the full tarp. If it rains before the game, the field is ready sooner. If play stops, we're back on the field faster. The infield stays firmer either way. `
-        + `It won't stop lightning or a downpour, and if the rain misses us, the money is spent.`
+        + pickV([`For ${cost} I can bring in the extra crew and set up the full tarp. If it rains before the game, the field is ready sooner. If play stops, we're back on the field faster. The infield stays firmer either way. `,
+                 `With ${cost} for the extra crew and the full tarp, a rain before the game clears sooner, a stoppage ends sooner, and the infield stays firmer. `,
+                 `${cost} gets us the extra crew and the full tarp: the field is ready sooner after rain, we're back faster after a stoppage, and the infield holds up. `])
+        + pickV([`It won't stop lightning or a downpour, and if the rain misses us, the money is spent.`, `It can't stop lightning or a real downpour, and if the rain misses, the money is spent anyway.`])
         + `${info.drainage ? ` The drainage we put in already helps; this is on top of it.` : ''} `
-        + `I need an answer ${FIELD_CARE.prep.closeH} hours before first pitch.`,
+        + pickV([`I need an answer ${FIELD_CARE.prep.closeH} hours before first pitch.`, `I'll need to know ${FIELD_CARE.prep.closeH} hours before first pitch.`,
+                 { tone: 'warm', text: `Let me know ${FIELD_CARE.prep.closeH} hours before first pitch, and we'll take care of the rest.` },
+                 { tone: 'warm', text: `Just let me know ${FIELD_CARE.prep.closeH} hours before first pitch; the crew is ready either way.` },
+                 { tone: 'cool', text: `Answer by ${FIELD_CARE.prep.closeH} hours before first pitch.` },
+                 { tone: 'cool', text: `${FIELD_CARE.prep.closeH} hours before first pitch, I need an answer.` }]),
     yesLabel: `Bring In the Crew (${formatK(info.costK)})`, noLabel: "We'll Manage",
     autoResolve: 'no', expiresAtMs: info.gameTime - FIELD_CARE.prep.closeH * 3_600_000,
-    yesMsg: 'The extra crew is booked.', noMsg: 'The regular crew it is.',
+    yesMsg: pickV(['The extra crew is booked.', 'The extra crew is on its way.']), noMsg: pickV(['The regular crew it is.', 'We\'ll manage with the regular crew.']),
     _raw: { onYes: 'field_prep', onNo: null },
   }), atMs);
 }

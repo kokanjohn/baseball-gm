@@ -62,7 +62,8 @@ export function crewMessage(e, game) {
   const at = (ms) => _t(ms);
   const urgent = e.at >= g.gameTime - URGENT_BEFORE_MIN * 60_000;
   const vs = g.opp ? ` against the ${g.opp}` : '';
-  const pick = (opts) => _pick(g.seed, e.id, opts);
+  let np = 0;   // (r307 each pick its own draw: the subject and the body don't move together)
+  const pick = (opts) => _pick(g.seed, np++ ? `${e.id}:${np}` : e.id, opts);
   const inningOf = () => {
     const d = (g.delays || []).find(x => x.startT === e.at);
     return d?.inning ? `${d.half === 'TOP' ? 'the top of' : d.half === 'BOT' ? 'the bottom of' : ''} the ${_ord(d.inning)}`.replace(/^ /, '') : null;
@@ -98,15 +99,16 @@ export function crewMessage(e, game) {
       body = `The rain on the radar is sliding past.${e.chance != null ? ` Down to a ${e.chance}% chance during the game.` : ''} We should be fine.`;
       break;
     case 'tarp_on':
-      subject = 'The tarp is on';
-      body = `${e.reason === 'lightning' ? 'Lightning in the area' : 'Rain is here'}, so the tarp is on the field.`
-           + `${e.estStart ? ` We're looking at about ${at(e.estStart)} for first pitch.` : ''}`;
+      // r307 §122.201 more ways to say it (the facts kept: why, and the estimate)
+      subject = pick(['The tarp is on', 'Tarp on the field', 'Under the tarp']);
+      body = `${e.reason === 'lightning' ? pick(['Lightning in the area', 'Lightning nearby', 'There\'s lightning close by']) : pick(['Rain is here', 'The rain arrived', 'It\'s raining'])}, so the tarp is on the field.`
+           + `${e.estStart ? pick([` We're looking at about ${at(e.estStart)} for first pitch.`, ` First pitch is looking like ${at(e.estStart)}.`]) : ''}`;
       break;
     case 'tarp_off':
-      if (e.inGame) { subject = 'The tarp is coming off'; body = `The rain has moved through. We'll have the field ready${est ? ` and play going by about ${at(est)}` : ' soon'}.`; break; }
-      subject = 'The tarp is coming off';
-      body = e.estStart ? `The rain has moved through. The field will be ready for a first pitch around ${at(e.estStart)}.`
-                        : 'The rain has moved through. The field will be ready for first pitch.';
+      subject = pick(['The tarp is coming off', 'Pulling the tarp', 'The rain has passed']);
+      if (e.inGame) { body = `${pick(['The rain has moved through.', 'The rain is gone.', 'It\'s cleared out.'])} We'll have the field ready${est ? ` and play going by about ${at(est)}` : ' soon'}.`; break; }
+      body = `${pick(['The rain has moved through.', 'The rain is gone.', 'It\'s cleared out.'])} `
+           + (e.estStart ? `The field will be ready for a first pitch around ${at(e.estStart)}.` : 'The field will be ready for first pitch.');
       break;
     case 'crew_trouble':
       subject = 'The field is taking longer';
@@ -115,7 +117,8 @@ export function crewMessage(e, game) {
       break;
     case 'start_delayed':
       subject = `First pitch delayed: about ${at(e.estStart)}`;
-      body = `We won't start on time${vs}. Estimated first pitch: ${at(e.estStart)}.`;
+      body = pick([`We won't start on time${vs}. Estimated first pitch: ${at(e.estStart)}.`, `We're not starting on time${vs}. Look for first pitch around ${at(e.estStart)}.`,
+                   `No on-time start${vs}. Our best estimate for first pitch: ${at(e.estStart)}.`]);
       break;
     case 'start_estimate': {
       const later = e.estStart > e.prevEst;
@@ -125,16 +128,16 @@ export function crewMessage(e, game) {
       break;
     }
     case 'start_on_time':
-      subject = 'Back on schedule';
-      body = `We'll start on time after all${vs}.`;
+      subject = pick(['Back on schedule', 'On time after all']);
+      body = pick([`We'll start on time after all${vs}.`, `Good news: we'll start on time${vs}.`]);
       break;
     case 'start_doubt':
       subject = 'This one is in doubt';
       body = 'The radar doesn\'t show a window. We may not get this game in.';
       break;
     case 'first_pitch':
-      subject = 'We\'re under way';
-      body = `First pitch went at ${at(e.at)}, ${_mins(e.lateMin)} late.`;
+      subject = pick(['We\'re under way', 'First pitch is in', 'Play ball']);
+      body = pick([`First pitch went at ${at(e.at)}, ${_mins(e.lateMin)} late.`, `We got going at ${at(e.at)}, ${_mins(e.lateMin)} late.`]);
       break;
     case 'heads_up':
       subject = pick(['Rain on the way', 'Weather coming in']);
@@ -143,7 +146,8 @@ export function crewMessage(e, game) {
     case 'delay': {
       const inn = inningOf();
       subject = e.reason === 'lightning' ? 'Lightning delay' : e.reason === 'snow' ? 'Snow delay' : 'Rain delay';
-      body = `Play is stopped${inn ? ` in ${inn}` : ''} and the tarp is on.${e.estResume ? ` We're estimating play resumes around ${at(e.estResume)}.` : ' No window on the radar yet.'}`;
+      body = `${pick([`Play is stopped${inn ? ` in ${inn}` : ''} and the tarp is on.`, `We've stopped${inn ? ` in ${inn}` : ''}, and the tarp is on.`])}`
+           + `${e.estResume ? pick([` We're estimating play resumes around ${at(e.estResume)}.`, ` Our estimate for play to resume: ${at(e.estResume)}.`]) : pick([' No window on the radar yet.', ' The radar doesn\'t show a window yet.'])}`;
       break;
     }
     case 'resume_estimate': {
@@ -154,8 +158,8 @@ export function crewMessage(e, game) {
       break;
     }
     case 'resumed':
-      subject = 'Play resumes';
-      body = `Back on the field after ${_mins(e.mins)}.`;
+      subject = pick(['Play resumes', 'Back to baseball', 'We\'re playing again']);
+      body = pick([`Back on the field after ${_mins(e.mins)}.`, `We're back on the field after ${_mins(e.mins)}.`]);
       break;
     case 'called': {
       const r = g.ruling;
@@ -165,8 +169,8 @@ export function crewMessage(e, game) {
       break;
     }
     case 'late_watch':
-      subject = 'More rain late';
-      body = `More rain is on the radar for around ${at(e.eta)}. If this one runs long, we may see the tarp again.`;
+      subject = pick(['More rain late', 'Another band later']);
+      body = pick([`More rain is on the radar for around ${at(e.eta)}. If this one runs long, we may see the tarp again.`, `There's another band on the radar for around ${at(e.eta)}. A long game could see the tarp again.`]);
       break;
     default:
       return null;
@@ -198,12 +202,15 @@ export function postponedMessage({ reason, calledBy, makeup, spring, cancelled }
  */
 export function decisionWords(kind, e, game) {
   const g = game, at = _t;
+  let np = 0;
+  const pick = (opts) => _pick(g?.seed ?? 0, `dw:${kind}:${e?.id ?? e?.at ?? ''}:${np++}`, opts);   // r307 §122.201 its own hash, like the story's
   const k = (n) => `$${n}K`;
   switch (kind) {
     case 'bp': {
       const o = crewMessage(e, game);
-      return { subject: 'Rain before the game: batting practice?',
-        body: `${o.body} The rain is due during batting practice. In the cages, I cover the field at the first drop. On the field, it stays open until batting practice is done, and any rain on it is more work before first pitch.`,
+      return { subject: pick(['Rain before the game: batting practice?', 'Batting practice: the cages or the field?', 'Rain due during batting practice']),
+        body: `${o.body} ` + pick([`The rain is due during batting practice. In the cages, I cover the field at the first drop. On the field, it stays open until batting practice is done, and any rain on it is more work before first pitch.`,
+                                   `It should hit during batting practice. If we hit in the cages, I tarp the field at the first drop; if we stay on the field, it's open until they're done, and the rain it takes is more work before first pitch.`]),
         yesLabel: 'Batting Practice in the Cages', noLabel: 'Batting Practice on the Field',
         yesMsg: 'Batting practice moves to the cages.', noMsg: 'Batting practice stays on the field.' };
     }
@@ -215,8 +222,9 @@ export function decisionWords(kind, e, game) {
     case 'comps': {
       // §122.56 one card for the crowd: free food and drink, the stands open and selling, or closed.
       const what = e.inGame ? 'play resumes' : 'first pitch';
-      return { sender: 'Stadium Ops', subject: 'The crowd during the delay',
-        body: `We're looking at about ${e.waitMin} minutes before ${what}. We can put out free food and drink (about ${k(g.costK)}), keep the stands open and selling (staff overtime, but the sales cover it), or close the stands until ${what}.`,
+      return { sender: 'Stadium Ops', subject: pick(['The crowd during the delay', 'The stands during the delay', 'Keeping the crowd happy']),
+        body: pick([`We're looking at about ${e.waitMin} minutes before ${what}.`, `It's about ${e.waitMin} minutes until ${what}.`])
+            + ` We can put out free food and drink (about ${k(g.costK)}), keep the stands open and selling (staff overtime, but the sales cover it), or close the stands until ${what}.`,
         choices: [{ key: 'free', label: `Free Food and Drink (${k(g.costK)})` }, { key: 'sell', label: 'Keep the Stands Open' }],
         yesLabel: `Free Food and Drink (${k(g.costK)})`, noLabel: 'Close the Stands',
         yesMsg: 'Done.', noMsg: 'The stands close until play starts.' };

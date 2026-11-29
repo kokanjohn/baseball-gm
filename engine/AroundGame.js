@@ -28,6 +28,7 @@ import { RIVAL_POOL } from '../data/cards-rivals.js';                           
 import { DECISIONS_POOL } from '../data/cards-pool.js';                             // r303 §122.195 (a pool message one of ours may be)
 import { historyWith } from './MessageParts.js';
 import { levelWith, worstLine } from './Rivals.js';
+import { raceWith, gapWords } from './Situations.js';   // r307 §122.201 the race, when it's close
 import { cityCandidate, cityPace } from './City.js';
 import { sameOpponent } from './Opponents.js';
 import { dice, diceSeed } from './Dice.js';
@@ -290,8 +291,11 @@ function rivalSeriesCandidate(state, context, atMs, log) {
   const club = `the ${(state.leagueTeams || []).find(t => t.id === g.opponentId)?.name || g.opponent || 'visitors'}`;
   // r303 §122.195 a rival or bitter club in our park: rivalry night (mon_pg_rival, merged in: by the real history now)
   const angle = g.isHome && (level === 'rival' || level === 'bitter') ? 'home' : null;
+  // r307 §122.201 a close race too (the standings' rival series stays quiet for a club with history): one line on it
+  const race = raceWith(state, g.opponentId);
+  const raceLine = race?.closest && race.near ? ` And we're ${gapWords(race.gap)} in the standings.` : '';
   return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle,
-           facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: SERIES_LINE[level] }, amountsK: {} } };
+           facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: SERIES_LINE[level] + raceLine }, amountsK: {} } };
 }
 
 /**

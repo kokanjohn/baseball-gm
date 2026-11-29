@@ -19,6 +19,7 @@ import { primaryPos, coversRole, posLabel } from '../Positions.js';
 import { _cardsWithKey, _deliverAt, _rosterCard } from './Delivery.js';
 import { _deliverNotice } from './RosterCards.js';
 import { starredIds } from '../Starred.js';   // r305 §122.198
+import { say, wordsFor } from '../Say.js';   // r307 §122.201
 import { levelWith } from '../Rivals.js';
 import { _list } from './AllStarCards.js';
 import { withdrawTalkCards } from './TradeOffers.js';
@@ -68,8 +69,11 @@ export function _deliverIdea(st, { key, teamId, deal, subject, preview, lead, af
   return _deliverAt(_rosterCard(st, {
     cardId: 'lt_offer', tag: 'TRADE', sender, avatar: '📞', type: 'normal',
     subject, preview,
+    // r306/r307 §122.201 the closing in versions, from the message's own dice (every one: as it stands, adjust, or pass)
     body: `${lead} ${what} ${after ? `${after} ` : ''}`
-        + `We can make the offer as it stands — ${team.name} answers on their own clock — adjust it first, or pass.`,
+        + say([`We can make the offer as it stands — ${team.name} answers on their own clock — adjust it first, or pass.`,
+               `We can send it as it stands, adjust it first, or pass. ${team.name} will answer on their own clock.`,
+               `Send it as it is, change it first, or pass; ${team.name} answers when they answer.`], 'neutral', wordsFor(st, `lt:${key}`)),
     yesLabel: 'Make the Offer', noLabel: 'Pass',
     autoResolve: 'roster', expiresAtMs: atMs + 2 * 86_400_000,
     _rosterKey: key, _ideaTeamId: teamId, _ideaOffer: offer,

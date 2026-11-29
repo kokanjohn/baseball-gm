@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { say, wordsFor } from '../Say.js';   // r307 §122.201
 import * as StateManager from '../../store/StateManager.js';
 import { evaluateTrade, tradeBlockers, evaluateForUser, evaluateForClub, clubBar, rapportOf, rapportGrade, adjustRapport } from '../TradeEngine.js';
 import { formatK } from '../CardTokens.js';
@@ -344,12 +345,16 @@ export function deliverTalkReply(teamId, r, atMs) {
   const grade = rapportGrade(rapportOf(state, teamId));
   const key = `talk:${teamId}:${talk.id}:${r.decision}:${talk.round}`;
   const base = { tag: 'TRADE', sender: 'Scouting', avatar: '📞', _talkTeamId: teamId, _talkId: talk.id, _talkRound: talk.round, _rosterKey: key };
+  const pickV = (xs) => say(xs, 'neutral', wordsFor(state, key));   // r307 §122.201 the words from the message's own dice
   if (r.decision === 'accept') {
     return _deliverAt(_rosterCard(state, { ...base, cardId: 'talk_accepted', type: 'good', _dealOffer: { teamId, offer: talk.offer },   // r198 the deal table
-      subject: `${name} accepted our offer`,
+      subject: pickV([`${name} accepted our offer`, `${name} said yes`, `A deal with ${name}`]),
       preview: `They'll do it: ${Negotiation.describeOffer(state, talk.offer, name)}.`,
-      body: `${name} called back: they'll do the deal — ${Negotiation.describeOffer(state, talk.offer, name)}. `
-          + `It's ours to finalize. Backing out now would cost us with their front office (rapport: ${grade}).`,
+      body: pickV([`${name} called back: they'll do the deal — ${Negotiation.describeOffer(state, talk.offer, name)}. `,
+                   `${name} accepted: ${Negotiation.describeOffer(state, talk.offer, name)}. `,
+                   `We have a deal if we want it. ${name} said yes to ${Negotiation.describeOffer(state, talk.offer, name)}. `])
+          + pickV([`It's ours to finalize. Backing out now would cost us with their front office (rapport: ${grade}).`,
+                   `It's ours to make official. Walking away now would cost us with their front office (rapport: ${grade}).`]),
       yesLabel: 'Finalize the Deal', noLabel: 'Back Out',
       autoResolve: 'roster', expiresAtMs: atMs + 24 * 3600_000,
       _raw: { onYes: 'talk_finalize', onNo: 'talk_backout', onAuto: 'talk_finalize' } }), atMs);
@@ -357,10 +362,12 @@ export function deliverTalkReply(teamId, r, atMs) {
   if (r.decision === 'counter') {
     const counter = r.counter || talk.counter;
     return _deliverAt(_rosterCard(state, { ...base, cardId: 'talk_counter', type: 'normal',
-      subject: `${name} came back with a counter`,
+      subject: pickV([`${name} came back with a counter`, `A counter from ${name}`, `${name} countered`]),
       preview: `Their counter: ${Negotiation.describeOffer(state, counter, name)}.`,
-      body: `${name} won't do it as offered, but they're interested. Their counter: ${Negotiation.describeOffer(state, counter, name)}. `
-          + `We can take it, walk away, or send a revised offer.`,
+      body: pickV([`${name} won't do it as offered, but they're interested. Their counter: ${Negotiation.describeOffer(state, counter, name)}. `,
+                   `Not as offered, ${name} said, but they want to keep talking. Their counter: ${Negotiation.describeOffer(state, counter, name)}. `,
+                   `${name} countered: ${Negotiation.describeOffer(state, counter, name)}. They're interested, just not at our price. `])
+          + pickV(['We can take it, walk away, or send a revised offer.', 'We can take it, walk away, or revise our offer.']),
       yesLabel: 'Take Their Counter', noLabel: 'Walk Away',
       autoResolve: 'roster', expiresAtMs: atMs + 36 * 3600_000,
       _reviseOffer: { teamId, offer: counter, round: (talk.round || 1) + 1 },

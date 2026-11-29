@@ -84,7 +84,7 @@ check('…one midway report and one decision in all', msgs(a.id, 'rehab_mid').le
 const b = hurt(h2, 'significant', 36, 'Oblique strain');
 await liveUntil(clock.get() + 3 * DAY);
 const reply = await ask(b.id);
-check(`asked about ${b.name}: the reply is the rehab report, with the date`, !!reply && /eligible/.test(reply.body) && /treatment|resting|calming/.test(reply.body), reply?.body);
+check(`asked about ${b.name}: the reply is the rehab report, with the date`, !!reply && /eligible/.test(reply.body) && /treatment|resting|calming/i.test(reply.body), reply?.body);
 check('…stamped on the player', (S().players[b.id]._docAskedAt ?? 0) >= b.injury.injuredAt);
 const mb = rehabMoments(S().players[b.id]);
 await liveUntil(mb.midAt + 3_600_000);

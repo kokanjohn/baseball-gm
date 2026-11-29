@@ -15,10 +15,15 @@
 import { CALLBACK as CB, PHASE } from '../data/constants.js';
 import { hometownPlayer } from './AwayDays.js';
 import { sameOpponent } from './Opponents.js';   // r282 §122.161
+import { ballDate } from './BallDate.js';   // r307 §122.201
+import { say, wordsFor, staffTone } from './Say.js';
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const monthOf = (ms) => MONTH[new Date(ms).getMonth()];
+// r307 §122.201 the month by the baseball calendar (BallDate), not the real clock's (the r300 rule; it was the clock's)
+const monthOf = (st, ms) => MONTH[ballDate(st, ms).getMonth()];
+/** r307 the words from the callback's own dice, in a staff sender's tone with the GM. */
+const wordsOf = (st, key, e, who = null) => { const r = wordsFor(st, `cb:${key}:${e.at}:${e.p || ''}`), tone = who ? staffTone(st, who) : 'neutral'; return (xs) => say(xs, tone, r); };
 const isP = (p) => p?.pos === 'SP' || p?.pos === 'RP';
 const avg3 = (h, ab) => (ab ? (h / ab).toFixed(3).replace(/^0/, '') : '.000');
 const era2 = (er, ip) => (ip ? ((er * 9) / ip).toFixed(2) : '0.00');
@@ -57,24 +62,27 @@ export const CALLBACKS = [
   // The flight home on an off day, said yes to.
   { key: 'flight', from: ['od1'], choices: ['yes'], days: [20, 70],
     fits: (st, e) => (ours(st, e.p) ? {} : null),
-    build: (st, e) => news({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', _targetPlayerId: e.p, _tokenPlayers: { pl_player: e.p },
-      subject: `${st.players[e.p].name} hasn't forgotten`,
-      preview: `${st.players[e.p].name} brought up the flight home…`,
-      body: `${st.players[e.p].name} stopped by my office today and brought up the flight home in ${monthOf(e.at)}. Their family still talks about it. They asked me to tell you they haven't forgotten.`,
-      yesEffect: {}, _raw: { _relYes: { pl_nm: 1 } } }) },
+    build: (st, e) => { const v = wordsOf(st, 'flight', e, 'manager'), n = st.players[e.p].name, m = monthOf(st, e.at); return news({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', _targetPlayerId: e.p, _tokenPlayers: { pl_player: e.p },
+      subject: v([`${n} hasn't forgotten`, `${n} and the flight home`, `A word from ${n}`]),
+      preview: `${n} brought up the flight home…`,
+      body: v([`${n} stopped by my office today and brought up the flight home in ${m}. Their family still talks about it. They asked me to tell you they haven't forgotten.`,
+               `${n} came by today to talk about the flight home in ${m}. The family still brings it up, and ${n} wanted you to know it mattered.`,
+               `${n} mentioned the flight home in ${m} again today. It meant a lot to them and the family, and they wanted me to pass that on.`]),
+      yesEffect: {}, _raw: { _relYes: { pl_nm: 1 } } }); } },
 
   // A regular we sat in a slump (or left in): what happened since.
   { key: 'slump', from: ['sit_slump'], choices: ['yes', 'no'], days: [12, 35],
     fits: (st, e) => { const p = st.players[e.p]; if (!ours(st, e.p) || !e.x) return null; const x = since(p, e.at); return enough(p, x) ? { x } : null; },
     build: (st, e, { x }) => {
-      const p = st.players[e.p], then = `${e.x.h}-for-${e.x.ab}`;
-      const what = e.c === 'yes' ? `You sat ${p.name} when they were ${then}.` : `You left ${p.name} in when they were ${then}.`;
+      const p = st.players[e.p], then = `${e.x.h}-for-${e.x.ab}`, v = wordsOf(st, 'slump', e, 'hittingCoach');
+      const what = e.c === 'yes' ? v([`You sat ${p.name} when they were ${then}.`, `When ${p.name} was ${then}, you gave them a day.`])
+                                 : v([`You left ${p.name} in when they were ${then}.`, `When ${p.name} was ${then}, you kept them in the lineup.`]);
       if (!bad(p, x)) return news({ sender: coach(st, 'hittingCoach', 'Hitting Coach'), avatar: '🎯', tag: 'ROSTER', _targetPlayerId: p.id,
-        subject: `${p.name}, since the slump`, preview: `${what} Since then: ${avg3(x.h || 0, x.ab)}…`,
-        body: `${what} Since then: ${line(p, x)}. ${good(p, x) ? 'They came out of it.' : 'Not all the way back, but better.'}`, yesEffect: { morale: 1 } });
+        subject: v([`${p.name}, since the slump`, `${p.name} turned it around`, `${p.name}, a few weeks later`]), preview: `${what} Since then: ${avg3(x.h || 0, x.ab)}…`,
+        body: `${what} Since then: ${line(p, x)}. ${good(p, x) ? v(['They came out of it.', 'They\'re out of it.', 'That\'s a hitter who found it again.']) : v(['Not all the way back, but better.', 'Better, if not all the way.'])}`, yesEffect: { morale: 1 } });
       return { sender: coach(st, 'hittingCoach', 'Hitting Coach'), avatar: '🎯', tag: 'TRAINING', _targetPlayerId: p.id,
-        subject: `${p.name} is still cold`, preview: `${what} It hasn't turned…`,
-        body: `${what} It hasn't turned: ${line(p, x)} since. I'd like an hour a day in the cage with them, before anyone else is in the building — a week of it, and their off-day rest goes with it. Or we leave it alone and trust the at-bats.`,
+        subject: v([`${p.name} is still cold`, `${p.name} hasn't come out of it`, `Still waiting on ${p.name}`]), preview: `${what} It hasn't turned…`,
+        body: `${what} ` + v([`It hasn't turned: ${line(p, x)} since.`, `It hasn't come around: ${line(p, x)} since then.`]) + ` I'd like an hour a day in the cage with them, before anyone else is in the building — a week of it, and their off-day rest goes with it. Or we leave it alone and trust the at-bats.`,
         yesLabel: 'Start the Work', noLabel: 'Trust the At-Bats', yesEffect: { morale: -1 }, noEffect: {},
         yesMsg: 'We start tomorrow at one.', noMsg: 'We\'ll leave it alone.', autoResolve: 'no', _raw: { onYes: 'offday_session', _trainGain: 1 } };
     } },
@@ -87,7 +95,7 @@ export const CALLBACKS = [
       return { sender: 'Partnerships', avatar: '📅', tag: 'REVENUE', _revenueK: k,
         subject: `${EVENT_WHAT[e.id][0].toUpperCase()}${EVENT_WHAT[e.id].slice(1)}, again?`,
         preview: `${EVENT[e.id][0].toUpperCase()}${EVENT[e.id].slice(1)} asked to come back…`,
-        body: `${EVENT[e.id][0].toUpperCase()}${EVENT[e.id].slice(1)} asked to come back — ${EVENT_WHAT[e.id]} at the ballpark while we're on the road, like last ${monthOf(e.at)}. This time they're offering ${_fmt(k)}. Same field, same risks as before. Or we pass and keep the ballpark quiet.`,
+        body: `${EVENT[e.id][0].toUpperCase()}${EVENT[e.id].slice(1)} asked to come back — ${EVENT_WHAT[e.id]} at the ballpark while we're on the road, like last ${monthOf(st, e.at)}. This time they're offering ${_fmt(k)}. Same field, same risks as before. Or we pass and keep the ballpark quiet.`,
         yesLabel: 'Book Them Again', noLabel: 'Pass This Time', yesEffect: { atmo: 1 }, noEffect: {},
         yesMsg: 'Booked. They were glad to hear it.', noMsg: 'Passed. We thanked them for asking.', autoResolve: 'no' };
     } },
@@ -99,7 +107,7 @@ export const CALLBACKS = [
       const p = st.players[e.p], k = e.k || 10;
       return { sender: 'Travel Coordinator', avatar: '✈️', tag: 'CULTURE', _budgetCost: k, _targetPlayerId: p.id, _tokenPlayers: { pl_player: p.id },
         subject: `${p.name}'s family, again`, preview: `We're back near ${p.name}'s hometown, and the family asked…`,
-        body: `We're back near ${p.name}'s hometown for the series against the ${opp}, and the family asked whether they could have the same seats as last ${monthOf(e.at)} — ${_fmt(k)}, same as before. Or they find their own this time.`,
+        body: `We're back near ${p.name}'s hometown for the series against the ${opp}, and the family asked whether they could have the same seats as last ${monthOf(st, e.at)} — ${_fmt(k)}, same as before. Or they find their own this time.`,
         yesLabel: 'Same Seats', noLabel: 'Their Own This Time', yesEffect: { morale: 1 }, noEffect: {},
         yesMsg: 'Same block, same visit after BP.', noMsg: 'They\'ll find their own.', autoResolve: 'no', _raw: { _relYes: { pl_nm: 2 }, _relNo: { pl_nm: -1 } } };
     } },
@@ -108,10 +116,10 @@ export const CALLBACKS = [
   { key: 'trade', from: null, match: (e) => /^trade_/.test(e.id || '') && e.c === 'yes', choices: ['yes'], days: [25, 45],
     fits: (st, e) => { const p = st.players[e.p]; if (!ours(st, e.p)) return null; const x = since(p, e.at); return enough(p, x) ? { x } : null; },
     build: (st, e, { x }) => {
-      const p = st.players[e.p], t = club(st, e.tm);
+      const p = st.players[e.p], t = club(st, e.tm), v = wordsOf(st, 'trade', e);
       return news({ sender: 'Scouting', avatar: '📊', tag: 'TRADE', _targetPlayerId: p.id,
-        subject: `${p.name}, since the trade`, preview: `Since coming over${t ? ` from the ${t.name}` : ''} in ${monthOf(e.at)}…`,
-        body: `Since coming over${t ? ` from the ${t.name}` : ''} in ${monthOf(e.at)}, ${p.name} ${doing(p, x)}. ${good(p, x) ? 'So far the trade looks like a good one.' : bad(p, x) ? 'It hasn\'t worked yet. We\'re watching it.' : 'About what we expected.'}` });
+        subject: v([`${p.name}, since the trade`, `How the ${p.name} trade looks`, `${p.name}, a month in`]), preview: `Since coming over${t ? ` from the ${t.name}` : ''} in ${monthOf(st, e.at)}…`,
+        body: `Since coming over${t ? ` from the ${t.name}` : ''} in ${monthOf(st, e.at)}, ${p.name} ${doing(p, x)}. ${good(p, x) ? v(['So far the trade looks like a good one.', 'So far, a good trade for us.']) : bad(p, x) ? v(['It hasn\'t worked yet. We\'re watching it.', 'Not yet what we traded for. We\'re watching it.']) : v(['About what we expected.', 'Right about where we thought.'])}` });
     } },
 
   // A player we let go in the winter, playing somewhere else.
@@ -123,10 +131,10 @@ export const CALLBACKS = [
       return (isP(p) ? (x.ip || 0) >= 30 : (x.ab || 0) >= 80) ? { x } : null;
     },
     build: (st, e, { x }) => {
-      const p = st.players[e.p], t = club(st, p.teamId);
+      const p = st.players[e.p], t = club(st, p.teamId), v = wordsOf(st, 'gone', e);
       return news({ sender: 'Scouting', avatar: '📊', tag: 'ROSTER',
-        subject: `${p.name}, with the ${t.name}`, preview: `${p.name}, who left us in the winter, is playing for the ${t.name}…`,
-        body: `${p.name}, who we let go in the winter, ${doing(p, x)} for the ${t.name} this season. ${good(p, x) ? 'It stings a little.' : bad(p, x) ? 'It looks like the right call.' : 'About what we thought they\'d be.'}` });
+        subject: v([`${p.name}, with the ${t.name}`, `How ${p.name} is doing elsewhere`, `${p.name}, a year on`]), preview: `${p.name}, who left us in the winter, is playing for the ${t.name}…`,
+        body: `${p.name}, who we let go in the winter, ${doing(p, x)} for the ${t.name} this season. ${good(p, x) ? v(['It stings a little.', 'We may have let a good one go.']) : bad(p, x) ? v(['It looks like the right call.', 'Letting them go looks right.']) : v(['About what we thought they\'d be.', 'About what we expected.'])}` });
     } },
 
   // A player we re-signed in the winter: how the deal is going.
@@ -138,10 +146,10 @@ export const CALLBACKS = [
       return (isP(p) ? (x.ip || 0) >= 30 : (x.ab || 0) >= 80) ? { x } : null;
     },
     build: (st, e, { x }) => {
-      const p = st.players[e.p];
+      const p = st.players[e.p], v = wordsOf(st, 'kept', e);
       return news({ sender: 'Scouting', avatar: '📊', tag: 'ROSTER', _targetPlayerId: p.id,
-        subject: `${p.name}'s new deal`, preview: `The deal we gave ${p.name} in the winter…`,
-        body: `The deal we gave ${p.name} in the winter: ${line(p, x)} so far. ${good(p, x) ? 'Money well spent.' : bad(p, x) ? 'Not what we paid for, yet.' : 'About what we paid for.'}` });
+        subject: v([`${p.name}'s new deal`, `The ${p.name} deal so far`, `${p.name}, since re-signing`]), preview: `The deal we gave ${p.name} in the winter…`,
+        body: v([`The deal we gave ${p.name} in the winter: ${line(p, x)} so far.`, `Since we re-signed ${p.name} in the winter: ${line(p, x)}.`]) + ` ${good(p, x) ? v(['Money well spent.', 'Worth every dollar so far.']) : bad(p, x) ? v(['Not what we paid for, yet.', 'Not earning it yet.']) : v(['About what we paid for.', 'Right about what we paid for.'])}` });
     } },
 
   // The exit meeting: we said we'd look at a bigger role.
@@ -172,11 +180,14 @@ export const CALLBACKS = [
       return plan ? { took: (plan.applied || 0) >= 1 } : null;
     },
     build: (st, e, { took }) => {
-      const p = st.players[e.p];
+      const p = st.players[e.p], m = monthOf(st, e.at), v = wordsOf(st, 'work', e, isP(p) ? 'pitchingCoach' : 'hittingCoach');
       return news({ sender: isP(p) ? coach(st, 'pitchingCoach', 'Pitching Coach') : coach(st, 'hittingCoach', 'Hitting Coach'), avatar: '🏋️', tag: 'TRAINING', _targetPlayerId: p.id,
-        subject: `${p.name}'s extra work`, preview: `The work you approved for ${p.name} in ${monthOf(e.at)} is done…`,
-        body: took ? `The work you approved for ${p.name} in ${monthOf(e.at)} is done, and it took: they're a better player for it. They know who signed off on it.`
-                   : `The work you approved for ${p.name} in ${monthOf(e.at)} is done. It didn't take this time — nothing we can see in their game yet. It happens.`,
+        subject: v([`${p.name}'s extra work`, `The work with ${p.name}`, `${p.name}: the work is done`]), preview: `The work you approved for ${p.name} in ${m} is done…`,
+        body: took ? v([`The work you approved for ${p.name} in ${m} is done, and it took: they're a better player for it. They know who signed off on it.`,
+                        `${p.name}'s work from ${m} is finished, and it took. They're better for it, and they know you approved it.`,
+                        { tone: 'warm', text: `The work you approved for ${p.name} in ${m} paid off: they're a better player for it. Thanks for backing it; they know you did.` }])
+                   : v([`The work you approved for ${p.name} in ${m} is done. It didn't take this time — nothing we can see in their game yet. It happens.`,
+                        `${p.name}'s work from ${m} is done, but it didn't take. Nothing shows in the game yet. It happens.`]),
         ...(took ? { _raw: { _relYes: { pl_nm: 1 } }, _tokenPlayers: { pl_player: p.id } } : {}) });
     } },
 
@@ -189,10 +200,10 @@ export const CALLBACKS = [
       return (isP(p) ? (x.ip || 0) >= 30 : (x.ab || 0) >= 80) ? { x } : null;
     },
     build: (st, e, { x }) => {
-      const p = st.players[e.p];
+      const p = st.players[e.p], v = wordsOf(st, 'signed', e);
       return news({ sender: 'Scouting', avatar: '📊', tag: 'ROSTER', _targetPlayerId: p.id,
-        subject: `${p.name}, since we signed them`, preview: `${p.name}, signed in the winter…`,
-        body: `${p.name}, who we signed in the winter, ${doing(p, x)} so far. ${good(p, x) ? 'The signing looks like a good one.' : bad(p, x) ? 'Not what we signed them for, yet.' : 'About what we expected.'}` });
+        subject: v([`${p.name}, since we signed them`, `The ${p.name} signing so far`, `${p.name}, a few months in`]), preview: `${p.name}, signed in the winter…`,
+        body: `${p.name}, who we signed in the winter, ${doing(p, x)} so far. ${good(p, x) ? v(['The signing looks like a good one.', 'A good signing, so far.']) : bad(p, x) ? v(['Not what we signed them for, yet.', 'Not there yet.']) : v(['About what we expected.', 'Right about where we thought.'])}` });
     } },
 
   // Winter ball: did it carry over?
@@ -204,11 +215,11 @@ export const CALLBACKS = [
       return plan ? { gain: plan.applied || 0 } : null;
     },
     build: (st, e, { gain }) => {
-      const p = st.players[e.p], x = p.stats;
+      const p = st.players[e.p], x = p.stats, v = wordsOf(st, 'winterball', e, 'hittingCoach');
       return news({ sender: coach(st, 'hittingCoach', 'Hitting Coach'), avatar: '🎯', tag: 'TRAINING', _targetPlayerId: p.id,
-        subject: `${p.name}'s winter ball`, preview: `The winter ball ${gain >= 1 ? 'paid off' : 'didn\'t carry over'}…`,
-        body: gain >= 1 ? `The winter ball paid off: ${p.name} came back a better hitter, and it shows — ${line(p, x)} so far.`
-                        : `The winter ball didn't carry over the way I hoped. ${p.name} is at ${line(p, x)} so far. It happens; we'll keep working.` });
+        subject: v([`${p.name}'s winter ball`, `Winter ball, and ${p.name}`]), preview: `The winter ball ${gain >= 1 ? 'paid off' : 'didn\'t carry over'}…`,
+        body: gain >= 1 ? v([`The winter ball paid off: ${p.name} came back a better hitter, and it shows — ${line(p, x)} so far.`, `${p.name} came back from winter ball a better hitter: ${line(p, x)} so far.`])
+                        : v([`The winter ball didn't carry over the way I hoped. ${p.name} is at ${line(p, x)} so far. It happens; we'll keep working.`, `Winter ball didn't carry over for ${p.name}: ${line(p, x)} so far. We'll keep working.`]) });
     } },
 ];
 

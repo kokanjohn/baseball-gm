@@ -49,7 +49,7 @@ console.log('A milestone');
   const p = hitters()[0];
   SM.mutate(s => { s.players[p.id].stats.hr = 30; });
   const c = deliver(end);
-  check(`a 30th home run, next morning 9:30–11:00 (${c?.subject})`, c?.cardId === 'sit_milestone' && c.subject === `${p.name}'s 30th home run` && hr(c.deliverAtMs) >= 9.5 && hr(c.deliverAtMs) <= 11 && new Date(c.deliverAtMs).getDate() !== new Date(end).getDate());
+  check(`a 30th home run, next morning 9:30–11:00 (${c?.subject})`, c?.cardId === 'sit_milestone' && c.subject.includes(p.name) && /30th home run/.test(c.body) &&   /* (r307 the subject in versions) */ hr(c.deliverAtMs) >= 9.5 && hr(c.deliverAtMs) <= 11 && new Date(c.deliverAtMs).getDate() !== new Date(end).getDate());
   check('at home next: mark it tonight (a cost)', c.noLabel && c._budgetCost > 0);
   check('…once', CE.deliverSituation(end + DAY, buildCardContext()) == null || !findSituations(S(), end + DAY).some(x => x.kind === 'milestone' && x.playerId === p.id));
   end = after(roadNext);

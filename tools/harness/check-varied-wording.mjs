@@ -16,6 +16,10 @@ import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { say, toneOf, staffTone, wordsFor, STAFF_CLOSE } from '../../engine/Say.js';
 import { compose, partsProblems } from '../../engine/MessageParts.js';
+import { findSituations, raceWith } from '../../engine/Situations.js';
+import { levelWith, worstLine } from '../../engine/Rivals.js';
+import { CALLBACKS } from '../../engine/Callbacks.js';
+import { ballDate } from '../../engine/BallDate.js';
 import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
@@ -62,6 +66,45 @@ SM.mutate(s => { s.userTeam.coachingStaff.manager.relationship = 80; });
 check('a warm manager: the warm opening', /^Warm open/.test(compose(def, S(), clock.get()).body));
 SM.mutate(s => { s.userTeam.coachingStaff.manager.relationship = 50; });
 check('a neutral manager: a plain opening', /^A plain open/.test(compose(def, S(), clock.get()).body));
+
+// ── r307 §122.201 one message per rival series: a club we have history with gets the history's message (with the race) ──
+{
+  const div = S().userTeam.divisionId === 'B' ? 'divB' : 'divA';
+  const clubs = (S().standings?.[div] || []).filter(t => t.id !== 'user');
+  const hist = S().leagueTeams.find(t => levelWith(S(), t.id, clock.get()) !== 'neutral' && worstLine(S(), t.id, clock.get()) && clubs.some(c => c.id === t.id));
+  const plain = S().leagueTeams.find(t => levelWith(S(), t.id, clock.get()) === 'neutral' && clubs.some(c => c.id === t.id));
+  const regBefore = (k) => S().schedule.slice(0, k).filter(g => !g.isSpring && !g.isPlayoff).length;
+  const openerVs = (id) => S().schedule.findIndex((g, k) => g.opponentId === id && !g.isSpring && !g.isPlayoff && !(k > 0 && S().schedule[k - 1].opponentId === id) && regBefore(k) >= 20);   // (situations wait for 15 games)
+  const tryClub = (t) => {
+    if (!t) return null;
+    const i = openerVs(t.id); if (i < 0) return null;
+    // the club right beside us in the standings, and the series next
+    SM.mutate(s => {
+      s.phase = 'REGULAR_SEASON'; s.currentGameIndex = i; s.situations = {};
+      s.schedule.forEach((g, k) => { g._committed = k < i; });   // (the games before it played: situations wait for a few)
+      const rec = (id) => (id === 'user' || id === t.id ? [30, 20] : [10, 40]);
+      for (const r of s.standings[div]) [r.wins, r.losses] = rec(r.id);
+      for (const x of s.leagueTeams) [x.wins, x.losses] = rec(x.id);
+      [s.userTeam.wins, s.userTeam.losses] = rec('user');
+    });
+    return findSituations(S(), S().schedule[i].gameTime - 20 * 3_600_000).filter(x => x.kind === 'rival');
+  };
+  const h = tryClub(hist), hRace = hist && raceWith(S(), hist.id);
+  const n = tryClub(plain);
+  check(`a close race with a club we have history with: no standings message (${hist?.name}: ${h?.length ?? 'n/a'})`, !hist || (h && h.length === 0));
+  check(`…with a club we don't: the standings message (${plain?.name}: ${n?.length ?? 'n/a'})`, !plain || (n && n.length === 1));
+  check('…the race reads for the history message (raceWith: the closest, near)', !hist || (hRace?.closest && hRace?.near));
+}
+
+// ── r307 the callbacks' months are the baseball calendar's ──
+{
+  const flight = CALLBACKS.find(c => c.key === 'flight');
+  const p = S().userTeam.rosterIds.map(id => S().players[id]).find(Boolean);
+  const at = clock.get() - 30 * 86_400_000;
+  const card = flight.build(S(), { id: 'od1', p: p.id, at, c: 'yes', s: 1 }, {});
+  const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][ballDate(S(), at).getMonth()];
+  check(`a callback names the baseball calendar's month (${month})`, card.body.includes(month), card.body);
+}
 
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

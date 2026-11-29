@@ -16991,3 +16991,45 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,831/3,831; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r306`.
+
+## §122.201 — r307: varied wording for the rest of the code-written messages (the plan: §122.199)
+
+**Converted**, in versions from each message's own dice (Say), with a staff sender's tone where there is one. Each message's facts, choices and effects are unchanged.
+- **The situations** (Situations.js):
+  - the milestone (home and road);
+  - the rookie getting noticed (the coach's tone);
+  - the injuries piling up;
+  - the slump (the hitting coach's tone);
+  - the rival series (the ticket office's tone at home, the manager's on the road).
+- **The callbacks** (Callbacks.js): the flight home, the slump since, the trade, gone and kept, signed, the extra work (the coach's tone), winter ball.
+- **Trade talks** (TradeOffers): accepted, and the counter.
+- **Pro Scouting's offer** (`_deliverIdea`): its closing, in every offer.
+- **The groundskeeper's field prep** (the groundskeeper's tone; in every version: the chance, the price, what it does and won't do, the answer before first pitch).
+- **Rehab:** the midway report's subject, the decision, the setback (r305's).
+- **The weather story** (WeatherMessages):
+  - the tarp on and off, a start delayed (its subject kept: a screen test reads it), back on schedule, under way, a delay, resumed, more rain late;
+  - the batting-practice question, the crowd during the delay.
+  - Each pick in a message now draws on its own (the subject and the body no longer move together); the first pick keeps its old hash.
+
+**Fixed as found** (the user's rule: wrong text is fixed and listed):
+- **The callbacks named the real clock's month,** not the baseball calendar's (r300's rule): "the flight home in January" for a summer game. They now read BallDate.
+- **Two messages for one rival series.** The standings' rival weekend (sit_rival: the rally towels, the old highlights) and the rival series of history (riv_series, r303: rivalry night, the towels from storage) could both come for one series; so could the manager's two notices.
+  - Now a club we have history with gets only the history's message. When it's also the closest race, that message says so ("And we're one game behind them in the standings").
+  - `raceWith` and `gapWords` live in Situations, and AroundGame reads them.
+
+**Found, not changed (for the never-seen audit):** the callback `event_back` listens for rv1–rv11, which r300 retired (the events replaced them), so it can't come in a new save.
+
+**Checks:**
+- **check-varied-wording (20):**
+  - a club we have history with in a close race gets no standings message; one we don't gets it;
+  - the race reads for the history message;
+  - a callback names the baseball calendar's month.
+- **check-callbacks:** the month by BallDate (the test had encoded the bug).
+- **check-situations:** a milestone's subject in versions.
+- **The season harness's variety check:** now also lt_offer, cb_work, field_prep, sit_slump, sit_milestone, talk_accepted, rehab_mid, rehab_choice.
+
+**Also:** the rehab report gets a third version for each stage (rest, light, full), since it was the least varied. check-rehab reads the stage case-insensitively.
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,831/3,831 (the variety check over 17 code-written messages); screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r307`.

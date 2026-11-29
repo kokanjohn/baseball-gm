@@ -22,6 +22,24 @@
 import { SITUATIONS as SX, PLAYER_GROUP } from '../data/constants.js';
 import { computeAge, baseballYear } from './PlayerFactory.js';
 import { sameOpponent } from './Opponents.js';   // r282 §122.161
+import { levelWith, worstLine } from './Rivals.js';   // r307 §122.201
+import { say, wordsFor, staffTone } from './Say.js';
+
+/**
+ * r307 §122.201 How close a club is to us in the division (games: + we're ahead), and whether it's the closest:
+ * { gap, closest } or null (not in our division). The standings' rival series and the rival series of history
+ * (AroundGame) both read it.
+ */
+export function raceWith(state, teamId) {
+  const div = (state.userTeam?.divisionId === 'B' ? state.standings?.divB : state.standings?.divA) || [];
+  const me = div.find(t => t.id === 'user'), them = div.find(t => t.id === teamId);
+  if (!me || !them) return null;
+  const gapOf = (t) => ((me.wins - t.wins) + (t.losses - me.losses)) / 2;
+  const gap = gapOf(them);
+  return { gap, closest: div.filter(t => t.id !== 'user').every(t => Math.abs(gapOf(t)) >= Math.abs(gap)), near: Math.abs(gap) <= SX.rivalGap };
+}
+/** r307 how the standings read, in words ("two games ahead of them", "dead even with them"). */
+export const gapWords = (gap) => gap === 0 ? 'dead even with them' : `${Math.abs(gap) === 1 ? 'one game' : `${Math.abs(gap)} games`} ${gap > 0 ? 'ahead of them' : 'behind them'}`;
 
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -111,13 +129,14 @@ export function findSituations(state, atMs) {
 
   // The series against the club closest to us.
   if (next?.opener) {
+    const race = raceWith(state, next.g.opponentId);
     const div = (state.userTeam?.divisionId === 'B' ? state.standings?.divB : state.standings?.divA) || [];
-    const me = div.find(t => t.id === 'user'), them = div.find(t => t.id === next.g.opponentId);
-    if (me && them) {
-      const gap = ((me.wins - them.wins) + (them.losses - me.losses)) / 2;
-      const closest = div.filter(t => t.id !== 'user').every(t => Math.abs(((me.wins - t.wins) + (t.losses - me.losses)) / 2) >= Math.abs(gap));
+    const them = div.find(t => t.id === next.g.opponentId);
+    // r307 §122.201 a club we have history with: the rival series of history speaks (and names the race), not this
+    const history = levelWith(state, next.g.opponentId, atMs) !== 'neutral' && !!worstLine(state, next.g.opponentId, atMs);
+    if (race && them && !history) {
       const key = `rival:${season}:${next.i}`;
-      if (closest && Math.abs(gap) <= SX.rivalGap && done[key] == null) out.push({ kind: 'rival', key, rank: 0, opponent: them.name, gap, home: !!next.g.isHome, gameTime: next.g.gameTime });
+      if (race.closest && race.near && done[key] == null) out.push({ kind: 'rival', key, rank: 0, opponent: them.name, gap: race.gap, home: !!next.g.isHome, gameTime: next.g.gameTime });
     }
   }
   return out.sort((a, b) => a.rank - b.rank);
@@ -132,35 +151,53 @@ export function buildCard(sit, state, atMs) {
   const nm = (role, fallback) => (staff[role] && !staff[role].vacant && staff[role].name ? `${staff[role].name} (${fallback})` : fallback);
   const base = { cardId: `sit_${sit.kind}`, tag: 'ROSTER', type: 'normal', _situation: sit.kind, _rosterKey: `sit:${sit.key}`, _raw: {} };
 
+  // r307 §122.201 the words from the situation's own dice, and a staff sender's tone with the GM
+  const ww = wordsFor(state, `sit:${sit.key}:${atMs}`);
+  const pick = (xs, tone = 'neutral') => say(xs, tone, ww);
+
   if (sit.kind === 'milestone') {
     const what = `${ord(sit.mark)} ${sit.word}`;
+    const subject = pick([`${p.name}'s ${what}`, `A milestone for ${p.name}`, `${p.name} reached ${sit.mark}`]);
     if (sit.home) {
       const k = _k(state, SX.markShare, 10);
       return { ...base, tag: 'MARKETING', sender: 'PR Dept.', avatar: '🎉', _targetPlayerId: p.id, _budgetCost: k, _tokenPlayers: { pl_player: p.id },
-        subject: `${p.name}'s ${what}`,
+        subject,
         preview: `${p.name} reached ${sit.mark} last night…`,
-        body: `${p.name} got their ${what} of the season last night. We'd like to mark it at the ballpark tonight — a moment on the scoreboard before the first pitch, and a commemorative ticket for every fan, printed here at the ballpark (${_fmt(k)}). The fans love these nights, and so do the players. Or we let the number speak for itself.`,
+        body: pick([`${p.name} got their ${what} of the season last night.`, `Last night was ${p.name}'s ${what} of the season.`, `${p.name} hit a milestone last night: the ${what} of the season.`])
+            + ` We'd like to mark it at the ballpark tonight — a moment on the scoreboard before the first pitch, and a commemorative ticket for every fan, printed here at the ballpark (${_fmt(k)}). `
+            + pick(['The fans love these nights, and so do the players. Or we let the number speak for itself.', 'Nights like that stick with the fans and the clubhouse. Or we let the number speak for itself.',
+                    'It\'s a small thing that people remember. Or we let the number speak for itself.']),
         yesLabel: 'Mark It Tonight', noLabel: 'Let It Speak',
         yesEffect: { atmo: 2 }, noEffect: {},
-        yesMsg: `It's on the scoreboard tonight.`, noMsg: 'Understood. A line in the game notes, then.',
+        yesMsg: pick([`It's on the scoreboard tonight.`, `Tonight's scoreboard is ready, and so are the tickets.`]), noMsg: pick(['Understood. A line in the game notes, then.', 'A line in the game notes it is.']),
         autoResolve: 'no', expiresAtMs: atMs + 8 * HOUR, _raw: { _relYes: { pl_nm: 2 } } };
     }
     return { ...base, tag: 'MARKETING', sender: 'PR Dept.', avatar: '🎉', _targetPlayerId: p.id,
-      subject: `${p.name}'s ${what}`,
+      subject,
       preview: `${p.name} reached ${sit.mark} last night…`,
-      body: `${p.name} got their ${what} of the season last night, on the road. The clubhouse made a fuss about it after the game; we'll mark it at the ballpark when we're home.`,
+      body: pick([`${p.name} got their ${what} of the season last night, on the road. The clubhouse made a fuss about it after the game; we'll mark it at the ballpark when we're home.`,
+                  `${p.name}'s ${what} of the season came on the road last night. The clubhouse celebrated after the game, and we'll do something at home.`,
+                  `On the road last night, ${p.name} got their ${what} of the season. The players marked it after the game; the ballpark will when we're back.`]),
       yesLabel: 'Got It', noLabel: null, yesEffect: { morale: 1 }, autoResolve: 'yes', expiresAtMs: atMs + 12 * HOUR, _news: true };
   }
 
   if (sit.kind === 'rookie') {
+    const role = isP(p) ? 'pitchingCoach' : 'hittingCoach', tone = staffTone(state, role);
     const coach = isP(p) ? nm('pitchingCoach', 'Pitching Coach') : nm('hittingCoach', 'Hitting Coach');
+    const line = sit.line.replace(/^hitting/, 'been hitting').replace(/^an ERA/, 'put up an ERA');
     return { ...base, sender: coach, avatar: isP(p) ? '⚾' : '🎯', _targetPlayerId: p.id, _tokenPlayers: { pl_player: p.id },
-      subject: `${p.name} is getting noticed`,
+      subject: pick([`${p.name} is getting noticed`, `The press wants ${p.name}`, `A fast start for ${p.name}`]),
       preview: `${p.name} is off to a fast start, and the press has noticed…`,
-      body: `${p.name} has ${sit.line.replace(/^hitting/, 'been hitting').replace(/^an ERA/, 'put up an ERA')}, and the press has noticed — three outlets asked for interviews this week. I'd keep them to their routine for now; first-year players can get lost in all that. Or we let them talk — the city loves a new face, and so does the ticket office.`,
+      body: pick([`${p.name} has ${line}, and the press has noticed — three outlets asked for interviews this week.`,
+                  `${p.name} has ${line}. Three outlets have asked for interviews this week.`,
+                  `Word is out on ${p.name}: ${line.replace(/^been /, '')}, and three outlets want interviews this week.`])
+          + ' ' + pick(['I\'d keep them to their routine for now; first-year players can get lost in all that. Or we let them talk — the city loves a new face, and so does the ticket office.',
+                        'I\'d protect the routine for now: first-year players can get swallowed by it. Or we let them talk; the city loves a new face, and so does the ticket office.',
+                        { tone: 'warm', text: 'If it were me, I\'d keep them to their routine a while longer; first-year players get lost in all that. But the city loves a new face, and so does the ticket office. I trust your read.' },
+                        { tone: 'cool', text: 'Keep them to their routine, or let them talk. The ticket office would like the second.' }], tone),
       yesLabel: 'Let Them Talk', noLabel: 'Keep Them to Their Routine',
       yesEffect: { atmo: 3 }, noEffect: {},
-      yesMsg: 'Interviews are set for this week.', noMsg: 'No interviews for now. They\'re focused.',
+      yesMsg: pick(['Interviews are set for this week.', 'The interviews are on for this week.']), noMsg: pick(['No interviews for now. They\'re focused.', 'No interviews. The routine stays.']),
       autoResolve: 'no', expiresAtMs: atMs + 24 * HOUR, _raw: { _relYes: { pl_nm: 1 }, _relNo: { [isP(p) ? 'pc_nm' : 'hc_nm']: 1 } } };
   }
 
@@ -168,45 +205,64 @@ export function buildCard(sit, state, atMs) {
     const names = sit.ids.map(id => state.players[id]?.name).filter(Boolean);
     const k = _k(state, SX.specialistShare, 20);
     const list = names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+    const fresh = sit.fresh === 1 ? 'one went on it' : `${sit.fresh} went on it`;
     return { ...base, tag: 'HEALTH', sender: 'Head Trainer', avatar: '🩹', _budgetCost: k,
-      subject: `${names.length} on the injured list`,
+      subject: pick([`${names.length} on the injured list`, `The injuries are piling up`, `${names.length} hurt: a specialist?`]),
       preview: `${names.length} of ours are on the injured list now…`,
-      body: `${names.length} of ours are on the injured list now — ${list} — and ${sit.fresh === 1 ? 'one went on it' : `${sit.fresh} went on it`} this week. That's more than bad luck. We'd like to bring in an outside specialist to go through the conditioning program, ${_fmt(k)} for the rest of the season. Or we ride it out; injuries come in bunches.`,
+      body: pick([`${names.length} of ours are on the injured list now — ${list} — and ${fresh} this week. That's more than bad luck.`,
+                  `We have ${names.length} on the injured list — ${list} — and ${fresh} this week. I don't think it's just luck.`,
+                  `${list}: that's ${names.length} on the injured list, and ${fresh} this week. Something in the program needs a look.`])
+          + ` We'd like to bring in an outside specialist to go through the conditioning program, ${_fmt(k)} for the rest of the season. Or we ride it out; injuries come in bunches.`,
       yesLabel: 'Bring In the Specialist', noLabel: 'Ride It Out',
       yesEffect: { morale: 2 }, noEffect: { morale: -1 },
-      yesMsg: 'The specialist starts Monday.', noMsg: 'Riding it out.',
+      yesMsg: pick(['The specialist starts Monday.', 'The specialist is booked to start Monday.']), noMsg: pick(['Riding it out.', 'We\'ll ride it out.']),
       autoResolve: 'no', expiresAtMs: atMs + 24 * HOUR };
   }
 
   if (sit.kind === 'slump') {
-    const next = nextGame(state);
+    const next = nextGame(state), tone = staffTone(state, 'hittingCoach');
+    const hab = `${sit.h}-for-${sit.ab}`;
     return { ...base, sender: nm('hittingCoach', 'Hitting Coach'), avatar: '🎯', _targetPlayerId: p.id, _cbData: { h: sit.h, ab: sit.ab },
-      subject: `${p.name} is ${sit.h}-for-${sit.ab}`,
-      preview: `${p.name} is ${sit.h}-for-${sit.ab} over the last ${sit.games} games…`,
-      body: `${p.name} is ${sit.h}-for-${sit.ab} over the last ${sit.games} games. The swing is long, and they know it — they've been in the cage before everyone and after. I'd sit them tonight; a day away does more than another round of swings. Or we leave them in and let them hit out of it. Regulars usually do.`,
+      subject: pick([`${p.name} is ${hab}`, `${p.name} is scuffling`, `A day for ${p.name}?`]),
+      preview: `${p.name} is ${hab} over the last ${sit.games} games…`,
+      body: pick([`${p.name} is ${hab} over the last ${sit.games} games. The swing is long, and they know it — they've been in the cage before everyone and after.`,
+                  `${p.name} has gone ${hab} over the last ${sit.games}. The swing has gotten long, and the extra cage work isn't fixing it.`,
+                  `${hab} over ${sit.games} games for ${p.name}. They're pressing: first in the cage, last out, and it's getting worse.`])
+          + ' ' + pick(['I\'d sit them tonight; a day away does more than another round of swings. Or we leave them in and let them hit out of it. Regulars usually do.',
+                        'A night off would do more than more swings. Or we leave them in and let them work through it; regulars usually do.',
+                        { tone: 'warm', text: 'I\'d give them tonight off — a day away clears the head better than more swings. If you\'d rather let them hit out of it, I get it; regulars usually do.' },
+                        { tone: 'cool', text: 'Sit them tonight, or leave them in to hit out of it. I\'d sit them.' }], tone),
       yesLabel: 'Sit Them Tonight', noLabel: 'Leave Them In',
       yesEffect: {}, noEffect: {},
-      yesMsg: `${p.name} sits tonight. Back in tomorrow.`, noMsg: `${p.name} stays in. We'll keep working.`,
+      yesMsg: pick([`${p.name} sits tonight. Back in tomorrow.`, `${p.name} gets tonight off and is back tomorrow.`]), noMsg: pick([`${p.name} stays in. We'll keep working.`, `${p.name} plays. We'll keep at it.`]),
       autoResolve: 'no', expiresAtMs: next ? next.g.gameTime - 30 * 60_000 : atMs + 8 * HOUR, _raw: { onYes: 'day_off' } };
   }
 
   if (sit.kind === 'rival') {
-    const gapWords = sit.gap === 0 ? 'dead even with them' : `${Math.abs(sit.gap) === 1 ? 'one game' : `${Math.abs(sit.gap)} games`} ${sit.gap > 0 ? 'ahead of them' : 'behind them'}`;
+    const gw = gapWords(sit.gap);
     if (sit.home) {
-      const k = _k(state, SX.rivalShare, 10);
+      const k = _k(state, SX.rivalShare, 10), tone = staffTone(state, 'ticketOffice');
       return { ...base, tag: 'MARKETING', sender: 'Ticket Office', avatar: '🎟️', _budgetCost: k,
-        subject: `The ${sit.opponent} are in town`,
-        preview: `We're ${gapWords} in the standings, and they're here this week…`,
-        body: `The ${sit.opponent} are in town, and we're ${gapWords} in the standings. We'd like to make it a rivalry weekend — the rally towels from storage at the gates, the old highlights on the scoreboard (${_fmt(k)}). The place would be loud. Or we let the standings sell it.`,
+        subject: pick([`The ${sit.opponent} are in town`, `A big series at home`, `The ${sit.opponent}, and the standings`]),
+        preview: `We're ${gw} in the standings, and they're here this week…`,
+        body: pick([`The ${sit.opponent} are in town, and we're ${gw} in the standings.`, `We're ${gw} in the standings, and the ${sit.opponent} are here this week.`,
+                    `It's the ${sit.opponent} at home, with us ${gw} in the standings.`])
+            + ` We'd like to make it a rivalry weekend — the rally towels from storage at the gates, the old highlights on the scoreboard (${_fmt(k)}). `
+            + pick(['The place would be loud. Or we let the standings sell it.', 'It would be the loudest weekend of the year. Or we let the standings sell it.',
+                    { tone: 'cool', text: 'Or we let the standings sell it.' }], tone),
         yesLabel: 'Make It a Rivalry Weekend', noLabel: 'Let the Standings Sell It',
         yesEffect: { atmo: 3 }, noEffect: {},
-        yesMsg: 'The towels are coming out of storage.', noMsg: 'The standings will do it.',
+        yesMsg: pick(['The towels are coming out of storage.', 'Rivalry weekend is on; the towels are coming out.']), noMsg: pick(['The standings will do it.', 'We\'ll let the standings sell it.']),
         autoResolve: 'no', expiresAtMs: Math.min(atMs + 24 * HOUR, sit.gameTime) };
     }
+    const tone = staffTone(state, 'manager');
     return { ...base, sender: nm('manager', 'Manager'), avatar: '📋',
-      subject: `A series that matters`,
-      preview: `We're ${gapWords}, and we see the ${sit.opponent} tonight…`,
-      body: `We're ${gapWords}, and we start a series against the ${sit.opponent} tonight. The players know what it means; nobody had to say a word in the clubhouse. We'll be ready.`,
+      subject: pick([`A series that matters`, `The ${sit.opponent}, tonight`, `A big series`]),
+      preview: `We're ${gw}, and we see the ${sit.opponent} tonight…`,
+      body: pick([`We're ${gw}, and we start a series against the ${sit.opponent} tonight. The players know what it means; nobody had to say a word in the clubhouse. We'll be ready.`,
+                  `${gw[0].toUpperCase()}${gw.slice(1)}, and the ${sit.opponent} tonight. Nobody had to say anything in the clubhouse. We'll be ready.`,
+                  { tone: 'warm', text: `We're ${gw}, and it's the ${sit.opponent} tonight. The clubhouse knows what's at stake. We'll be ready — thanks for the support upstairs.` },
+                  { tone: 'cool', text: `We're ${gw}; the ${sit.opponent} tonight. We'll be ready.` }], tone),
       yesLabel: 'Got It', noLabel: null, yesEffect: { morale: 1 }, autoResolve: 'yes', expiresAtMs: atMs + 10 * HOUR, _news: true };
   }
   return null;

@@ -644,7 +644,8 @@ function _rehabCards(atMs) {
       const lines = rehabReport(p0, at, (t) => _day(t, at), dice(diceSeed(StateManager.get()), 'rehab-mid', key));
       if (_deliverNotice(`rehab:mid:${key}`, {
         cardId: 'rehab_mid', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'normal', _targetPlayerId: p0.id,
-        subject: `${p0.name}: halfway through the rehab`, preview: lines[0], body: lines.join(' '),
+        subject: say([`${p0.name}: halfway through the rehab`, `How ${p0.name}'s rehab is going`, `${p0.name}'s rehab, so far`], 'neutral', wordsFor(StateManager.get(), `rehab:mid:${key}`)),
+        preview: lines[0], body: lines.join(' '),
       }, at)) delivered++;
       continue;
     }
@@ -653,15 +654,23 @@ function _rehabCards(atMs) {
     const at = Math.min(m.askAt, atMs), st = StateManager.get(), name = p0.name;
     const later = inj.eligibleAt + REHAB.gameDays * 86_400_000, back = Math.round(Math.max(REHAB.setbackMinDays, (inj.eligibleAt - inj.injuredAt) / 86_400_000 * REHAB.setbackShare));
     const arm = ['SP', 'RP'].includes(p0.pos);
+    // r307 §122.201 the physician's words from the message's own dice (every version: eligible when, the rehab game
+    // and its two days, straight back and the one-in-five setback, the default)
+    const pickV = (xs) => say(xs, 'neutral', wordsFor(st, `rehab:ask:${key}`));
+    const face = arm ? 'pitch against our bench' : 'face our pitchers';
     const card = _rosterCard(st, {
       cardId: 'rehab_choice', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'urgent',
       _rosterKey: `rehab:ask:${key}`, _targetPlayerId: p0.id,
-      subject: `${name}: a rehab game first?`,
+      subject: pickV([`${name}: a rehab game first?`, `${name} is almost back`, `A rehab game for ${name}?`]),
       preview: `${name} is almost back. A simulated game first, or straight back?`,
-      body: `${name} is through the hard part of the rehab and eligible to come off the injured list ${_day(inj.eligibleAt, at)}. `
-          + `Before that, I'd like ${name} to ${arm ? 'pitch against our bench' : 'face our pitchers'} in a simulated game at the ballpark. That pushes the return to ${_day(later, at)}. `
-          + `Coming straight back saves the two days, but about one in five come back a step too soon and feel it again, and that costs about ${back} more days. `
-          + `If I don't hear from you, we'll play the rehab game.`,
+      body: pickV([`${name} is through the hard part of the rehab and eligible to come off the injured list ${_day(inj.eligibleAt, at)}. `,
+                   `${name} is nearly there: eligible to come off the injured list ${_day(inj.eligibleAt, at)}. `,
+                   `The rehab has gone well, and ${name} is eligible to come off the injured list ${_day(inj.eligibleAt, at)}. `])
+          + pickV([`Before that, I'd like ${name} to ${face} in a simulated game at the ballpark. That pushes the return to ${_day(later, at)}. `,
+                   `First, I'd like a simulated game at the ballpark, where ${name} would ${face}. The return moves to ${_day(later, at)}. `])
+          + pickV([`Coming straight back saves the two days, but about one in five come back a step too soon and feel it again, and that costs about ${back} more days. `,
+                   `Straight back saves two days, but about one in five feel it again, and a setback like that costs about ${back} more days. `])
+          + pickV([`If I don't hear from you, we'll play the rehab game.`, `Without an answer, we'll play the rehab game.`]),
       yesLabel: 'Play the Rehab Game', noLabel: 'Straight Back',
       yesMsg: `The rehab game is set. ${name} is eligible ${_day(later, at)}.`, noMsg: `${name} comes straight back, eligible ${_day(inj.eligibleAt, at)}.`,
       expiresAtMs: inj.eligibleAt - 3_600_000,
@@ -832,7 +841,7 @@ function _rosterEventCards(ev, atMs) {
       const st = StateManager.get(), p = st.players[ev.playerId];
       if (p && _deliverNotice(`rehab:setback:${p.id}:${p.injury?.injuredAt}`, {
         cardId: 'rehab_setback', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'urgent', _targetPlayerId: p.id,
-        subject: `${p.name} felt it again`,
+        subject: say([`${p.name} felt it again`, `A setback for ${p.name}`, `${p.name} isn't ready yet`], 'neutral', wordsFor(st, `rehab:setback:${p.id}:${p.injury?.injuredAt}`)),
         preview: `A setback in the last workout: ${p.name} needs about ${ev.days} more days.`,
         body: `${p.name} felt the ${String(p.injury?.label || 'injury').toLowerCase()} again in the last workout before coming back. `
             + `It isn't a new injury, but we have to back off: about ${ev.days} more days on the injured list. ${p.name} is now eligible ${_day(p.injury.eligibleAt, ev.atMs ?? atMs)}.`,

@@ -66,17 +66,23 @@ export function rehabReport(p, atMs, when, r = Math.random) {
   const pick = (xs) => xs[Math.floor(r() * xs.length) % xs.length];
   const work = {
     rest: arm ? [`The ${what} is still calming down, so ${name} isn't throwing yet: treatment twice a day and conditioning.`,
-                 `${name} is resting the arm for now. Treatment, the bike, and a lot of patience.`]
+                 `${name} is resting the arm for now. Treatment, the bike, and a lot of patience.`,
+                 `No throwing yet for ${name}: the ${what} needs more time. Treatment and conditioning every day.`]
               : [`The ${what} is still calming down. ${name} is doing treatment twice a day and nothing baseball yet.`,
-                 `${name} is resting it for now: treatment, the pool, the bike.`],
+                 `${name} is resting it for now: treatment, the pool, the bike.`,
+                 `It's still early for ${name}. Treatment every day, light conditioning, no baseball yet.`],
     light: arm ? [`${name} has started throwing again: flat ground, about 90 feet, with no pain.`,
-                  `${name} is playing catch again and should be on a mound soon.`]
+                  `${name} is playing catch again and should be on a mound soon.`,
+                  `Good progress: ${name} is throwing on flat ground, pain-free, and stretching it out a little more each day.`]
                : [`${name} has started light work: swings off a tee and some easy running.`,
-                  `${name} is back to light baseball work: soft toss in the cage and jogging.`],
+                  `${name} is back to light baseball work: soft toss in the cage and jogging.`,
+                  `${name} is swinging a bat again, off a tee for now, and running at about half speed.`],
     full: arm ? [`${name} is throwing bullpens again and the arm feels good.`,
-                 `${name} threw a full bullpen yesterday with no trouble.`]
+                 `${name} threw a full bullpen yesterday with no trouble.`,
+                 `${name} is on the mound at full effort now, and the arm is bouncing back well the next day.`]
               : [`${name} is taking full batting practice and running the bases.`,
-                 `${name} is doing full workouts now: batting practice, fielding, sprints.`],
+                 `${name} is doing full workouts now: batting practice, fielding, sprints.`,
+                 `${name} looks like ${name} again in workouts: full batting practice and no holding back on the bases.`],
   }[stage];
   const out = [pick(work)];
   const rb = inj.rehab || {};

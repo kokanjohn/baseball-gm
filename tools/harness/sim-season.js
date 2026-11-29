@@ -1456,7 +1456,9 @@ function checkLeagueTrades(st) {
   // r306 §122.200 the messages written in code now vary: each that came often enough, in more than one wording (names
   // and numbers masked), and every version gender-neutral
   {
-    const VARIED = ['roster_advice', 'rest_ask', 'open_spots', 'injury_act1', 'injury_act2', 'il_return', 'manager_fill', 'lineup_return', 'roster_need'];
+    const VARIED = ['roster_advice', 'rest_ask', 'open_spots', 'injury_act1', 'injury_act2', 'il_return', 'manager_fill', 'lineup_return', 'roster_need',
+                    // r307 §122.201
+                    'lt_offer', 'cb_work', 'field_prep', 'sit_slump', 'sit_milestone', 'talk_accepted', 'rehab_mid', 'rehab_choice'];
     const mail = [...allMail(st), ...(st.scheduledCards || [])];
     const names = new Set(Object.values(st.players || {}).flatMap(p => String(p.name || '').split(/\s+/)).filter(w => w.length > 2));
     const mask = (t) => String(t || '').split(/(\s+)/).map(w => names.has(w.replace(/[^A-Za-z'-]/g, '').replace(/'s$/, '')) ? '#' : w).join('').replace(/\d+/g, '0');

@@ -6,6 +6,7 @@
  *   - one per decision, one a day, the next afternoon; voice, neutral, no raw tokens.
  */
 import { clock, seedRandom } from './shims.js';
+import { ballDate } from '../../engine/BallDate.js';   // r307
 import * as SM from '../../store/StateManager.js';
 import { startNewGame, buildCardContext } from '../../engine/GameEngine.js';
 import * as CE from '../../engine/CardEngine.js';
@@ -61,7 +62,7 @@ console.log('\nEach callback');
   // The flight home, 30 days ago.
   rec({ cardId: 'od1', _targetPlayerId: p1.id, _budgetCost: 10 }, now - 30 * DAY);
   let c = fit('flight'); say(c);
-  check('the flight home: the player, the month, real', c && c.body.includes(p1.name) && c.body.includes(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][new Date(now - 30 * DAY).getMonth()]));
+  check('the flight home: the player, the month, real', c && c.body.includes(p1.name) && c.body.includes(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][ballDate(SM.get(), now - 30 * DAY).getMonth()]));   // (r307 the baseball calendar's month)
   SM.speculate(() => { SM.mutate(s => { s.players[p1.id].teamId = s.leagueTeams[0].id; }); check('…not once they\'re gone', fit('flight') == null); });
   SM.speculate(() => { SM.mutate(s => { s.gmRecord.log.at(-1).at = now - 5 * DAY; }); check('…not before its time', fit('flight') == null); });
 
