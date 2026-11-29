@@ -107,7 +107,7 @@ SM.mutate(s => { for (const a of adviceFor(s)) if (a.key !== want.key) s.adviceQ
 fresh();
 check('…the hitting coach writes', card?._advice?.key === want.key && card.sender === staff().hittingCoach?.name, card?._advice?.key);
 CE.resolve(card.instanceId, 'no');
-check(`"I Have a Plan": the reply — "${card.noMsg}"`, /leave it unless something changes/.test(card.noMsg) && !!S().adviceQuiet?.[want.key]);
+check(`"I Have a Plan": the reply — "${card.noMsg}"`, /unless something changes/.test(card.noMsg)   /* (r306 in every version) */ && !!S().adviceQuiet?.[want.key]);
 // (time passing for the quiet without skipping past games — the staff only writes between games)
 const again = (days) => {
   // (only the suggestions in view: no rest message holding them back)

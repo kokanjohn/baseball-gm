@@ -1453,6 +1453,19 @@ function checkLeagueTrades(st) {
         watchCards.every(c => c.yesLabel === 'Keep Watching' && c.noLabel === 'Drop It' && c._watch?.spec)
         && watches.every(w => w.untilMs - w.startedAtMs <= 14 * 86_400_000 && w.spec)
         && foundCards.every(c => c.cardId === 'lt_offer' && c._ideaOffer));
+  // r306 §122.200 the messages written in code now vary: each that came often enough, in more than one wording (names
+  // and numbers masked), and every version gender-neutral
+  {
+    const VARIED = ['roster_advice', 'rest_ask', 'open_spots', 'injury_act1', 'injury_act2', 'il_return', 'manager_fill', 'lineup_return', 'roster_need'];
+    const mail = [...allMail(st), ...(st.scheduledCards || [])];
+    const names = new Set(Object.values(st.players || {}).flatMap(p => String(p.name || '').split(/\s+/)).filter(w => w.length > 2));
+    const mask = (t) => String(t || '').split(/(\s+)/).map(w => names.has(w.replace(/[^A-Za-z'-]/g, '').replace(/'s$/, '')) ? '#' : w).join('').replace(/\d+/g, '0');
+    const first = (t) => mask(t).split(/(?<=[.!?])\s/)[0];
+    const seen = VARIED.map(id => { const cs = mail.filter(c => c.cardId === id); return { id, n: cs.length, ways: new Set(cs.map(c => first(c.body))).size }; }).filter(x => x.n >= 6);
+    check(`the code-written messages vary (${seen.map(x => `${x.id} ${x.ways}/${x.n}`).join(', ')})`, seen.length >= 3 && seen.every(x => x.ways >= 2));
+    const bad = mail.filter(c => VARIED.includes(c.cardId) && /\b(he|him|his|she|her|hers|guys?)\b/i.test(`${c.subject} ${c.body}`));
+    check('…every version gender-neutral', bad.length === 0, bad.slice(0, 2).map(c => c.body).join(' | '));
+  }
   // r305 §122.198 "Around the league" (lt_news) is a trade that touches us: it names why (a division rival, our next
   // series, a club we have history with, a player we were watching)
   const news = cards.filter(c => c.cardId === 'lt_news');

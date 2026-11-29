@@ -37,6 +37,7 @@
  *
  * PURE: no StateManager.
  */
+import { staffTone } from './Say.js';   // r306 §122.200
 import { dice, diceSeed } from './Dice.js';
 import { withHistory } from './MessageHistory.js';
 import { memoryOf } from './Memory.js';   // r298 §122.185
@@ -66,6 +67,8 @@ export const CONDITIONS = Object.freeze({
   partyKind:        "the party's kind: 'sponsor', 'community', 'media', 'city', 'club'",
   // r303 §122.195 one message, several situations: the way it came picks its angle (a name, or a list of them)
   angle:            "the message's angle, named by the situation it came from (`_angles`): 'owner', 'road', 'offday'…",
+  // r306 §122.200 a staff sender's tone with the GM (Say.toneOf: 68 or more warm, 35 or less cool)
+  tone:             "the sender's tone with the GM, for staff: 'warm', 'neutral' or 'cool' (or a list of them)",
 });
 
 /**
@@ -75,6 +78,14 @@ export const CONDITIONS = Object.freeze({
  * the parts. Versions may also name it (`when: { angle }`), so one list of versions can serve every angle.
  * withAngle(def, angle) → the definition as that angle reads it (`_angle` set; no `_angles`).
  */
+/** r306 §122.200 the tone of a staff sender (`from` 'staff:<key>', or the groundskeeper's and ticket office's departments). */
+const DEPT_STAFF = { 'dept:ticket_office': 'ticketOffice', 'dept:grounds': 'groundskeeper', 'dept:groundskeeper': 'groundskeeper' };
+export function toneOfFrom(state, from) {
+  if (!from) return 'neutral';
+  const who = String(from).startsWith('staff:') ? String(from).slice(6) : DEPT_STAFF[from];
+  return who ? staffTone(state, who) : 'neutral';
+}
+
 export function withAngle(def, angle) {
   if (!def?._angles) return angle ? { ...def, _angle: angle } : def;
   const { _angles, ...rest } = def;
@@ -144,6 +155,7 @@ export function holds(when, h) {
       case 'recall': if (!!h.recall !== !!v) return false; break;
       case 'partyKind': if (h.partyKind !== v) return false; break;
       case 'angle': if (!(Array.isArray(v) ? v : [v]).includes(h.angle ?? null)) return false; break;
+      case 'tone': if (!(Array.isArray(v) ? v : [v]).includes(h.tone || 'neutral')) return false; break;
       case 'daysSinceAtLeast': if (h.daysSince != null && h.daysSince < v) return false; break;
       case 'daysSinceAtMost': if (h.daysSince == null || h.daysSince > v) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
@@ -216,6 +228,7 @@ export function compose(def, state, atMs, angle = null) {
   const h = def.from != null ? historyWith(state, def.from, atMs) : historyWith(state, `msg:${def.id}`, atMs);
   if (def.party) Object.assign(h, memoryOf(state, def.party, atMs));   // r298 §122.185 the party's standing
   h.angle = def._angle ?? null;
+  h.tone = toneOfFrom(state, def.from);   // r306 §122.200
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;

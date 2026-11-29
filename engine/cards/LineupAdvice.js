@@ -11,12 +11,13 @@ import * as Development from '../DevelopmentEngine.js';
 import { adviceFor, adviceStamp } from '../RosterAdvice.js';
 import { baseballYear, computeAge, isAvailable } from '../PlayerFactory.js';
 import { starterRested } from '../PitchingEngine.js';
-import { dice, diceSeed, eventRand, withDice } from '../Dice.js';
+import { dice, diceSeed, withDice } from '../Dice.js';
 import { canPlay, stretchOf, pitchRoles } from '../Positions.js';
 import { _cardsWithKey, _deliverAt, _randBetween, _rosterCard } from './Delivery.js';
 import { _benchCoach } from './OffseasonCards.js';
 import { _deliverNotice, _managerName, _slotPlayed, _slotWhere, _whoHasSpot } from './RosterCards.js';
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
+import { say, wordsFor, staffTone, STAFF_CLOSE } from '../Say.js';   // r306 §122.200
 
 // ── §113 Back from an injury, but not back in the lineup ──────────────────
 
@@ -57,31 +58,43 @@ function _deliverLineupNudge(state, player, n, atMs) {
   const coach = staff[{ lineup: 'hittingCoach', rotation: 'pitchingCoach', bullpen: 'pitchingCoach' }[spot.kind]];
   const mgr = _managerName(state);
   const sender = !coach || coach.vacant ? mgr : coach.name;
+  // r306 §122.200 the words from the message's own dice, the coach's (or the manager's) tone with the GM
+  const role = !coach || coach.vacant ? 'manager' : { lineup: 'hittingCoach', rotation: 'pitchingCoach', bullpen: 'pitchingCoach' }[spot.kind];
+  const ww = wordsFor(state, `lineup:${player.id}:${_nudgeEpisode(player)}:${n}`), tone = staffTone(state, role);
+  const pickV = (xs) => say(xs, tone, ww);
   const X = player, Y = spot.player;
   const diff = (X.ovr || 0) - (Y.ovr || 0);
   const xLine = _lineNow(X), yLine = _lineNow(Y);
   const K = {
     lineup:   { where: _slotWhere(spot.slot), bench: 'the bench',
-                ready: `${X.name} is back to full strength and took a full round of batting practice today, no restrictions. The timing's there.`,
+                ready: pickV([`${X.name} is back to full strength and took a full round of batting practice today, no restrictions. The timing's there.`,
+                              `${X.name} is all the way back: full batting practice today, no restrictions, and the swing looks right.`,
+                              `${X.name} took a full round of batting practice today and looked like ${X.name} again. No restrictions.`]),
                 has: `${_slotPlayed(spot.slot)} since ${X.name} went down` },
     rotation: { where: 'in the rotation', bench: 'the pitcher bench',
-                ready: `${X.name} threw a full bullpen session today and is ready to take the ball every fifth day again.`,
+                ready: pickV([`${X.name} threw a full bullpen session today and is ready to take the ball every fifth day again.`,
+                              `${X.name}'s bullpen today was sharp, full effort, and the arm feels good. Ready to start again.`,
+                              `${X.name} is ready for the rotation: a full bullpen today with no trouble.`]),
                 has: 'is the weakest starter in the rotation' },
     bullpen:  { where: 'in the bullpen', bench: 'the pitcher bench',
-                ready: `${X.name} threw a clean side session today, no restrictions, and is ready to pitch out of the pen again.`,
+                ready: pickV([`${X.name} threw a clean side session today, no restrictions, and is ready to pitch out of the pen again.`,
+                              `${X.name}'s side session today was clean. Ready for the bullpen again.`,
+                              `${X.name} is good to go out of the pen: a clean side session today, no restrictions.`]),
                 has: 'is the weakest arm in the bullpen right now' },
   }[spot.kind];
   const vote = diff >= -1
-    ? `My vote: ${X.name} back ${K.where}, ${Y.name} to ${K.bench}.`
-    : `Honestly, ${Y.name} has earned a longer look. ${X.name} can wait on ${K.bench} until the job opens up again.`;
+    ? pickV([`My vote: ${X.name} back ${K.where}, ${Y.name} to ${K.bench}.`, `I'd put ${X.name} back ${K.where} and move ${Y.name} to ${K.bench}.`, `${X.name} back ${K.where} is what I'd do; ${Y.name} goes to ${K.bench}.`])
+    : pickV([`Honestly, ${Y.name} has earned a longer look. ${X.name} can wait on ${K.bench} until the job opens up again.`,
+             `${Y.name} has played well enough to keep it for now. I'd let ${X.name} wait on ${K.bench}.`,
+             `I'd ride ${Y.name} a little longer. ${X.name} can wait on ${K.bench} for an opening.`]);
   const when = When.untilFull(game.gameTime, atMs);
   const card = _rosterCard(state, {
     cardId: 'lineup_return', tag: 'LINEUP', sender, avatar: spot.kind === 'lineup' ? '🏏' : '⚾', type: 'normal',
     _rosterKey: `lineup:${X.id}:${_nudgeEpisode(X)}:${n}`, _targetPlayerId: X.id, _spotKind: spot.kind, _nudge: n,
-    subject: `Get ${X.name} back ${K.where}?`,
+    subject: pickV([`Get ${X.name} back ${K.where}?`, `${X.name} is ready to go`, `${X.name} back ${K.where}?`]),
     preview: `${Y.name} ${K.has}.`,
     body: `${K.ready} ${Y.name} (OVR ${Y.ovr}${yLine ? `, ${yLine}` : ''}) ${K.has}; ${X.name} is OVR ${X.ovr}${xLine ? `, ${xLine}` : ''}.`
-        + ` ${vote} Your call. ${spot.kind === 'lineup' ? `The lineup for ${when} locks at first pitch.` : `Our next game is ${when}.`}`,
+        + ` ${vote} ${pickV(STAFF_CLOSE)} ${spot.kind === 'lineup' ? `The lineup for ${when} locks at first pitch.` : `Our next game is ${when}.`}`,
     yesLabel: `Put ${X.name} back ${K.where}`,
     noLabel: `Keep ${Y.name} ${K.where}`,
     expiresAtMs: game.gameTime,
@@ -198,61 +211,85 @@ function _adviceCard(st, a, at) {
   const person = (role) => (staff[role] && !staff[role].vacant ? staff[role].name : null);
   const IN = st.players[a.inId], OUT = a.outId ? st.players[a.outId] : null;
   const X = IN.name, Y = OUT?.name || '';
-  const v = eventRand() < 0.5 ? 0 : 1;
+  // r306 §122.200 the words from the message's own dice (not the world's), and the sender's tone with the GM
+  const w = wordsFor(st, `advice:${a.key}:${at}`);
+  const pickV = (xs) => say(xs, tone, w);
+  let tone = 'neutral';
+  const from = (...keys) => { for (const k of keys) { const n = k === 'manager' ? person('manager') : person(k); if (n) { tone = staffTone(st, k); return n; } } return null; };
   const age = computeAge(IN.dob, baseballYear(st));
   const spot = a.slot === 'rotation' ? 'the rotation' : a.slot === 'bullpen' ? 'the bullpen' : a.slot === 'DH' ? 'DH' : a.slot === 'OF' ? 'the outfield' : a.slot;
   let sender, avatar, subject, preview, body, yesLabel;
   if (a.kind === 'bat') {
-    sender = person('hittingCoach') || person('manager') || 'Front Office'; avatar = '🏏';
-    subject = v ? `${X} should be playing` : `${X} over ${Y} at ${a.slot}?`;
-    preview = `The better bat is on the bench (${IN.ovr} to ${OUT.ovr}).`;
-    body = v ? `${X} is the better hitter right now, ${IN.ovr} to ${OUT.ovr}, yet sits on the bench while ${Y} plays ${spot}. I'd start ${X} there.`
-             : `I've watched ${X} and ${Y} in the cage. ${X} is ahead (${IN.ovr} to ${OUT.ovr}) and it isn't close. If it were up to me, ${X} plays ${spot} and ${Y} comes off the bench.`;
+    sender = from('hittingCoach', 'manager') || 'Front Office'; avatar = '🏏';
+    subject = pickV([`${X} should be playing`, `${X} over ${Y} at ${a.slot}?`, `The better bat is sitting`, `A lineup thought: ${X}`]);
+    preview = pickV([`The better bat is on the bench (${IN.ovr} to ${OUT.ovr}).`, `${X} is ahead of ${Y}, ${IN.ovr} to ${OUT.ovr}.`]);
+    body = pickV([
+      `${X} is the better hitter right now, ${IN.ovr} to ${OUT.ovr}, yet sits on the bench while ${Y} plays ${spot}. I'd start ${X} there.`,
+      `I've watched ${X} and ${Y} in the cage. ${X} is ahead (${IN.ovr} to ${OUT.ovr}) and it isn't close. If it were up to me, ${X} plays ${spot} and ${Y} comes off the bench.`,
+      `We've got the better bat on the bench: ${X} is ${IN.ovr} to ${Y}'s ${OUT.ovr}. I'd put ${X} at ${spot} and let ${Y} come off the bench.`,
+      `${Y} has been playing ${spot}, but ${X} is swinging it better (${IN.ovr} to ${OUT.ovr}). I'd make the switch.`,
+    ]);
     yesLabel = `Start ${X} at ${a.slot}`;
   } else if (a.kind === 'rotation' || a.kind === 'pen') {
-    sender = person('pitchingCoach') || person('manager') || 'Front Office'; avatar = '⚾';
+    sender = from('pitchingCoach', 'manager') || 'Front Office'; avatar = '⚾';
     const where = a.kind === 'rotation' ? 'the rotation' : 'the bullpen';
-    subject = v ? `${X} belongs in ${where}` : `${X} for ${Y}?`;
-    preview = `A better arm is on the pitcher bench (${IN.ovr} to ${OUT.ovr}).`;
-    body = v ? `${X} has better stuff than ${Y} right now (${IN.ovr} to ${OUT.ovr}), yet isn't pitching. I'd put ${X} in ${where} and send ${Y} to the pitcher bench.`
-             : `Watching the bullpen sessions, ${X} is the better arm (${IN.ovr} to ${OUT.ovr}). I'd swap ${X} in for ${Y} in ${where}.`;
+    subject = pickV([`${X} belongs in ${where}`, `${X} for ${Y}?`, `A better arm is sitting`, `${where === 'the rotation' ? 'The rotation' : 'The bullpen'}: ${X} for ${Y}`]);
+    preview = pickV([`A better arm is on the pitcher bench (${IN.ovr} to ${OUT.ovr}).`, `${X} has the better stuff, ${IN.ovr} to ${OUT.ovr}.`]);
+    body = pickV([
+      `${X} has better stuff than ${Y} right now (${IN.ovr} to ${OUT.ovr}), yet isn't pitching. I'd put ${X} in ${where} and send ${Y} to the pitcher bench.`,
+      `Watching the bullpen sessions, ${X} is the better arm (${IN.ovr} to ${OUT.ovr}). I'd swap ${X} in for ${Y} in ${where}.`,
+      `${X} is throwing better than ${Y} (${IN.ovr} to ${OUT.ovr}) and isn't getting the ball. I'd make the swap in ${where}.`,
+      `The better arm is sitting: ${X} over ${Y}, ${IN.ovr} to ${OUT.ovr}. ${X} in ${where} is the move I'd make.`,
+    ]);
     yesLabel = a.kind === 'rotation' ? `Put ${X} in the Rotation` : `Put ${X} in the Bullpen`;
   } else if (a.kind === 'stretch') {   // r167 §122.35 a reliever with a starter's stamina
-    sender = person('pitchingCoach') || person('manager') || 'Front Office'; avatar = '⚾';
-    const need = Math.max(1, 3 - stretchOf(IN));
-    subject = v ? `${X} could start` : `Stretch ${X} out?`;
-    preview = `The stamina is there (${IN.subRatings?.stamina ?? '—'}).`;
-    body = (v ? `${X} has a starter's stamina (${IN.subRatings?.stamina ?? '—'}) and the arm to match: ${X} is as good as anyone in the back of our rotation.`
-              : `I keep looking at ${X} in short stints and thinking there's more there. The stamina (${IN.subRatings?.stamina ?? '—'}) says ${X} can go longer.`)
-         + ` I'd stretch ${X} out: ${need === 1 ? 'one sim game' : `${need} sim games`}, a few days apart, and then three starts makes it official.`;
+    sender = from('pitchingCoach', 'manager') || 'Front Office'; avatar = '⚾';
+    const need = Math.max(1, 3 - stretchOf(IN)), sta = IN.subRatings?.stamina ?? '—';
+    subject = pickV([`${X} could start`, `Stretch ${X} out?`, `${X} as a starter?`]);
+    preview = pickV([`The stamina is there (${sta}).`, `${X} has a starter's stamina (${sta}).`]);
+    body = pickV([
+      `${X} has a starter's stamina (${sta}) and the arm to match: ${X} is as good as anyone in the back of our rotation.`,
+      `I keep looking at ${X} in short stints and thinking there's more there. The stamina (${sta}) says ${X} can go longer.`,
+      `${X} isn't tiring in long relief, and the stamina (${sta}) backs it up. I think there's a starter in there.`,
+    ]) + ` I'd stretch ${X} out: ${need === 1 ? 'one sim game' : `${need} sim games`}, a few days apart, and then three starts makes it official.`;
     yesLabel = 'Start the Sim Games';
   } else if (a.kind === 'to_pen') {   // r167 §122.35 a starter who can't go deep
-    sender = person('pitchingCoach') || person('manager') || 'Front Office'; avatar = '⚾';
-    subject = v ? `${X} in the bullpen?` : `${X} isn't going deep`;
-    preview = `${a.ipPerStart} innings a start, with a reliever's stuff.`;
-    body = v ? `${X} is averaging ${a.ipPerStart} innings a start and the bullpen is picking up the rest. The stuff (${IN.subRatings?.stuff ?? '—'}) would play up in short bursts. I'd move ${X} to the bullpen and give the turn to someone who can go deeper.`
-             : `Every fifth day we're asking the bullpen for four innings behind ${X} (${a.ipPerStart} a start). One or two innings at a time, ${X}'s stuff is a weapon. I'd make the move.`;
+    sender = from('pitchingCoach', 'manager') || 'Front Office'; avatar = '⚾';
+    const stuff = IN.subRatings?.stuff ?? '—';
+    subject = pickV([`${X} in the bullpen?`, `${X} isn't going deep`, `${X}'s starts are short`]);
+    preview = pickV([`${a.ipPerStart} innings a start, with a reliever's stuff.`, `${X} is averaging ${a.ipPerStart} innings a start.`]);
+    body = pickV([
+      `${X} is averaging ${a.ipPerStart} innings a start and the bullpen is picking up the rest. The stuff (${stuff}) would play up in short bursts. I'd move ${X} to the bullpen and give the turn to someone who can go deeper.`,
+      `Every fifth day we're asking the bullpen for four innings behind ${X} (${a.ipPerStart} a start). One or two innings at a time, ${X}'s stuff is a weapon. I'd make the move.`,
+      `${X} gives us ${a.ipPerStart} innings a start, and the pen pays for it. In short relief, that stuff (${stuff}) plays. I'd move ${X} to the bullpen.`,
+    ]);
     yesLabel = `Move ${X} to the Bullpen`;
   } else if (a.kind === 'cover') {   // r166 §122.35 a thin spot the Bench Coach could cover by teaching
-    sender = _benchCoach(st); avatar = '🧢';
+    sender = _benchCoach(st); tone = staffTone(st, 'benchCoach'); avatar = '🧢';
     const at = { C: 'catcher', '1B': 'first', '2B': 'second', '3B': 'third', SS: 'short', OF: 'the outfield' }[a.slot] || a.slot;
     const starter = st.players[(st.userTeam.lineupSlots || []).find(sl => sl.slot === a.slot)?.playerId];
-    subject = v ? `Nobody behind ${starter?.name || 'the starter'} at ${a.slot}` : `Cover for ${a.slot}`;
-    preview = `If ${starter?.name || 'the starter'} goes down, nobody on the bench plays ${at}.`;
-    body = (v ? `If ${starter?.name || 'our starter'} goes down, nobody on the bench plays ${at}, and whoever we put there is out of position.`
-              : `We're thin at ${a.slot}: ${starter?.name || 'the starter'} and nobody behind.`)
-         + ` ${X} is the one I'd teach: ${a.difficulty === 'easy' ? `it's an easy move for ${X}` : a.difficulty === 'C' ? `catching is a long road for anyone, but ${X} is the best bet we have` : `it's a step up for ${X}, but doable`}. Extra reps in practice, no time away, no cost.`;
+    const sName = starter?.name || 'the starter';
+    subject = pickV([`Nobody behind ${sName} at ${a.slot}`, `Cover for ${a.slot}`, `We're thin at ${a.slot}`]);
+    preview = `If ${sName} goes down, nobody on the bench plays ${at}.`;
+    body = pickV([
+      `If ${starter?.name || 'our starter'} goes down, nobody on the bench plays ${at}, and whoever we put there is out of position.`,
+      `We're thin at ${a.slot}: ${sName} and nobody behind.`,
+      `There's no backup at ${a.slot}. One injury to ${sName} and we're playing someone out of position.`,
+    ]) + ` ${X} is the one I'd teach: ${a.difficulty === 'easy' ? `it's an easy move for ${X}` : a.difficulty === 'C' ? `catching is a long road for anyone, but ${X} is the best bet we have` : `it's a step up for ${X}, but doable`}. Extra reps in practice, no time away, no cost.`;
     yesLabel = `Teach ${X} ${a.slot}`;
   } else {
-    const sd = person('scoutingDirector');
-    sender = sd || 'Scouting Director'; avatar = '📈';
+    sender = from('scoutingDirector') || 'Scouting Director'; avatar = '📈';
     const reps = a.slot === 'rotation' ? 'regular starts' : 'regular at-bats';
-    subject = v ? `${X} needs to play` : `Playing time for ${X}`;
+    subject = pickV([`${X} needs to play`, `Playing time for ${X}`, `${X}'s development`]);
     preview = `${age} years old, and ${OUT.ovr - IN.ovr <= 1 ? 'right with' : 'not far behind'} ${Y}.`;
-    body = (v ? `${X} is ${age} and still growing, and the growing happens in games. ${Y} is only a little better today (${OUT.ovr} to ${IN.ovr}). With ${reps} now, ${X} should come out of the winter a better player than sitting would make ${X}.`
-              : `A thought from the development side: ${X} (${age}) would get more out of this year with ${reps}${a.slot === 'rotation' ? '' : ` at ${spot}`}. ${Y} has the edge today, ${OUT.ovr} to ${IN.ovr}, but young players who sit grow slower.`);
+    body = pickV([
+      `${X} is ${age} and still growing, and the growing happens in games. ${Y} is only a little better today (${OUT.ovr} to ${IN.ovr}). With ${reps} now, ${X} should come out of the winter a better player than sitting would make ${X}.`,
+      `A thought from the development side: ${X} (${age}) would get more out of this year with ${reps}${a.slot === 'rotation' ? '' : ` at ${spot}`}. ${Y} has the edge today, ${OUT.ovr} to ${IN.ovr}, but young players who sit grow slower.`,
+      `At ${age}, ${X} is still growing and needs ${reps}${a.slot === 'rotation' ? '' : ` at ${spot}`} more than ${Y} does. The gap today is small (${OUT.ovr} to ${IN.ovr}); next year it could be the other way.`,
+    ]);
     yesLabel = a.slot === 'rotation' ? `Put ${X} in the Rotation` : `Start ${X} at ${a.slot}`;
   }
+  body += ` ${pickV(STAFF_CLOSE)}`;
   return _rosterCard(st, {
     cardId: 'roster_advice', tag: 'LINEUP', sender, avatar, type: 'normal',
     _rosterKey: `advice:${a.key}`, _targetPlayerId: a.inId, _playerIds: a.outId ? [a.outId] : [], _advice: a,
@@ -260,7 +297,9 @@ function _adviceCard(st, a, at) {
     yesLabel, noLabel: 'I Have a Plan',
     yesMsg: a.kind === 'cover' ? `I'll start with ${X} at ${a.slot} tomorrow.` : a.kind === 'stretch' ? `${X} throws the first sim game tomorrow.`
           : a.kind === 'to_pen' ? `Done. ${X} is in the bullpen, and the turn goes to the next starter.` : `Done. ${X} is in, and ${Y} ${a.slot === 'rotation' || a.slot === 'bullpen' ? 'goes to the pitcher bench' : 'comes off the bench'}.`,
-    noMsg: `Understood. You have your reasons; I'll leave it unless something changes.`,
+    // (every version keeps the promise: the suggestion stays quiet unless something changes)
+    noMsg: say([`Understood. You have your reasons; I'll leave it unless something changes.`, `Fine by me. I won't bring it up again unless something changes.`, `Got it. I'll leave it alone unless something changes.`,
+                { tone: 'cool', text: 'Noted. I\'ll leave it unless something changes.' }, { tone: 'cool', text: 'Understood. Not again unless something changes.' }], tone, w),
     expiresAtMs: at + ROSTER_ADVICE.expireMs,
     _raw: { onYes: 'advice_move', onNo: 'advice_quiet', onAuto: null },
     _autoLabel: 'No answer',
@@ -446,10 +485,14 @@ function _restCard(st, cand, game, at) {
   const subC = canPlay(sub, 'C');   // r163 Positions
   const where = slot === 'C' ? 'catch' : slot === 'DH' ? 'DH' : `play ${slot === 'OF' ? 'the outfield' : slot}`;
   const cover = catcher && !subC ? `We don't carry another catcher, so ${B} would catch, out of position.` : `${B} can ${where}.`;
-  const v = eventRand() < 0.5 ? 0 : 1;
+  // r306 §122.200 the words (and who writes, of two who could) from the message's own dice, not the world's
+  const ww = wordsFor(st, `rest:${p.id}:${game.index}:${game.gameTime}`);
+  const v = ww() < 0.5 ? 0 : 1;
   // Who writes: about one worn down, the physician; about a catcher, the manager or the pitching coach;
   // about a tired bat, the hitting coach; else the manager (whoever's chair is filled).
   const role = w.worn ? 'physician' : catcher ? (pc && (v === 1 || !mgr) ? 'pitchingCoach' : 'manager') : (w.tired && hc ? 'hittingCoach' : 'manager');
+  const tone = role === 'physician' ? 'neutral' : staffTone(st, role);
+  const pickV = (xs) => say(xs, tone, ww);
   // The manager steps in only for one worn down, and only with no answer by first pitch.
   const autoSit = w.worn;
   const mgrSits = autoSit ? (role === 'manager' ? ` If I don't hear from you by first pitch, I'll sit ${X} myself.`
@@ -457,35 +500,43 @@ function _restCard(st, cand, game, at) {
   let sender, avatar, subject, preview, body;
   if (role === 'physician') {
     sender = 'Team Physician'; avatar = '🩺';
-    subject = v ? `${X} is worn down` : `A day for ${X}`;
-    preview = `${n} straight starts without a real day off.`;
-    body = (v ? `${X} is worn down: ${n} straight starts without a real day off. This is when hamstrings and obliques go. I'd sit ${X} ${when}.`
-              : `I've been watching ${X}'s workload: ${n} starts in a row, and the body is showing it. Worn-down players get hurt. My advice is a day off ${when}.`)
-         + ` ${cover}${mgrSits}`;
+    subject = pickV([`${X} is worn down`, `A day for ${X}`, `${X}'s workload`]);
+    preview = pickV([`${n} straight starts without a real day off.`, `${n} starts in a row, and it shows.`]);
+    body = pickV([
+      `${X} is worn down: ${n} straight starts without a real day off. This is when hamstrings and obliques go. I'd sit ${X} ${when}.`,
+      `I've been watching ${X}'s workload: ${n} starts in a row, and the body is showing it. Worn-down players get hurt. My advice is a day off ${when}.`,
+      `${n} straight starts, and ${X} is running on fumes. That's when the soft-tissue injuries come. I'd give ${X} the day ${when}.`,
+    ]) + ` ${cover}${mgrSits}`;
   } else if (role === 'pitchingCoach') {
     sender = pc; avatar = '⚾';
-    subject = v ? `${X} needs a day` : `${X} behind the plate`;
+    subject = pickV([`${X} needs a day`, `${X} behind the plate`, `A fresh catcher for the staff`]);
     preview = `${n} straight behind the plate.`;
-    body = (v ? `${X} has caught ${n} straight. My pitchers notice when a catcher's legs go: the low strikes stop getting framed and the blocks get slow. Give ${X} a day off ${when} and the pitchers get a fresh catcher back.`
-              : `That's ${n} in a row behind the plate for ${X}. I'd like ${X} fresh for the next turn through our rotation, so I'm asking for a day off ${when}.`)
-         + ` ${cover}${mgrSits}`;
+    body = pickV([
+      `${X} has caught ${n} straight. My pitchers notice when a catcher's legs go: the low strikes stop getting framed and the blocks get slow. Give ${X} a day off ${when} and the pitchers get a fresh catcher back.`,
+      `That's ${n} in a row behind the plate for ${X}. I'd like ${X} fresh for the next turn through our rotation, so I'm asking for a day off ${when}.`,
+      `${n} straight behind the plate is a lot. The framing is slipping, and my pitchers feel it. A day for ${X} ${when} would help all of us.`,
+    ]) + ` ${cover}${mgrSits} ${pickV(STAFF_CLOSE)}`;
   } else if (role === 'hittingCoach') {
     sender = hc; avatar = '🏏';
-    subject = v ? `${X}'s bat has slowed` : `A day for ${X}?`;
+    subject = pickV([`${X}'s bat has slowed`, `A day for ${X}?`, `${X} is a step late`]);
     preview = `${n} straight starts. The swing is a step late.`;
-    body = (v ? `${X} has started ${n} straight and the bat has slowed down. The swing is fine; it's legs and hands. A day off ${when} clears it.`
-              : `I'm seeing late swings from ${X}. ${n} starts in a row will do that. One day out of the lineup ${when} and the timing comes back.`)
-         + ` ${cover}${mgrSits}`;
+    body = pickV([
+      `${X} has started ${n} straight and the bat has slowed down. The swing is fine; it's legs and hands. A day off ${when} clears it.`,
+      `I'm seeing late swings from ${X}. ${n} starts in a row will do that. One day out of the lineup ${when} and the timing comes back.`,
+      `${X} is fouling off pitches that used to be line drives. That's ${n} straight starts talking. A day off ${when} and the bat speed comes back.`,
+    ]) + ` ${cover}${mgrSits} ${pickV(STAFF_CLOSE)}`;
   } else {
     sender = mgr || 'Front Office'; avatar = '📋';
-    subject = catcher ? (v ? `A day for ${X}?` : `${X} could use a day`) : `${X} could use a day`;
+    subject = catcher ? pickV([`A day for ${X}?`, `${X} could use a day`, `Resting ${X}`]) : pickV([`${X} could use a day`, `A day off for ${X}?`, `Resting ${X}`]);
     preview = catcher ? `${n} straight behind the plate.` : `${n} straight starts.`;
     body = (catcher
-      ? (v ? `${X} has caught ${n} straight and it's starting to show: slower out of the crouch, a step late on the blocks. I'd like to give ${X} a full day ${when}.`
-           : `That's ${n} games in a row behind the plate for ${X}. I'd rather give ${X} a day now than lose the bat for a week later. I'd sit ${X} ${when}.`)
-      : (v ? `${X} has started ${n} straight and is starting to wear down. Better a day off now than a slump later: I'd like to give ${X} the day ${when}.`
-           : `${n} starts in a row for ${X}. Nothing's wrong yet, but this is when I like to get ahead of it. I'd sit ${X} ${when}.`))
-         + ` ${cover} Your call.${mgrSits}`;
+      ? pickV([`${X} has caught ${n} straight and it's starting to show: slower out of the crouch, a step late on the blocks. I'd like to give ${X} a full day ${when}.`,
+               `That's ${n} games in a row behind the plate for ${X}. I'd rather give ${X} a day now than lose the bat for a week later. I'd sit ${X} ${when}.`,
+               `${n} straight behind the plate. ${X} won't ask for a day, so I'm asking for ${X}: ${when}.`])
+      : pickV([`${X} has started ${n} straight and is starting to wear down. Better a day off now than a slump later: I'd like to give ${X} the day ${when}.`,
+               `${n} starts in a row for ${X}. Nothing's wrong yet, but this is when I like to get ahead of it. I'd sit ${X} ${when}.`,
+               `${X} has played ${n} straight. A day ${when} now saves us a week later.`]))
+         + ` ${cover} ${pickV(STAFF_CLOSE)}${mgrSits}`;
   }
   return _rosterCard(st, {
     cardId: 'rest_ask', tag: 'LINEUP', sender, avatar, type: 'normal',
@@ -494,8 +545,8 @@ function _restCard(st, cand, game, at) {
     subject, preview, body,
     yesLabel: `Sit ${X} ${day === 'today' ? 'Today' : day === 'tomorrow' ? 'Tomorrow' : 'Next Game'}`,
     noLabel: `Keep ${X} In`,
-    yesMsg: `Done. ${X} gets the day and ${B} is in.`,
-    noMsg: `Understood. ${X} plays.`,
+    yesMsg: pickV([`Done. ${X} gets the day and ${B} is in.`, `${X} sits; ${B} plays.`, `Done. ${B} is in for ${X}.`]),
+    noMsg: pickV([`Understood. ${X} plays.`, `Got it. ${X} stays in.`, { tone: 'cool', text: `Fine. ${X} plays.` }]),
     expiresAtMs: game.gameTime - 10 * 60_000,
     _raw: { onYes: 'day_off', onNo: null, onAuto: autoSit ? 'rest_auto' : null },
     _autoLabel: autoSit ? `No answer — ${mgr || 'the manager'} sat ${X}` : `No answer — ${X} played`,
@@ -516,8 +567,11 @@ function _armRestCard(st, { p, w, arm, sub }, game, at) {
   const recent = (p.arm || []).filter(o => o.at <= at && game.gameTime - o.at < 7 * 86_400_000);
   const starts = (p.arm || []).filter(o => o.start).slice(-3);
   const deep = starts.length ? Math.round(starts.reduce((a, o) => a + o.outs, 0) / starts.length / 3) : 0;
-  const v = eventRand() < 0.5 ? 0 : 1;
+  // r306 §122.200 the words from the message's own dice, and the sender's tone with the GM
+  const ww = wordsFor(st, `rest:${p.id}:${game.index}:${game.gameTime}`);
   const role = w.worn ? 'physician' : pc ? 'pitchingCoach' : 'manager';
+  const tone = role === 'physician' ? 'neutral' : staffTone(st, role);
+  const pickV = (xs) => say(xs, tone, ww);
   const autoSit = w.worn;
   const what = starter ? `skip ${X}'s start` : `give ${X} two days down`;
   const mgrSits = autoSit ? (role === 'manager' ? ` If I don't hear from you by first pitch, I'll ${what} myself.`
@@ -525,26 +579,36 @@ function _armRestCard(st, { p, w, arm, sub }, game, at) {
   const cover = starter ? `${sub.name} can take the turn instead, and the rotation moves up a day behind.` : '';
   const many = recent.length >= 2;
   const used = many ? `pitched ${recent.length} times in the last week` : 'carried a heavy load lately';
+  const close = role === 'physician' ? '' : ` ${pickV(STAFF_CLOSE)}`;
   let sender, avatar, subject, preview, body;
   if (role === 'physician') {
     sender = 'Team Physician'; avatar = '🩺';
-    subject = `${X}'s arm is worn down`;
+    subject = pickV([`${X}'s arm is worn down`, `${X}'s arm needs rest`, `A worn arm: ${X}`]);
     preview = starter ? 'The workload has caught up with the arm.' : many ? `Pitched ${recent.length} times in the last week.` : 'A heavy load lately.';
-    body = `${X}'s arm is worn down: ${starter ? `the innings have piled up, ${deep ? `about ${deep} a start lately` : 'start after start'}` : used}. Tired arms are the ones that get hurt. My advice is to ${what}${starter ? '' : ` starting ${day === 'today' ? 'today' : 'with the next game'}`}. ${cover}${mgrSits}`;
+    const load = starter ? `the innings have piled up, ${deep ? `about ${deep} a start lately` : 'start after start'}` : used;
+    body = pickV([
+      `${X}'s arm is worn down: ${load}. Tired arms are the ones that get hurt.`,
+      `The arm is tired: ${X} has ${starter ? `piled up the innings${deep ? `, about ${deep} a start` : ''}` : used}. That's when elbows and shoulders go.`,
+      `${X} has ${starter ? 'carried a starter\'s load' : used}, and the arm is telling us. I don't want to wait for it to get worse.`,
+    ]) + ` My advice is to ${what}${starter ? '' : ` starting ${day === 'today' ? 'today' : 'with the next game'}`}. ${cover}${mgrSits}`;
   } else {
     sender = role === 'manager' ? (mgr || 'Front Office') : pc; avatar = role === 'manager' ? '📋' : '⚾';
     if (starter) {
-      subject = v ? `Skip ${X}'s start?` : `${X} could use a turn off`;
+      subject = pickV([`Skip ${X}'s start?`, `${X} could use a turn off`, `An extra day for ${X}?`]);
       preview = deep ? `About ${deep} innings a start lately.` : 'The workload is building.';
-      body = (v ? `${X} has been going deep${deep ? `, about ${deep} innings a start` : ''}, and the arm is carrying it: the fastball is a tick short late and the slider is flattening out. I'd skip the start ${when} and let the arm catch up.`
-                : `The workload is catching up with ${X}. Nothing's hurt, but the bullpen sessions have been flat. One turn off now saves us a month on the shelf later.`)
-           + ` ${cover}${role === 'manager' ? ' Your call.' : ''}${mgrSits}`;
+      body = pickV([
+        `${X} has been going deep${deep ? `, about ${deep} innings a start` : ''}, and the arm is carrying it: the fastball is a tick short late and the slider is flattening out. I'd skip the start ${when} and let the arm catch up.`,
+        `The workload is catching up with ${X}. Nothing's hurt, but the bullpen sessions have been flat. One turn off now saves us a month on the shelf later.`,
+        `${X}'s velocity dips after the fourth inning now, and the side sessions have been short. I'd push the start ${when} back and give the arm a breather.`,
+      ]) + ` ${cover}${close}${mgrSits}`;
     } else {
-      subject = v ? `${X} needs a breather` : `Two days for ${X}?`;
+      subject = pickV([`${X} needs a breather`, `Two days for ${X}?`, `Resting ${X}'s arm`]);
       preview = many ? `Pitched ${recent.length} times in the last week.` : 'A heavy load lately.';
-      body = (v ? `${X} has ${used}, and the arm is showing it: the velocity is down and the warm-ups take longer. I'd like to keep ${X} down for two days.`
-                : `We've leaned on ${X}${many ? `: ${recent.length} times in the last week` : ' lately'}. Two days without throwing in a game and the arm comes back. The rest of the pen can cover.`)
-           + `${role === 'manager' ? ' Your call.' : ''}${mgrSits}`;
+      body = pickV([
+        `${X} has ${used}, and the arm is showing it: the velocity is down and the warm-ups take longer. I'd like to keep ${X} down for two days.`,
+        `We've leaned on ${X}${many ? `: ${recent.length} times in the last week` : ' lately'}. Two days without throwing in a game and the arm comes back. The rest of the pen can cover.`,
+        `${X} has been our go-to${many ? `, ${recent.length} times in a week` : ''}, and it shows in the warm-ups. Two days off and ${X} is fresh again.`,
+      ]) + `${close}${mgrSits}`;
     }
   }
   return _rosterCard(st, {
@@ -554,8 +618,9 @@ function _armRestCard(st, { p, w, arm, sub }, game, at) {
     subject, preview, body,
     yesLabel: starter ? `Skip ${X}'s Start` : `Rest ${X} Two Days`,
     noLabel: starter ? `${X} Pitches` : `Keep ${X} Available`,
-    yesMsg: starter ? `Done. ${sub.name} takes the turn and ${X} gets the extra rest.` : `Done. ${X} is down for two days.`,
-    noMsg: `Understood. ${X} ${starter ? 'makes the start' : 'stays available'}.`,
+    yesMsg: starter ? pickV([`Done. ${sub.name} takes the turn and ${X} gets the extra rest.`, `${sub.name} starts instead; ${X} gets the extra day.`])
+                    : pickV([`Done. ${X} is down for two days.`, `${X} is off for two days.`]),
+    noMsg: pickV([`Understood. ${X} ${starter ? 'makes the start' : 'stays available'}.`, `Got it. ${X} ${starter ? 'pitches as scheduled' : 'stays in the mix'}.`]),
     expiresAtMs: game.gameTime - 10 * 60_000,
     _raw: { onYes: 'arm_rest', onNo: null, onAuto: autoSit ? 'rest_auto' : null },
     _autoLabel: autoSit ? `No answer — ${mgr || 'the manager'} rested ${X}` : `No answer — ${X} stayed in line`,

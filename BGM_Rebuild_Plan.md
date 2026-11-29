@@ -16960,3 +16960,34 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
   - the top 80 first (game-day moments, off days, the road);
   - then the rest;
   - with the never-seen audit beside them.
+
+## §122.200 — r306: varied wording for the code-written repeaters, and the staff's tone (the plan: §122.199)
+
+**The way in:** engine/Say.js (pure).
+- `wordsFor(state, key)` gives each message its own dice (the seed and the message's key). Choosing words never draws from the world's stream: the look-ahead holds, and the wording can never change play (r302's lesson).
+- `say(versions, tone, rand)`: a version is a string or `{ text, tone }`. A tone's own versions take over when it has some; otherwise the plain ones are used.
+- `toneOf(rel)` (68 or more warm, 35 or less cool, as the Compose replies read it) and `staffTone(state, who)`: the manager and the coaches by their relationship; the groundskeeper and the ticket office by the club's relationship with them.
+- `STAFF_CLOSE`: a staff member's last word on a suggestion, with plain, warm and cool versions.
+
+**MessageParts:** a `tone` condition, for staff senders (`from` 'staff:<key>', or dept:ticket_office and dept:grounds).
+
+**Converted** (each message keeps its facts in every version; its subject, choices and effects are unchanged):
+- **roster_advice:** every kind (a bat, an arm, stretching a reliever out, a starter to the pen, teaching cover, a young player's development), 3–4 versions each. The sender's tone and sign-off; the "I have a plan" reply in versions.
+- **rest_ask:** the physician, the pitching coach, the hitting coach and the manager for a hitter; the physician and the coaches for an arm. 3 versions each, a tone sign-off, the replies in versions.
+- **lineup_return:** the ready line (lineup, rotation, bullpen), the vote both ways, the subject, the sign-off.
+- **open_spots, roster_need, manager_fill:** the manager's words in versions and in the manager's tone. Every version keeps the deadline, the hour before first pitch, the midnight report, the release with nothing owed, and the cost with ownership.
+- **injury_act1:** the opening and the MRI-or-exam explanation, 3 versions. Every version keeps the inning, the hour or two, a move by midnight, the free morning exam, and a signing a day later.
+- **injury_act2:** the scans' note (better, confirmed, worse), the IL line (backdated), the money ("stays on our payroll", "comes off at once"), day-to-day, the free agents who fit, the deadline.
+- **il_return:** the opening, who had the spot, and the closing.
+
+**What changed in play, once:** roster_advice and rest_ask chose between their two wordings, and the rest ask chose who wrote it, by drawing from the world's stream. They now use their own dice, so the season's draws after them shift once; the records were kept again.
+
+**Checks:**
+- **New:** check-varied-wording (16): Say, the tone, the words' own dice, the tone condition.
+- **The season harness:** the code-written messages vary over a real season (masked first sentences: roster_advice 21 ways in 36, rest_ask 14/34, open_spots 26/36, injury_act1 20/25, il_return 13/24…), every version gender-neutral; Say.js precached.
+
+**Found by the checks and fixed:** two versions had dropped a fact the tests pin. Cutting an injured player's salary "comes off at once"; "I have a plan" promises quiet "unless something changes". Every version keeps both now, and check-roster-advice reads the promise in any version.
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,831/3,831; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r306`.
