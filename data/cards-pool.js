@@ -345,7 +345,7 @@ export const DECISIONS_POOL = [
    _budgetCost:'misc_cost_sm'},
 
   // m2_hi: Tier 3+ — documentary is about the franchise\'s rise, not a rebuild
-  {id:'m2_hi',autoResolve:'no',_minTier:3,_maxTier:5,type:'good',tag:'MARKETING',sender:"{tv_network}",avatar:'📺',
+  {id:'m2_hi',party:'broadcaster',/* r305 §122.198 */autoResolve:'no',_minTier:3,_maxTier:5,type:'good',tag:'MARKETING',sender:"{tv_network}",avatar:'📺',
    _requiresRegular:true,_oncePerSeason:true,_minGames:15,_maxGames:70,
    _followup:{on:'yes',chance:0.50,delayMin:12,delayMax:26,subtype:['A','B']},
    subject:"A documentary on your franchise",
@@ -493,7 +493,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Approve It',noLabel:'Skip This Year',
    yesEffect:{morale:2,atmo:4},noEffect:{atmo:-2},
    yesMsg:"The clinic is set for the next off day. The city is already talking about it.",noMsg:"We'll sit this one out.",_budgetCost:'misc_cost_capped'},
-  {id:'m2',autoResolve:'no',_maxTier:3,type:'normal',tag:'MARKETING',sender:"{tv_network}",avatar:'📣',
+  {id:'m2',party:'broadcaster',/* r305 §122.198 */autoResolve:'no',_maxTier:3,type:'normal',tag:'MARKETING',sender:"{tv_network}",avatar:'📣',
    subject:"A documentary on your rebuild",
    preview:"We'd like to film a documentary series on your rebuild…",
    body:"We'd like to film a documentary series on your rebuild, and we'll pay {rev_amount} for full access. It's a compelling story — though we know cameras in the clubhouse during a critical stretch can distract players.",
@@ -590,7 +590,7 @@ export const DECISIONS_POOL = [
 
   // r303 §122.195 one message for a media feature: the long-form piece on the franchise, and a warm outlet's favor
   // (mem_favor_media, merged in) as the `favor` angle (AroundGame's memory, the outlet named as the party).
-  {id:'tier_media_feature', from:'dept:media_relations', autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
+  {id:'tier_media_feature', from:'dept:media_relations', party:'outlet', /* r305 §122.198 the national outlet */ autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
    _minTier:2,_requiresRegular:true,_oncePerSeason:true,_minGames:20,_maxGames:100,
    parts: {
      open: [
@@ -728,14 +728,62 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:1},noEffect:{morale:-3},
    yesMsg:"Scouting is working the phones. Thank you.",noMsg:"We'll ride it out with the arms we have.",
    onYes:'lt_find_rp',_requiresBullpenERA:5.5,_ttl:1,_expireMsg:'No decision made — the bullpen stays as it is.',_expireFx:{morale:-3}},
-  {id:'b2',autoResolve:'no',type:'normal',tag:'BULLPEN',sender:'Player Dev.',avatar:'⚾',
-   subject:"Waiver claim: a {dfa_player_pos} just DFA'd",
-   preview:"{dfa_player_name} ({dfa_player_pos}) was just designated — a low-risk pickup…",
-   body:"A veteran {dfa_player_pos}, {dfa_player_name} ({dfa_player_age}, OVR {dfa_player_ovr}), was just designated for assignment by a contender. A waiver claim costs nothing. {dfa_player_name} would head to {dfa_dest} — depth now, and maybe more depending on performance.",
-   yesLabel:'Claim Them',noLabel:'Pass',
+  // r305 §122.198 one message for a veteran another club let go (s5 merged in): on waivers, a free claim; once
+  // they've cleared and been released, a signing. What's true now picks the angle (`_pickAngle: 'dfa'`, Selection).
+  {id:'b2',from:'dept:player_dev',_pickAngle:'dfa',autoResolve:'no',type:'normal',tag:'BULLPEN',sender:'Player Dev.',avatar:'⚾',
+   parts: {
+     open: [
+       'A veteran {dfa_player_pos}, {dfa_player_name} ({dfa_player_age}, OVR {dfa_player_ovr}), was just designated for assignment by another club.',
+       '{dfa_player_name} ({dfa_player_pos}, {dfa_player_age}, OVR {dfa_player_ovr}) is on waivers: another club designated them for assignment.',
+       'Another club just put {dfa_player_name} ({dfa_player_pos}, OVR {dfa_player_ovr}) on waivers.',
+     ],
+     ask: [
+       'A waiver claim costs nothing, and {dfa_player_name} would head to {dfa_dest}.',
+       'We can put in a claim for free; {dfa_player_name} would go to {dfa_dest}.',
+       'Claiming {dfa_player_name} costs us nothing. The spot would be {dfa_dest}.',
+     ],
+     stakes: [
+       'Depth now, and maybe more depending on performance.',
+       'A club ahead of us in the claiming order could still get there first.',
+       'It\'s a low-risk pickup; if we pass, someone else will claim them.',
+     ],
+     close: ['Do we claim?', 'Your call.', 'Shall we put in the claim?'],
+   },
+   subject:["Waiver claim: a {dfa_player_pos} just DFA'd", '{dfa_player_name} is on waivers', 'A free claim: {dfa_player_name}'],
+   preview:["{dfa_player_name} ({dfa_player_pos}) was just designated — a low-risk pickup…", '{dfa_player_name} is on waivers…'],
+   body:'{@open} {@ask} {@stakes} {@close}',
+   yesLabel:['Claim Them','Put in the claim','Claim'],noLabel:['Pass','Not interested','Let them go'],
    yesEffect:{morale:2},noEffect:{},
    yesMsg:"{dfa_player_name} claimed off waivers. {dfa_yes_msg}",noMsg:"Another team will scoop them up.",
-   onYes:'waiver_dfa',_rosterContract:'roster:acquire:hitter'},
+   onYes:'waiver_dfa',_rosterContract:'roster:acquire:hitter',
+   _angles: {
+     released: {
+       tag:'SIGNING',
+       parts: {
+         open: [
+           'A veteran {dfa_player_pos}, {dfa_player_name} ({dfa_player_age}, OVR {dfa_player_ovr}), cleared waivers and is a free agent, open to a short-term deal.',
+           '{dfa_player_name} ({dfa_player_pos}, {dfa_player_age}, OVR {dfa_player_ovr}) went unclaimed and was released. They\'d take a short-term deal.',
+           'Nobody claimed {dfa_player_name} ({dfa_player_pos}, OVR {dfa_player_ovr}), and now they\'re a free agent looking for a home.',
+         ],
+         ask: [
+           'The signing cost is {sign_cost}, and {dfa_player_name} would slot into {dfa_dest}.',
+           'For {sign_cost} we can sign them for {dfa_dest}.',
+           '{dfa_player_name} would add depth to {dfa_dest} for {sign_cost}.',
+         ],
+         stakes: [
+           'It\'s depth at a fair price.',
+           'There\'s no waiting on the claiming order now: whoever signs first gets them.',
+           'If we pass, another club will sign them.',
+         ],
+         close: ['Do we sign them?', 'Your call.', 'Shall we make the offer?'],
+       },
+       subject:['{dfa_player_name} ({dfa_player_pos}) is available', '{dfa_player_name} is a free agent', 'A veteran {dfa_player_pos}, unsigned'],
+       preview:['{dfa_player_name} cleared waivers and is open to a deal…', '{dfa_player_name} went unclaimed…'],
+       yesLabel:['Sign Them','Sign','Make the offer'],noLabel:['Not Interested','Pass','Not now'],
+       yesMsg:"{dfa_player_name} signed. {dfa_yes_msg}",noMsg:"Passed. The depth need remains.",
+       onYes:'sign_dfa',_usesSignToken:true,
+     },
+   }},
   {id:'o1',autoResolve:'no',autoResolveTax:{morale:-1},type:'urgent',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
    subject:"Let's accelerate the timeline",
    preview:"I want results sooner, and I'll put money behind it…",
@@ -801,15 +849,34 @@ export const DECISIONS_POOL = [
    yesLabel:'Approve It',noLabel:'Decline',
    yesEffect:{morale:2,atmo:4},noEffect:{atmo:-2},
    yesMsg:"Thank you! It's on the calendar, and the sponsor has already pledged.",_revenueToken:'rev_amount',noMsg:"We're disappointed. We'll try again next season."},
-  {id:'fr2',autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Booster Club',relay:"{legend_name}",avatar:'💵',
-   subject:"{legend_name} is leading an alumni pledge drive",
-   preview:"{legend_name} is organizing an alumni pledge drive…",
-   body:"{legend_name}, {legend_who}, is leading a pledge drive among former players and long-time fans from {legend_era}, aiming for {rev_amount} for the club. {legend_name} asked us to pass this along: \"All I need from the club is a short thank-you video.\" Doing it brings in the money and goes over well with the players and the fans. Passing on a legend's campaign will be noticed by both.",
-   yesLabel:'Record the Video',noLabel:'Pass',
+  // r305 §122.198 the alumni pledge drive in parts; the alumni remember (party 'alumni')
+  {id:'fr2',from:'party:alumni',party:'alumni',partyMoment:{ yes:'the thank-you video for the pledge drive', no:'the pledge drive you passed on' },autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Booster Club',relay:"{legend_name}",avatar:'💵',
+   parts: {
+     open: [
+       '{legend_name}, {legend_who}, is leading a pledge drive among former players and long-time fans from {legend_era}, aiming for {rev_amount} for the club.',
+       'The alumni are raising money for the club: {legend_name}, {legend_who}, is leading a pledge drive among the players and fans from {legend_era}, with a goal of {rev_amount}.',
+       '{legend_name} has the old teammates from {legend_era} pledging for the club, {rev_amount} if they hit the goal.',
+       { text: 'After {party_moment}, the alumni wanted to give back. {legend_name}, {legend_who}, is leading a pledge drive for {rev_amount}.', when: { recall: true, standing: 'warm' } },
+       { text: '{legend_name} is leading a pledge drive for {rev_amount}, though some of the alumni wonder whether the club cares.', when: { standing: ['cool', 'sour'] } },
+     ],
+     ask: [
+       '{legend_name} asked us to pass this along: "All I need from the club is a short thank-you video."',
+       'The only ask, in {legend_name}\'s words: "A short thank-you video from the club. That\'s it."',
+       '"Just a quick thank-you video from the front office," {legend_name} told us. "The alumni would love it."',
+     ],
+     stakes: [
+       'Doing it brings in the money and goes over well with the players and the fans. Passing on a legend\'s campaign will be noticed by both.',
+       'It\'s money for the club and goodwill with the people who built it. Passing would be noticed.',
+       'A minute of video for real money and a happy alumni. Saying no would sting.',
+     ],
+     close: ['Can you record it?', 'Will you do it?', 'We\'d love a yes.'],
+   },
+   subject:['{legend_name} is leading an alumni pledge drive', 'An alumni pledge drive', '{legend_name} and the alumni'],
+   preview:['{legend_name} is organizing an alumni pledge drive…', 'The alumni are raising money for the club…'],
+   body:'{@open} {@ask} {@stakes} {@close}',
+   yesLabel:['Record the Video','Record it','Happy to'],noLabel:['Pass','Not this time','Decline'],
    yesEffect:{morale:3,atmo:3},noEffect:{morale:-2,atmo:-2},
-   yesMsg:"The drive is launched. The community is rallying behind the rebuild.",noMsg:"We told {legend_name}. Community goodwill dips.",_revenueToken:'rev_amount'},
-  // r304 §122.196 one message for a youth camp (m1, Community Relations' free clinic, merged in: its words are
-  // versions, its credit toward hosting the All-Star Game kept)
+   yesMsg:["The drive is launched. The community is rallying behind the rebuild.", 'The video is out, and the pledges are coming in.'],noMsg:["We told {legend_name}. Community goodwill dips.", 'We passed. {legend_name} took it graciously; the alumni less so.'],_revenueToken:'rev_amount'},
   {id:'fr3', from:'party:boosters', party:'boosters', partyMoment:{ yes:'the youth camp', no:'the youth camp you passed on' },  /* r298 §122.185 memory */autoResolve:'no',type:'normal',tag:'REVENUE',sender:'Booster Club',avatar:'💵',
    _hosting:{yes:10,no:0},
    parts: {
@@ -945,7 +1012,7 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:3},noEffect:{},
    yesMsg:"Thank you. {acq_hitter_name} is on the way.",noMsg:"Understood. We'll find another club.",
    onYes:'sign_acquire_hitter',_usesSignToken:true,_rosterContract:'roster:acquire:hitter'},
-  {id:'s5',autoResolve:'no',type:'normal',tag:'SIGNING',sender:"Scouting",avatar:'✍️',
+  {id:'s5',_retired:true,_retiredWhy:'merged into b2 (its released angle, §122.198)',autoResolve:'no',type:'normal',tag:'SIGNING',sender:"Scouting",avatar:'✍️',
    subject:"{dfa_player_name} ({dfa_player_pos}) is available",
    preview:"{dfa_player_name} was just designated — {dfa_preview_dest}…",
    body:"A veteran {dfa_player_pos}, {dfa_player_name} ({dfa_player_age}, OVR {dfa_player_ovr}), was just designated for assignment and is open to a short-term deal. {dfa_player_name} would slot into {dfa_dest} and add depth. The signing cost is {sign_cost}.",
@@ -1206,13 +1273,34 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:4},noEffect:{morale:-1},
    yesMsg:"Scout dispatched. The tip looks legit.",noMsg:"Passed. Hopefully no one else notices.",
    onYes:'scouting_indie_tip',_budgetCost:'misc_cost_sm'},
-  {id:'o3',autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
-   subject:"A Legends Night with {legend_name}",
-   preview:"I'd like to host a Legends Night headlined by {legend_name}…",
-   body:"I'd like to host a Legends Night headlined by {legend_name}, {legend_who}, and the teammates from {legend_era}. It costs {misc_cost_lg} and would pack the park: the fans would love reconnecting with the franchise's history, and the players would get a lift from it too. Passing saves the money, and both the fans and the clubhouse will be a little let down. So will I.",
-   yesLabel:'Approve the Event',noLabel:'Not This Season',
+  // r305 §122.198 the Legends Night in parts; the alumni remember (party 'alumni', the legends their faces)
+  {id:'o3',from:'owner',party:'alumni',partyMoment:{ yes:'the Legends Night', no:'the Legends Night you passed on' },autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
+   parts: {
+     open: [
+       'I\'d like to host a Legends Night headlined by {legend_name}, {legend_who}, and the teammates from {legend_era}.',
+       'I want to bring {legend_name} back to the ballpark: a Legends Night with {legend_who} and the players from {legend_era}.',
+       'Let\'s give the fans a Legends Night. {legend_name}, {legend_who}, has agreed to headline it with the teammates from {legend_era}.',
+       { text: 'The alumni still talk about {party_moment}. I\'d like to do it again, with {legend_name}, {legend_who}, out front.', when: { recall: true, standing: 'warm' } },
+       { text: 'The alumni haven\'t felt welcome here lately. A Legends Night with {legend_name}, {legend_who}, would fix that.', when: { standing: ['cool', 'sour'] } },
+     ],
+     ask: [
+       'It costs {misc_cost_lg} and would pack the park.',
+       'It\'s {misc_cost_lg}, and I\'d expect a full house.',
+       'The cost is {misc_cost_lg}; the night would sell itself.',
+     ],
+     stakes: [
+       'The fans would love reconnecting with the franchise\'s history, and the players would get a lift from it too. Passing saves the money, and both the fans and the clubhouse will be a little let down. So will I.',
+       'Our history is worth celebrating, and the players feed off nights like that. If we pass, the fans and the clubhouse will notice. So will I.',
+       'The old guard coming home is good for everyone in the building. Saying no saves the money and lets a lot of people down, me included.',
+     ],
+     close: ['Can I count on you?', 'Let\'s do it.', 'I\'d like a yes.'],
+   },
+   subject:['A Legends Night with {legend_name}', 'Bringing {legend_name} home', 'A night for the legends'],
+   preview:["I'd like to host a Legends Night headlined by {legend_name}…", 'I want to bring {legend_name} back to the ballpark…'],
+   body:'{@open} {@ask} {@stakes} {@close}',
+   yesLabel:['Approve the Event','Bring them home','Make it happen'],noLabel:['Not This Season','Not this year','Pass'],
    yesEffect:{morale:3,atmo:7},noEffect:{morale:-2,atmo:-3},
-   yesMsg:"Legends Night is on. I can't wait.",noMsg:"Shelved. I'm disappointed.",
+   yesMsg:["Legends Night is on. I can't wait.", 'Legends Night is set. The alumni are thrilled.'],noMsg:["Shelved. I'm disappointed.", 'No Legends Night this year. The alumni noticed.'],
    _budgetCost:'misc_cost_lg'},
   {id:'o4',_retired:true,_retiredWhy:'merged into ag_crowd_soft owner angle (§122.195)',autoResolve:'no',autoResolveTax:{morale:-1},_maxTier:2,type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
    subject:"Let's lower ticket prices",
@@ -1992,7 +2080,7 @@ export const FOLLOWUP_POOL = [
     noMsg:"{tv_network} is getting great footage of a struggling team. The tension continues.",
   }},
 
-  {type:'m2', subtype:'B', card:{id:'m2_followup',autoResolve:'no',autoResolveTax:{morale:-1}, type:'good', tag:'MARKETING', sender:'PR Dept.', avatar:'📣',
+  {type:'m2', subtype:'B', card:{id:'m2_followup',party:'broadcaster',/* r305 */autoResolve:'no',autoResolveTax:{morale:-1}, type:'good', tag:'MARKETING', sender:'PR Dept.', avatar:'📣',
     subject:'Documentary generating buzz \u2014 {tv_network} wants a GM segment',
     preview:'The rebuild story is resonating. {tv_network} wants you on camera\u2026',
     body:"The documentary is generating real buzz mid-season. {tv_network} wants to film a one-on-one segment with you for a 'tough decisions' feature \u2014 the rebuild narrative is landing well and your involvement would elevate the profile. Anything you say on camera could be edited, but the exposure is significant.",
@@ -2633,7 +2721,7 @@ export const BETWEEN_GAMES_POOL = [
 
   // ── LEAGUE RECAP CARDS (_requiresTravelDay or between-series) ─────────────
 
-  {id:'bg11',autoResolve:'yes',_weight:0.9,type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'🔭',
+  {id:'bg11',_retired:true,_retiredWhy:'it invented the move; the real trades, lt_news (LeagueTradeCards, §122.198)',autoResolve:'yes',_weight:0.9,type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'🔭',
    subject:"Around the league — a move worth knowing about",
    preview:"{bg11_team} made a significant move…",
    body:"{bg11_team} made a significant move: {bg11_move_description}. We flagged it because {bg11_relevance}. No action needed — but it changes the calculus on {bg11_implication}. Worth knowing.",

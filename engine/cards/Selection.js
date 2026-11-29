@@ -154,9 +154,24 @@ export function _selectCards(eligible, context, state, maxCount) {
 // CARD INSTANCE CREATION
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * r305 §122.198 A pool message whose angle is what's true now (`_pickAngle: name`): the merged DFA message is a free
+ * claim while the veteran is on waivers, a signing once they've cleared and been released.
+ */
+const ANGLE_PICKERS = {
+  dfa: (state) => {
+    const onWaivers = (state.waiverPool || []).some(id => { const p = state.players?.[id]; return p && p._waivedBy && p._waivedBy !== 'user' && !p._userClaim; });
+    if (onWaivers) return 'waivers';
+    const released = (state.freeAgentPool || []).some(id => { const p = state.players?.[id]; return p && p._faFrom && p._faFrom !== 'user'; });
+    return released ? 'released' : 'waivers';
+  },
+};
+
 export function _createInstance(cardDef, context, state) {
   // r294 §122.177 a message in parts is put together first (MessageParts); any other comes back as it is
-  cardDef = composeParts(cardDef, state, clockNow(), context?._angle ?? cardDef._useAngle ?? null);   // r303 §122.195 the situation's angle (r304 or the one a list sends it with)
+  // r303 §122.195 the situation's angle (r304 or the one a list sends it with; r305 or what the state says, `_pickAngle`)
+  const angle = context?._angle ?? cardDef._useAngle ?? (cardDef._pickAngle ? ANGLE_PICKERS[cardDef._pickAngle]?.(state) : null) ?? null;
+  cardDef = composeParts(cardDef, state, clockNow(), angle);
   if (!cardDef) return null;
   const gameIdx   = state.currentGameIndex || 0;
   const ttl       = cardDef._ttl ?? 3;

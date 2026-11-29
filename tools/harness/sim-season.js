@@ -1453,8 +1453,13 @@ function checkLeagueTrades(st) {
         watchCards.every(c => c.yesLabel === 'Keep Watching' && c.noLabel === 'Drop It' && c._watch?.spec)
         && watches.every(w => w.untilMs - w.startedAtMs <= 14 * 86_400_000 && w.spec)
         && foundCards.every(c => c.cardId === 'lt_offer' && c._ideaOffer));
+  // r305 §122.198 "Around the league" (lt_news) is a trade that touches us: it names why (a division rival, our next
+  // series, a club we have history with, a player we were watching)
+  const news = cards.filter(c => c.cardId === 'lt_news');
+  check(`league trades: "around the league" only when it touches us, and says why (${news.length})`,
+        news.every(c => /division|series|play them|history|again\.|good to deal with|watching|on our list/.test(c.body)), news.slice(0, 2).map(c => c.body).join(' | '));
   check('league trades: no card for a trade that doesn\'t touch us without a decision',
-        cards.every(c => ['lt_offer', 'lt_scout', 'lt_beaten', 'lt_unsent', 'lt_noscout', 'lt_none'].includes(c.cardId)),
+        cards.every(c => ['lt_offer', 'lt_scout', 'lt_beaten', 'lt_unsent', 'lt_noscout', 'lt_none', 'lt_news'].includes(c.cardId)),
         cards.filter(c => ['lt_unsent', 'lt_none'].includes(c.cardId)).map(c => c.preview).join(' | '));
   const bad = s1.filter(e => !e.text.includes(' acquire '));
   check('league trades: every trade reads as who acquired whom', bad.length === 0, bad.slice(0, 2).map(e => e.text).join(' | '));

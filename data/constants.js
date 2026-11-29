@@ -522,6 +522,7 @@ export const LEAGUE_TRADES = Object.freeze({
   clubRestMs:   14 * 86_400_000,   // a club that just traded waits this long before another
   reTradeMs:    120 * 86_400_000,  // a player a CPU club traded for isn't moved on again this soon
   rivalCardGapMs: 7 * 86_400_000,  // at most one "a rival got better" card a week
+  newsGapMs:    6 * 86_400_000,   // r305 §122.198 at most one "around the league" note in this long (a real trade)
   needGap:      5,                 // an incumbent this far below the league's norm at his spot is a need
   upgradeMin:   4,                 // a target must beat the incumbent by this much
   buyerSlack:   { buyer: 8, neutral: 3, seller: 0 },   // value a club will overpay to fill a need
@@ -1788,6 +1789,21 @@ export const MESSAGE_MODES = Object.freeze({ IMPORTANT: 'important', NORMAL: 'no
  * then a day comes in heavy (`heavy.chance` a day, `heavy.add` more). Spring and the regular season only: the
  * postseason and the winter keep their own pace.
  */
+/**
+ * r305 §122.198 Rehab between the diagnosis and the return (the user's design, §122.197): simulated games at home
+ * (there's no farm). For Grade 2 and worse (not the season); the trainer's word midway (not when the GM asked in
+ * Compose during the stay); about three days before eligible, a rehab game (two more days) or straight back (one in
+ * five feel it again: back for about a third of the stay). Unanswered: the rehab game.
+ */
+export const REHAB = Object.freeze({
+  severities:    ['moderate', 'significant'],
+  askDaysBefore: 3,
+  gameDays:      2,
+  setbackOdds:   0.2,
+  setbackShare:  1 / 3,
+  setbackMinDays: 5,
+});
+
 export const DAY_PLAN = Object.freeze({
   normal:   Object.freeze({ home: [7, 9], road: [5, 7], off: [3, 5] }),
   hardcore: Object.freeze({ home: [10, 12], road: [10, 12], off: [10, 12] }),

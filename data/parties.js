@@ -17,6 +17,7 @@ export const PARTIES = Object.freeze([
   { id: 'broadcaster', kind: 'media',     names: ['Pinnacle Sports Network', 'Northstar Media', 'Regional Sports One'] },
   { id: 'radio',       kind: 'media',     names: ['{city} Sports Radio', 'The Fan 1050', 'Talk 97.1', 'ESR 880'] },
   { id: 'paper',       kind: 'media',     names: ['the {city} Herald', 'the {city} Ledger', 'the {city} Tribune', 'the {city} Gazette'] },
+  { id: 'outlet',      kind: 'media',     names: ['The Sporting Ledger', 'Fieldhouse Magazine', 'The Dugout Review', 'Baseball Weekly'] },   // r305 §122.198 the national outlet ({media_outlet})
   { id: 'city',        kind: 'city',      names: ['the mayor\'s office'] },
   // r299 §122.187 the city's cast (the design: §122.186)
   { id: 'council',     kind: 'city',      names: ['the city council'] },
@@ -28,6 +29,7 @@ export const PARTIES = Object.freeze([
   { id: 'university',  kind: 'community', names: ['{city} State', 'the University of {city}', '{city} College'] },
   { id: 'charity',     kind: 'community', names: ['the {city} Children\'s Fund', 'Hope Harbor', 'the {city} Food Bank', 'Second Wind'] },
   { id: 'boosters',    kind: 'community', names: ['the Booster Club'] },
+  { id: 'alumni',      kind: 'community', names: ['the alumni association', 'the club\'s alumni'] },   // r305 §122.198 the former players (the legends their faces)
   // r300 §122.189 the calendar's organizers
   { id: 'fair_board',  kind: 'community', names: ['the {city} County Fair board', 'the Tri-County Fair board'] },
   { id: 'race_org',    kind: 'community', names: ['the {city} Marathon', 'the {city} Running Club'] },

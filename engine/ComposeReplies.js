@@ -39,6 +39,7 @@ import { clubMode, tradeWindow } from './TradeEngine.js';
 import { waiverEndsAt } from './FreeAgency.js';
 import { statusOf } from './PlayerStatus.js';
 import { withHistory } from './MessageHistory.js';   // r292 §122.174 answered messages that dropped off
+import { rehabFits, rehabReport } from './Rehab.js';   // r305 §122.198
 
 // ─────────────────────────────────────────────────────────────
 // SMALL WORDS
@@ -1708,7 +1709,12 @@ W.doc_health = (f, r, who, arg) => {
   const p = arg?.playerId ? st.players[arg.playerId] : null;
   if (!read) return { body: [`${p?.name || 'That player'} isn't one of ours anymore.`], memo: {}, topic: 'that player' };
   const name = p.name, out = [];
-  if (read.now) {
+  // r305 §122.198 on the IL: where the rehab stands, and when (this reply stands in for the midway report)
+  if (read.now && read.now.status === 'il' && Number.isFinite(read.now.eligibleAt)) {
+    if (rehabFits(p)) out.push(`${name} is on the injured list with ${String(read.now.label || 'an injury').toLowerCase()}.`, rehabReport(p, f.atMs, f.onWhen, r).join(' '));
+    else if (read.now.severity === 'season') out.push(`${name} is out for the rest of the season: ${String(read.now.label || 'an injury').toLowerCase()}.`);
+    else out.push(`${name} is on the injured list with ${String(read.now.label || 'an injury').toLowerCase()}, eligible ${f.onWhen(read.now.eligibleAt)}.`);
+  } else if (read.now) {
     const back = read.now.returnAt ? ` I expect ${name} back ${f.onWhen(read.now.returnAt)}.` : read.now.status === 'evaluating' ? ' We\'re still evaluating it.' : '';
     out.push(`${name} is hurt: ${String(read.now.label || 'an injury').toLowerCase()}.${back}`);
   } else if (read.playingHurt) {
@@ -1718,7 +1724,8 @@ W.doc_health = (f, r, who, arg) => {
     const last = read.log[read.log.length - 1];
     out.push(`On file: ${plural(read.log.length, 'injury', 'injuries')} with us, the last a ${last.severity} ${String(last.label).toLowerCase()} ${f.onWhen(last.atMs)}.${read.recent.length >= 2 ? ' That many in a short span tells me to keep the workload in check.' : ''}`);
   } else out.push(`There's nothing in ${name}'s file with us.`);
-  if (read.wear?.pitcher) {
+  const onIL = read.now?.status === 'il';   // (r305 no workload talk for a player on the injured list)
+  if (onIL) { /* nothing */ } else if (read.wear?.pitcher) {
     out.push(read.wear.tired ? `The arm is ${read.wear.worn ? 'worn down' : 'tired'}: the workload has piled up. Tired arms are the ones that get hurt. Rest would help.`
              : read.wear.level === 'tiring' ? 'The workload on the arm is building. A little extra rest soon would be smart.'
              : 'The arm is holding up fine.');

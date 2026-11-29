@@ -94,7 +94,6 @@ const DISTINCT = {
   [key('sp4', 'ig_sp_vendor_walkout')]: 'concessions: a new vendor, and a vendor\'s dispute mid-game',
   [key('mo_spo_first_look', 'pg_sponsor_unhappy')]: 'five minutes: the press before the first game, and a sponsor\'s rep',
   [key('mo_take_owner_note', 'mon_profit_ember')]: 'the owner\'s note: on the first day, and ahead of schedule',
-  [key('tier_fa_interest', 'pf_loyal')]: 'agents: a free agent\'s call, and what agents say about us',
   [key('em_sick_er', 'pl_family_emergency')]: 'a player away: the emergency room, and a family emergency',
   [key('ill5b', 'ill5c')]: 'out sick at the park: the mascot, and the PA announcer',
   [key('bg5', 'bg6')]: 'a homestand opener: the field, and a fan activation',
@@ -130,6 +129,7 @@ const MERGED = [   // [survivor (its angle), retired]
   ['city_reading@career', 'x5'], ['riv_series@home', 'mon_pg_rival'],
   // r304 §122.196 the check's own finds, merged (the user's go)
   ['x3@firstday', 'fd_mgr_captain'], ['sc2', 's2'], ['fr3', 'm1'], ['wt_scouts_october', 'wtn_series'],
+  ['b2@released', 's5'],   // r305 §122.198 (found by reading, not by the measure)
 ];
 const caught = MERGED.filter(([a, b]) => R(a) && R(b) && score(R(a), R(b)) >= LIMIT);
 check(`the measure finds most of the audit's duplicates (${caught.length} of ${MERGED.length}; not: ${MERGED.filter(m => !caught.includes(m)).map(m => m[1]).join(', ')})`, caught.length >= 10);

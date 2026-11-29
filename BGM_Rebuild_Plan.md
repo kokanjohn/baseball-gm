@@ -16879,3 +16879,55 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
    - The legend becomes a remembered party: warm and cool versions, and how you treated them recalled.
    - No new messages.
 5. **The DFA pair merges into one message** (r303's way): the designated veteran, claimed on waivers if possible, otherwise signed.
+
+## §122.198 — r305: rehab, the Team Physician in Compose, real league news, one network and outlet, the alumni, the DFA merge (the design: §122.197)
+
+**The user's note on the go:** the GM should be able to ask the Team Physician for an update on an injured player in Compose, without it repeating the midway update.
+
+- **The Team Physician was already a Compose recipient.** The "A player's health" topic (`doc_health`) existed, but for a player on the injured list it gave no date: it read `returnAt`, which only day-to-day injuries carry.
+- **Now, for a player on the IL,** the reply names the injury and gives the rehab report (the work now, the eligible date), with no workload talk. A season-ender says so.
+- **Asking stands in for the midway update.** A sent reply stamps `_docAskedAt` on the player (FirstMoments, beside `_scoutedAt`). If that falls during the stay, the midway report isn't sent (`rehab.mid: 'asked'`). The decision still comes.
+- The topic's description says it covers the rehab.
+
+**Rehab** (engine/Rehab.js, pure; REHAB in constants):
+- **Who:** Grade 2 and worse on the IL (moderate, significant; not season-enders), ours, diagnosed.
+- **Midway:** the Team Physician's report, as a notice (`rehab_mid`). The work is by stage: rest, light, full; a pitcher's work differs from a hitter's.
+- **About three days before eligible: the decision** (`rehab_choice`, a roster message).
+  - A rehab game: the player faces our bench in a simulated game at the ballpark, two more days on the IL. The return message then says the rehab game went well.
+  - Or straight back: a one-in-five setback is drawn when chosen (its own dice).
+  - Unanswered (it expires an hour before eligibility): the rehab game.
+- **A setback** shows at the moment the player would have been cleared (TransactionEngine's injury timeline). They feel it again at the last workout: the IL runs about a third of the stay longer (at least 5 days), and the physician says so (`rehab_setback`). Then the return message, once.
+- **The roster clock wakes at each rehab moment** (`nextRehabAt` in `_nextRosterDue`). The messages are sent from `_rosterConditionCards` (`_rehabCards`).
+
+**"Around the league," from what really happened** (LeagueTradeCards `_leagueNote`; bg11 retired: it invented the move):
+- When none of §90's five reactions came of a trade between two other clubs (someone beat us to a player; a former player can be had again; a division rival got better; a club is selling; a club has a starter to spare), Scouting writes a note.
+- It only comes with a reason the trade touches us: a division rival, our next series within a week, a club we have history with, or a player we starred or scouted in the last 60 days.
+- Except for a watched player, the player must be notable: 3 or more above the league's norm at the role.
+- At most one note in 6 days (`LEAGUE_TRADES.newsGapMs`).
+- §90's opportunities keep their own gap; the restructure moved them into `_opportunity`.
+- §117 holds: the note only comes when the trade touches us, and it says why. The season harness checks that.
+
+**One TV network and one national outlet a save:**
+- `{tv_network}` is the remembered broadcaster's name, and `{media_outlet}` that of a new party, `outlet` (a national publication; its names are the old phrase list's).
+- The network's messages carry the broadcaster as their party: mon_media_winning, m2, m2_hi, and m2_followup B (fn3, mon_media_losing and ig_broadcast_feed already did). tier_media_feature carries the outlet.
+
+**The alumni:** a new party, `alumni` (the former players; the save's three legends are its faces).
+- o3 (Legends Night, the owner) and fr2 (the pledge drive, relayed from the legend) move into parts, with warm and cool versions and the alumni remembered.
+
+**The DFA pair** (b2 ← s5): one message for a veteran another club let go.
+- On waivers, a free claim; once they've cleared waivers and been released, a signing (s5 had said "just designated").
+- Its angle is what's true now: `_pickAngle: 'dfa'`, Selection's ANGLE_PICKERS, a new way for a pool message to pick its angle from the state.
+
+**Checks:**
+- **New:** check-rehab (21) and check-league-and-partners (14).
+- **check-league-positions:** its candidate is found by the rule it tests (`fitsUs`, the bat and glove at the spot). The overall rating alone stopped matching once the world shifted.
+- **check-game-day-cards:** its in-game message is one with no story. A same-story card dealt in the same pass holds a story for 30 days, which is a different rule.
+- **The rest:**
+  - check-duplicates (b2 ← s5; a stale pair dropped);
+  - check-message-parts (b2, o3, fr2 in parts);
+  - the season harness: "around the league" says why it touches us, and Rehab.js is precached;
+  - the records kept again.
+
+**Checks run:** all 111 `check-*.mjs`; the season harness 3,829/3,829; screen tests 65 of 65.
+
+**App:** `tfo-v2-r305`. Fresh team: not needed.

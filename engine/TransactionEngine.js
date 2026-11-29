@@ -76,6 +76,7 @@ import { adjustRapport } from './TradeEngine.js';
 import { releaseToFreeAgency, cutBy, signFreeAgent as signFreeAgentOff } from './OffseasonEngine.js';
 import { held, claimInstead, endWatch } from './FaWatch.js';   // r204 §122.82
 import { clearInjuryUpdate, confirmDiagnosis, dayToDayUpdate, placeOnILUpdate } from './InjuryEngine.js';
+import { setbackDays } from './Rehab.js';   // r305 §122.198
 import { computeAge, createPlayer, baseballYear } from './PlayerFactory.js';
 import { newPlayerName } from './Names.js';
 
@@ -605,6 +606,15 @@ export function applyDue(draft, clockMs, { reconcileAll = false } = {}) {
         touched.add(p.teamId);
         progressed = true;
       } else if (inj.status === 'il' && Number.isFinite(inj.eligibleAt) && inj.eligibleAt <= clockMs) {
+        // r305 §122.198 straight back, and they felt it again at the last workout: more time on the IL (drawn when chosen)
+        if (p.teamId === 'user' && inj.rehab?.setback && !inj.rehab.setbackDone) {
+          const add = setbackDays(inj), at = inj.eligibleAt;
+          p.injury = { ...inj, eligibleAt: at + add * 86_400_000, rehab: { ...inj.rehab, setbackDone: true, setbackDays: add } };
+          events.push({ type: 'REHAB_SETBACK', playerId: p.id, teamId: 'user', atMs: at, days: add });
+          touched.add('user');
+          progressed = true;
+          continue;
+        }
         if (p.teamId === 'user') {
           // GM decides (IL return card). Healthy, still on the IL list.
           p.isInjured = false;

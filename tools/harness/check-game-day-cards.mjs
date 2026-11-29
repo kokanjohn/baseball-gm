@@ -109,7 +109,8 @@ console.log('How a card comes back');
   const season = SM.get().seasonNum || 1;
   const now = clock.get();
   const story = [...base].find(id => CardEngine.cardRepeatRule(id)?.once && CardEngine.cardRepeatRule(id).pool === 'DECISIONS_POOL');
-  const ops = [...base].find(id => CardEngine.cardRepeatRule(id)?.pool === 'INGAME_POOL');
+  // (r305 one that's no part of a story: another card of its story dealt in the same pass holds it 30 days, a different rule)
+  const ops = [...base].find(id => CardEngine.cardRepeatRule(id)?.pool === 'INGAME_POOL' && !CardEngine.cardRepeatRule(id)?.story);
   SM.mutate(s => { s.cardLog = { [story]: { n: { [season]: 1 }, lastMs: now - 60 * DAY, choice: 'no', choiceSeason: season },
                                  [ops]:   { n: { [season]: 1 }, lastMs: now - 5 * DAY, choice: 'yes', choiceSeason: season } }; });
   let got = all(eligibleNow());

@@ -115,7 +115,8 @@ const { scoutPackage } = await import('../../engine/LeagueTrades.js');
 const our2B = P(S().userTeam.lineupSlots.find(s => s.slot === '2B').playerId);
 let club = null, theirs = null;
 for (const t of S().leagueTeams) {
-  for (const p of t.rosterIds.map(P).filter(p => p && !Pos.isPitcher(p) && !Pos.canPlay(p, '2B') && p.ovr >= our2B.ovr + L.fitGap)) {
+  // (r305 found by the rule the message uses: the bat and the glove at 2B, as fitsUs weighs them, not the overall alone)
+  for (const p of t.rosterIds.map(P).filter(p => p && !Pos.isPitcher(p) && !Pos.canPlay(p, '2B') && p.ovr >= our2B.ovr + L.fitGap && fitsUs(S(), p, '2B')?.start)) {
     if (scoutPackage(S(), t.id, p.id, clock.get())) { club = t; theirs = p; break; }
   }
   if (theirs) break;

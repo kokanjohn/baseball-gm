@@ -5,7 +5,7 @@
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
 import * as StateManager from '../../store/StateManager.js';
-import { PHASE, PLAYER_GROUP, ROSTER_LIMITS } from '../../data/constants.js';
+import { PHASE, PLAYER_GROUP, ROSTER_LIMITS, REHAB } from '../../data/constants.js';
 import { placeOnILUpdate, dayToDayUpdate, clearInjuryUpdate } from '../InjuryEngine.js';
 import { activateFromIL, placeOnWaivers, reconcileRoster, applyRosterMutation, reserveGroup, fillLineupsAhead } from '../RosterEngine.js';
 import { queueTrade, tradeBlockers, startCooldown } from '../TradeEngine.js';
@@ -19,7 +19,7 @@ import { CARD_ACTIONS } from '../CardActions.js';
 import { signingTerms } from '../MarketEngine.js';
 import { baseballYear, computeAge, isAvailable } from '../PlayerFactory.js';
 import { clockNow } from '../Clock.js';
-import { eventRand } from '../Dice.js';
+import { eventRand, dice, diceSeed } from '../Dice.js';
 import { _applyAllStarAction } from './AllStarCards.js';
 import { _tradeSalaryDelta, _tradeSalaryOk } from './Compose.js';
 import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
@@ -177,6 +177,7 @@ export const HANDLED_CARD_ACTIONS = Object.freeze(new Set([
   'lt_offer_send', 'lt_pass', 'lt_scout', 'lt_find_rp', 'lt_watch',
   'fin_call_club',
   'il_return_activate',
+  'rehab_game', 'rehab_skip',   // r305 §122.198
   'lineup_restore', 'lineup_keep', 'lineup_auto', 'il_return_wait',
   'rest_auto',   // r160
   'advice_move', 'advice_quiet',   // r162
@@ -403,6 +404,20 @@ export function _applyRosterAction(instance, choice, state, { atMs = clockNow(),
         Object.assign(s.players[playerId], clearInjuryUpdate());
       });
       reconcileUser();
+      break;
+    }
+    // ── r305 §122.198 rehab: a simulated game first (two more days), or straight back (a setback drawn now) ──
+    case 'rehab_game':
+    case 'rehab_skip': {
+      const p = StateManager.get().players[playerId];
+      if (!p?.injury || p.injury.status !== 'il') break;
+      const game = action === 'rehab_game' || choice === 'auto';
+      const set = !game && dice(diceSeed(StateManager.get()), 'rehab', playerId, p.injury.injuredAt)() < REHAB.setbackOdds;
+      StateManager.mutate(s => {
+        const q = s.players[playerId], inj = q.injury;
+        q.injury = { ...inj, ...(game ? { eligibleAt: inj.eligibleAt + REHAB.gameDays * 86_400_000 } : {}),
+                     rehab: { ...(inj.rehab || {}), choice: game ? 'game' : 'skip', setback: set } };
+      });
       break;
     }
     case 'il_return_wait':   // nobody could go down: ask again in half a day

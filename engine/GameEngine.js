@@ -175,6 +175,7 @@ import { cityTerms } from './City.js';                                // r299 §
 import { GM_RELATIONSHIP_DEFAULT } from '../data/constants.js';
 import { naturalFor, seedSwingman } from './Positions.js';
 import * as Teaching from './PlayerWork.js';   // r166 the Bench Coach's position work
+import { nextRehabAt } from './Rehab.js';   // r305 §122.198
 import { posLabel } from './Positions.js';   // r163 §122.35
 
 // ─────────────────────────────────────────────────────────────
@@ -3877,6 +3878,7 @@ function _nextRosterDue(state, uptoMs, { overdue = true } = {}) {
     if (inj?.status === 'dtd') take(inj.returnAt);
     if (inj?.status === 'il') take(inj.eligibleAt);
     if (p?._ilAskAfter) take(p._ilAskAfter);
+    if (inj?.status === 'il' && p.teamId === 'user') take(nextRehabAt(p));   // r305 §122.198 the physician's rehab moments
   }
   for (const c of [...(state.inbox || []).filter(c => !c.resolved), ...(state.scheduledCards || [])]) {
     if (c.autoResolve === 'roster' || c._pool === 'PREGAME_POOL' || c._pool === 'INGAME_POOL' || c.tag === 'WEATHER') take(c.expiresAtMs);

@@ -27,6 +27,8 @@ import { primaryPos, posLabel, eligibleAt } from '../Positions.js';
 import { _list } from './AllStarCards.js';
 import { _cardsWithKey, _clock, _day, _deliverAt, _hand, _randBetween, _rosterCard, _withdraw } from './Delivery.js';
 import { _uuid } from './Helpers.js';
+import { rehabDue, rehabMoments, rehabReport } from '../Rehab.js';   // r305 §122.198
+import { REHAB } from '../../data/constants.js';
 import { _leagueTradeCards } from './LeagueTradeCards.js';
 import { _adviceHeld, _adviceWatch, _f3, _lineNow, _lineupNudges, _nextStarter, _restWatch } from './LineupAdvice.js';
 import { _claimLostCard, _deliverSimReport, _deliverTeachReport, _positionNotes, _who, syncWinterOffers } from './OffseasonCards.js';
@@ -304,6 +306,7 @@ function _deliverILReturnCard(playerId, atMs) {
     subject:  `${player.name} cleared to return`,
     preview:  full ? `${ref} is cleared. Who goes on waivers to make room?` : `${ref} has been cleared — roster decision needed.`,
     body:     `${ref} has completed the recovery and is cleared for game action.`
+            + (player.injury?.rehab?.choice === 'game' ? ` The rehab game went well.` : '')   // r305 §122.198
             + (spot ? ` While ${player.name} was out, ${where(spot.player)} ${spot.kind === 'rotation' ? `took ${what}` : `took over ${what}`}.` : '')
             + (full
                 ? (_overSide(state, player)
@@ -576,6 +579,56 @@ function _mfillTerms(st, ids) {
 }
 
 
+/**
+ * r305 §122.198 Rehab (Rehab.js): for each of ours on the IL with a Grade 2 or worse injury, the physician's report
+ * midway (not when the GM asked about them in Compose during this stay: that reply was the report), and about three
+ * days before eligible, the decision: a rehab game at the ballpark (two more days) or straight back (a setback risk).
+ * Unanswered at eligibility, the rehab game.
+ */
+function _rehabCards(atMs) {
+  let delivered = 0;
+  for (const p0 of Object.values(StateManager.get().players || {})) {
+    const due = rehabDue(p0, atMs);
+    if (!due) continue;
+    const m = rehabMoments(p0), inj = p0.injury, key = `${p0.id}:${inj.injuredAt}`;
+    if (due === 'mid') {
+      const asked = (p0._docAskedAt ?? -Infinity) >= inj.injuredAt;
+      StateManager.mutate(s => { const q = s.players[p0.id]; q.injury = { ...q.injury, rehab: { ...(q.injury.rehab || {}), mid: asked ? 'asked' : m.midAt } }; });
+      if (asked) continue;
+      const at = Math.min(m.midAt, atMs);
+      const lines = rehabReport(p0, at, (t) => _day(t, at), dice(diceSeed(StateManager.get()), 'rehab-mid', key));
+      if (_deliverNotice(`rehab:mid:${key}`, {
+        cardId: 'rehab_mid', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'normal', _targetPlayerId: p0.id,
+        subject: `${p0.name}: halfway through the rehab`, preview: lines[0], body: lines.join(' '),
+      }, at)) delivered++;
+      continue;
+    }
+    // the decision
+    StateManager.mutate(s => { const q = s.players[p0.id]; q.injury = { ...q.injury, rehab: { ...(q.injury.rehab || {}), ask: m.askAt } }; });
+    const at = Math.min(m.askAt, atMs), st = StateManager.get(), name = p0.name;
+    const later = inj.eligibleAt + REHAB.gameDays * 86_400_000, back = Math.round(Math.max(REHAB.setbackMinDays, (inj.eligibleAt - inj.injuredAt) / 86_400_000 * REHAB.setbackShare));
+    const arm = ['SP', 'RP'].includes(p0.pos);
+    const card = _rosterCard(st, {
+      cardId: 'rehab_choice', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'urgent',
+      _rosterKey: `rehab:ask:${key}`, _targetPlayerId: p0.id,
+      subject: `${name}: a rehab game first?`,
+      preview: `${name} is almost back. A simulated game first, or straight back?`,
+      body: `${name} is through the hard part of the rehab and eligible to come off the injured list ${_day(inj.eligibleAt, at)}. `
+          + `Before that, I'd like ${name} to ${arm ? 'pitch against our bench' : 'face our pitchers'} in a simulated game at the ballpark. That pushes the return to ${_day(later, at)}. `
+          + `Coming straight back saves the two days, but about one in five come back a step too soon and feel it again, and that costs about ${back} more days. `
+          + `If I don't hear from you, we'll play the rehab game.`,
+      yesLabel: 'Play the Rehab Game', noLabel: 'Straight Back',
+      yesMsg: `The rehab game is set. ${name} is eligible ${_day(later, at)}.`, noMsg: `${name} comes straight back, eligible ${_day(inj.eligibleAt, at)}.`,
+      expiresAtMs: inj.eligibleAt - 3_600_000,
+      _raw: { onYes: 'rehab_game', onNo: 'rehab_skip', onAuto: 'rehab_game' },
+      _autoLabel: 'No answer: the rehab game',
+    });
+    if (_deliverAt(card, at)) delivered++;
+  }
+  return delivered;
+}
+
+
 /** One-button notice (manager's signing, voided trade). */
 export function _deliverNotice(key, fields, atMs) {
   const state = StateManager.get();
@@ -718,6 +771,16 @@ function _rosterEventCards(ev, atMs) {
       }, ev.atMs ?? atMs)) delivered++;
     } else if (ev.type === 'WAIVER_CLEARED' && ev.userClaimed) {
       // (cannot happen: a user claim always makes the user a claimant)
+    } else if (ev.type === 'REHAB_SETBACK' && ev.teamId === 'user') {
+      // r305 §122.198 straight back, and it flared up at the last workout
+      const st = StateManager.get(), p = st.players[ev.playerId];
+      if (p && _deliverNotice(`rehab:setback:${p.id}:${p.injury?.injuredAt}`, {
+        cardId: 'rehab_setback', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'urgent', _targetPlayerId: p.id,
+        subject: `${p.name} felt it again`,
+        preview: `A setback in the last workout: ${p.name} needs about ${ev.days} more days.`,
+        body: `${p.name} felt the ${String(p.injury?.label || 'injury').toLowerCase()} again in the last workout before coming back. `
+            + `It isn't a new injury, but we have to back off: about ${ev.days} more days on the injured list. ${p.name} is now eligible ${_day(p.injury.eligibleAt, ev.atMs ?? atMs)}.`,
+      }, ev.atMs ?? atMs)) delivered++;
     } else if (ev.type === 'DEV_DONE' && ev.teamId === 'user') {
       if (_deliverDevelopmentReport(ev, ev.atMs ?? atMs)) delivered++;
     } else if (ev.type === 'SIM_DONE') {
@@ -761,6 +824,9 @@ function _rosterConditionCards(delivered, atMs) {
     const at = state.players[id]?.injury?.eligibleAt;
     if (_deliverILReturnCard(id, Number.isFinite(at) ? Math.min(at, atMs) : atMs)) delivered++;
   }
+
+  // r305 §122.198 rehab: the physician's word midway, and the rehab game or straight back.
+  delivered += _rehabCards(atMs);
 
   // §113 back from an injury but not back in the lineup → the staff asks.
   delivered += _lineupNudges(atMs);

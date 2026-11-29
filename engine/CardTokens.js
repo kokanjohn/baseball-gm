@@ -46,6 +46,7 @@ import { hometownPlayer, parkQuirk } from './AwayDays.js';   // r217 §122.96
 import { cpuGmName } from './FirstDay.js';   // r217 §122.96
 import { seasonTotals } from './GMProfile.js';   // r219 §122.98
 import { opponentOf } from './Opponents.js';   // r282 §122.161
+import { partyName } from './Memory.js';   // r305 §122.198
 
 // Matches any {token}. Digits are allowed (e.g. {sp2_items}, {bg11_team}).
 export const TOKEN_PATTERN = /\{([a-z0-9_]+)\}/gi;
@@ -240,6 +241,10 @@ export function buildTokenMap(cardDef, context, state) {
     if (key === 'person_name') continue;
     values[key] = _pick(pool) ?? '';
   }
+  // r305 §122.198 one TV network and one national outlet a save: the remembered parties' names (Memory), not a new
+  // pick each message (one network offered the renewal, another renegotiated it)
+  values.tv_network   = partyName(state, 'broadcaster') || values.tv_network;
+  values.media_outlet = partyName(state, 'outlet') || values.media_outlet;
 
   // r146 a franchise legend: always the same person, described the same way.
   const legend = _pick(legends);

@@ -303,6 +303,8 @@ function _releaseDue(nowMs) {
     if (log.length) s.composeLog = [...(s.composeLog || []), ...log].slice(-COMPOSE_LOG_MAX);
     // §122.15 the players the scouts named to the GM (kept on the player: the log is short).
     for (const e of log) for (const id of e.memo?.playerIds || []) if (s.players[id]) s.players[id]._scoutedAt = e.atMs;
+    // r305 §122.198 the GM asked the physician about a player (during a stay, the midway report isn't sent)
+    for (const e of log) if (e.topicId === 'doc_health' && s.players[e.memo?.playerId]) s.players[e.memo.playerId]._docAskedAt = e.atMs;
     for (const l of landed) _landPromises(s, [l], l.atMs);   // r147 what a promise brings, as it lands
   });
   for (const l of landed) _afterLanding([l], l.atMs);

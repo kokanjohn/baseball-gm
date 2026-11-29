@@ -18,6 +18,9 @@ import { eventRand } from '../Dice.js';
 import { primaryPos, coversRole, posLabel } from '../Positions.js';
 import { _cardsWithKey, _deliverAt, _rosterCard } from './Delivery.js';
 import { _deliverNotice } from './RosterCards.js';
+import { starredIds } from '../Starred.js';   // r305 §122.198
+import { levelWith } from '../Rivals.js';
+import { _list } from './AllStarCards.js';
 import { withdrawTalkCards } from './TradeOffers.js';
 import { _salaryCallOffer } from './WeatherCards.js';
 
@@ -174,9 +177,15 @@ export function _leagueTradeCards(tx, atMs) {
     }
   }
 
-  // Opportunities: at most one every few days.
-  if (atMs - (desk.lastIdeaMs || -Infinity) < _IDEA_GAP_MS) return 0;
+  // Opportunities: at most one every few days. (r305 none: the trade may still be worth a note, below.)
   const markIdea = () => StateManager.mutate(s => { s.tradeDesk = { ...(s.tradeDesk || {}), lastIdeaMs: atMs }; });
+  if (atMs - (desk.lastIdeaMs || -Infinity) >= _IDEA_GAP_MS && _opportunity(st, tx, A, B, aGot, bGot, atMs, year, markIdea)) return 1;
+  return _leagueNote(st, tx, A, B, aGot, bGot, atMs);
+}
+
+/** §90 4–5: an opportunity the trade opened (1 sent, else 0). */
+function _opportunity(st, tx, A, B, aGot, bGot, atMs, year, markIdea) {
+  const P = (id) => st.players[id];
 
   // 4. A club just sold: call them about the veterans still there.
   if (clubMode(st, B.id) === 'seller' && aGot.some(p => computeAge(p.dob, year) >= 30 || isRental(p, st))) {
@@ -205,6 +214,62 @@ export function _leagueTradeCards(tx, atMs) {
     })) { markIdea(); return 1; }
   }
   return 0;
+}
+
+/**
+ * r305 §122.198 "Around the league", from what really happened (bg11 retired: it invented the move). When no other
+ * message came of a trade between two other clubs, Scouting's note on it, only when there's a reason it matters to
+ * us: a division rival, our next opponent, a club we have history with, a player we were watching. A notable player
+ * (well above the league's norm at the role), at most one note in `newsGapMs`, a few hours after.
+ */
+function _leagueNote(st, tx, A, B, aGot, bGot, atMs) {
+  const desk = st.tradeDesk || {};
+  if (atMs - (desk.lastNewsMs || -Infinity) < LEAGUE_TRADES.newsGapMs) return 0;
+  if (!(st.phase === PHASE.REGULAR_SEASON || st.phase === PHASE.TRADE_DEADLINE || st.phase === PHASE.ALL_STAR_BREAK || st.phase === PHASE.SPRING_TRAINING)) return 0;
+  const norms = LeagueTrades.leagueNorms(st);
+  const normOf = (p) => p.pos === 'SP' ? norms.sp : p.pos === 'RP' ? norms.rp : norms.h;
+  const watched = new Set([...starredIds(st), ...Object.values(st.players).filter(p => p._scoutedAt && atMs - p._scoutedAt < 60 * 86_400_000).map(p => p.id)]);
+  const moves = [[A, B, aGot, bGot], [B, A, bGot, aGot]].map(([to, from, got, gave]) => ({ to, from, got, gave,
+    star: [...got].sort((x, y) => (y.ovr || 0) - (x.ovr || 0))[0] })).filter(m => m.star);
+  const ours = st.userTeam;
+  const why = (m) => {
+    const p = m.star;
+    if (watched.has(p.id)) return { k: 'watched', p };
+    if ((p.ovr || 0) < normOf(p) + 3) return null;
+    if (m.to.divisionId && m.to.divisionId === (ours.divisionId || 'A')) return { k: 'division', p };
+    const s = _nextSeriesEnd(st, m.to.id, atMs);
+    if (s && s.firstAt - atMs < 8 * 86_400_000) return { k: 'next', p, s };
+    const lvl = levelWith(st, m.to.id, atMs);
+    if (lvl === 'rival' || lvl === 'bitter' || lvl === 'friendly') return { k: 'history', p, lvl };
+    return null;
+  };
+  const best = moves.map(m => ({ m, w: why(m) })).find(x => x.w);
+  if (!best) return 0;
+  const { m, w } = best, p = w.p;
+  const pick = (xs) => xs[Math.floor(eventRand() * xs.length) % xs.length];
+  const gave = m.gave.length ? ` for ${_list(m.gave.map(x => x.name))}` : '';
+  const role = p.pos === 'SP' ? 'rotation' : p.pos === 'RP' ? 'bullpen' : 'lineup';
+  const left = (st.schedule || []).filter(g => g.opponentId === m.to.id && !g._committed && !g.isSpring && !g.isPlayoff).length;
+  const open = pick([`${m.to.name} traded${gave} to get ${_ref(p)} from ${m.from.name}.`,
+                     `${m.from.name} sent ${_ref(p)} to ${m.to.name}${gave}.`,
+                     `A move worth knowing about: ${m.to.name} got ${_ref(p)} from ${m.from.name}${gave}.`]);
+  const line = {
+    division: left ? pick([`That's a division rival getting better, and we play them ${left} more ${left === 1 ? 'time' : 'times'}.`,
+                           `${m.to.name} are in our division; ${p.name} goes straight into their ${role}, and we see them ${left} more ${left === 1 ? 'time' : 'times'}.`])
+                   : `${m.to.name} are in our division, and the race just got a little tougher.`,
+    next: pick([`We play them in ${Math.max(1, Math.round((w.s?.firstAt - atMs) / 86_400_000))} days, so expect ${p.name} in their ${role}.`,
+                `They're our next series, and ${p.name} will be in their ${role} for it.`]),
+    history: w.lvl === 'friendly' ? `${m.to.name} have been good to deal with; they're adding, not selling.`
+                                  : pick([`Given our history with ${m.to.name}, the clubhouse will notice.`, `${m.to.name} again. They're loading up, and it's personal with them.`]),
+    watched: pick([`${p.name} was one of the players we were watching. That door is closed for now.`,
+                   `We had ${p.name} on our list. Now they're on the ${m.to.name}.`]),
+  }[w.k];
+  const subj = { division: `${m.to.name} got stronger`, next: `${m.to.name} added ${p.name}`, history: `${m.to.name} made a move`, watched: `${p.name} was traded` }[w.k];
+  StateManager.mutate(s => { s.tradeDesk = { ...(s.tradeDesk || {}), lastNewsMs: atMs }; });
+  return _deliverNotice(`lt:news:${tx.id}`, {
+    cardId: 'lt_news', tag: 'SCOUTING', sender: 'Scouting', avatar: '🔭', type: 'normal', _playerIds: [p.id],
+    subject: `Around the league: ${subj}`, preview: open, body: `${open} ${line}`,
+  }, atMs + 2 * 3_600_000) ? 1 : 0;
 }
 
 

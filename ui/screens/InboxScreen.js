@@ -187,7 +187,7 @@ const COMPOSE_CHANNELS = [
     role:     'Medical Staff',
     priority: 'medium',
     topics: [
-      { id: 'doc_health',    label: 'A player\'s health',        desc: 'Pick a player: what\'s bothering them, their history, how worn down they are', player: 'any' },
+      { id: 'doc_health',    label: 'A player\'s health',        desc: 'Pick a player: what\'s bothering them, how the rehab is going, their history, how worn down they are', player: 'any' },
     ],
   },
 ];

@@ -220,7 +220,7 @@ export const MONEY_BETWEEN = [
    _budgetCost:'misc_cost_sm'},
 
   // ── Media rights, tied to how the club is doing ──────────────────────────
-  {id:'mon_media_winning',_family:'media_rights',_when:{pace:'winning'},_requiresRegular:true,_minGames:40,
+  {id:'mon_media_winning',party:'broadcaster',/* r305 §122.198 */_family:'media_rights',_when:{pace:'winning'},_requiresRegular:true,_minGames:40,
    autoResolve:'no',type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'📡',
    subject:"{tv_network} wants to extend early — at a higher rate",
    preview:"Ratings are up with the team…",
