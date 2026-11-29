@@ -21,6 +21,9 @@
  * uniforms for the first game moved to the winter (cards-winter.js: wtn_uniforms).
  */
 
+import { DECISIONS_POOL } from './cards-pool.js';
+const CAPTAIN = DECISIONS_POOL.map(e => e?.card || e).find(d => d?.id === 'x3');   // r304 §122.196
+
 export const FIRST_DAY_CORE = Object.freeze({
 
   // ── The trainer ──
@@ -119,15 +122,8 @@ export const FIRST_DAY_CORE = Object.freeze({
      noMsg:"I'll sit down with {active_hitter_name} again. The order stays as it's written.",
      _ttl:2},
 
-    {id:'fd_mgr_captain',autoResolve:'no',autoResolveTax:{manConf:-1},type:'normal',tag:'CULTURE',sender:"{manager_name} (Manager)",avatar:'📋',
-     subject:"A captain, before the first game?",
-     preview:"We haven't had a captain in years. Some of the players want one…",
-     body:"We haven't had a captain in years, and some of the players want one. The room points at {active_hitter_name}. A captain gives the clubhouse one voice when things go sideways, and some of the veterans won't like being passed over. I'd rather wait and see who leads, but this is a front office decision.",
-     yesLabel:'Name a Captain',noLabel:'Wait and See',
-     yesEffect:{morale:3,manConf:-1},noEffect:{manConf:1},
-     yesMsg:"{active_hitter_name} gets the C. We'll announce it before the first game.",
-     noMsg:"We wait. The leaders will show themselves.",
-     _ttl:3},
+    // r304 §122.196 the captain is one message now: the season's (x3, cards-pool.js), the manager's ask its first-day angle
+    {...CAPTAIN, _useAngle:'firstday'},
   ],
 });
 
@@ -349,4 +345,17 @@ export const LATER_HELLOS = Object.freeze([
    yesMsg:"Deal. Our scouts are thorough, and yours will see.",
    noMsg:"Understood. Plenty of GMs keep theirs.",
    _rapport:{yes:6,no:-1},_ttl:4},
+]);
+
+/** r304 §122.196 retired first-day messages, kept so an old save's history still reads (none is sent). */
+export const FIRST_DAY_RETIRED = Object.freeze([
+    {id:'fd_mgr_captain',_retired:true,_retiredWhy:'merged into x3 (its firstday angle, §122.196)',autoResolve:'no',autoResolveTax:{manConf:-1},type:'normal',tag:'CULTURE',sender:"{manager_name} (Manager)",avatar:'📋',
+     subject:"A captain, before the first game?",
+     preview:"We haven't had a captain in years. Some of the players want one…",
+     body:"We haven't had a captain in years, and some of the players want one. The room points at {active_hitter_name}. A captain gives the clubhouse one voice when things go sideways, and some of the veterans won't like being passed over. I'd rather wait and see who leads, but this is a front office decision.",
+     yesLabel:'Name a Captain',noLabel:'Wait and See',
+     yesEffect:{morale:3,manConf:-1},noEffect:{manConf:1},
+     yesMsg:"{active_hitter_name} gets the C. We'll announce it before the first game.",
+     noMsg:"We wait. The leaders will show themselves.",
+     _ttl:3},
 ]);

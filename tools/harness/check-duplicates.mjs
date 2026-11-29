@@ -101,12 +101,8 @@ const DISTINCT = {
   [key('rd4', 'sc1')]: 'subjects alike only (a long trip; a scout\'s)',
   [key('gm_new_scouts', 'sc1')]: 'subjects alike only (scouts)',
 };
-/** Found by this check (r303), waiting on the user's decision: reported, not failed. */
+/** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */
 const FLAGGED = {
-  [key('fd_mgr_captain', 'x3')]: 'a captain: the manager on the first day, and a leader campaigning for it',
-  [key('s2', 'sc2')]: 'an unsigned pitching prospect to sign, twice',
-  [key('m1', 'fr3')]: 'a youth clinic, and a youth camp',
-  [key('wt_scouts_october', 'wtn_series')]: 'the postseason without us, and scouts at it',
 };
 
 const live = readings(false);
@@ -132,6 +128,8 @@ const MERGED = [   // [survivor (its angle), retired]
   ['rd5', 'bg3'], ['rd4', 'bg8'], ['fn5', 'bg4'], ['ag_media_win@owner', 'o2'], ['ag_media_win@road', 'rd2'],
   ['tier_media_feature@favor', 'mem_favor_media'], ['ag_form_arm_cold@offday', 'od3'], ['city_council_seats@soft', 'mon_soft_community'],
   ['city_reading@career', 'x5'], ['riv_series@home', 'mon_pg_rival'],
+  // r304 §122.196 the check's own finds, merged (the user's go)
+  ['x3@firstday', 'fd_mgr_captain'], ['sc2', 's2'], ['fr3', 'm1'], ['wt_scouts_october', 'wtn_series'],
 ];
 const caught = MERGED.filter(([a, b]) => R(a) && R(b) && score(R(a), R(b)) >= LIMIT);
 check(`the measure finds most of the audit's duplicates (${caught.length} of ${MERGED.length}; not: ${MERGED.filter(m => !caught.includes(m)).map(m => m[1]).join(', ')})`, caught.length >= 10);

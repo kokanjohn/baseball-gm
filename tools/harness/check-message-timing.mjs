@@ -64,8 +64,10 @@ check(`${soon.length} messages that can come an hour or two ahead ask for nothin
   const mgr = all(FIRST_DAY_CORE).find(c => c.id === 'fd_mgr_order');
   check('the batting-order message: the GM picks the nine and the approach; "Hear Them Out" promises no move', /You pick the nine/.test(mgr?.body || '') && mgr?.noLabel === 'Hear Them Out' && !/move .* up/.test(mgr?.noMsg || ''));
 
-  const sched = { f1: /next long road trip/, f2: /next road trip/, f4: /next road trip/, fr1: /calendar/, fr3: /set for/, m1: /set for/, x1: /next off day/, sp2: /before Opening Day/, mon_flush_clubhouse: /next homestand/ };
-  const off = Object.entries(sched).filter(([id, re]) => !re.test(every.find(c => c.id === id)?.yesMsg || ''));
+  const sched = { f1: /next long road trip/, f2: /next road trip/, f4: /next road trip/, fr1: /calendar/, fr3: /set for/, x1: /next off day/, sp2: /before Opening Day/, mon_flush_clubhouse: /next homestand/ };
+  // (r304 every version, where there are several; m1 merged into fr3)
+  const msgs = (id) => [].concat(every.find(c => c.id === id)?.yesMsg ?? '');
+  const off = Object.entries(sched).filter(([id, re]) => !msgs(id).every(m => re.test(m)));
   check('work that\'s scheduled reads as scheduled when approved', off.length === 0, off.map(([id]) => `${id}: ${every.find(c => c.id === id)?.yesMsg}`).join('; '));
 
   const silent = every.filter(c => !c._toastOnly && !/^compose_/.test(c.id) && c.noLabel && c.noLabel !== c.yesLabel && (!c.yesMsg || !c.noMsg));

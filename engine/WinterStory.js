@@ -91,7 +91,7 @@ export function pickCard(state, atMs, pool) {
   const used = state.winter?.season === season ? state.winter.used || {} : {};
   const stage = WINTER.has(state.phase) ? 'winter' : 'out';
   const champ = state.playoffBracket?.champion;
-  const fits = pool.filter(c => (c._winter === 'any' || c._winter === stage)
+  const fits = pool.filter(c => !c._retired && (c._winter === 'any' || c._winter === stage)   // (r304 the merged-away aren't sent)
     && (used[c.id] || 0) < (c._winterMax || 1)
     && (!c._needsChampion || (champ && champ.id !== 'user'))
     && (!c._needsSeries || (!!seriesLine(state) && seriesLine(state) !== state.winter?.lastLine)));

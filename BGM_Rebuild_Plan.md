@@ -16817,3 +16817,32 @@ Distinct, no change: the rest of the city set, the events, the memory follow-ups
 **Checks:** check-duplicates (new, 24); all 109 `check-*.mjs` (check-player-work and check-weather-story failed once under load, beside the season harness, and pass alone); the records kept again (play changed on purpose); the season harness 3,828/3,828; screen tests 65 of 65.
 
 **App:** `tfo-v2-r303`. Fresh team: not needed. An old save's waiting messages keep their own text; retired ones are no longer drawn.
+
+## §122.196 — r304: the duplicate check's four finds, merged (the user: "Merge them")
+
+The r303 check (check-duplicates) flagged four pairs. The user chose to merge them the r303 way: one message survives, with the varied wording and the other's real effects; the other is retired.
+
+- **The captain** (x3 ← fd_mgr_captain).
+  - One captain message, in parts. In season, the player rep relays a leader's campaign, and it recalls a no ("you held off on naming a captain before").
+  - On a new team's first day, the manager's ask is its `firstday` angle. The first-day manager slot sends it with `_useAngle` (a list may name the angle it sends a message with; Selection reads `context._angle ?? def._useAngle`). The angle carries the manager's voice and effects (morale +3, manager confidence −1; waiting +1), with no bonus and no leader needed.
+  - It's one message, so once a season: a day-one answer is the season's. A yes is never asked again (`_doneAfterYes`).
+  - The old first-day message is kept retired in `FIRST_DAY_RETIRED`, so old histories still read.
+- **An unsigned pitching prospect** (sc2 ← s2).
+  - One message in parts. s2's pitch and its flag are versions next to sc2's "why they're available".
+  - It keeps sc2's urgency: two days, then another club signs them (morale −3). Signing uses `sign_prospect_pitcher`, which works the same as s2's action.
+- **A youth camp** (fr3 ← m1).
+  - The boosters' camp, in parts (the boosters remembered). m1's free clinic is in its words.
+  - It keeps m1's credit toward hosting the All-Star Game (`_hosting` +10), and the camp's own money (its cost, its registrations back).
+  - Every "yes" reply says it's set for a time, not done.
+- **The postseason without us** (wt_scouts_october ← wtn_series). The scouts' ask now opens with the real series result (`_needsSeries`), so the separate notice is retired. The winter pick now skips retired messages (WinterStory).
+
+**Checks:**
+- check-duplicates: none flagged now. It finds the four as merged pairs, 14 of 18 in all.
+- check-message-voice reads each message in parts as it reads: every angle (or the one a list sends it with) and every version. It now covers the around-the-game, city and rival files too: 566 readings, all right.
+- check-message-timing: every version of a scheduled reply reads as scheduled.
+- check-message-parts: the pools' messages in parts are the merged ones (x3, sc2 and fr3 added).
+- The records kept again.
+
+**Checks run:** all 109 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65.
+
+**App:** `tfo-v2-r304`.

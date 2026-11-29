@@ -24,15 +24,34 @@ export const WINTER_POOL = [
    yesMsg:"Told them. They left the room lighter.",noMsg:"Told them. They didn't like it, but they heard it.",
    _relYes:{pl_nm:2},_relNo:{pl_nm:-1,mgr_nm:1}},
 
-  {id:'wt_scouts_october',_winter:'out',autoResolve:'no',type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'🔭',
-   subject:"Scouts at the rest of the postseason?",
-   preview:"We'd like to keep two scouts on the road through October…",
-   body:"We'd like to keep two scouts on the road through the rest of the postseason — {misc_cost_xs} in travel. Half the players in this winter's free-agent class are still playing, and October is where you see who they really are. We'd come back with a read on the market before it opens. Or we bring everyone home and work from video.",
-   yesLabel:'Keep Them Out',noLabel:'Bring Them Home',
+  // r304 §122.196 one message for the postseason without us (wtn_series, the series notice, merged in): it opens with
+  // the real series result, and asks about the scouts
+  {id:'wt_scouts_october',from:'dept:scouting',_winter:'out',_needsSeries:true,autoResolve:'no',type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'🔭',
+   parts: {
+     open: [
+       '{series_line}',
+       '{series_line} We had the game on in the office.',
+       '{series_line} Another series we watched from home.',
+     ],
+     ask: [
+       'We\'d like to keep two scouts on the road through the rest of the postseason, {misc_cost_xs} in travel.',
+       'We want two scouts at the rest of these games, about {misc_cost_xs} in travel.',
+       'Two scouts could follow the rest of October for {misc_cost_xs}.',
+     ],
+     stakes: [
+       'Half the players in this winter\'s free-agent class are still playing, and October is where you see who they really are. Or we bring everyone home and work from video.',
+       'Most of the clubs still playing have players in this winter\'s class. We\'d come back with a read on the market before it opens.',
+       'We\'re watching every game on video either way; in person, you see how they handle it.',
+     ],
+     close: ['Do we keep them out?', 'Your call.', 'Shall we?'],
+   },
+   subject:["Scouts at the rest of the postseason?", 'The postseason, without us', 'October scouting'],
+   preview:["{series_line}", "We'd like to keep two scouts on the road through October…"],
+   body:'{@open} {@ask} {@stakes} {@close}',
+   yesLabel:['Keep Them Out','Send them','Keep watching'],noLabel:['Bring Them Home','Video is enough','Not this year'],
    yesEffect:{},noEffect:{},
-   yesMsg:"Two scouts stay out. Their read on the market will follow.",noMsg:"Everyone's home. Video it is.",
+   yesMsg:["Two scouts stay out. Their read on the market will follow.", 'The scouts stay on the road.'],noMsg:["Everyone's home. Video it is.", 'Home for the winter. Video it is.'],
    onYes:'fd_fa_look',_budgetCost:'misc_cost_xs'},
-
   {id:'wt_winterball',_winter:'out',autoResolve:'no',type:'normal',tag:'TRAINING',sender:'{hitting_coach_name} (Hitting Coach)',avatar:'🎯',
    subject:"Winter ball for {active_hitter_name}",
    preview:"A winter league club wants {active_hitter_name} for six weeks…",
@@ -59,7 +78,7 @@ export const WINTER_POOL = [
    yesEffect:{atmo:2},noEffect:{},
    yesMsg:"Booked. A car picks you up at five.",noMsg:"Passed. They'll ask again next year."},
 
-  {id:'wtn_series',_winter:'out',_winterMax:2,_needsSeries:true,autoResolve:'yes',type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'📺',_toastOnly:true,
+  {id:'wtn_series',_retired:true,_retiredWhy:'merged into wt_scouts_october (§122.196)',_winter:'out',_winterMax:2,_needsSeries:true,autoResolve:'yes',type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'📺',_toastOnly:true,
    subject:"The postseason, without us",
    preview:"{series_line}",
    body:"{series_line} We're watching every game; most of the clubs still playing have players in this winter's free-agent class.",

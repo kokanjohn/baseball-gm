@@ -156,7 +156,7 @@ export function _selectCards(eligible, context, state, maxCount) {
 
 export function _createInstance(cardDef, context, state) {
   // r294 §122.177 a message in parts is put together first (MessageParts); any other comes back as it is
-  cardDef = composeParts(cardDef, state, clockNow(), context?._angle ?? null);   // r303 §122.195 (the situation's angle)
+  cardDef = composeParts(cardDef, state, clockNow(), context?._angle ?? cardDef._useAngle ?? null);   // r303 §122.195 the situation's angle (r304 or the one a list sends it with)
   if (!cardDef) return null;
   const gameIdx   = state.currentGameIndex || 0;
   const ttl       = cardDef._ttl ?? 3;
