@@ -16717,3 +16717,43 @@ A fresh playoff sting on the arch-rival makes it bitter for most of a season.
 **App:** `tfo-v2-r302`. Rivals.js, RivalCards.js, rivals.js and cards-rivals.js precached. Fresh team: not needed (an old save's past is drawn from its league; its briefing comes at its next delivery).
 
 **Next** (§122.169's order): around the game, a set per release (league news that opens a chance, road logistics, clubhouse requests, the foundation, the broadcast partner, alumni nights, rehab assignments). Then decisions that change play. Design choices to the user first.
+
+## §122.194 — Duplicate messages: the audit, and the cleanup decided with the user (Nov 28; not built yet)
+
+**Why:** before the next around-the-game sets, the user asked that new messages never repeat ones already in the game. **Standing rule from here on:** before any new message is written, the existing messages (all `data/cards-*.js`) are searched for its topic, and an existing message is extended rather than a near-copy added. The topic survey for the proposed sets (league news, road, clubhouse, foundation, broadcast, alumni, rehab) found road (55) and clubhouse (26) heavily covered, alumni in o3/fr2, league news in bg11/b2/s5, and nothing on rehab. The user stopped new sets until the built ones were audited.
+
+**The audit:** the 70 messages built in r297–r302 (cards-around, cards-city, cards-events, cards-rivals) against the 358 older ones, by shared words, then each likely pair read along with what makes it fire. The older messages were compared against each other the same way.
+
+**True duplicates (same situation, same ask):**
+- ag_crowd_hot ↔ mon_packed_prices (sellouts: raise prices)
+- ag_crowd_soft ↔ mon_soft_promo (soft crowds: a promotion); o4 (owner: lower prices) is the same ask from the owner
+- ag_scout ↔ bg1 (advance report on the next series, extra prep)
+- city_first_pitch ↔ mo_od_first_pitch: a conflict. On a home Opening Day both land the same day and pick different throwers.
+
+**Partial overlaps (same topic, different angle):**
+- mem_favor_media ↔ tier_media_feature (behind-the-scenes access)
+- ag_form_arm_cold ↔ od3 (extra bullpens to fix a delivery)
+- ag_media_win ↔ rd2 / o2 (media appearances)
+- city_council_seats ↔ mon_soft_community (seats given away)
+- city_reading ↔ x5 (players in schools)
+- riv_series ↔ mon_pg_rival (rival series). Rivalry night still keys on division opponents only.
+
+**Among the older messages:**
+- bg3 ↔ rd5 (hotel problem on the road)
+- bg8 ↔ rd4 (the trip wearing on them, a team dinner)
+- fn5 ↔ bg4 (over the travel budget)
+
+The other pairs are deliberate variants: pitcher/hitter, tier versions (m2/m2_hi), the coach-pressure pair, the GM-notes pair.
+
+Distinct, no change: the rest of the city set, the events, the memory follow-ups, the hot-form messages, the rival briefing.
+
+**Decided with the user:**
+1. **True duplicates merge into one message each.** The survivor keeps the newer varied wording (parts, live numbers) and the older one's real effects and conditions. The other is retired, and its follow-ups and history keys carry over.
+2. **The mayor's first pitch moves to a different home game,** never Opening Day. mo_od_first_pitch keeps Opening Day.
+3. **Partial overlaps merge too.** Each pair becomes one message with versions for each angle (conditions pick the angle).
+4. **Also in this release:**
+   - the old road duplicates (bg3/rd5, bg8/rd4, fn5/bg4), merged the same way;
+   - **an automatic duplicate check** (tools/harness), which fails the build when a message reads too much like another one that isn't a declared variant;
+   - **rivalry night uses real rivals:** mon_pg_rival fires for clubs with real history (Rivals.levelWith), not division opponents only.
+
+**After this:** the around-the-game sets resume with the standing rule. Rehab assignments is the only fully new set. Alumni extends o3/fr2, and league news fills only what bg11/b2/s5 don't cover. The foundation and the broadcast partner become remembered parties rather than new messages. Road and clubhouse sets are not built.
