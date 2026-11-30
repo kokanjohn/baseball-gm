@@ -282,7 +282,7 @@ console.log('An offer we\'re putting together');
   });
   SM.speculate(() => {
     const c = deliverComposeCard('sc_offer', 'scouting', { topicLabel: 'An offer', arg: { key, teamId: bid.teamId, offer }, nowMs: t0 });
-    check('asked: it takes time (not on the spot), and this offer reads as asked', c.deliverAtMs > t0 + 10 * 60_000 && draftAsked(S(), key) && !draftAsked(S(), draftKey(bid.teamId, { ...offer, cashK: 50 })));
+    check('asked: it takes time (not on the spot), and this offer reads as asked', c.deliverAtMs > t0 + 10 * 60_000 && draftAsked(S(), key) && !draftAsked(S(), draftKey(bid.teamId, { ...offer, cashK: (offer.cashK || 0) + 50 })));   // (r310: a different offer, whatever this one's cash)
     releaseDueCards(c.deliverAtMs);
     const card = getInbox().find(x => x.instanceId === c.instanceId);
     check(`it comes back as a decision (“${card?.subject}”: ${card?.yesLabel} / ${card?.noLabel} / ${card?._reviseLabel})`,

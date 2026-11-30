@@ -17101,3 +17101,35 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r309`.
+
+## §122.204 — r310: the rarer messages, first 40
+
+**The user's decision:** do the rarer single-wording messages that remain, then come back to the decisions that change play.
+
+**What's left.** 217 single-wording data messages remained after r309: 140 turned up at least once in the kept records, and 77 never did (the rare ones the audit found, which do work). They go in releases of about 40, most-seen first: r310 to about r315.
+
+**Converted** (40), the same way as r308 and r309:
+- **Money and partners:** m2, m3, fn2, fn3, fn4, fn6, fn7, ms_5, ms_6, ad1–ad4, fr1, fr4, fr5, sp_renew, sp_complaint, sp_slot_conflict.
+- **Fans:** sth_upgrade, sth_group_conflict, sth_delinquency, pg30_sth_medical, sp_hint3.
+- **The ballpark:** bg5, bg7, f3, f4, op2, st2.
+- **The clubhouse and the office:** coach_bench_mediator, c4, x1, x2, s3h, lg1, sp13, ill3_return, d1_followup, d4_followup.
+
+**New senders' keys:** Fan Relations → `dept:fan_relations`; the broadcaster (m2) → `party:broadcaster`; the Booster Club → `party:boosters` (as before); Facilities Mgmt. → `dept:ops`; Sponsorship Dept. → `dept:partnerships`; Community Liaison → `dept:community`.
+
+**Fixed as found:**
+- m3 called the club "a budget-strapped rebuild" at any tier: now "quick money for the budget".
+- fn2 said the section had carried its name "for 20 years": now "for years".
+- op2's preview promised "five straight home games" when the homestand's length isn't known: now "a homestand in the heat".
+- ill3_return offered "one more game" and answered "one more day": now a game in both.
+- fn6 said "locker room": now "clubhouse".
+- f4's "wait" said the players would appreciate "that we're taking it seriously" by doing nothing: now that it's on the list.
+
+**For the user's decision (flagged, not failed):** pg30_sth_seats and sth_group_conflict read alike (0.63). Both are a season-ticket holder's seats sold to a group: one fan at the gate on game day, and a 40-seat corporate block that overlaps a season-ticket section. Merge them, or keep both?
+
+**Checks:** check-duplicates: six new pairs over the line, each distinct and declared (city_parking and ev_parking; fd_open_practice and mo_spo_returning_fans; jersey_patch_wear and m3; b1 and c4; ad2 and sp_complaint; pg_sponsor_unhappy and sp_renew). The em_sick_er and pl_family_emergency declaration was stale and was dropped.
+- **check-message-timing** reads every version of a scheduled job's "yes": two new versions (f4, fr1) had lost the when ("the next road trip", "on the calendar"); fixed in the text.
+- **check-trade-advice** asked whether "a different offer" was asked, by setting the cash to 50, which was the same offer when the bid already had 50 in it (the world moved). It now adds 50 to the offer's cash.
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r310`.

@@ -93,7 +93,6 @@ const DISTINCT = {
   [key('fn5', 'sp10')]: 'over budget: travel mid-season, and spring\'s spending',
   [key('sp4', 'ig_sp_vendor_walkout')]: 'concessions: a new vendor, and a vendor\'s dispute mid-game',
   [key('mo_take_owner_note', 'mon_profit_ember')]: 'the owner\'s note: on the first day, and ahead of schedule',
-  [key('em_sick_er', 'pl_family_emergency')]: 'a player away: the emergency room, and a family emergency',
   [key('bg5', 'bg6')]: 'a homestand opener: the field, and a fan activation',
   [key('rd4', 'sc1')]: 'subjects alike only (a long trip; a scout\'s)',
   // r308 §122.202 found once the most-seen went into versions (their words spread wider)
@@ -104,10 +103,18 @@ const DISTINCT = {
   [key('od2', 'rd6')]: 'words alike only (the off day\'s work; a road clubhouse with no cage)',
   [key('d3', 'ill3')]: 'words alike only (a missed charter; the manager out with the flu)',
   [key('sc3', 'wt_mentor')]: 'words alike only (flying a player in for a workout; the winter workouts)',
+  // r310 §122.204
+  [key('city_parking', 'ev_parking')]: 'parking: the neighbors on any game day, and a booked event on a game day',
+  [key('fd_open_practice', 'mo_spo_returning_fans')]: 'words alike only (the first day\'s open practice; the fans back in spring)',
+  [key('jersey_patch_wear', 'm3')]: 'the jersey patch: the offer, and later the sponsor on a worn patch',
+  [key('b1', 'c4')]: 'the bullpen: another arm, and a new bullpen catcher',
+  [key('ad2', 'sp_complaint')]: 'the scoreboard sponsor: the offer, and later its complaint',
+  [key('pg_sponsor_unhappy', 'sp_renew')]: 'the presenting sponsor: five minutes on game day, and the renewal terms',
   [key('ev_parking', 'rd1')]: 'words alike only (a park\'s parking for an event; a road park\'s quirks)',
 };
 /** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */
 const FLAGGED = {
+  [key('pg30_sth_seats', 'sth_group_conflict')]: 'r310: a season-ticket holder\'s seats sold to a group — one fan at the gate today, and a 40-seat corporate block overlapping a season-ticket section',
 };
 
 const live = readings(false);
