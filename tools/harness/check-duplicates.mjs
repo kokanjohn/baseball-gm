@@ -92,14 +92,18 @@ const DISTINCT = {
   [key('fn5', 'sp8')]: 'travel: spring\'s booking, and a mid-season overrun',
   [key('fn5', 'sp10')]: 'over budget: travel mid-season, and spring\'s spending',
   [key('sp4', 'ig_sp_vendor_walkout')]: 'concessions: a new vendor, and a vendor\'s dispute mid-game',
-  [key('mo_spo_first_look', 'pg_sponsor_unhappy')]: 'five minutes: the press before the first game, and a sponsor\'s rep',
   [key('mo_take_owner_note', 'mon_profit_ember')]: 'the owner\'s note: on the first day, and ahead of schedule',
   [key('em_sick_er', 'pl_family_emergency')]: 'a player away: the emergency room, and a family emergency',
   [key('bg5', 'bg6')]: 'a homestand opener: the field, and a fan activation',
   [key('rd4', 'sc1')]: 'subjects alike only (a long trip; a scout\'s)',
-  [key('gm_new_scouts', 'sc1')]: 'subjects alike only (scouts)',
   // r308 §122.202 found once the most-seen went into versions (their words spread wider)
   [key('em_family_b', 'od1')]: 'a player going home: an emergency, and a visit on the off day',
+  // r309 §122.203
+  [key('op3', 'rd5')]: 'a hotel problem: the visiting club\'s here (league hospitality), and ours on the road',
+  [key('fn1', 'fn5')]: 'the budget running hot: cutting scouting travel ahead of it, and the team travel already over',
+  [key('od2', 'rd6')]: 'words alike only (the off day\'s work; a road clubhouse with no cage)',
+  [key('d3', 'ill3')]: 'words alike only (a missed charter; the manager out with the flu)',
+  [key('sc3', 'wt_mentor')]: 'words alike only (flying a player in for a workout; the winter workouts)',
   [key('ev_parking', 'rd1')]: 'words alike only (a park\'s parking for an event; a road park\'s quirks)',
 };
 /** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */

@@ -30,7 +30,6 @@ const era2 = (er, ip) => (ip ? ((er * 9) / ip).toFixed(2) : '0.00');
 const ours = (state, id) => !!id && state.players?.[id]?.teamId === 'user' && (state.userTeam?.rosterIds || []).includes(id);
 const IN_SEASON = new Set([PHASE.REGULAR_SEASON, PHASE.TRADE_DEADLINE, PHASE.ALL_STAR_BREAK]);
 const _fmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(1).replace(/\.0$/, '')}M` : `$${k}K`);
-const _k = (k) => Math.max(5, Math.round(k / 5) * 5);
 
 /** A player's games since a moment (their log): { games, ab, h, hr, ip, er, … }. */
 export function since(p, atMs) {
@@ -53,10 +52,6 @@ const mgr = (state) => { const m = state.userTeam?.coachingStaff?.manager; retur
 const coach = (state, role, title) => { const c = state.userTeam?.coachingStaff?.[role]; return c && !c.vacant && c.name ? `${c.name} (${title})` : title; };
 const news = (o) => ({ yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', _news: true, ...o });
 
-const EVENT = { rv1: 'the concert promoter', rv2: 'the youth tournament', rv4: 'the corporate rental', rv6: 'the festival company', rv7: 'the high school association',
-  rv8: 'the film producers', rv9: 'the charity run', rv10: 'the city\'s fireworks committee', rv11: 'a couple of season-ticket holders' };
-const EVENT_WHAT = { rv1: 'the concert', rv2: 'the tournament', rv4: 'the rental', rv6: 'the festival', rv7: 'the championship game', rv8: 'the film shoot',
-  rv9: 'the charity run', rv10: 'the fireworks show', rv11: 'an anniversary party' };
 
 export const CALLBACKS = [
   // The flight home on an off day, said yes to.
@@ -87,18 +82,7 @@ export const CALLBACKS = [
         yesMsg: 'We start tomorrow at one.', noMsg: 'We\'ll leave it alone.', autoResolve: 'no', _raw: { onYes: 'offday_session', _trainGain: 1 } };
     } },
 
-  // A booking of the ballpark while we were away: they want to come back.
-  { key: 'event_back', from: ['rv1', 'rv2', 'rv4', 'rv6', 'rv7', 'rv8', 'rv9', 'rv10', 'rv11'], choices: ['yes'], days: [150, 420],
-    fits: (st, e) => (IN_SEASON.has(st.phase) && e.r > 0 ? {} : null),
-    build: (st, e) => {
-      const k = _k(e.r * CB.backShare);
-      return { sender: 'Partnerships', avatar: '📅', tag: 'REVENUE', _revenueK: k,
-        subject: `${EVENT_WHAT[e.id][0].toUpperCase()}${EVENT_WHAT[e.id].slice(1)}, again?`,
-        preview: `${EVENT[e.id][0].toUpperCase()}${EVENT[e.id].slice(1)} asked to come back…`,
-        body: `${EVENT[e.id][0].toUpperCase()}${EVENT[e.id].slice(1)} asked to come back — ${EVENT_WHAT[e.id]} at the ballpark while we're on the road, like last ${monthOf(st, e.at)}. This time they're offering ${_fmt(k)}. Same field, same risks as before. Or we pass and keep the ballpark quiet.`,
-        yesLabel: 'Book Them Again', noLabel: 'Pass This Time', yesEffect: { atmo: 1 }, noEffect: {},
-        yesMsg: 'Booked. They were glad to hear it.', noMsg: 'Passed. We thanked them for asking.', autoResolve: 'no' };
-    } },
+  // (r309 §122.203 event_back retired: it followed the one-off bookings rv1–rv11, which r300's events replaced.)
 
   // A player's family in their hometown, seated last time: the next visit.
   { key: 'hometown', from: ['rd3'], choices: ['yes'], days: [20, 400],

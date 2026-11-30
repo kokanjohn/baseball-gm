@@ -75,10 +75,8 @@ console.log('\nEach callback');
   c = fit('slump'); say(c);
   check('…still cold: the coach asks to start the work (a decision)', c && c.noLabel && c._raw.onYes === 'offday_session');
 
-  // A booking of the festival last season.
-  rec({ cardId: 'rv6', _revenueK: 150 }, now - 300 * DAY);
-  c = fit('event_back'); say(c);
-  check('the festival wants to come back, paying more than last time', c && c._revenueK === 180 && /festival/.test(c.body) && c.noLabel);
+  // r309 §122.203 the booking's come-back is retired (the one-off bookings it followed were replaced by r300's events).
+  check('event_back is retired: no callback follows the old bookings', !CALLBACKS.some(c => c.key === 'event_back' || (c.from || []).some(id => /^rv\d+$/.test(id))));
 
   // A trade 30 days ago: the player who came over.
   const other = S().leagueTeams[1];

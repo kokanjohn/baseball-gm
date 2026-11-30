@@ -17068,3 +17068,36 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r308`.
+
+## §122.203 — r309: the next 40 data messages in versions, and event_back retired
+
+**The user's decisions:** retire `event_back`; go for r309 (the next 40 most-seen single-wording data messages, §122.202's plan).
+
+**event_back retired.** The callback followed the one-off bookings rv1–rv11, which r300's events replaced, so it could never come in a new save (found by the never-seen audit, §122.202). It's gone from Callbacks.js, with its tables of the old bookings and the constant `CALLBACK.backShare`. check-callbacks now checks that no callback follows the old bookings.
+
+**Converted** (40), the same way as r308: parts with three versions of each piece and the subject, two of the preview and the results; facts, choices, labels and effects unchanged; a staff sender's closing in their tone with the GM.
+- **The road and the off day:** od5, od6, od7, odn2, op1, op3.
+- **Health:** hr5, ill1, ill2, ill3, ill4.
+- **Development:** tr1–tr6.
+- **Scouting and signings:** sc1, sc3, sc4, s1, s4, b1.
+- **The clubhouse and the office:** pg_locker_room, d2_followup, lg2, o1, fn1, fn8, op4, mon_post_bonus.
+- **The ballpark:** st3, ill5a, ill5b, ill5c, pg30_anthem, pg_sponsor_unhappy, pg30_sponsor_field, pg30_suite_overlap, mon_pg_giveaway.
+
+**Who each is from**, on the keys in use (§122.202), plus: the head trainer → `dept:trainers`; legal counsel → `dept:legal`; the CFO → `dept:finance` (as before); the owner → `owner`; an agent → `party:agents`; another club's GM (od6) → `party:other_gms`; the pitching coach → `staff:pitchingCoach`; the head groundskeeper → `dept:grounds` (the groundskeeper's tone).
+
+**Fixed as found:**
+- o1 said "Hold the Rebuild Course" and "the rebuild" for any club, though it comes to contenders too: now "Hold the Course".
+- tr1 said the player would be "off the active roster" for the program; they stay on it and miss the games. Now "out of the lineup".
+- sc1 promised "prospects", but there are no minor leagues: now "players".
+- s1's agent said the player wanted "a chance to prove there's something left", whatever their age: now "a chance to show what they can do".
+- s4 said "a young locker room" of any roster: now "some experience in the clubhouse".
+- sc4 promised "one of the steals of the offseason", but it comes in season too: now "a real find".
+- lg2's legal counsel said "The player and I are both satisfied": now "The player is satisfied".
+- ill1 and o1: "locker room" → "clubhouse", the game's word.
+
+**Checks:**
+- **check-duplicates:** five new pairs over the line, each distinct and declared: op3 and rd5 (a hotel problem: the visitors' here, ours on the road), fn1 and fn5 (cutting scouting travel ahead of an overspend; the team's travel already over), and three alike in words only (od2 and rd6, d3 and ill3, sc3 and wt_mentor). Two declared pairs no longer read alike and were dropped (mo_spo_first_look and pg_sponsor_unhappy; gm_new_scouts and sc1).
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r309`.
