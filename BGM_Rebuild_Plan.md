@@ -17033,3 +17033,38 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,831/3,831 (the variety check over 17 code-written messages); screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r307`.
+
+## §122.202 — r308: the most-seen data messages in versions (the top 40), and the never-seen audit
+
+**The plan, split in two.** The user's go covered the 80 most-seen single-wording messages in the data files. r308 does the top 40 by how often the records deliver them; r309 does the next 40.
+
+**Converted** (40), into parts (open/ask/stakes/close, or open/more for a notice), with three versions of each piece and of the subject, two of the preview and the results. Each message's facts, choices, labels and effects are unchanged. A staff sender's closing follows the tone with the GM (§122.200).
+- **The road and the off day:** odn1, odn3, od1, od2, od4, rd1, rd3, rd6, rd7, rd8, rdn1, rdn2.
+- **The clubhouse:** bg2, bg9, bg12, x4, d1–d4, r4, hr2, the two coach-pressure messages.
+- **The game day at home:** ig_grounds_crew, ig_broadcast_feed, ig_concourse_incident, ig_injury_report_leak, ig_sponsor_activation, ig_suite_complaint, pg_media_access, pg30_concessions, pg30_elevator, pg30_sth_seats, pg30_scoreboard, pg30_scoreboard_ad, pg30_power.
+- **Facilities and marketing:** f1, f2, bg6.
+
+**Who each is from** (`from`, whose history it is), on the keys already in use: PR Dept. → `dept:media_relations`; Stadium Ops. and Operations → `dept:ops`; Guest Services → `dept:guest_services`; Partnerships → `dept:partnerships`; Analytics → `dept:analytics`; Player Rep. → `dept:player_rep`; the physician → `dept:physician`; the coach-pressure relays → `dept:front_office`; the manager, bench coach and hitting coach → their staff keys.
+
+**Fixed as found** (the user's rule: wrong text is fixed and listed):
+- ig_grounds_crew's "no" invented a play ("one bad hop in the 7th cost us"); it now says only what can be known.
+- ig_broadcast_feed said "the local network"; it now names the club's network ({tv_network}, §122.198). So does pg_media_access, which said "the regional sports network".
+- odn1: "Most of the guys' cars" → "Most of the players' cars" (gender-neutral text).
+- pg30_sth_seats' "no" said "after 11 years" for any season-ticket holder; now "after all those years".
+- d3: the manager worried about the younger players, but the "no" said "the veterans now know"; it now says the younger players noticed.
+- coach_pressure_hitting: "the hitters are young" was said of any lineup; the manager now defends the approach.
+- pg30_power: the visitors' equipment manager "filed a complaint with the umpires"; now they complained to the umpires.
+
+**The never-seen audit** (the 103 messages no record ever delivered):
+- 26 are the compose pool's fallback templates. Replies are written live by ComposeReplies, so they have nothing to convert.
+- The rest are alive but rare: archetypes, tiers, funds, winter picks, the first day's second choices, GM hellos, profile leanings, emergencies, sc3_sign (the workout's good result), bg10. They go into versions in their turn.
+- **Dead: one.** The callback `event_back` listens for rv1–rv11, which r300 retired (the events replaced them). It can't come in a new save. For the user's decision.
+
+**Checks:**
+- **check-message-parts:** it had asserted the exact list of pool messages in parts (the merged survivors). Now: a message not in parts comes through untouched, every message in parts is put together whole (partsProblems), and the merged survivors and a sample of r308's are in parts.
+- **check-duplicates:** two pairs newly over the line, both distinct and declared: em_family_b and od1 (a player going home: an emergency, and an off-day visit), ev_parking and rd1 (words alike only). ill5b and ill5c no longer read alike, so their declaration was dropped.
+- **check-card-ovr:** it read a message's players from its subject, preview and body as single strings; it now reads the versions too (the coach-pressure messages name their player in parts).
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r308`.

@@ -95,10 +95,12 @@ const DISTINCT = {
   [key('mo_spo_first_look', 'pg_sponsor_unhappy')]: 'five minutes: the press before the first game, and a sponsor\'s rep',
   [key('mo_take_owner_note', 'mon_profit_ember')]: 'the owner\'s note: on the first day, and ahead of schedule',
   [key('em_sick_er', 'pl_family_emergency')]: 'a player away: the emergency room, and a family emergency',
-  [key('ill5b', 'ill5c')]: 'out sick at the park: the mascot, and the PA announcer',
   [key('bg5', 'bg6')]: 'a homestand opener: the field, and a fan activation',
   [key('rd4', 'sc1')]: 'subjects alike only (a long trip; a scout\'s)',
   [key('gm_new_scouts', 'sc1')]: 'subjects alike only (scouts)',
+  // r308 §122.202 found once the most-seen went into versions (their words spread wider)
+  [key('em_family_b', 'od1')]: 'a player going home: an emergency, and a visit on the off day',
+  [key('ev_parking', 'rd1')]: 'words alike only (a park\'s parking for an event; a road park\'s quirks)',
 };
 /** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */
 const FLAGGED = {

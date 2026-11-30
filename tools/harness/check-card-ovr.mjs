@@ -23,7 +23,7 @@ const cards = [];
 const walk = (x) => { if (Array.isArray(x)) return x.forEach(walk); if (x && typeof x === 'object') { if (x.id && (x.body || x.subject)) { cards.push(x); return; } Object.values(x).forEach(walk); } };
 for (const f of ['away', 'emergency', 'first-day', 'moments', 'money', 'pool', 'profile', 'winter']) walk(Object.values(await import(pathToFileURL(new URL(`../../data/cards-${f}.js`, import.meta.url).pathname))));
 const loose = [...new Set(cards.filter(c => !c._retired && [c.yesEffect, c.noEffect, c.autoResolveTax].some(e => e?.ovr))
-  .filter(c => !c._group && !ROLE.test([c.subject, c.preview, c.body].filter(Boolean).join(' '))).map(c => c.id))];
+  .filter(c => !c._group && !ROLE.test(JSON.stringify([c.subject, c.preview, c.body, c.parts]))   /* (r308: in versions, the parts too) */).map(c => c.id))];
 check(`every rating effect is on players the message names (${cards.length} cards read)`, loose.length === 0, loose.join(', '));
 
 // ── live ──

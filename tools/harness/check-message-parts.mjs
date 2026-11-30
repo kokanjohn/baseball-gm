@@ -35,12 +35,16 @@ const DAY = 86_400_000;
 
 // ── Every message in the pools, untouched ──
 const defs = Object.values(ALL_POOLS).flat().map(e => e?.card || e).filter(d => d?.id);
-// r303 §122.195 the pools' messages in parts are the merged survivors (the duplicates' audit, §122.194): the rest untouched
-const MERGED = ['fn5', 'rd4', 'rd5', 'tier_media_feature', 'x3', 'sc2', 'fr3', 'b2', 'o3', 'fr2'];   // (r304 three more; the winter's is in its own pool. r305 the DFA merge, the alumni's two)
-const touched = defs.filter(d => !MERGED.includes(d.id) && (compose(d, {}, 0) !== d || isParts(d)));
-check(`every other message in the pools comes through untouched (${defs.length})`, touched.length === 0, touched.slice(0, 5).map(d => d.id).join(', '));
-const inParts = [...new Set(defs.filter(d => !d._retired && isParts(d)).map(d => d.id))].sort();
-check(`the pools' messages in parts are the merged ones (${inParts.join(', ')})`, JSON.stringify(inParts) === JSON.stringify([...MERGED].sort()));
+// r303 §122.195 the pools' messages in parts were the merged survivors (§122.194); r308 §122.202 the most-seen
+// single-wording messages went into versions too. So: a message not in parts comes through untouched, and every
+// message in parts is put together whole (partsProblems finds nothing).
+const inParts = defs.filter(d => !d._retired && isParts(d));
+const touched = defs.filter(d => !isParts(d) && compose(d, {}, 0) !== d);
+check(`every message not in parts comes through untouched (${defs.length - inParts.length})`, touched.length === 0, touched.slice(0, 5).map(d => d.id).join(', '));
+const brokenParts = inParts.map(d => [d.id, partsProblems(d)]).filter(([, p]) => p.length);
+check(`every message in parts is put together whole (${new Set(inParts.map(d => d.id)).size})`, brokenParts.length === 0, JSON.stringify(brokenParts.slice(0, 3)));
+for (const id of ['fn5', 'rd4', 'rd5', 'tier_media_feature', 'x3', 'sc2', 'fr3', 'b2', 'o3', 'fr2', 'odn1', 'bg2', 'pg30_power', 'hr2'])
+  if (!inParts.some(d => d.id === id)) check(`${id} is in parts`, false);
 
 // ── The sample: the Visitors Bureau and the summer fair ──
 const FAIR = {
