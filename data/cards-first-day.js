@@ -53,7 +53,7 @@ export const FIRST_DAY_CORE = Object.freeze({
    noMsg:["Playing it off. I'll keep the hamstring wrapped and an eye on it.", "They'll play it off. I'll keep it wrapped and watched."],_beforeFirstGame:true,autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'MEDICAL',sender:'Head Trainer',avatar:'🩹',
      _promise:{no:{kind:'worn_down',afterDays:5,player:'active_hitter'}},
      yesLabel:'Start the Program',noLabel:'Let Them Play It Off',
-     yesEffect:{morale:-1,ovr:1},noEffect:{morale:1},
+     yesEffect:{morale:-1,ovr:1},noEffect:{tired:2,morale:1},
      onYes:'rest_active_hitter',_restGames:1,_ttl:2},
   ],
 

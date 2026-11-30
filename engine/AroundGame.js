@@ -124,7 +124,7 @@ function opponentForm(state, teamId) {
 }
 
 /** The scouting report: the next game opens a regular-season series. */
-function scoutCandidate(state, context, atMs, log) {
+export function scoutCandidate(state, context, atMs, log) {   // (r316 exported for its check)
   const g = context?.nextGame;
   if (!g || g.isSpring || g.isPlayoff || state.phase === PHASE.SPRING_TRAINING) return null;
   const sched = state.schedule || [];
@@ -152,7 +152,11 @@ function scoutCandidate(state, context, atMs, log) {
     opp_arm_line: `${an(f.arm.era.toFixed(2))} ERA over the last ${ipText(f.arm.ip)} innings`,
     scout_cost: kFmt(costK),
   };
-  return { id: 'ag_scout', kind: 'scout', key, rank: 0, facts: { values, amountsK: { scout_cost: costK } }, preset: null };
+  // r316 §122.211 the full package is a real edge for the series (the advance report, §90): through its last game
+  let last = g;
+  for (let j = i + 1; j < sched.length && sameOpponent(sched[j], g) && !!sched[j].isHome === !!g.isHome && !sched[j].isSpring; j++) last = sched[j];
+  return { id: 'ag_scout', kind: 'scout', key, rank: 0, facts: { values, amountsK: { scout_cost: costK } }, preset: null,
+    scout: { teamId: g.opponentId, coversMs: (last.gameTime || g.gameTime || 0) + 6 * 3_600_000 } };
 }
 
 /** A player of ours on a run. */

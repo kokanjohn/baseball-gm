@@ -42,7 +42,7 @@ import {
   GAME_STATUS, PHASE, ROSTER_LIMITS, PLAYER_GROUP,
   SPRING_TRAINING_GAME_COUNT, REGULAR_SEASON_GAME_COUNT,
   NEW_TEAM_SEED_CARDS, OFFSEASON_DAYS, ALL_STAR_BREAK_AFTER_GAME, ALLSTAR_ANNOUNCE_GAME_MIN, ALLSTAR_ANNOUNCE_GAME_MAX,
-  ALLSTAR_SQUAD_SIZE, ALLSTAR_STARTER_INNINGS, LINEUP_SLOTS, FA_POOL_MAX,
+  ALLSTAR_SQUAD_SIZE, ALLSTAR_STARTER_INNINGS, LINEUP_SLOTS, FA_POOL_MAX, PLAY_EDGE,
 } from '../../data/constants.js';
 import * as Roster from '../../engine/RosterEngine.js';
 import { pitchRoles as _pitchRoles } from '../../engine/Positions.js';
@@ -1558,6 +1558,19 @@ function checkWeatherCalendar(st, label, kinds) {
         off.length === 0, off.slice(0, 3).map(g => `${g.date} @ ${new Date(g.gameTime).toISOString()}`).join(' | '));
 }
 
+/** r316 §122.211 decisions that change play: our games played with our answers' effects, inside their limits (±4%,
+ *  our club only, a spring game with none), and the season's offense still baseball's. */
+function checkPlayEdgesSeason(st) {
+  const ours = (st.schedule || []).filter(g => g._committed && !g.isSpring && !g.isPlayoff);
+  const withAny = ours.filter(g => g._edges && (Object.keys(g._edges.bat || {}).length || g._edges.mood));
+  const factors = withAny.flatMap(g => [...Object.values(g._edges.bat || {}), ...Object.values(g._edges.pitch || {})]);
+  const inLimits = factors.every(f => Math.abs(f - 1) <= PLAY_EDGE.size + 1e-9) && withAny.every(g => Math.abs(g._edges.mood || 0) <= 1);
+  const runs = ours.reduce((n, g) => n + (g.ourScore ?? 0), 0) / Math.max(1, ours.length);
+  const spring = (st.schedule || []).filter(g => g.isSpring && g._edges !== undefined).length;
+  check(`play: our games played with our answers' effects (${withAny.length} of ${ours.length}; ${factors.filter(f => f !== 1).length} player-games touched), inside the limits, none in spring; ${runs.toFixed(2)} runs a game`,
+    withAny.length > 0 && inLimits && spring === 0 && runs > 2.5 && runs < 7);
+}
+
 /**
  * §102.3 the weather on the season's schedule: every game played once and
  * where the weather says; rainouts made up (or, in spring, cancelled);
@@ -2670,6 +2683,7 @@ async function main() {
       check('balance: CPU clubs inside a realistic band (≥ 33 and ≤ 100 wins of 132)',
             Math.min(...cpuW) >= 33 && Math.max(...cpuW) <= 100, cpuW.sort((x, y) => x - y).join(','));
       checkWeatherSeason(st);
+      checkPlayEdgesSeason(st);   // r316 §122.211
       const regBad = [st.userTeam, ...st.leagueTeams].filter(t => (t.wins || 0) + (t.losses || 0) !== REGULAR_SEASON_GAME_COUNT);
       check('postseason: playoff games never touch the regular-season record', regBad.length === 0,
             regBad.map(t => `${t.abbr} ${t.wins}-${t.losses}`).join(', '));

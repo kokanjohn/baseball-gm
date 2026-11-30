@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import * as PlayEdges from '../PlayEdges.js';   // r316 §122.211
 import * as StateManager from '../../store/StateManager.js';
 import * as GMP from '../GMProfile.js';
 import { teamRating, recordRating } from '../RosterEngine.js';
@@ -174,6 +175,16 @@ export function _applySoftEffects(state, effects, choice, instance) {
     if (effects.target) Finance.adjustSeasonTarget(fin, effects.target);
     if (effects.gate)   Finance.startPromo(fin, effects.gate);
     if (effects.local)  Finance.adjustLocalIncome(fin, effects.local);
+  }
+
+  // r316 §122.211 decisions that change play (rest and travel): the club (`teamTired` / `teamFresh`: our next games)
+  // or the player the card is about (`tired` / `fresh`), for that many of our games. Quiet: nothing says so.
+  const atMsE = clockNow();
+  if (effects.teamTired) PlayEdges.addEdge(state, { kind: 'tired', who: 'team', games: effects.teamTired, source: instance?.cardId || null, atMs: atMsE });
+  if (effects.teamFresh) PlayEdges.addEdge(state, { kind: 'fresh', who: 'team', games: effects.teamFresh, source: instance?.cardId || null, atMs: atMsE });
+  for (const kind of ['tired', 'fresh']) {
+    const id = effects[kind] ? instance?._targetPlayerId : null;
+    if (id && (state.userTeam.rosterIds || []).includes(id)) PlayEdges.addEdge(state, { kind, who: id, games: effects[kind], source: instance?.cardId || null, atMs: atMsE });
   }
 
   // OVR effect (§71) — on the players the card names, and only them (r270 §122.149: never one picked

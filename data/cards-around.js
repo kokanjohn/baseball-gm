@@ -66,6 +66,7 @@ export const AROUND_POOL = [
     yesMsg: ['The package was on every locker by batting practice.', 'The staff went through the video twice before the opener.', 'The extra work is done; the coaches had their plan.'],
     noMsg: ['The staff went off the written report.', 'No extra video this series.', 'The report was posted in the clubhouse as it was.'],
     _budgetCost: 'scout_cost',
+    onYes: 'scout_series',   // r316 §122.211 the full package: an edge for the series (the advance report, §90)
     yesEffect: { morale: 3 }, noEffect: { morale: 1 },   // (r303 §122.195 the travel-day report's, bg1, merged in)
     autoResolve: 'no', _ttl: 1 },
 

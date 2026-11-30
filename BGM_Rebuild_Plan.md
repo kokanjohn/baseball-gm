@@ -17267,3 +17267,40 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Kept as before:** the sim stays pure (the levers come in as its input, never read from the state inside it); word choice never touches play (§122.200).
 
 **Next:** the build, on the user's go.
+
+## §122.211 — r316: decisions that change play (built to §122.210)
+
+**The user's decisions:** keep pg30_sth_seats and sth_group_conflict as two messages (declared distinct in check-duplicates); build §122.210.
+
+**engine/PlayEdges.js** (pure). `state.userTeam.playEdges`: `[{ kind: 'tired'|'fresh', who: playerId | 'team', games, source, atMs }]`.
+- `addEdge` (an answer's effect): at most `PLAY_EDGE.maxGames` (3) of our games; tired and rested cancel (the newer answer stands); the same kind again only lengthens it.
+- `forGame` → `{ bat: { id: factor }, pitch: { id: factor }, mood }`: a tired player's hit rate ×0.96 (a tired pitcher is hit ×1.04), a rested one's the other way; a player's own effect over the club's; the mood is morale's distance from 50 over `moodSpan` (30), −1…1.
+- `spend`: a game played, one game fewer. `atBatFactor`: the at-bat's factor.
+
+**The sim** (still pure: the effects come in as its input, `edges`). On our side of an at-bat, the batter's or pitcher's factor multiplies the hit rate (beside the advance report's); late and close (the 7th on, within two runs: the managers' window, §122.64), the mood too. Never in spring, the All-Star Game or a game between other clubs.
+
+**At first pitch** our game keeps what it played with (`g._edges`) and spends them: a held start played again, or a suspended game resumed, plays with the same. A spring game has none and spends none (an answer in the winter waits for Opening Day).
+
+**The answers that change play** (`yesEffect`/`noEffect`: `teamTired`, `teamFresh`, or `tired`/`fresh` on the player the message is about):
+- **Travel, the club tired:** em_flight and em_flight_bus (commercial flights, the buses overnight), op1 (left to get there on their own): one game; fn5_followup (staying commercial) and ls1 (pushing through the final stretch): two.
+- **Rest, the club rested:** od7 (a real day of rest), bg2 (a dark travel day): one game.
+- **A player tired:** ill1, em_sick_bug, fd_trainer_heavy (two games); ill2, em_sick_er, em_accident, hr2, hr5, em_labor_a (one).
+- **Scouting:** the advance report is now ±4% (`ADVANCE_SCOUT` 1.04 / 0.96, the moderate size), and the advance scout's full package (ag_scout, yes) buys it for the series, through its last game (`scout_series`). Before, it moved only morale.
+- **Mood:** always on, from morale.
+
+**Quiet:** no text changed; the "What changed" panel doesn't list it.
+
+**Checks:**
+- **check-play-edges** (new, 19):
+  - the effects;
+  - the same 1,500 games played tired, as they are and rested: our hit rate −3.3% / +4.7%, theirs the other way, runs and wins following;
+  - the mood leaves the first six innings play for play the same;
+  - the answers set them, quietly;
+  - the scout's package covers the series;
+  - first pitch keeps and spends them, and spring has none.
+- **The season harness:** our games played with the effects inside their limits, none in spring, and the season's runs a game still baseball's (132 of 132 games, 5.36 runs a game).
+- **Found by the checks:** the scout's package was never delivered (the action's feasibility asked for the series before the delivery had set it; it now applies only when the series is there). A test in check-play-edges reaches the scout's candidate directly (`scoutCandidate` exported).
+
+**Checks run:** all 113 `check-*.mjs`; the season harness 3,832/3,832; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r316`.

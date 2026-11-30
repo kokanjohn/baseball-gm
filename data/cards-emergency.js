@@ -24,7 +24,7 @@ export const EMERGENCIES = Object.freeze([
    noMsg:["{active_sp_who} will make the start. It wasn't a happy phone call.", "They'll make the start. Not a happy call."],_situation:'labor',tag:'PERSONAL',type:'urgent',sender:"{manager_name} (Manager)",relay:"{active_sp_who}",avatar:'🍼',
    onYes:'personal_leave',onNo:'personal_leave',_leaveGamesYes:4,_leaveGamesNo:1,autoResolve:'yes',
    yesLabel:'Go — Take the Time',noLabel:'One More Start First',
-   yesEffect:{morale:3},noEffect:{morale:-4,manConf:-1},
+   yesEffect:{morale:3},noEffect:{tired:1,morale:-4,manConf:-1},
    _staffGood:"No answer, so I sent {active_sp_who} home. The bullpen covered the start, and the clubhouse noticed we did right by a teammate.",
    _staffBad:{p:0.4,effect:{morale:-2,manConf:-1},msg:"No answer, so I sent {active_sp_who} home and patched the start together with relievers. It got away from us early. Some of the arms are still sore about how it was handled."}},
 
@@ -88,7 +88,7 @@ export const EMERGENCIES = Object.freeze([
    noMsg:["{active_hitter_name} plays. I'll keep the hand sanitizer close.", "They'll play. The sanitizer stays close."],_situation:'sick',tag:'HEALTH',type:'urgent',sender:'Head Trainer',avatar:'🤒',
    onYes:'rest_active_hitter',_restGames:1,autoResolve:'yes',
    yesLabel:'Keep Them Away',noLabel:'Let Them Play',
-   yesEffect:{morale:1},noEffect:{morale:-2},
+   yesEffect:{morale:1},noEffect:{tired:2,morale:-2},
    _staffGood:"No answer, so I kept {active_hitter_name} away. The bug stopped with one player.",
    _staffBad:{p:0.35,effect:{morale:-3},msg:"No answer, so I kept {active_hitter_name} away, but too late: two more players woke up with it. We played short-handed and it showed."}},
 
@@ -103,7 +103,7 @@ export const EMERGENCIES = Object.freeze([
    noMsg:["{active_hitter_name} plays. I'll watch closely.", "They play; I'm watching."],_situation:'sick',tag:'HEALTH',type:'urgent',sender:'Team Physician',avatar:'🏥',
    onYes:'rest_active_hitter',_restGames:1,autoResolve:'yes',
    yesLabel:'Sit Them',noLabel:'Let Them Play',
-   yesEffect:{},noEffect:{morale:1},
+   yesEffect:{},noEffect:{tired:1,morale:1},
    _promise:{no:{kind:'worn_down',afterDays:3,player:'active_hitter'}},
    _staffGood:"No answer, so I sat {active_hitter_name}. Back at full strength the next day.",
    _staffBad:{p:0.3,effect:{morale:-2},msg:"No answer, so I sat {active_hitter_name}. {active_hitter_name} took it badly and showed up to the park anyway, angry. We'll smooth it over."}},
@@ -120,7 +120,7 @@ export const EMERGENCIES = Object.freeze([
    noMsg:["{active_hitter_name} plays. I'll keep an eye on that neck.", "They play; I'm watching the neck."],_situation:'accident',tag:'PERSONAL',type:'urgent',sender:"{manager_name} (Manager)",relay:"{active_hitter_name}",avatar:'🚗',
    onYes:'rest_active_hitter',_restGames:1,autoResolve:'yes',
    yesLabel:'Give Them the Day',noLabel:'Let Them Play',
-   yesEffect:{morale:1},noEffect:{},
+   yesEffect:{morale:1},noEffect:{tired:1},
    _promise:{no:{kind:'worn_down',afterDays:2,player:'active_hitter'}},
    _staffGood:"No answer, so I gave {active_hitter_name} the day. The doctor cleared the neck, and {active_hitter_name} is back.",
    _staffBad:{p:0.35,effect:{atmo:-2},msg:"No answer, so I gave {active_hitter_name} the day. A local reporter got the police report before we said anything, and the story ran without our side of it."}},
@@ -152,7 +152,7 @@ export const EMERGENCIES = Object.freeze([
    noMsg:["Two commercial flights in the morning. It'll be a long day.", "Two morning flights; a long day ahead."],_situation:'flight',_needs:'away',tag:'OPERATIONS',type:'urgent',sender:'Travel Coordinator',avatar:'✈️',
    autoResolve:'no',_budgetCost:'misc_cost_sm',
    yesLabel:'Book the Charter',noLabel:'First Commercial Flights',
-   yesEffect:{morale:1},noEffect:{morale:-2},
+   yesEffect:{morale:1},noEffect:{teamTired:1,morale:-2},
    _staffGood:"No answer, so I booked the morning commercial flights. Everyone made it with time to spare.",
    _staffBad:{p:0.45,effect:{morale:-3,ovr:-1},msg:"No answer, so I booked the morning commercial flights. The second plane sat on the runway for two hours. Half the team got to the park at batting practice, and it showed."}},
 
@@ -167,7 +167,7 @@ export const EMERGENCIES = Object.freeze([
    noMsg:["Buses are loading. Pillows are not included.", "The buses are loading. No pillows."],_situation:'flight',_needs:'away',tag:'OPERATIONS',type:'urgent',sender:'Travel Coordinator',avatar:'🚌',
    autoResolve:'no',_budgetCost:'misc_cost_xs',
    yesLabel:'Hotel Tonight',noLabel:'Buses Now',
-   yesEffect:{morale:1},noEffect:{morale:-2},
+   yesEffect:{morale:1},noEffect:{teamTired:1,morale:-2},
    _staffGood:"No answer, so we waited it out at the gate. The weather broke, and we got out after midnight.",
    _staffBad:{p:0.5,effect:{morale:-3},msg:"No answer, so we waited it out at the gate. We never got out. The team slept on the floor and flew in the morning."}},
 

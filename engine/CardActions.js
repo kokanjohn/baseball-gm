@@ -120,6 +120,18 @@ const teach = {
   apply: (d, c, atMs) => startTeaching(d, { playerId: c._targetPlayerId, pos: c._raw?._teachPos, odds: c._raw?._teachOdds ?? 0.6 }, atMs),
 };
 
+/** r316 §122.211 the advance scout's full package (ag_scout): the report on this opponent covers the series (§90). */
+const scoutSeries = {
+  feasible: () => true,   // (the series is the delivery's: _scoutTeamId is set once the message is made)
+  apply(d, c, atMs) {
+    if (!c._scoutTeamId) return [];
+    const prev = d.userTeam.advanceReports?.[c._scoutTeamId];
+    d.userTeam.advanceReports = { ...(d.userTeam.advanceReports || {}),
+      [c._scoutTeamId]: { coversThroughMs: Math.max(prev?.coversThroughMs || 0, c._scoutCoversMs || 0), boughtAtMs: atMs } };
+    return [];
+  },
+};
+
 /** r167 §122.35 the pitching coach's sim games: a reliever stretched out (one at a time). */
 const simGames = {
   feasible(st, c) { const r = stretchRead(st, c._targetPlayerId); return !!r && r.need > 0 && !activeSimGames(st); },
@@ -782,6 +794,7 @@ export const CARD_ACTIONS = Object.freeze({
   audition_promote:     audition,
   move_to_dh:           moveToDH,
   move_bp_to_rotation:  bpToRotation,
+  scout_series:         scoutSeries,   // r316 §122.211
 });
 
 /** Can this card's choices all still happen? (no handler = not ours to judge) */

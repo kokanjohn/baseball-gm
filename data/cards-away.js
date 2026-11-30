@@ -106,7 +106,7 @@ export const OFFDAY_POOL = [
    noMsg:["Usual schedule tomorrow. Early work as planned.", "The usual schedule: early work tomorrow."],autoResolve:'no',_weight:0.8,type:'normal',tag:'HEALTH',sender:'Head Trainer',avatar:'🩹',
    _minGames:30,_repeat:{gapDays:20,max:2},_offDayBy:12,
    yesLabel:'Full Rest',noLabel:'Usual Schedule',
-   yesEffect:{morale:2},noEffect:{morale:1},
+   yesEffect:{teamFresh:1,morale:2},noEffect:{morale:1},
    },
 
   // ── the off day's news ──

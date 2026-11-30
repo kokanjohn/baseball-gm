@@ -81,6 +81,7 @@ import { canPlay, primaryPos, posLabel, defenseOf, reliefBoost, exposure, valueA
 import { DEFENSE_SIM as DS, TAG_UP, GROUND_ADV, WILD_PITCH, IBB } from '../data/constants.js';   // r205 §122.83, r227 §122.106, r228 §122.107
 import { battingOrder, strategyOf, runStyle, hookStyle } from './Strategy.js';   // r169
 import { lateClosePoints } from './ManagerEngine.js';   // §122.64
+import { atBatFactor } from './PlayEdges.js';   // r316 §122.211 decisions that change play
 import { dice } from './Dice.js';   // r226 §122.105 where the ball went: its own stream, never the game's
 
 // ─────────────────────────────────────────────────────────────
@@ -233,6 +234,7 @@ function _generatePlays(game, userTeam, opponentTeam, players, context) {
     userSP, oppSP,
     players,
     { game, fieldMod, isHome: game.isHome, phase, isSpring, norms, atMs, scout, wx, staff: exhibition ? null : staff,
+      edges: exhibition ? null : (context.edges || null),   // r316 §122.211 our answers' effects (our games only)
       injuryYear: exhibition ? null : context.injuryYear,
       holdIds: exhibition ? [] : (context.holdIds || []),   // r200 saved to start a later game today
       // §75 All-Star Game: both starters work ALLSTAR_STARTER_INNINGS, every
@@ -329,7 +331,7 @@ function _generatePlays(game, userTeam, opponentTeam, players, context) {
 
 // What a game in progress keeps through a suspension (the rest of gs is the day's: the weather, the
 // scouting report, the league's norms, the bullpens — rebuilt from the rosters when it resumes).
-const _SNAP_SKIP = new Set(['norms', 'scout', 'exhibition', 'wx', 'env', 'bullpens', 'userRoles', 'oppRoles', 'wxStop', 'ruling', 'suspendSnap', 'atMs', 'isSpring']);
+const _SNAP_SKIP = new Set(['norms', 'scout', 'edges', 'exhibition', 'wx', 'env', 'bullpens', 'userRoles', 'oppRoles', 'wxStop', 'ruling', 'suspendSnap', 'atMs', 'isSpring']);
 
 /** Where a suspended game stands: plain data, kept on the game until it resumes. */
 function _snapshotForResume(gs, plays, { isTop, outs, bases, halfRuns, userBatsBottom, fieldMod, slots }) {
@@ -425,6 +427,7 @@ function _generateResumption(game, userTeam, opponentTeam, players, context) {
   for (const b of ['first', 'second', 'third']) if (bases[b] && replaced[bases[b]]) bases[b] = replaced[bases[b]];
   const gameState = _simulateFullGame(lineups.user, lineups.opp, R.gs.userPitcher || null, R.gs.oppPitcher || null, players, {
     game, fieldMod: R.fieldMod ?? 1, isHome: game.isHome, phase, isSpring, norms, atMs: game.gameTime || 0, scout: null, wx: null, staff,
+    edges: context.edges || null,   // r316 §122.211 (the game's own, kept from its first pitch)
     injuryYear: context.injuryYear,
     resume: { ...R, bases },
   });
@@ -479,6 +482,7 @@ function _simulateFullGame(userLineup, oppLineup, userSP, oppSP, players, ctx) {
     oppBullpenIdx:  0,
     norms,          // league averages the PA model measures against (§65)
     scout,          // §90 an advance scouting report on this opponent: { bat, pitch } hit-rate factors (null otherwise)
+    edges: ctx.edges || null,   // r316 §122.211 our answers' effects: { bat, pitch, mood } (PlayEdges.forGame; null otherwise)
     exhibition,     // §75: All-Star Game workloads / substitutions (null otherwise)
     // §76 the manager's pitching: the bullpen's roles, who has pitched, and the
     // current pitcher's role, batters before he tires, innings wanted, runs allowed.
@@ -976,6 +980,8 @@ function _simulateHalfInning(slots, bench, pitcherObj, gs, players, fieldMod, is
     const atBat = ibb ? { type: 'walk', ibb: true } : simulateAtBat(activeBatter, pitcher, bases, outs, players, fieldMod,
       { inning, isSpring, norms: gs.norms, pitcherTired, relief: shortStint, mgr,
         scoutHit: gs.scout ? (isUserBatting ? gs.scout.bat : gs.scout.pitch) : 1,
+        // r316 §122.211 rest and travel, and the club's mood late and close (our side only)
+        edgeHit: gs.edges && !isSpring ? atBatFactor(gs.edges, { userBatting: isUserBatting, batterId: activeBatter.id, pitcherId: pitcher?.id, lateClose: !!mgr }) : 1,
         hrMod: gs.env?.hrMod, hitEnv: gs.env?.hitMod, walkMod: gs.env?.walkMod });
     // Increment the THROWING pitcher's batters-faced count. When the user is
     // batting the opponent is pitching (and vice-versa) — this must match the
@@ -1264,7 +1270,7 @@ export function simulateAtBat(batter, pitcher, bases, outs, players, fieldMod = 
   const R = plateAppearanceRates({ contact, power, speed, stuff, control }, N, {
     walk: [fatigueWalkMod, pitcherMod, context.walkMod ?? 1],   // §102.2 a wet or cold ball
     k:    [fatigueKMod, pitcherMod, batterMod],
-    hit:  [fatigueHitMod, batterMod, envMod, context.scoutHit ?? 1],   // §90 advance scouting: our hitters know what's coming
+    hit:  [fatigueHitMod, batterMod, envMod, context.scoutHit ?? 1, context.edgeHit ?? 1],   // §90 advance scouting: our hitters know what's coming; r316 our answers' effects
     hr:   [context.hrMod != null ? context.hrMod * (envMod / (context.hitEnv ?? envMod)) : envMod],   // §102.2 temperature and wind carry the ball
   });
 

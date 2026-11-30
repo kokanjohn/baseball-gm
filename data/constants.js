@@ -540,10 +540,20 @@ export const LEAGUE_TRADES = Object.freeze({
 // for the next few games (re-synced as the schedule moves).
 export const GAME_REMINDER = Object.freeze({ leadMs: 30 * 60_000, ahead: 3 });
 
+// r316 §122.211 decisions that change play (the user's choices, §122.210): our club only, moderate (±4% on the
+// at-bats an effect touches), quiet (no line says so). A tired player hits a little worse (or is hit a little more);
+// a rested one the other way; the club's mood counts in late, close at-bats (the 7th on, within two runs).
+export const PLAY_EDGE = Object.freeze({
+  on:        true,                 // (off: every game plays as before r316; the harness compares)
+  size:      0.04,                 // the hit-rate shift on an at-bat an effect touches
+  maxGames:  3,                    // the longest an answer's effect lasts, in our games
+  moodSpan:  30,                   // morale this far from 50 is the full mood edge (either way)
+});
+
 // §90 an advance scouting report on a rival (a decision card when it gets better).
 export const ADVANCE_SCOUT = Object.freeze({
-  batHit:    1.03,                 // our hitters' hit rate against them
-  pitchHit:  0.975,                // their hitters' against us
+  batHit:    1.04,                 // our hitters' hit rate against them (r316 §122.211 moderate: ±4%)
+  pitchHit:  0.96,                 // their hitters' against us
   costK:     25,                   // at a typical market; scaled like card money (CARD_MONEY_BASE_TARGET_K)
 });
 

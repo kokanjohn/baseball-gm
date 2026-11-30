@@ -98,6 +98,7 @@ import * as FaWatch from './FaWatch.js';   // r204 §122.82
 import * as LeagueTrades from './LeagueTrades.js';
 import { regularIndex } from './TradeEngine.js';
 import * as Development from './DevelopmentEngine.js';
+import * as PlayEdges from './PlayEdges.js';   // r316 §122.211 decisions that change play
 import * as Coach from './CoachEngine.js';
 import * as People from './People.js';   // r281 §122.160
 import { opponentOf, sameOpponent } from './Opponents.js';   // r282 §122.161
@@ -718,7 +719,7 @@ function _activateGameNow(game) {
   // was open.)
   const unwatched = now > (game.gameTime || 0) + MAX_LIVE_WINDOW_MS;
 
-  const { wx, isSpring, plays, boxScore, liveLineups, resumeState, weather } = _simOurGame(state, game);
+  const { wx, isSpring, plays, boxScore, liveLineups, resumeState, weather, edges } = _simOurGame(state, game);
 
   // Write plays to state and transition to LIVE
   StateManager.mutate(s => {
@@ -728,6 +729,8 @@ function _activateGameNow(game) {
     g.livePlayIndex = 0;
     g.status        = GAME_STATUS.LIVE;
     g.lineupTaken   = (state.userTeam.lineupSlots || []).map(sl => ({ ...sl }));   // r240 §122.119
+    // r316 §122.211 our answers' effects: this game played with them, and they have one game fewer
+    if (!isSpring && g._edges === undefined) { g._edges = edges; PlayEdges.spend(s); }
     if (wx) { Object.assign(g, wx.record); g.wx = wx.plan; g.wxResult = weather; }
     if (resumeState) g.resumeState = resumeState;   // §109 suspended: where it stands, finished when it resumes
     // Pre-computed full-game box (promoted to g.boxScore at commit) + seed lineups.
@@ -787,13 +790,20 @@ function _simOurGame(state, game) {
     userTeam,
     opponentTeam,
     players,
-    { phase: state.phase, isSpring, winProb, scout: _scoutFor(state, game, opponentTeam, isSpring),
+    { phase: state.phase, isSpring, winProb, scout: _scoutFor(state, game, opponentTeam, isSpring), edges: _edgesFor(state, game, isSpring),
       norms: leagueNorms([userTeam, ...(state.leagueTeams || [])], players), weather: wx?.sim || null,
       staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, game, true), injuryYear: baseballYear(state),
       holdIds: _savedForLater(state, game) }
   );
 
-  return { wx, isSpring, ...out };
+  return { wx, isSpring, edges: _edgesFor(state, game, isSpring), ...out };
+}
+
+/** r316 §122.211 what our game plays with from our answers (PlayEdges): kept on the game from its first pitch, so a
+ *  game played again (a held start) or resumed plays with the same; a spring game with none. */
+function _edgesFor(state, game, isSpring) {
+  if (isSpring) return null;
+  return game._edges !== undefined ? game._edges : PlayEdges.forGame(state);
 }
 
 /**
@@ -2557,6 +2567,7 @@ function _resumeGame(ref, atMs) {
       norms: leagueNorms([st.userTeam, ...(st.leagueTeams || [])], st.players),
       staff: Coach.staffEffects(st.userTeam?.coachingStaff),
       rand: _gameDice(st, g, isUser, 'resume'), injuryYear: baseballYear(st),
+      edges: isUser ? (g._edges || null) : null,   // r316 §122.211 the game's own, from its first pitch
     });
     rest = sim.plays; box = sim.boxScore; lineups = sim.liveLineups;
   }

@@ -318,7 +318,7 @@ export const DECISIONS_POOL = [
    noMsg:["Pushing through. I've noted the risk, and I'm watching closely.", "Pushing through. The risk is noted and watched."], _promise:{no:{kind:'tired_regular',afterDays:7}},autoResolve:'yes',autoResolveTax:{morale:-2},_minGames:105,_maxGames:125,_requiresRegular:true,_oncePerSeason:true,_requiresILDepth:3,
    type:'normal',tag:'HEALTH',sender:'Team Physician',avatar:'🩺',
    yesLabel:'Implement a rest rotation',noLabel:'Push through to the end',
-   yesEffect:{morale:1},noEffect:{morale:-2},
+   yesEffect:{morale:1},noEffect:{teamTired:2,morale:-2},
   },
 
 
@@ -1720,7 +1720,7 @@ export const DECISIONS_POOL = [
    yesMsg:["{active_catcher_name} is resting. The hand will be fine.", "Resting. The hand will be fine."],
    noMsg:["Taped up and going. I've noted the risk.", "Taped and playing. The risk is noted."],autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'normal',tag:'ROSTER',sender:'{physician_name}',avatar:'📋',
    yesLabel:'Rest Them',noLabel:'Play Through It',
-   yesEffect:{morale:3,ovr:1},noEffect:{morale:-2,ovr:-2},
+   yesEffect:{morale:3,ovr:1},noEffect:{tired:1,morale:-2,ovr:-2},
    onYes:'rest_active_hitter',_requiresCatcherCoverage:true,_restGames:1,_weight:0.35,_catcherOnly:true,_minGames:3,_rosterContract:'roster:rest:hitter'},
   {id:'hr3',_retired:true,   // §122.56 r181 retired: a random player; the wear-based rest messages and roster advice do this for real
     _promise:{no:{kind:'worn_down',afterDays:5,player:'active_catcher'}},autoResolve:'no',autoResolveTax:{morale:-1},_requiresAway:true,type:'normal',tag:'ROSTER',sender:"{manager_name} (Manager)",avatar:'📋',
@@ -1750,7 +1750,7 @@ export const DECISIONS_POOL = [
    yesMsg:["Precautionary rest. The back should be fine.", "A day off. The back should settle."],
    noMsg:["Playing through it. I'm monitoring closely.", "Playing. I'm watching it closely."],autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'normal',tag:'ROSTER',sender:'{physician_name}',avatar:'📋',
    yesLabel:'Rest Them',noLabel:'Play Through It',
-   yesEffect:{morale:3,ovr:1},noEffect:{morale:-2,ovr:-2},
+   yesEffect:{morale:3,ovr:1},noEffect:{tired:1,morale:-2,ovr:-2},
    onYes:'rest_active_hitter',_requiresTargetCoverage:true,_restGames:1,_weight:0.3,_minGames:5,_rosterContract:'roster:rest:hitter'},
   {id:'b3',_retired:true,   // §122.56 r181 retired: a random player; the wear-based rest messages and roster advice do this for real
    autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'urgent',tag:'BULLPEN',sender:"{manager_name} (Manager)",avatar:'⚾',
@@ -1772,7 +1772,7 @@ export const DECISIONS_POOL = [
    noMsg:["Left to sort it out. Morale took a real hit.", "They sorted it out themselves, and morale took a hit."],_repeat:{gapDays:30,max:2},autoResolve:'no',autoResolveTax:{morale:-2},_requiresAway:true,type:'urgent',tag:'OPERATIONS',sender:'Travel Coordinator',avatar:'✈️',
       // r214 §122.93 (was "URGENT: a … problem in on the road")
    yesLabel:'Pay for a Replacement',noLabel:'Figure It Out',
-   yesEffect:{morale:3,atmo:1},noEffect:{morale:-6,atmo:-2},
+   yesEffect:{morale:3,atmo:1},noEffect:{teamTired:1,morale:-6,atmo:-2},
    _budgetCost:'misc_cost_xs',_ttl:1,_expireMsg:'No charter booked — team arrived late. League fine issued.',_expireFx:{morale:-10,atmo:-4}},
   {id:'op2',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -1997,7 +1997,7 @@ export const DECISIONS_POOL = [
    yesMsg:["{active_hitter_name} is resting. The clubhouse appreciates it.", "Resting. The clubhouse is glad of it."],
    noMsg:["Playing through it. Let's hope the bug stays contained.", "Playing sick. Let's hope it doesn't spread."],autoResolve:'no',_minGames:20,_weight:0.6,type:'normal',tag:'HEALTH',sender:'Team Physician',avatar:'🤒',
    yesLabel:'Rest Them',noLabel:'Play Through It',
-   yesEffect:{morale:2,ovr:-1},noEffect:{},
+   yesEffect:{morale:2,ovr:-1},noEffect:{tired:2},
    onYes:'rest_active_hitter',_restGames:3,_requiresTargetCoverage:true,_ttl:1,_rosterContract:'roster:rest:hitter',
    _followup:{on:"no",chance:0.35,delayMin:5,delayMax:10,count:[1,2]}},
   {id:'ill2',
@@ -2010,7 +2010,7 @@ export const DECISIONS_POOL = [
    yesMsg:["Start skipped. The staff is covering — {active_sp_name} will be back stronger.", "Skipped. The staff covers, and {active_sp_name} gets well."],
    noMsg:["Gutting it out. Let's hope the fever breaks before first pitch.", "They'll pitch. Let's hope the fever breaks first."],autoResolve:'no',_minGames:20,_weight:0.6,type:'normal',tag:'HEALTH',sender:'Team Physician',avatar:'🤒',
    yesLabel:'Skip the Start',noLabel:'Let Them Start',
-   yesEffect:{morale:3,atmo:-1},noEffect:{},
+   yesEffect:{morale:3,atmo:-1},noEffect:{tired:1},
    onYes:'bench_active_pitcher',_restGames:3,_requiresBPCoverage:true,onNo:'ill2_sick_start',_ttl:1,_rosterContract:'roster:bench:pitcher'},
   {id:'ill3',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -2531,7 +2531,7 @@ export const FOLLOWUP_POOL = [
    yesMsg:["Charter approved. The players are relieved, and the performance is stabilizing.", "Approved. The players are relieved, and it's steadying."],
    noMsg:["Staying commercial. The fatigue persists.", "Commercial still; the fatigue stays."],autoResolve:'yes', type:'urgent', tag:'COACHING', sender:"{manager_name} (Manager)", avatar:'📋',
     yesLabel:'Approve One Charter', noLabel:'Hold the Line',
-    yesEffect:{morale:3}, noEffect:{morale:-4,atmo:-2},
+    yesEffect:{morale:3}, noEffect:{teamTired:2,morale:-4,atmo:-2},
     _budgetCost:25,
   }},
 
@@ -3231,7 +3231,7 @@ export const BETWEEN_GAMES_POOL = [
    yesMsg:["Video session done. They're focused heading in.", "A short session tonight; they're locked in."],
    noMsg:["Full rest day. Loose and rested going into the series.", "A dark day. They'll be rested for the series."],autoResolve:'yes',_weight:1.2,type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',
    yesLabel:'Light video session',noLabel:'Fully dark — let them rest',
-   yesEffect:{},noEffect:{morale:2},
+   yesEffect:{},noEffect:{teamFresh:1,morale:2},
    _requiresTravelDay:true,_minGames:10},
 
   {id:'bg3',_retired:true,_retiredWhy:'merged into rd5 (§122.195)',autoResolve:'yes',_weight:1.0,type:'normal',tag:'OPERATIONS',sender:'Travel Coordinator',avatar:'✈️',

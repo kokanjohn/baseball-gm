@@ -16,7 +16,7 @@
  *   - If both cache and network fail, serve the offline fallback
  */
 
-const CACHE_VERSION  = 'tfo-v2-r315';
+const CACHE_VERSION  = 'tfo-v2-r316';
 const CACHE_NAME     = `the-front-office-${CACHE_VERSION}`;
 const OFFLINE_URL    = '/baseball-gm/index.html';
 
@@ -80,6 +80,7 @@ const PRECACHE_ASSETS = [
   '/baseball-gm/engine/Rivals.js',         // r302 §122.193 rivals and history
   '/baseball-gm/engine/Rehab.js',          // r305 §122.198 rehab between the diagnosis and the return
   '/baseball-gm/engine/Say.js',            // r306 §122.200 varied wording for the messages written in code
+  '/baseball-gm/engine/PlayEdges.js',      // r316 §122.211 decisions that change play
   '/baseball-gm/engine/cards/RivalCards.js', // r302 §122.193 told and recorded
   '/baseball-gm/data/rivals.js',           // r302 §122.193 the past and what play makes
   '/baseball-gm/data/cards-rivals.js',     // r302 §122.193 its messages
