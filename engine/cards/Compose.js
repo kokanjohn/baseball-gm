@@ -362,7 +362,7 @@ export function deliverWinterStep(atMs, context = {}) {
   if (!def) return [];
   const champ = st.playoffBracket?.champion?.name || '';
   const line = Winter.seriesLine(st) || '';
-  const fill = (v) => (typeof v === 'string' ? v.replaceAll('{champion_name}', champ).replaceAll('{series_line}', line) : v);
+  const fill = _deepFill((t) => t.replaceAll('{champion_name}', champ).replaceAll('{series_line}', line));   // r315 every version too
   const inst = _createInstance(Object.fromEntries(Object.entries(def).map(([k, v]) => [k, fill(v)])), context, StateManager.get());
   if (!inst) return [];
   const card = _deliverAt({ ...inst, _winterCard: true, _rosterKey: `winter:${season}:${m.key}`, expiresAtMs: atMs + (def._toastOnly ? 1 : 3) * 86_400_000 }, atMs);
@@ -543,12 +543,19 @@ export function advanceArcs(atMs, context = {}) {
 }
 
 
+/** r315 §122.209 a filler for every string in a definition's field, its versions too (parts, lists of versions, a
+ *  version's text): a message in versions is filled the same as one in plain text. */
+function _deepFill(f) {
+  const fill = (v) => (typeof v === 'string' ? f(v)
+    : Array.isArray(v) ? v.map(fill)
+    : v && typeof v === 'object' && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v);
+  return fill;
+}
+
 /** A GM's hello, written for one club: its GM's name and the club's, the answer moving our standing with them. */
 function _gmHelloDef(st, t, def) {
   const gm = cpuGmName(st, t.id);
-  // r311 §122.205 every string in it, the versions too (parts, lists of versions, a version's text)
-  const fill = (v) => (typeof v === 'string' ? v.replaceAll('{gm}', gm).replaceAll('{club}', t.name)
-    : Array.isArray(v) ? v.map(fill) : v && typeof v === 'object' && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v);
+  const fill = _deepFill((s) => s.replaceAll('{gm}', gm).replaceAll('{club}', t.name));   // r311 §122.205 every version too
   const d = Object.fromEntries(Object.entries(def).map(([k, v]) => [k, fill(v)]));
   // (in versions, whose history it is: this club's GM, §122.185)
   return { ...d, ...(def.from ? { from: `gm:${t.id}` } : {}), onYes: 'gm_rapport_yes', onNo: 'gm_rapport_no', _gmTeamId: t.id };

@@ -128,7 +128,7 @@ console.log('\nEvery winter message, with real tokens');
     SM.mutate(s => { s.winter.used = Object.fromEntries(WINTER_POOL.filter(x => x.id !== 'wtn_champ').map(x => [x.id, 9])); s.inbox = []; s.scheduledCards = []; });
     let champ = null;
     for (let k = 0; k < 6 && !champ; k++) champ = run(day1.getTime() + (22 + k) * DAY, 1).find(c => c.cardId === 'wtn_champ');
-    check(`the champion named (${champ?.subject})`, !!champ && champ.subject === `The ${d.name} won it all` && readsRight(champ));
+    check(`the champion named (${champ?.subject})`, !!champ && champ.subject.includes(d.name) && champ.body.includes(d.name)   /* (r315: in versions, each names them) */ && readsRight(champ));
   });
   SM.speculate(() => {
     SM.mutate(s => { s.playoffBracket.champion = { id: 'user', name: me.name }; });

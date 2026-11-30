@@ -94,7 +94,7 @@ console.log('\nWhat it changes');
     check('…and Finance\'s word on it comes into play', elig.includes('pf_spend'));
     const f = CE.deliverCardById('pf_spend', buildCardContext());
     const tot = GMP.seasonTotals(SM.get());
-    check(`with the real numbers (${f.body.slice(0, 90)}…)`, tot.spentCount >= 40 && f.body.includes(`${tot.spentCount} of the smaller asks`) && f.body.includes(`$${tot.spentK}K`));
+    check(`with the real numbers (${f.body.slice(0, 90)}…)`, tot.spentCount >= 40 && f.body.includes(`${tot.spentCount} `) && /small(er)? asks/.test(f.body)   /* (r315: in versions) */ && f.body.includes(`$${tot.spentK}K`));
     CE.resolve(f.instanceId, 'yes');
     const held = CE.profileWeightForChecks(priced, SM.get());
     check(`hold back for a month: far fewer (×${held.toFixed(2)}), for 30 days`, held < spender * 0.4 && SM.get().userTeam.spendFreezeUntil - clock.get() === 30 * DAY);

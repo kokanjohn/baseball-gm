@@ -17230,3 +17230,23 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r314`.
+
+## §122.209 — r315: the last of the data messages in versions
+
+**Converted** (19), which finishes the work the user asked for (§122.204): every single-wording message in the data files is now in versions, except sp15, whose whole text comes from the non-roster invitee's tokens.
+- **The follow-ups' other outcomes:** both of x4_followup's (the manager asks for backing; a reporter calls), both of fn5_followup's (the manager asks for one charter; the player rep raises the cut), and m2_followup's second (the documentary's buzz, a GM segment).
+- **The GM's profile notes:** pf_spend, pf_community, and the manager's two notices pf_loyal and pf_transactional.
+- **The winter:** wt_fanfest, wt_flyover, wt_scarves, wt_uniform, wtn_uniforms, wtn_field_prep, and the notices wtn_champ, wtn_mail, wtn_field.
+- **Spring:** sp9.
+
+**Fixed as found:** fn5_followup's player-rep message said the veterans "asked the player rep", from the player rep; now "asked me" (the voice rule).
+
+**The winter's champion is filled in every version.** The winter filled `{champion_name}` and `{series_line}` only in plain strings (the GM hellos' bug, §122.205), so the champion's notice in versions wasn't delivered; check-winter found it. One filler (`_deepFill` in Compose.js) now serves both, reaching a message's versions.
+
+**Checks:** check-winter and check-gm-profile read the versions (the champion named in subject and body; the small asks' real count and total).
+
+**Where the work stands (r306–r315):** the code-written messages went into versions in r306–r307, and the data files' messages in r308–r315: the 80 most-seen first, then the rarer ones. Wrong text was fixed as found and listed in each release. Next, as the user planned: back to the decisions that change play.
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r315`.
