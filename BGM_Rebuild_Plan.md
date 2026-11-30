@@ -17250,3 +17250,20 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r315`.
+
+## §122.210 — Decisions that change play: the user's choices (design, not yet built)
+
+**The levers** (the user's choice of the four offered; field care was left out):
+- **Rest and travel:** rest days, charter or commercial, the night's emergencies (a flight cancelled, a long bus ride). A tired player is a little worse for a game or two.
+- **Scouting reports:** an answer that pays for advance scouting gives a real edge against that opponent for the series, through the sim's existing report hook (§90).
+- **Clubhouse mood:** team morale gives a small edge, or a drag, in late, close at-bats.
+
+**Size: moderate,** about ±4% on the at-bats an effect touches. It can tip a close game. Every effect is capped, and the season harness checks that league stats stay in range with the effects on and off.
+
+**Shown: quietly.** No line says an answer changed play; the GM sees it in the results.
+
+**Only our club.** Our answers move our games; other clubs play as today.
+
+**Kept as before:** the sim stays pure (the levers come in as its input, never read from the state inside it); word choice never touches play (§122.200).
+
+**Next:** the build, on the user's go.
