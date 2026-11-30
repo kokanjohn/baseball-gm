@@ -90,7 +90,6 @@ const DISTINCT = {
   [key('coach_pressure_pitching', 'coach_pressure_hitting')]: 'ownership on a coach: the pitching coach, and the hitting coach',
   [key('m2', 'm2_hi')]: 'the documentary: a rebuild, and an established club (the tiers)',
   [key('fn5', 'sp10')]: 'over budget: travel mid-season, and spring\'s spending',
-  [key('mo_take_owner_note', 'mon_profit_ember')]: 'the owner\'s note: on the first day, and ahead of schedule',
   [key('bg5', 'bg6')]: 'a homestand opener: the field, and a fan activation',
   [key('rd4', 'sc1')]: 'subjects alike only (a long trip; a scout\'s)',
   // r308 §122.202 found once the most-seen went into versions (their words spread wider)
@@ -101,7 +100,6 @@ const DISTINCT = {
   [key('od2', 'rd6')]: 'words alike only (the off day\'s work; a road clubhouse with no cage)',
   [key('d3', 'ill3')]: 'words alike only (a missed charter; the manager out with the flu)',
   // r310 §122.204
-  [key('city_parking', 'ev_parking')]: 'parking: the neighbors on any game day, and a booked event on a game day',
   [key('jersey_patch_wear', 'm3')]: 'the jersey patch: the offer, and later the sponsor on a worn patch',
   [key('b1', 'c4')]: 'the bullpen: another arm, and a new bullpen catcher',
   [key('ad2', 'sp_complaint')]: 'the scoreboard sponsor: the offer, and later its complaint',

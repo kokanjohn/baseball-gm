@@ -17210,3 +17210,23 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r313`.
+
+## §122.208 — r314: the rarer messages, fifth 40
+
+**Converted** (40):
+- **The takeover and camp:** mo_take_owner_note, mo_take_gambler, mo_take_clubhouse, mo_take_tight, mo_take_fans, mo_camp_win_hangover, mo_camp_lose_reset, mo_camp_report_early, mo_camp_tight_funds, mo_camp_flush, gm_new_dinner, gm_new_cleanslate.
+- **Spring and Opening Day:** mo_spo_lineup_kids, mo_spo_weather, mo_od_first_pitch, mo_od_owner_box, sp5, sp7.
+- **The owner and the money, by club:** mon_profit_empire, mon_profit_contender, mon_profit_gambler, mon_profit_ember, mon_red_stern, mon_push_careful, mon_flush_clubhouse, mon_flush_video, mon_cpu_trouble_scout, mon_post_party, mon_media_losing, ms2.
+- **The tiers and the market:** s1_vet, s1_hi, fn5_hi, m2_hi, tier_fa_interest, tier_expansion_talk, tier_dynasty_recognition, sc3_sign, sr2, bg10.
+
+**New senders' keys:** the clubhouse manager → `dept:clubhouse`; Security → `dept:security`; the League Office → `party:league`.
+
+**Fixed as found:**
+- s1_vet came from "the free agent market" but said the starting job was "ours to give them": now "yours to give".
+- s1_hi said "the locker room": now "the clubhouse".
+
+**Checks:** check-duplicates: two declarations no longer read alike and were dropped (mo_take_owner_note and mon_profit_ember; city_parking and ev_parking).
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r314`.
