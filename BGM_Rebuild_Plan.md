@@ -17133,3 +17133,30 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r310`.
+
+## §122.205 — r311: the rarer messages, second 40
+
+**Converted** (40), as before:
+- **The first days:** fd_trainer_heavy, fd_equip_bats, fd_scout_holes, fd_tickets_giveaway, gm_hello_heads_up, gm_hello_dinner, mo_od_first_season.
+- **Owner and money:** mon_push_contender, sr1, o1_followup, c3, mon_tight_maint, mon_media_winning, mon_bonus_ask, mon_cpu_trouble_news, ms_1, ms_8, ms_4, ms_4_followup, ms_5_followup.
+- **Staff and players:** c1, c2, st1, ls1, s3, sc3_fail, d3_followup, pl_bereavement, pl_family_emergency, pl_medical_family, em_sick_bug, em_family_b, wtn_checkin.
+- **The ballpark and fans:** sp2, sp_hint1, pg30_sth_recognition, pg_fan_moment, pg_sth_complaint, pg30_sp_pa_feedback, pg30_sp_media_backlog.
+- ms_4_followup, ms_5_followup and wtn_checkin are notices (no decision), so they're in the notice's parts (open/more).
+
+**Another GM's hello is that GM's** (§122.185): a GM hello in versions is `from` `gm:<club>`, so its history is with that club's GM. And its `{gm}` and `{club}` are filled in every version (they were filled only in plain strings, so a hello in versions went out with `{club}` unresolved and wasn't delivered; check-first-day found it).
+
+**New senders' keys:** a beat writer → `party:press`; the Ticket Office's first-day message → `dept:ticket_office` (its tone, §122.200).
+
+**Fixed as found:**
+- em_sick_bug and em_family_b said "the hotel" (a call from the hotel; "stays in the hotel"; "knocked on my hotel door"), though the night's emergency comes before home games too: now a call, and staying away from the park.
+- pl_medical_family said "We're in a stretch run" at any time of the season: now "whatever the standings say".
+- c2 said the consultant's approach "has helped multiple rebuilds": now "other clubs".
+- fd_scout_holes mixed "we" and "I" for the scouting department: now "we" throughout (the voice rule).
+
+**Checks:**
+- **check-first-day** and **check-message-timing** read a message's versions (the trainer's "Otherwise", the caps in the warehouse in every version). sp2's second "yes" had lost "before Opening Day"; fixed in the text.
+- **check-duplicates:** four new pairs, distinct and declared (em_labor_b and gm_hello_heads_up, words only; em_family_b and pl_family_emergency, a family emergency at night and how long, against how publicly we say so; ms_1 and sp6, the alternate jerseys' contract and a late shipment; pg30_sp_media_backlog and sp9, spring media). One stale declaration dropped (fd_open_practice and mo_spo_returning_fans).
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r311`.

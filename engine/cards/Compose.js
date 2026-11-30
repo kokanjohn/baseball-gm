@@ -546,9 +546,12 @@ export function advanceArcs(atMs, context = {}) {
 /** A GM's hello, written for one club: its GM's name and the club's, the answer moving our standing with them. */
 function _gmHelloDef(st, t, def) {
   const gm = cpuGmName(st, t.id);
-  const fill = (v) => (typeof v === 'string' ? v.replaceAll('{gm}', gm).replaceAll('{club}', t.name) : v);
+  // r311 §122.205 every string in it, the versions too (parts, lists of versions, a version's text)
+  const fill = (v) => (typeof v === 'string' ? v.replaceAll('{gm}', gm).replaceAll('{club}', t.name)
+    : Array.isArray(v) ? v.map(fill) : v && typeof v === 'object' && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v);
   const d = Object.fromEntries(Object.entries(def).map(([k, v]) => [k, fill(v)]));
-  return { ...d, onYes: 'gm_rapport_yes', onNo: 'gm_rapport_no', _gmTeamId: t.id };
+  // (in versions, whose history it is: this club's GM, §122.185)
+  return { ...d, ...(def.from ? { from: `gm:${t.id}` } : {}), onYes: 'gm_rapport_yes', onNo: 'gm_rapport_no', _gmTeamId: t.id };
 }
 
 

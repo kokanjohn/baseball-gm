@@ -105,11 +105,15 @@ const DISTINCT = {
   [key('sc3', 'wt_mentor')]: 'words alike only (flying a player in for a workout; the winter workouts)',
   // r310 §122.204
   [key('city_parking', 'ev_parking')]: 'parking: the neighbors on any game day, and a booked event on a game day',
-  [key('fd_open_practice', 'mo_spo_returning_fans')]: 'words alike only (the first day\'s open practice; the fans back in spring)',
   [key('jersey_patch_wear', 'm3')]: 'the jersey patch: the offer, and later the sponsor on a worn patch',
   [key('b1', 'c4')]: 'the bullpen: another arm, and a new bullpen catcher',
   [key('ad2', 'sp_complaint')]: 'the scoreboard sponsor: the offer, and later its complaint',
   [key('pg_sponsor_unhappy', 'sp_renew')]: 'the presenting sponsor: five minutes on game day, and the renewal terms',
+  // r311 §122.205
+  [key('em_labor_b', 'gm_hello_heads_up')]: 'words alike only (a player\'s child on the way; another GM\'s heads-up)',
+  [key('em_family_b', 'pl_family_emergency')]: 'a family emergency: the night call, how long (a start skipped or not); and how publicly we say so',
+  [key('ms_1', 'sp6')]: 'alternate jerseys: the vendor\'s contract, and a late shipment',
+  [key('pg30_sp_media_backlog', 'sp9')]: 'spring media: too many at the gate, and a media day for fans',
   [key('ev_parking', 'rd1')]: 'words alike only (a park\'s parking for an event; a road park\'s quirks)',
 };
 /** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */

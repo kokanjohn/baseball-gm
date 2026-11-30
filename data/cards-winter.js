@@ -240,9 +240,12 @@ export const WINTER_POOL = [
    body:"The field is put away for the winter — the grass is cut low and covered, the mound and the plate areas are tarped. We'll start bringing it back a month before Opening Day.",
    yesLabel:'Understood',noLabel:'Understood',yesEffect:{},noEffect:{}},
 
-  {id:'wtn_checkin',_winter:'any',_winterMax:2,autoResolve:'yes',type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',_toastOnly:true,
-   subject:"Checking in on the players",
-   preview:"I've been calling around to the players…",
-   body:"I've been calling around to the players. {leader_player_name} is already throwing and hitting again, and most of the others are resting the way they should. Nobody is hurt.",
+  {id:'wtn_checkin',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"staff:manager",
+   parts:{"open": ["I've been calling around to the players.", "I've been checking in with the players by phone.", "I've made the rounds with the players this week."], "more": ["{leader_player_name} is already throwing and hitting again, and most of the others are resting the way they should. Nobody is hurt.", "{leader_player_name} is back to throwing and hitting already; the rest are mostly resting, as they should. No one's hurt.", "{leader_player_name} has started throwing and hitting again. Most of the others are resting properly, and nobody is hurt."]},
+   body:"{@open} {@more}",
+   subject:["Checking in on the players", "The players this winter", "A winter check-in"],
+   preview:["I've been calling around to the players…", "Checking in with the players…"],_winter:'any',_winterMax:2,autoResolve:'yes',type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',_toastOnly:true,
    yesLabel:'Understood',noLabel:'Understood',yesEffect:{},noEffect:{}},
 ];

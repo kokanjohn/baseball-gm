@@ -65,15 +65,18 @@ export const EMERGENCIES = Object.freeze([
    _staffBad:{p:0.4,effect:{atmo:-3,morale:-1},msg:"No answer, so we took the afternoon service call. It ran into the game. Left field played dim for three innings, and the outfielders were not happy."}},
 
   // ── A player sick in the night ──
-  {id:'em_sick_bug',_situation:'sick',tag:'HEALTH',type:'urgent',sender:'Head Trainer',avatar:'🤒',
+  {id:'em_sick_bug',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"dept:trainers",
+   parts:{"open": ["{active_hitter_name} called me, sick as a dog. Fever, and it looks like a stomach bug.", "{active_hitter_name} just called: fever and what looks like a stomach bug.", "Late call from {active_hitter_name}, who's sick: a fever, and probably a stomach bug."], "ask": ["I want {active_hitter_name} out of the next game and away from the clubhouse until it passes, before it goes through the whole room.", "I'd keep {active_hitter_name} out of the next game and away from the clubhouse until it passes.", "Keep {active_hitter_name} out of the next game and out of the clubhouse, I'd say, so it doesn't spread."], "stakes": ["{active_hitter_name} wants to play through it.", "They want to play anyway.", "{active_hitter_name} insists on playing."], "close": ["Your call.", "What would you like?", "Let me know."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["{active_hitter_name} is sick", "A stomach bug for {active_hitter_name}", "{active_hitter_name} called in sick"],
+   preview:["{active_hitter_name} called me, sick as a dog…", "{active_hitter_name} is sick…"],
+   yesMsg:["{active_hitter_name} stays away from the park. I'm wiping down everything.", "They stay away, and I'm cleaning everything."],
+   noMsg:["{active_hitter_name} plays. I'll keep the hand sanitizer close.", "They'll play. The sanitizer stays close."],_situation:'sick',tag:'HEALTH',type:'urgent',sender:'Head Trainer',avatar:'🤒',
    onYes:'rest_active_hitter',_restGames:1,autoResolve:'yes',
-   subject:"{active_hitter_name} is sick",
-   preview:"{active_hitter_name} called me from the hotel, sick as a dog…",
-   body:"{active_hitter_name} called me, sick as a dog. Fever, and it looks like a stomach bug. I want {active_hitter_name} out of the next game and away from the clubhouse until it passes, before it goes through the whole room. {active_hitter_name} wants to play through it.",
    yesLabel:'Keep Them Away',noLabel:'Let Them Play',
    yesEffect:{morale:1},noEffect:{morale:-2},
-   yesMsg:"{active_hitter_name} stays in the hotel. I'm wiping down everything.",
-   noMsg:"{active_hitter_name} plays. I'll keep the hand sanitizer close.",
    _staffGood:"No answer, so I kept {active_hitter_name} away. The bug stopped with one player.",
    _staffBad:{p:0.35,effect:{morale:-3},msg:"No answer, so I kept {active_hitter_name} away, but too late: two more players woke up with it. We played short-handed and it showed."}},
 
@@ -181,15 +184,18 @@ export const EMERGENCIES = Object.freeze([
    _staffBad:{p:0.45,effect:{morale:-3},msg:"No answer, so the players dressed in the overflow room. Two days became five. The veterans are making their feelings known."}},
 
   // ── A family emergency, another ──
-  {id:'em_family_b',_situation:'family',tag:'PERSONAL',type:'urgent',sender:"{manager_name} (Manager)",relay:"{active_sp_who}",avatar:'🏥',
+  {id:'em_family_b',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"staff:manager",
+   parts:{"open": ["{active_sp_who} called me a few minutes ago: a sibling was in a bad accident back home.", "A few minutes ago {active_sp_who} reached me: a sibling's been in a bad accident back home.", "I just heard from {active_sp_who}. A sibling was in a bad accident at home."], "ask": ["{active_sp_who} needs to go. A few days covers it, and we skip a start.", "They need to go. A few days, and we skip a start.", "{active_sp_who} has to go. A few days means skipping a start."], "stakes": ["A quick trip has {active_sp_who} back on turn.", "A quick trip keeps them on turn.", "Or a quick trip, and they're back for their start."], "close": ["Your call.", "What should I tell them?", "Let me know."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["{active_sp_who} needs to go home", "A family emergency for {active_sp_who}", "{active_sp_who} has to go home"],
+   preview:["{active_sp_who} called me a few minutes ago…", "{active_sp_who} needs to go home…"],
+   yesMsg:["{active_sp_who} is on the way. The rotation will cover.", "{active_sp_who} is on the way; the rotation covers."],
+   noMsg:["A quick trip. {active_sp_who} will be back on turn.", "A quick trip, back on turn."],_situation:'family',tag:'PERSONAL',type:'urgent',sender:"{manager_name} (Manager)",relay:"{active_sp_who}",avatar:'🏥',
    onYes:'personal_leave',onNo:'personal_leave',_leaveGamesYes:3,_leaveGamesNo:1,autoResolve:'yes',
-   subject:"{active_sp_who} needs to go home",
-   preview:"{active_sp_who} knocked on my hotel door a few minutes ago…",
-   body:"{active_sp_who} knocked on my hotel door a few minutes ago: a sibling was in a bad accident back home. {active_sp_who} needs to go. A few days covers it, and we skip a start. A quick trip has {active_sp_who} back on turn.",
    yesLabel:'A Few Days',noLabel:'A Quick Trip',
    yesEffect:{morale:3},noEffect:{morale:-1},
-   yesMsg:"{active_sp_who} is on the way. The rotation will cover.",
-   noMsg:"A quick trip. {active_sp_who} will be back on turn.",
    _staffGood:"No answer, so I sent {active_sp_who} home for a few days. The rotation covered.",
    _staffBad:{p:0.3,effect:{morale:-2},msg:"No answer, so I sent {active_sp_who} home. The spot start went badly, and the bullpen is short this week."}},
 ]);

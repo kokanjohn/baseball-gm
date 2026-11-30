@@ -48,7 +48,7 @@ check(`${soon.length} messages that can come an hour or two ahead ask for nothin
   const banner = all(MOMENT_CARDS.opening_day).find(c => c.id === 'mo_od_after_winning');
   check('the banner is already made', /came back from the printer/.test(banner?.body || ''));
   const gk = all(FIRST_DAY_CORE).find(c => c.id === 'fd_tickets_giveaway');
-  check('the first game\'s caps are in the warehouse, not ordered', /in the warehouse/.test(gk?.body || '') && !/Order/.test(gk?.yesLabel || ''));
+  check('the first game\'s caps are in the warehouse, not ordered', [].concat(gk?.parts?.ask || gk?.body || []).every(v => /in the warehouse/.test(typeof v === 'string' ? v : v.text))   /* (r311: every version) */ && !/Order/.test(gk?.yesLabel || ''));
   // r303 §122.195 rivalry night is the rival series' home angle now (mon_pg_rival merged in): every version's towels
   const night = RIVAL_POOL.find(c => c.id === 'riv_series')?._angles?.home;
   check('the rivalry night\'s towels come from storage', !!night && night.parts.ask.every(v => /storage/.test(typeof v === 'string' ? v : v.text)));

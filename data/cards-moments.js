@@ -257,13 +257,17 @@ export const MOMENT_CARDS = Object.freeze({
      yesMsg:"The video got the place on its feet. A few players watched from the dugout rail.",
      noMsg:"No video. The manager liked that."},
 
-    {id:'mo_od_first_season',type:'normal',tag:'CULTURE',sender:'Beat Writer',avatar:'📰',_when:{season:'first'},
-     subject:"Opening Day — a prediction?",
-     preview:"We're asking everyone in a front-office polo for a prediction…",
-     body:"First game that counts in the new era, and we're asking everyone in a front-office polo for a prediction. Give us a win total and the fans will be talking — though it puts a public target on ownership's season. Declining keeps ownership comfortable.",
+    {id:'mo_od_first_season',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:press",
+   parts:{"open": ["First game that counts in the new era, and we're asking everyone in a front-office polo for a prediction.", "The first game that counts in the new era: we're asking the front office for predictions.", "It's the first real game of the new era, and we want a prediction from the front office."], "ask": ["Give us a win total and the fans will be talking.", "A win total would get the fans talking.", "Give us a number of wins and people will talk."], "stakes": ["Though it puts a public target on ownership's season. Declining keeps ownership comfortable.", "It also hangs a public target on ownership's season; no number keeps ownership comfortable.", "Ownership won't love a public target, though, and declining keeps them comfortable."], "close": ["What do you say?", "Got a number?", "Care to guess?"]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["Opening Day — a prediction?", "A prediction for the season?", "Your number?"],
+   preview:["We're asking everyone in a front-office polo for a prediction…", "A prediction for Opening Day…"],
+   yesMsg:["Your number is on the back page. Someone will quote it back to you in September.", "Your number made the back page. It'll be quoted back to you in September."],
+   noMsg:["No number. \"Ask me in October.\" Fair enough.", "No number: \"Ask me in October.\" Fair."],type:'normal',tag:'CULTURE',sender:'Beat Writer',avatar:'📰',_when:{season:'first'},
      yesLabel:'Give Them a Number',noLabel:'Decline',
      yesEffect:{atmo:3,ownerTrust:-2},noEffect:{ownerTrust:1},
-     yesMsg:"Your number is on the back page. Someone will quote it back to you in September.",
-     noMsg:"No number. \"Ask me in October.\" Fair enough."},
+     },
   ],
 });

@@ -136,7 +136,7 @@ console.log('\nDue before the first game; winter decisions');
   check('…they come in the winter, as does the field prep', WINTER_POOL.some(c => c.id === 'wtn_uniforms' && c._winter === 'winter') && WINTER_POOL.some(c => c.id === 'wtn_field_prep' && c._winter === 'winter'));
   check('the spring field prep is retired', POOLS_ALL.some(c => c.id === 'sp1' && c._retired));
   const heavy = FIRST_DAY_DEFS.get('fd_trainer_heavy');
-  check('the trainer: "Otherwise", and the program starts now', /Otherwise, /.test(heavy.body) && !/The other way/.test(heavy.body) && /starts now/.test(heavy.yesMsg));
+  check('the trainer: "Otherwise", and the program starts now', /Otherwise, /.test(JSON.stringify(heavy.parts || heavy.body)) && !/The other way/.test(JSON.stringify(heavy.parts || heavy.body)) && [].concat(heavy.yesMsg).some(m => /starts now/.test(m))   /* (r311: in versions) */);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
