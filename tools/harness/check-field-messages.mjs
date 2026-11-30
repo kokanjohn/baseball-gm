@@ -39,7 +39,7 @@ import { EVENT_STEPS } from '../../data/cards-events.js';
     gk.filter(c => !c._fieldNote).map(c => c.id).join(', '));
   const sp8 = cards.find(c => c.id === 'sp8');
   check('spring travel: the context is its own sentence (no "standard, but several veterans asked for the charter")',
-    /standard\. \{sp8_context\}"?$/.test(sp8.body) && CARD_TOKENS.sp8_context.every(t => /^[A-Z].*\.$/.test(t)), sp8.body);
+    [].concat(sp8.parts?.stakes || sp8.body).every(v => /standard\. \{sp8_context\}"?$/.test(typeof v === 'string' ? v : v.text))   /* (r313: every version) */ && CARD_TOKENS.sp8_context.every(t => /^[A-Z].*\.$/.test(t)), sp8.body);
 }
 
 for (const sl of await SM.listSlots()) await SM.deleteSlot(sl.slotId || sl.id);

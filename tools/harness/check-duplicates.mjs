@@ -89,9 +89,7 @@ const DISTINCT = {
   [key('gm_hello_dinner', 'gm_new_dinner')]: 'a GM\'s dinner: when we\'re new to the league, and when they are',
   [key('coach_pressure_pitching', 'coach_pressure_hitting')]: 'ownership on a coach: the pitching coach, and the hitting coach',
   [key('m2', 'm2_hi')]: 'the documentary: a rebuild, and an established club (the tiers)',
-  [key('fn5', 'sp8')]: 'travel: spring\'s booking, and a mid-season overrun',
   [key('fn5', 'sp10')]: 'over budget: travel mid-season, and spring\'s spending',
-  [key('sp4', 'ig_sp_vendor_walkout')]: 'concessions: a new vendor, and a vendor\'s dispute mid-game',
   [key('mo_take_owner_note', 'mon_profit_ember')]: 'the owner\'s note: on the first day, and ahead of schedule',
   [key('bg5', 'bg6')]: 'a homestand opener: the field, and a fan activation',
   [key('rd4', 'sc1')]: 'subjects alike only (a long trip; a scout\'s)',
@@ -122,6 +120,13 @@ const DISTINCT = {
   [key('fd_open_practice', 'mo_spo_returning_fans')]: 'words alike only (the first day\'s open practice; the fans back in spring)',
   [key('mo_od_first_pitch', 'mo_spo_ceremonial')]: 'the ceremonial first pitch: Opening Day, and the spring opener',
   [key('wt_scouts_october', 'wt_studio')]: 'October: the scouts at the postseason, and you in a postseason studio',
+  // r313 §122.207
+  [key('op4', 'sp4')]: 'vendors: the equipment vendor\'s raise, and a new food vendor',
+  [key('pg30_sp_concessions_hiring', 'wt_party')]: 'words alike only (concessions short-staffed; a party for the staff)',
+  [key('ag_form_bat', 'fd_hc_swing')]: 'a hitter\'s swing: in form during the season, and a rebuild in the first spring',
+  [key('gm_hello_golf', 'od6')]: 'golf with another GM: in our first camp, and on an in-season off day',
+  [key('em_family', 'em_family_b')]: 'the night\'s family emergency: a hitter\'s parent, and a starter\'s sibling (one a season)',
+  [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
   [key('ev_parking', 'rd1')]: 'words alike only (a park\'s parking for an event; a road park\'s quirks)',
 };
 /** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */

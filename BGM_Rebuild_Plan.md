@@ -17186,3 +17186,27 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r312`.
+
+## §122.207 — r313: the rarer messages, fourth 40
+
+**Converted** (40):
+- **The first days:** fd_trainer_surgery, fd_scout_market (from the scouting director, who writes as a person), fd_pc_pitch, fd_hc_swing, fd_radio, fd_open_practice, fd_nutrition, and the GM hellos gm_hello_golf, gm_later_never, gm_later_needs, gm_later_mend, gm_later_notes, gm_new_ask.
+- **The night's emergencies:** em_storm_tarp, em_storm_lights, em_sick_er, em_accident, em_flight_bus, em_family, em_flood.
+- **The winter:** wt_exit, wt_renewals, wtn_cleanout (a notice), wt_caravan, wt_party, wt_strength, wt_clubhouse, wt_minicamp.
+- **Spring and the season:** sp4, sp6, sp8, sp12, sp_hint2, ad5, jersey_patch_wear, m2_followup (the manager's: the film crew is a problem), ig_sp_vendor_beer_cheese, ig_sp_vendor_walkout, mon_tight_promo, mon_packed_thanks.
+
+**New senders' keys:** Concessions Mgmt. → `dept:concessions`; the scouting director's first-day hello → `staff:scoutingDirector`.
+
+**Fixed as found:**
+- sp4: the concessions department wrote "I'd like"; a department writes "we" (the voice rule).
+- m2_followup said "locker room": now "clubhouse".
+- mon_tight_promo's preview began in lower case ("the CFO asked us…").
+
+**The converter** found a definition only when `id` was its first field; one with another field first (sp6) stopped the batch. It now finds the id anywhere in the definition.
+
+**Checks:** check-duplicates: six new pairs, distinct and declared (op4 and sp4; pg30_sp_concessions_hiring and wt_party; ag_form_bat and fd_hc_swing; gm_hello_golf and od6; em_family and em_family_b, the night's family emergency for a hitter and for a starter, one a season; fd_hc_swing and tr1). Two stale declarations dropped (ig_sp_vendor_walkout and sp4; fn5 and sp8).
+- **check-field-messages** reads every version of sp8's stakes (the context its own sentence after "standard."); one version had lost "standard" and was fixed in the text. **check-promises** caught a jersey_patch_wear "no" that talked about later in new words; it keeps the original's "this will come back up".
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r313`.
