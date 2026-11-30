@@ -46,7 +46,7 @@ check(`${soon.length} messages that can come an hour or two ahead ask for nothin
   check('the flyover and the scarves left Opening Day for the winter', !od.includes('mo_od_flyover') && !od.includes('mo_od_after_losing') && w.wt_flyover?._winter === 'winter' && w.wt_scarves?._winter === 'winter');
   check('Opening Day still has a version for every club (one with no conditions)', all(MOMENT_CARDS.opening_day).some(c => !c._when));
   const banner = all(MOMENT_CARDS.opening_day).find(c => c.id === 'mo_od_after_winning');
-  check('the banner is already made', /came back from the printer/.test(banner?.body || ''));
+  check('the banner is already made', [].concat(banner?.parts?.open || banner?.body || []).every(v => /came back from the printer/.test(typeof v === 'string' ? v : v.text)));   // (r312: every version)
   const gk = all(FIRST_DAY_CORE).find(c => c.id === 'fd_tickets_giveaway');
   check('the first game\'s caps are in the warehouse, not ordered', [].concat(gk?.parts?.ask || gk?.body || []).every(v => /in the warehouse/.test(typeof v === 'string' ? v : v.text))   /* (r311: every version) */ && !/Order/.test(gk?.yesLabel || ''));
   // r303 §122.195 rivalry night is the rival series' home angle now (mon_pg_rival merged in): every version's towels
@@ -62,7 +62,7 @@ check(`${soon.length} messages that can come an hour or two ahead ask for nothin
   const mine = every.filter(c => /\blineup\b[^.]{0,30}\b(mine|my call)\b|\b(mine|my call)\b[^.]{0,20}\blineup\b/i.test(text(c)));
   check('no manager calls the lineup theirs', mine.length === 0, mine.map(c => c.id).join(', '));
   const mgr = all(FIRST_DAY_CORE).find(c => c.id === 'fd_mgr_order');
-  check('the batting-order message: the GM picks the nine and the approach; "Hear Them Out" promises no move', /You pick the nine/.test(mgr?.body || '') && mgr?.noLabel === 'Hear Them Out' && !/move .* up/.test(mgr?.noMsg || ''));
+  check('the batting-order message: the GM picks the nine and the approach; "Hear Them Out" promises no move', [].concat(mgr?.parts?.ask || mgr?.body || []).every(v => /You pick the nine/.test(typeof v === 'string' ? v : v.text)) && mgr?.noLabel === 'Hear Them Out' && ![].concat(mgr?.noMsg || []).some(m => /move .* up/.test(m))   /* (r312: every version) */);
 
   const sched = { f1: /next long road trip/, f2: /next road trip/, f4: /next road trip/, fr1: /calendar/, fr3: /set for/, x1: /next off day/, sp2: /before Opening Day/, mon_flush_clubhouse: /next homestand/ };
   // (r304 every version, where there are several; m1 merged into fr3)

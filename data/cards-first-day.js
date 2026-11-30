@@ -72,14 +72,17 @@ export const FIRST_DAY_CORE = Object.freeze({
 
   // ── The ticket office ──
   tickets: [
-    {id:'fd_tickets_opener',_beforeFirstGame:true,autoResolve:'no',type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
-     subject:"The first home game — fill it, or sell it?",
-     preview:"We're skipping the formalities: the first game is close and we have seats left…",
-     body:"We're skipping the formalities: the first game is close and we have seats left. Half-price seats would pack the park for your first day and cost us about {misc_cost_xs} at the gate. Full price keeps the money, and the TV shot will show empty seats.",
+    {id:'fd_tickets_opener',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"dept:ticket_office",
+   parts:{"open": ["We're skipping the formalities: the first game is close and we have seats left.", "Formalities later: the first game is close, and there are seats left.", "Straight to it: the first game is coming and we still have seats."], "ask": ["Half-price seats would pack the park for your first day and cost us about {misc_cost_xs} at the gate.", "At half price, we'd fill the park for your first day, for about {misc_cost_xs} at the gate.", "Half-price tickets would pack the place for your first day and cost about {misc_cost_xs} at the gate."], "stakes": ["Full price keeps the money, and the TV shot will show empty seats.", "Full price keeps the money, and TV will show the empty seats.", "At full price we keep the money and the camera finds empty seats."], "close": ["Your call.", "Fill it, or sell it?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["The first home game — fill it, or sell it?", "Seats left for the first game", "Half price for the first game?"],
+   preview:["We're skipping the formalities: the first game is close and we have seats left…", "Seats left for the first game…"],
+   yesMsg:["Half-price seats are selling fast. It'll be loud.", "Selling fast at half price. It'll be loud."],
+   noMsg:["Full price. We'll sell what we sell.", "Full price; we'll sell what we can."],_beforeFirstGame:true,autoResolve:'no',type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
      yesLabel:'Half-Price Seats',noLabel:'Full Price',
      yesEffect:{atmo:4,ownerTrust:-1},noEffect:{atmo:-2},
-     yesMsg:"Half-price seats are selling fast. It'll be loud.",
-     noMsg:"Full price. We'll sell what we sell.",
      _budgetCost:'misc_cost_xs',_ttl:2},
 
     {id:'fd_tickets_giveaway',
@@ -124,14 +127,17 @@ export const FIRST_DAY_CORE = Object.freeze({
 
   // ── The manager (a specific situation, never the lineup itself: that's ours) ──
   manager: [
-    {id:'fd_mgr_order',_beforeFirstGame:true,autoResolve:'no',autoResolveTax:{manConf:-1},type:'normal',tag:'CULTURE',sender:"{manager_name} (Manager)",avatar:'📋',
-     subject:"{active_hitter_name} and the batting order",
-     preview:"You should hear this before the first game. {active_hitter_name} came to my office…",
-     body:"You should hear this before the first game. {active_hitter_name} came to my office wanting to hit higher in the order and wasn't happy with my answer. You pick the nine and how we build the order; I write it from there, and it says {active_hitter_name} hits where they hit. If you back me, I'll tell {active_hitter_name} it came from both of us. If you'd rather, I'll sit down with {active_hitter_name} again and really listen, and they'll know you asked me to.",
+    {id:'fd_mgr_order',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"staff:manager",
+   parts:{"open": ["You should hear this before the first game. {active_hitter_name} came to my office wanting to hit higher in the order and wasn't happy with my answer.", "Before the first game, you should know: {active_hitter_name} came in wanting to hit higher and didn't like my answer.", "Something before the first game. {active_hitter_name} asked me to move up in the order, and wasn't happy when I said no."], "ask": ["You pick the nine and how we build the order; I write it from there, and it says {active_hitter_name} hits where they hit. If you back me, I'll tell {active_hitter_name} it came from both of us.", "You pick the nine and how we build the order, and I write it from there; it has {active_hitter_name} where they are. Back me and I'll tell {active_hitter_name} it's from both of us.", "You pick the nine and the approach to the order; I write it, and {active_hitter_name} hits where they hit. With your backing, I'll say it came from both of us."], "stakes": ["If you'd rather, I'll sit down with {active_hitter_name} again and really listen, and they'll know you asked me to.", "Or I'll sit down with {active_hitter_name} again and really listen, and they'll know it was your idea.", "If you prefer, I'll hear {active_hitter_name} out properly, and they'll know you asked."], "close": ["Your call.", {"text": "I'd value your backing.", "when": {"tone": "warm"}}, {"text": "Either way, I'll handle it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["{active_hitter_name} and the batting order", "{active_hitter_name} wants to hit higher", "The batting order, before the first game"],
+   preview:["You should hear this before the first game. {active_hitter_name} came to my office…", "{active_hitter_name} wants to move up…"],
+   yesMsg:["Good. We'll tell {active_hitter_name} together. One voice.", "Good. One voice: we'll tell {active_hitter_name} together."],
+   noMsg:["I'll sit down with {active_hitter_name} again. The order stays as it's written.", "I'll talk to {active_hitter_name} again; the order stays as written."],_beforeFirstGame:true,autoResolve:'no',autoResolveTax:{manConf:-1},type:'normal',tag:'CULTURE',sender:"{manager_name} (Manager)",avatar:'📋',
      yesLabel:'Back the Manager',noLabel:'Hear Them Out',
      yesEffect:{manConf:2,morale:-1},noEffect:{manConf:-2,morale:2},
-     yesMsg:"Good. We'll tell {active_hitter_name} together. One voice.",
-     noMsg:"I'll sit down with {active_hitter_name} again. The order stays as it's written.",
      _ttl:2},
 
     // r304 §122.196 the captain is one message now: the season's (x3, cards-pool.js), the manager's ask its first-day angle
@@ -194,13 +200,16 @@ export const FIRST_DAY_SECONDARY = Object.freeze([
 // ── Other clubs' GMs, through the first spring ─────────────────────────────
 // `_rapport`: our standing with that front office (it carries into every trade talk with them).
 export const GM_HELLOS = Object.freeze([
-  {id:'gm_hello_coffee',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'☕',
-   subject:"Coffee at the complex?",
-   preview:"We're in the same camp town, and I make a point of it…",
-   body:"I run the {club}. We're in the same camp town, and I make a point of meeting every new GM. Coffee at the complex, no agenda. We'll be on the phone with each other plenty.",
+  {id:'gm_hello_coffee',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:other_gms",
+   parts:{"open": ["I run the {club}. We're in the same camp town, and I make a point of meeting every new GM.", "I'm with the {club}, in the same camp town as you, and I like to meet every new GM.", "Hello from the {club}. We share a camp town, and I always meet the new GMs."], "ask": ["Coffee at the complex, no agenda.", "How about coffee at the complex? No agenda.", "Coffee at the complex sometime, with no agenda?"], "stakes": ["We'll be on the phone with each other plenty.", "We'll be talking plenty anyway.", "We'll be on the phone often enough."], "close": ["Let me know.", "Hope to see you.", "Interested?"]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["Coffee at the complex?", "Coffee, no agenda", "A hello from the {club}"],
+   preview:["We're in the same camp town, and I make a point of it…", "Coffee at the complex?…"],
+   yesMsg:["Coffee it is. A good hour, and a number to call.", "A good hour over coffee, and a number to call."],
+   noMsg:["Maybe next spring, then.", "Next spring, perhaps."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'☕',
    yesLabel:'Meet for Coffee',noLabel:'Not This Spring',
-   yesMsg:"Coffee it is. A good hour, and a number to call.",
-   noMsg:"Maybe next spring, then.",
    _rapport:{yes:6,no:-2},_ttl:4},
 
   {id:'gm_hello_dinner',
@@ -237,46 +246,58 @@ export const GM_HELLOS = Object.freeze([
    yesLabel:'Call Me First',noLabel:'Thanks for the Heads-Up',
    _rapport:{yes:5,no:1},_ttl:4},
 
-  {id:'gm_hello_gripe',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
-   subject:"Your PR people and our ballpark",
-   preview:"We haven't met, and I wish this were a friendlier first call…",
-   body:"We haven't met, and I wish this were a friendlier first call. I run the {club}. Someone in your PR office called our park a minor-league stop in an interview. Our fans saw it. An apology from you would end it. Standing by it makes your fans happy and me less so.",
+  {id:'gm_hello_gripe',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:other_gms",
+   parts:{"open": ["We haven't met, and I wish this were a friendlier first call. I run the {club}.", "I run the {club}, and I'm sorry our first call isn't friendlier.", "Not the first call I'd have liked. I'm with the {club}."], "ask": ["Someone in your PR office called our park the worst in the league in an interview. Our fans saw it.", "One of your PR people called our ballpark the worst in the league in an interview, and our fans saw it.", "Your PR office called our park the league's worst in an interview. Our fans noticed."], "stakes": ["An apology from you would end it. Standing by it makes your fans happy and me less so.", "An apology from you ends it. Standing by it pleases your fans, not me.", "Apologize and it's over; stand by it and your fans cheer and I don't."], "close": ["Your call.", "I'd appreciate a word.", "Let me know."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["Your PR people and our ballpark", "About what your PR office said", "A complaint from the {club}"],
+   preview:["We haven't met, and I wish this were a friendlier first call…", "Not the first call I'd have liked…"],
+   yesMsg:["Thank you. Consider it done.", "Thanks. It's done."],
+   noMsg:["Understood. Our fans will remember it too.", "Understood. Our fans won't forget."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
    yesLabel:'Apologize',noLabel:'Stand By It',
    yesEffect:{atmo:-1},noEffect:{atmo:2},
-   yesMsg:"Thank you. Consider it done.",
-   noMsg:"Understood. Our fans will remember it too.",
    _rapport:{yes:6,no:-6},_ttl:4},
 
-  {id:'gm_hello_notes',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📋',
-   subject:"A swap of spring notes?",
-   preview:"A proposal between friends we haven't made yet…",
-   body:"I run the {club}, and I have a proposal between friends we haven't made yet: we both have scouts at the same games this spring. We could share notes on the clubs neither of us plays much. Our scouts get a fuller spring, and you and I start out trusting each other. Some GMs keep their notes to themselves.",
+  {id:'gm_hello_notes',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:other_gms",
+   parts:{"open": ["I run the {club}, and I have a proposal between friends we haven't made yet.", "I'm with the {club}, and I'd like to propose something, as friends we haven't become yet.", "Hello from the {club}, with a proposal between future friends."], "ask": ["We both have scouts at the same games this spring. We could share notes on the clubs neither of us plays much.", "Our scouts are at the same games this spring; we could share notes on the clubs we don't see much.", "We'll have scouts at the same games. Let's share notes on the clubs neither of us plays often."], "stakes": ["Our scouts get a fuller spring, and you and I start out trusting each other. Some GMs keep their notes to themselves.", "Both our scouts get more, and we start with some trust. Some GMs keep their notes, I know.", "Fuller notes for both, and a start on trust. Plenty of GMs keep theirs, though."], "close": ["Interested?", "Let me know.", "What do you think?"]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["A swap of spring notes?", "Sharing spring notes", "A proposal from the {club}"],
+   preview:["A proposal between friends we haven't made yet…", "Share spring notes?…"],
+   yesMsg:["Deal. Our scouts are thorough, and yours will see.", "Deal. Ours are thorough; you'll see."],
+   noMsg:["Understood. Plenty of GMs keep theirs.", "Understood; many GMs keep theirs."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📋',
    yesLabel:'Share Notes',noLabel:'Keep Ours',
-   yesMsg:"Deal. Our scouts are thorough, and yours will see.",
-   noMsg:"Understood. Plenty of GMs keep theirs.",
    _rapport:{yes:6,no:-1},_ttl:4},
 
-  {id:'gm_hello_manager',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
-   subject:"I worked with your manager",
-   preview:"Your manager and I go back a long way…",
-   body:"I run the {club}, and {manager_name} and I go back a long way, and I wanted to say hello before the season gets going. If you want to know how {manager_name} handles a clubhouse, I'm happy to tell you over lunch. I'll be honest about it.",
+  {id:'gm_hello_manager',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:other_gms",
+   parts:{"open": ["I run the {club}, and {manager_name} and I go back a long way.", "I'm with the {club}; {manager_name} and I go way back.", "{manager_name} and I have a long history. I run the {club}."], "ask": ["I wanted to say hello before the season gets going. If you want to know how {manager_name} handles a clubhouse, I'm happy to tell you over lunch.", "Before the season starts, hello, and if you'd like to know how {manager_name} runs a clubhouse, I'll tell you over lunch.", "Hello before things get busy. Over lunch, I can tell you how {manager_name} handles a room."], "stakes": ["I'll be honest about it.", "I'll be straight with you.", "Honestly, good and bad."], "close": ["Interested?", "Let me know.", "Lunch sometime?"]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["I worked with your manager", "About {manager_name}", "Lunch, and your manager"],
+   preview:["Your manager and I go back a long way…", "I know {manager_name} well…"],
+   yesMsg:["Lunch it is. I'll tell you the good stories first.", "Lunch, then. The good stories first."],
+   noMsg:["Another time, then.", "Another time."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
    yesLabel:'Lunch',noLabel:'Another Time',
    yesEffect:{manConf:1},noEffect:{},
-   yesMsg:"Lunch it is. I'll tell you the good stories first.",
-   noMsg:"Another time, then.",
    _rapport:{yes:5,no:-1},_ttl:4},
 ]);
 
 // ── r212 §122.90 Every spring after the first ───────────────────────────────
 // A club with a new GM: the new GM reaches out (unless we welcomed them first, from Compose → Other GMs).
 export const NEW_GM_HELLOS = Object.freeze([
-  {id:'gm_new_hello',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
-   subject:"New in the job, and calling around",
-   preview:"I just took over the {club}, and I'm calling every GM in the league…",
-   body:"I just took over the {club}, and I'm calling every GM in the league before camp gets busy. I don't know this league the way you do yet. I'd like to keep a line open with you, starting with a coffee this spring.",
+  {id:'gm_new_hello',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:other_gms",
+   parts:{"open": ["I just took over the {club}, and I'm calling every GM in the league before camp gets busy.", "I'm new with the {club}, calling every GM before camp gets busy.", "New job with the {club}, and I'm calling around before camp."], "ask": ["I don't know this league the way you do yet. I'd like to keep a line open with you, starting with a coffee this spring.", "You know this league better than I do. I'd like a line open between us, starting with coffee this spring.", "I'm still learning the league. Coffee this spring, and a line open after?"], "stakes": ["We'll be talking anyway.", "We'll be dealing with each other soon enough.", "It'll help us both."], "close": ["Interested?", "Let me know.", "Hope so."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["New in the job, and calling around", "A new GM at the {club}", "Hello from the {club}'s new GM"],
+   preview:["I just took over the {club}, and I'm calling every GM in the league…", "A new GM, calling around…"],
+   yesMsg:["Coffee it is. I'll bring the questions.", "Coffee, then; I'll bring questions."],
+   noMsg:["Understood. The line's open when you want it.", "Understood; the line's open."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
    yesLabel:'Meet for Coffee',noLabel:'Too Busy This Spring',
-   yesMsg:"Coffee it is. I'll bring the questions.",
-   noMsg:"Understood. The line's open when you want it.",
    _rapport:{yes:6,no:-3},_ttl:4},
 
   {id:'gm_new_ask',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
@@ -306,13 +327,16 @@ export const NEW_GM_HELLOS = Object.freeze([
    noMsg:"Fair. We'll see how it goes.",
    _rapport:{yes:8,no:-1},_ttl:4},
 
-  {id:'gm_new_scouts',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📋',
-   subject:"New GM, new scouts, an offer",
-   preview:"I just took over the {club} and I'm rebuilding the scouting staff…",
-   body:"I just took over the {club} and I'm rebuilding the scouting staff. While they get settled, I'd swap notes with you on the clubs neither of us sees much. It helps me now, and I won't forget who helped.",
+  {id:'gm_new_scouts',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:other_gms",
+   parts:{"open": ["I just took over the {club}, and I'm rebuilding the scouting staff.", "I'm new with the {club} and rebuilding the scouting staff.", "New job at the {club}, and a new scouting staff to build."], "ask": ["While they get settled, I'd swap notes with you on the clubs neither of us sees much.", "While they settle in, I'd like to swap notes on the clubs we don't see much.", "Until they settle, could we share notes on the clubs neither of us sees often?"], "stakes": ["It helps me now, and I won't forget who helped.", "It helps me now, and I'll remember.", "It'd help me now, and I don't forget favors."], "close": ["Interested?", "Let me know.", "What do you think?"]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["New GM, new scouts, an offer", "A notes swap with the {club}?", "New scouts at the {club}"],
+   preview:["I just took over the {club} and I'm rebuilding the scouting staff…", "A new GM with new scouts…"],
+   yesMsg:["Thank you. I won't forget it.", "Thanks. I won't forget."],
+   noMsg:["Understood. Plenty of GMs keep theirs.", "Understood; many keep theirs."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📋',
    yesLabel:'Share Notes',noLabel:'Keep Ours',
-   yesMsg:"Thank you. I won't forget it.",
-   noMsg:"Understood. Plenty of GMs keep theirs.",
    _rapport:{yes:7,no:-1},_ttl:4},
 ]);
 
@@ -327,14 +351,17 @@ export const LATER_HELLOS = Object.freeze([
    noMsg:"Understood. Maybe next spring.",
    _rapport:{yes:6,no:-2},_ttl:4},
 
-  {id:'gm_later_golf',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'⛳',
-   subject:"A round, and maybe a start",
-   preview:"We've traded with everyone but each other…",
-   body:"I run the {club}, and we've traded with everyone but each other. A few of us play on the off days in camp. Join us, and let's see whether there's a deal to be made somewhere down the road.",
+  {id:'gm_later_golf',
+   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   from:"party:other_gms",
+   parts:{"open": ["I run the {club}, and we've traded with everyone but each other.", "I'm with the {club}. We've dealt with everyone except each other.", "The {club} here. Somehow we've never traded with you."], "ask": ["A few of us play on the off days in camp. Join us.", "A few of us golf on camp off days; come along.", "Some of us play golf on the off days in camp. Join us?"], "stakes": ["Let's see whether there's a deal to be made somewhere down the road.", "Maybe there's a deal in it down the road.", "We'll see if there's a deal in our future."], "close": ["You in?", "Let me know.", "Interested?"]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["A round, and maybe a start", "Golf in camp?", "A round with the {club}"],
+   preview:["We've traded with everyone but each other…", "Golf on a camp off day…"],
+   yesMsg:["Tee time booked. Your manager will run the off day without you.", "Booked. Your manager will run the off day."],
+   noMsg:["The invitation stands.", "The offer stands."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'⛳',
    yesLabel:'Join the Round',noLabel:'Pass',
    yesEffect:{manConf:-1},noEffect:{},
-   yesMsg:"Tee time booked. Your manager will run the off day without you.",
-   noMsg:"The invitation stands.",
    _rapport:{yes:7,no:-2},_ttl:4},
 
   {id:'gm_later_needs',autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',

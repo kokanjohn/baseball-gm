@@ -17160,3 +17160,29 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r311`.
+
+## §122.206 — r312: the rarer messages, third 40
+
+**Converted** (40):
+- **Spring and the first days:** sp3, sp10, sp14, fd_tickets_opener, fd_mgr_order, mo_take_presser, mo_take_owner_dinner, mo_take_manager, mo_camp_owner_visit, mo_spo_ceremonial, mo_spo_starter_pitch_count, mo_spo_returning_fans, mo_spo_first_look, mo_od_lineup_speech, mo_od_after_winning, pg30_sp_concessions_hiring, ig_sp_tv_crew.
+- **Other GMs' hellos:** gm_hello_coffee, gm_hello_gripe, gm_hello_notes, gm_hello_manager, gm_later_golf, gm_new_hello, gm_new_scouts (each from that club's GM, §122.205).
+- **The night's emergencies:** em_labor_a, em_labor_b, em_accident_b, em_flight, em_bar.
+- **Players and staff:** pl_paternity, pl_personal_matter, st1_followup, wt_winterball, wt_studio, wt_clinic, wt_analyst, wt_mentor.
+- **Money:** fr4_followup, mon_red_gentle, and both of ms_8_followup's results (the line sold out, a notice; and it fell short). An id defined twice (a follow-up's two outcomes) is converted one definition at a time.
+- **Left as it is:** sp15, whose whole text comes from the non-roster invitee's tokens.
+
+**A staff member's history is that person's** (§122.185, r312 fix). historyWith matched a staff `from` ('staff:manager') by the `from` itself as well as by who sent it, so once the manager's messages were in versions, a new manager inherited the old one's history. Now a person's history goes by the sender's id (a message with no sender id goes by its `from`). check-message-parts found it ("someone new in the job starts afresh").
+
+**Fixed as found:**
+- gm_hello_gripe: your PR office called their park "a minor-league stop", but there are no minor leagues: now "the worst in the league".
+- em_labor_a's preview said the call came "from the hotel", but the night's emergencies come before home games too.
+- st1_followup said "locker room": now "clubhouse".
+- wt_clinic said "some of those kids will be prospects one day": now "ballplayers".
+
+**Checks:**
+- **check-message-timing** reads every version (the banner from the printer; "You pick the nine").
+- **check-duplicates:** nine new pairs, each distinct and declared: the GM hellos' variants (golf, and the notes swap, when we're new, when they are, and later); golf with another GM in camp and on an in-season off day; the first day's two Ticket Office messages; the two ceremonial first pitches (Opening Day, the spring opener); the crowd messages; October's scouts and studio; and fd_open_practice and mo_spo_returning_fans again (it moves either side of the line as the words change). Two stale declarations dropped.
+
+**Checks run:** all 112 `check-*.mjs`; the season harness 3,828/3,828; screen tests 65 of 65; the records kept again.
+
+**App:** `tfo-v2-r312`.

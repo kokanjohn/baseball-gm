@@ -125,7 +125,9 @@ export function historyWith(state, from, atMs) {
   const id = personOf(state, from);
   const season = state?.seasonNum || 1;
   const theirs = withHistory(state)
-    .filter(c => (c._from === from || (id && c._senderId === id)) && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs <= atMs)
+    // (a person's: by who sent it, so someone new in the job starts afresh even where the old one's messages carry
+    //  the same `from`, r312 §122.206; a message with no sender id goes by its `from`)
+    .filter(c => (id ? (c._senderId ? c._senderId === id : c._from === from) : c._from === from) && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs <= atMs)
     .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
   const answers = theirs.map(_answer).filter(Boolean);
   const yes = answers.filter(a => a === 'yes').length, no = answers.filter(a => a === 'no').length;
