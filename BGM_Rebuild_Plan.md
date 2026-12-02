@@ -17354,3 +17354,24 @@ The crew's weather notices (WeatherMessages, pure) got more versions for the mos
 **Next** (the user's order): step 2, new sets for the gaps — the survey of what exists on each topic and the proposals, to the user before writing any. Hardcore's 10–12 is adjusted if it can't be reached naturally.
 
 **App:** `tfo-v2-r317`.
+
+---
+
+## §122.213 — Step 2: the survey and the user's choices (design, not yet built)
+
+**The survey** (Normal, four seasons, r317):
+- The day plan's draw is a ceiling; days run short because nothing real is due, not because the plan holds them back. Home game day 5.7 (plan ~8), road 4.6 (~6), off day 2.5 (~4), stretch run 4.3, postseason 2.7.
+- By the stretch run the regular pools are mostly spent; the stretch moments (StretchStory) come about 0.04 a day each.
+- The postseason sits outside the day plan (`DayPlan.IN_PLAN` is spring and the season only) and has almost nothing of its own: the groundskeeper and the stretch previews and results.
+- Notices (no choice) are 16–19% of game-day messages, 26% in the stretch run, 40% in the postseason.
+- The sim has no left/right (platoon) effect; only pitchers carry `hand`. So no platoon advice set.
+
+**The user's choices:**
+- **New sets:** postseason operations (family tickets, media day, celebration plans, playoff travel: small choices with money, mood or rest effects); an off-day plan (a workout or full rest, with a rest or mood effect, recurring); more recurring around-the-game sets for home and road game days. Not the series plan.
+- **Targets, both lowered** (a day still sends fewer when nothing real is due):
+  - Normal: home 6–8, road 5–6, off 3–4.
+  - Hardcore: home 8–10, road 7–9, off 5–7.
+- **Notices into decisions where natural:** the stretch previews and some postseason notices become choices with effects where a real choice exists; pure news stays a notice.
+- **The postseason joins the day plan,** with the game-day targets (home, road, off), filled by the new postseason sets.
+
+**Not built yet:** waits for the user's go.
