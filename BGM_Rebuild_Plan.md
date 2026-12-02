@@ -17375,3 +17375,56 @@ The crew's weather notices (WeatherMessages, pure) got more versions for the mos
 - **The postseason joins the day plan,** with the game-day targets (home, road, off), filled by the new postseason sets.
 
 **Not built yet:** waits for the user's go.
+
+---
+
+## §122.214 — The line between the GM and the manager, settled (the user's decision, Dec 2)
+
+This replaces §122.56's line and the first-day plan's note that "the lineup is the manager's call" (§122.x, the first day), which contradicted it. A large part of the game is fantasy baseball: the user picks the players and who plays.
+
+**The GM decides:**
+- who's on the club and who starts: the lineup, the bench, rest days, the rotation order, bullpen roles;
+- trades, free agents, waivers, call-ups, the IL, contracts and extensions;
+- the staff, the money, the ballpark, the fans, the weather calls at home;
+- serious discipline: fines, suspensions, anything touching a contract or the press.
+
+**The manager decides:** everything once the game starts (pitching changes, pinch-hitters, how relievers are used, when to pull a starter, pitch counts), game style and strategy, and any gap the GM leaves open (a worn-down player's rest when the message goes unanswered; call-ups at a missed deadline).
+
+**The grey areas (the user's rulings):**
+1. **Pregame work** (batting practice, early drills, a pitcher's bullpen session) is the manager's and the coaches'. It reaches the GM only when it needs something the GM controls: money, the field, staff, travel.
+2. **Coaching a player** (a swing change, a new pitch, extra work) is the coaches' call. The GM decides only when it costs money or a regular's playing time.
+3. **Clubhouse discipline** is split by size. The manager handles the small stuff (the GM may hear of it as news); the GM decides fines, suspensions, and anything touching a contract or the press.
+4. **Game style, strategy and in-game workload** are the manager's alone. No message asks the GM to set them, as a one-off or as a standing policy. A season-long workload (shutting an arm down) stays the GM's through the IL and the roster.
+
+**How a manager's or coach's decision reaches the GM:** only when it needs something the GM controls, causes a problem the GM owns (a player or agent unhappy about playing time, a sponsor or promotion clash, a medical risk), or concerns who starts (the GM's lineup).
+
+**Next:** a full audit of every message against this line, then a guard built into the checks so a new message can't cross it, before any new message sets (§122.213).
+
+---
+
+## §122.215 — The audit against the line (§122.214), and the user's decisions (design, not yet built)
+
+**What was checked:** the 385 live data messages (`data/cards-*.js`), the ~70 kinds written in code (from four audited seasons: roster, injuries, weather, deadline, stretch, offseason, callbacks), and every Compose topic. Most are on the GM's side of the line: the roster, the lineup, rest days, the rotation, bullpen roles, the IL, trades, signings, waivers, contracts, staff, money, the ballpark, the fans, the press, the city, serious discipline.
+
+**Over the line:**
+1. **Game strategy set by the GM** (a feature, §122.64 / r169): the Compose topics `mgr_hook` (quick hook / long leash) and `bc_tactics` (run more / less) overrule the manager's style, at a relationship cost.
+2. **Pregame work and training decided by the GM:** `mo_camp_win_hangover` (and `promise_hangover`), `sp14` (camp hard or light), `bg2` (a travel-day video session), `bg10` (homecoming early BP), `od7` (the trainers' full rest day), `mo_spo_starter_pitch_count` (a pitch-count cap).
+3. **Coaching with no money or playing time at stake:** `ag_form_bat`, `ag_form_arm_hot`, `ag_form_arm_cold` (extra work that costs only rest), `cb_slump` (a cage hour), `fd_pc_pitch` (a new pitch in spring), `od2` (an off-day cage session).
+4. **Small clubhouse matters:** `rd7` (a curfew), `x4` and its manager follow-up (the music), `coach_bench_mediator`.
+5. **The batting order:** `fd_mgr_order`, `compose_mgr_lineup`, `compose_hc_lineup`, the Compose topic `mgr_lineup` (the GM picks an order style); `rd1` also positions the outfield.
+6. **The off-day plan set** approved in §122.213 (a workout or full rest).
+
+**Fine, wording only:** the rainy-day batting practice question (WeatherMessages) is about the field staying open, the GM's; say so. `bg12` (a paid session) and `rd1`'s lineup part stay.
+
+**The user's decisions:**
+- **The batting order is the manager's.** The GM picks who starts and where they play; the manager orders them by his own style. The manager's style gains an order preference (today `strategyOf(team).order`, set by the GM). The Compose order topic becomes the manager explaining his order (information). `fd_mgr_order` and the lineup notes are rewritten to match.
+- **Game strategy is the manager's style, always.** The overrule is removed (`mgr_hook`, `bc_tactics` become information: how the manager and the bench coach play, and why). The GM's lever is hiring a manager whose style the GM wants.
+- **The over-the-line messages are rewritten where a natural GM decision exists** (money, the field, a player's playing time or role, the press), and retired where there's none.
+- **The off-day plan set is reframed** around the GM's angles: opening the building (a staff cost), a player's request to leave town, a family day at the park, a facility project in the empty park.
+
+**The guard (so it can't happen again):**
+- Every decision message (data or code) names why it's the GM's: roster, deal, staff, money, ballpark, fans, press, discipline, weather, or relations (the owner, the league, the city, other clubs). A new decision without one fails the checks.
+- A word scan fails a decision that talks strategy or practice (the hook, a pitch count, steals, bunts, batting practice, drills, a curfew, music, a video session) without one of those reasons.
+- The line is written into the repo as a rule file read before any message is written.
+
+**Order:** the line's fixes and the guard first (r318), then the new message sets of §122.213.
