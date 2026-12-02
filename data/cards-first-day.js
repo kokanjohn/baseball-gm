@@ -134,9 +134,10 @@ export const FIRST_DAY_CORE = Object.freeze({
   // ── The manager (a specific situation, never the lineup itself: that's ours) ──
   manager: [
     {id:'fd_mgr_order',
-   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
-   from:"staff:manager",
-   parts:{"open": ["You should hear this before the first game. {active_hitter_name} came to my office wanting to hit higher in the order and wasn't happy with my answer.", "Before the first game, you should know: {active_hitter_name} came in wanting to hit higher and didn't like my answer.", "Something before the first game. {active_hitter_name} asked me to move up in the order, and wasn't happy when I said no."], "ask": ["You pick the nine and how we build the order; I write it from there, and it says {active_hitter_name} hits where they hit. If you back me, I'll tell {active_hitter_name} it came from both of us.", "You pick the nine and how we build the order, and I write it from there; it has {active_hitter_name} where they are. Back me and I'll tell {active_hitter_name} it's from both of us.", "You pick the nine and the approach to the order; I write it, and {active_hitter_name} hits where they hit. With your backing, I'll say it came from both of us."], "stakes": ["If you'd rather, I'll sit down with {active_hitter_name} again and really listen, and they'll know you asked me to.", "Or I'll sit down with {active_hitter_name} again and really listen, and they'll know it was your idea.", "If you prefer, I'll hear {active_hitter_name} out properly, and they'll know you asked."], "close": ["Your call.", {"text": "I'd value your backing.", "when": {"tone": "warm"}}, {"text": "Either way, I'll handle it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
+   // r308 §122.202 in versions. r318 §122.214–215 the order is the manager's: the GM's part is whether to back the
+   // manager with the player (the staff), not the order itself.
+   from:"staff:manager", _gmReason:'staff',
+   parts:{"open": ["You should hear this before the first game. {active_hitter_name} came to my office wanting to hit higher in the order and wasn't happy with my answer.", "Before the first game, you should know: {active_hitter_name} came in wanting to hit higher and didn't like my answer.", "Something before the first game. {active_hitter_name} asked me to move up in the order, and wasn't happy when I said no."], "ask": ["You pick the nine; the order is mine, and it has {active_hitter_name} where they are. If you back me, I'll tell {active_hitter_name} it came from both of us.", "Who plays is yours and the order is mine, and mine has {active_hitter_name} where they are. Back me and I'll tell {active_hitter_name} it's from both of us.", "You pick who plays; I write the order, and {active_hitter_name} hits where they hit. With your backing, I'll say it came from both of us."], "stakes": ["If you'd rather, I'll sit down with {active_hitter_name} again and really listen, and they'll know you asked me to.", "Or I'll sit down with {active_hitter_name} again and really listen, and they'll know it was your idea.", "If you prefer, I'll hear {active_hitter_name} out properly, and they'll know you asked."], "close": ["Your call.", {"text": "I'd value your backing.", "when": {"tone": "warm"}}, {"text": "Either way, I'll handle it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["{active_hitter_name} and the batting order", "{active_hitter_name} wants to hit higher", "The batting order, before the first game"],
    preview:["You should hear this before the first game. {active_hitter_name} came to my office…", "{active_hitter_name} wants to move up…"],
@@ -153,29 +154,31 @@ export const FIRST_DAY_CORE = Object.freeze({
 
 export const FIRST_DAY_SECONDARY = Object.freeze([
   {id:'fd_pc_pitch',
-   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
-   from:"staff:pitchingCoach",
-   parts:{"open": ["I coach the pitchers, and I'm glad to finally meet you.", "I'm the pitching coach; glad to meet you at last.", "Good to meet you. I coach the pitchers."], "ask": ["{active_sp_name} wants to spend the spring throwing a new pitch in games. If it takes, it's a real weapon.", "{active_sp_name} wants to throw a new pitch in spring games. If it works, it's a real weapon.", "There's a new pitch {active_sp_name} wants to try in games this spring; if it takes, it's a weapon."], "stakes": ["If it doesn't, it's a spring of hard contact and a pitcher who has lost some confidence. I'm fine either way, but the clubhouse will know it came from you.", "If not, it's a spring of hard contact and lost confidence. Either is fine with me, and the clubhouse will know it was your call.", "If it doesn't, hard contact all spring and a shaken pitcher. I'm fine either way; the room will know it came from you."], "close": ["Your call.", "What do you think?", {"text": "I'd enjoy the project.", "when": {"tone": "warm"}}, {"text": "Let me know.", "when": {"tone": "cool"}}]},
+   // r308 §122.202 in versions. r318 §122.214–215 the line: the new pitch is the coach's call; the GM's part is the
+   // pitch lab (money).
+   from:"staff:pitchingCoach", _gmReason:'money',
+   parts:{"open": ["I coach the pitchers, and I'm glad to finally meet you.", "I'm the pitching coach; glad to meet you at last.", "Good to meet you. I coach the pitchers."], "ask": ["{active_sp_name} is adding a new pitch this spring, and I'm letting them throw it in games. If it takes, it's a real weapon.", "{active_sp_name} and I are building a new pitch this spring, in games. If it works, it's a real weapon.", "There's a new pitch {active_sp_name} is learning this spring; I want it in games. If it takes, it's a weapon."], "stakes": ["A pitch-design session at the lab would get it there weeks sooner: they measure the spin and shape it. It's {misc_cost_xs}.", "The lab across town can measure the spin and shape the pitch in an afternoon. That's {misc_cost_xs}, and weeks of trial and error saved.", "What would speed it up is a session at the pitch-design lab, {misc_cost_xs}."], "close": ["Without it, we'll learn it the old way.", "If not, we'll do it by feel.", {"text": "Either way, I'm excited about it.", "when": {"tone": "warm"}}, {"text": "Your call on the money.", "when": {"tone": "cool"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
-   subject:["Introductions, and a new pitch", "A new pitch for {active_sp_name}?", "{active_sp_name} wants to try something"],
-   preview:["I coach the pitchers. One of them wants to try something new…", "A new pitch for {active_sp_name}…"],
-   yesMsg:["{active_sp_name} is grinning. We start in the bullpen tomorrow.", "{active_sp_name} is grinning; bullpen tomorrow."],
-   noMsg:["Simple it is. {active_sp_name} will get over it.", "Simple, then. {active_sp_name} will get over it."],autoResolve:'no',type:'normal',tag:'ROSTER',sender:"{pitching_coach_name} (Pitching Coach)",avatar:'⚾',
-   yesLabel:'Let Them Try It',noLabel:'Keep It Simple',
-   yesEffect:{morale:2,ovr:1},noEffect:{morale:-1},
+   subject:["Introductions, and a new pitch", "A new pitch for {active_sp_name}", "{active_sp_name} is trying something"],
+   preview:["I coach the pitchers. One of them is trying something new…", "A new pitch for {active_sp_name}…"],
+   yesMsg:["The lab session is booked. {active_sp_name} is grinning.", "Booked; {active_sp_name} can't wait."],
+   noMsg:["We'll learn it the old way, in the bullpen.", "The old way, then: bullpen work and feel."],autoResolve:'no',type:'normal',tag:'COACHING',sender:"{pitching_coach_name} (Pitching Coach)",avatar:'⚾',
+   yesLabel:'Book the Pitch Lab',noLabel:'Learn It the Old Way',
+   yesEffect:{ovr:1},noEffect:{},_budgetCost:'misc_cost_xs',
    _ttl:3},
 
   {id:'fd_hc_swing',
-   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
-   from:"staff:hittingCoach",
-   parts:{"open": ["Skipping the hellos: {active_hitter_name} wants to tear the swing down this spring and rebuild it.", "Hellos later. {active_hitter_name} wants to rebuild the swing from scratch this spring.", "Straight to it: {active_hitter_name} wants to tear down the swing and rebuild it this spring."], "ask": ["Spring is the time to do it, and the new swing could be better than the old one.", "If it's going to happen, spring is when, and the new one could be better.", "Spring's the right time, and the result could beat the old swing."], "stakes": ["It could also leave {active_hitter_name} lost at the plate in the first weeks of the season.", "It could also leave them lost at the plate early in the season.", "Or they could be lost at the plate for the first weeks."], "close": ["Your call.", "What do you think?", {"text": "I'm game if you are.", "when": {"tone": "warm"}}, {"text": "Let me know.", "when": {"tone": "cool"}}]},
+   // r308 §122.202 in versions. r318 §122.214–215 the line: the swing work is the coach's call; the GM's part is the
+   // outside help (money).
+   from:"staff:hittingCoach", _gmReason:'money',
+   parts:{"open": ["Skipping the hellos: {active_hitter_name} and I are rebuilding the swing this spring.", "Hellos later. {active_hitter_name} wants a new swing, and we're building it this spring.", "Straight to it: {active_hitter_name} is tearing down the swing this spring, and I'm on board."], "ask": ["Spring is the time to do it, and the new swing could be better than the old one.", "If it's going to happen, spring is when, and the new one could be better.", "Spring's the right time, and the result could beat the old swing."], "stakes": ["A swing consultant who does exactly this could spend two weeks of camp with us, {misc_cost_xs}, so it's settled before the season instead of during it.", "I'd like to bring in a swing consultant for two weeks of camp: {misc_cost_xs}, and a lot less risk of {active_hitter_name} being lost at the plate in April.", "There's a consultant who rebuilds swings for a living. Two weeks of camp is {misc_cost_xs}, and it gets the new swing settled by Opening Day."], "close": ["Without it, we'll do it ourselves.", "If not, it's the two of us in the cage.", {"text": "I'm game either way.", "when": {"tone": "warm"}}, {"text": "Your call on the money.", "when": {"tone": "cool"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
-   subject:["{active_hitter_name} wants to rebuild the swing", "A new swing for {active_hitter_name}?", "Tearing down {active_hitter_name}'s swing"],
-   preview:["Skipping the hellos: one of the hitters wants to tear the swing down…", "{active_hitter_name} wants a new swing…"],
-   yesMsg:["We start in the cage tomorrow. Ask me in a month.", "Cage tomorrow. Ask me in a month."],
-   noMsg:["The swing stays. {active_hitter_name} is disappointed, but it's a good swing.", "The swing stays; {active_hitter_name} is disappointed, and it's a good swing."],autoResolve:'no',type:'normal',tag:'ROSTER',sender:"{hitting_coach_name} (Hitting Coach)",avatar:'🏏',
-   yesLabel:'Rebuild It',noLabel:'Leave It Alone',
-   yesEffect:{ovr:1,morale:1},noEffect:{morale:-1},
+   subject:["{active_hitter_name} is rebuilding the swing", "A new swing for {active_hitter_name}", "Help with {active_hitter_name}'s swing"],
+   preview:["Skipping the hellos: one of the hitters is rebuilding the swing…", "{active_hitter_name} wants a new swing…"],
+   yesMsg:["The consultant is in camp next week.", "Two weeks of camp with the consultant, starting next week."],
+   noMsg:["It's the two of us in the cage, then.", "We'll build it ourselves."],autoResolve:'no',type:'normal',tag:'COACHING',sender:"{hitting_coach_name} (Hitting Coach)",avatar:'🏏',
+   yesLabel:'Bring In the Consultant',noLabel:'Do It Ourselves',
+   yesEffect:{ovr:1},noEffect:{},_budgetCost:'misc_cost_xs',
    _ttl:3},
 
   {id:'fd_radio',

@@ -183,14 +183,14 @@ const mgr = await page.evaluate(() => document.getElementById('ts-swap-modal')?.
 check('the manager\'s sheet: rating, style and what it means, contract and relationship', /Manager/.test(mgr) && /Rating\s*\S.*\(\d+\)/.test(mgr) && /Style\s*(Runner|Station to station|Quick hook|Rides the starters)/.test(mgr)
       && !/Overruled/.test(mgr) && /Contract/.test(mgr) && /Relationship with you/.test(mgr), mgr.slice(0, 300));
 await page.click('#ts-swap-close'); await page.waitForTimeout(300);
-// §122.64 playing against the manager's style: the sheet says so.
+// r318 §122.215 the style is the manager's alone: an old save's overrule changes nothing on the sheet.
 await page.evaluate(async () => {
   const SM = await import('/baseball-gm/store/StateManager.js'); const M = await import('/baseball-gm/engine/ManagerEngine.js');
   SM.mutate(s => { const st = M.styleOf(s.userTeam.coachingStaff.manager); s.userTeam.strategy = { ...(s.userTeam.strategy || {}), [st.part]: 'normal' }; });
 });
 await page.click('.staff-card-tap[data-staff="manager"]'); await page.waitForTimeout(500);
 const mgr2 = await page.evaluate(() => document.getElementById('ts-swap-modal')?.innerText || '');
-check('overruled: the sheet says what the club plays instead', /Overruled: you have (Run Normally|Normal Hook)/.test(mgr2), mgr2.slice(0, 300));
+check('the style is the manager\'s: no overrule on the sheet, even from an old save', !/Overruled/.test(mgr2) && /Style\s*(Runner|Station to station|Quick hook|Rides the starters)/.test(mgr2), mgr2.slice(0, 300));
 await page.screenshot({ path: `${out}/staff-manager-${theme}.png` });
 await page.click('#ts-swap-close'); await page.waitForTimeout(300);
 // r145 the club funds pill in the header opens Team → Finances (from another tab).

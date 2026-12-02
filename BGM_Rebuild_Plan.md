@@ -17428,3 +17428,56 @@ This replaces §122.56's line and the first-day plan's note that "the lineup is 
 - The line is written into the repo as a rule file read before any message is written.
 
 **Order:** the line's fixes and the guard first (r318), then the new message sets of §122.213.
+
+---
+
+## §122.216 — r318: the line enforced (built to §122.214–215)
+
+**The order and the strategy are the manager's.**
+- `Strategy.strategyOf` reads the running game and the hook from the club's manager's style (`MANAGER_STYLES`, moved into Strategy.js; ManagerEngine re-exports it): the style's part plays the manager's way, the other part normal. A stored `team.strategy.run/hook` (an old save's overrule) no longer counts.
+- The batting order: the manager picks the style that fits the nine the GM plays (`managerOrder` = `recommendOrder`, sticky to the one he kept); the sim uses it for our club; after each game `settleOrder` keeps the style he used.
+- Gone: the overrule (`Managers.overruled`), its halved late-game edge (`MGR_OVERRULED`), its wear on the relationship (`afterGame`, `MGR_FRICTION`). `set_strategy` is a no-op kept for a reply already in a save.
+- Compose: the Manager on the batting order and on the hook, and the Bench Coach on the running game, explain how the manager does it (information, no choices). The topic descriptions say so. The manager's sheet on Team shows the style (no "Overruled").
+
+**The messages over the line:**
+- **Rewritten:**
+  - The coaches' hot bat, hot arm and cold arm (`ag_form_*`): the extra work is the coach's; the GM is asked for paid help. That's a high-speed camera rig, a lab session or a delivery specialist, `misc_cost_xs`, +1 OVR. On an off day, the cold arm asks to open the closed building.
+  - `od2` (open the closed building for a hitter's off-day cage hour: staff overtime).
+  - `od7` (the trainers' recovery day: therapists and the clinic, `misc_cost_sm`, the club rested for the next game).
+  - `fd_pc_pitch` (the pitch lab) and `fd_hc_swing` (a swing consultant): first-spring coaches asking for money.
+  - `fd_mgr_order` (who plays is the GM's, the order the manager's; back the manager with the player).
+  - `rd1` (only which bats play the series; no positioning or order).
+  - The slump follow-up (`cb_slump`: three games out of the lineup for cage work, `train_hitter`).
+  - The post-deadline meeting (the manager holds it; the GM is asked to speak).
+  - The rainy-day batting practice question: the field, the tarp at the first drop or open.
+- **Retired** (no GM angle): `rd7` (a curfew), `bg2` (a travel-day video session), `bg10` (homecoming early BP; the fans' side is `bg6`'s), `coach_bench_mediator`, `x4` and its follow-ups (the music), `sp14` (camp hard or light), `mo_camp_win_hangover`, `mo_spo_starter_pitch_count`. The moments and the first day now skip retired messages (they didn't).
+
+**The guard:**
+- `engine/GmLine.js` (pure): `gmReason(card)`, `isDecision`, `fromStaff`, `practiceWords`.
+  - Every decision is the GM's for a reason, either named (`_gmReason`) or derived. It derives from money (a cost, a revenue token, a dollar amount), a roster action (not the coaching ones), the sender's department, or a roster, deal, discipline, ownership or marketing tag.
+  - COACHING, TRAINING, CULTURE and GENERAL derive nothing.
+  - A staff decision with no reason fails.
+  - A staff decision that talks practice or strategy (a hook, a pitch count, steals, bunts, batting practice, drills, a curfew, the music, a video session) must name its reason.
+- Named where the reason is a relationship or the roster: the GM speaking to the clubhouse (`mo_take_clubhouse`, `mo_camp_lose_reset`, `mo_od_lineup_speech`, `pg_locker_room`); the manager's standing (`mo_take_manager`); who starts (`mo_spo_lineup_kids`, `wt_exit`, `wt_winterball`); `wt_clinic` (fans); `bg12`, `ag_scout` (money); the farewell tour (fans); `deadline_player` (deal); `os_priority` (roster).
+- `tools/harness/check-gm-line.mjs` (new, 17):
+  - every data decision (325);
+  - the manager's strategy and order;
+  - every code-written decision over a new club's first 170 days, with the GM answering (231 messages, 41 kinds).
+- `CLAUDE.md` (new, in the repo): the line and the standing rules, read by every session.
+
+**Checks changed:**
+- check-managers: no overrule; an old save's stored overrule doesn't count.
+- check-compose-strategy and test-compose-strategy-ui: the replies are information; the sim follows the manager.
+- test-fa-screens-ui: no "Overruled".
+- check-callbacks: the slump follow-up.
+- check-gm-profile: od2's default.
+- check-duplicates: two stale pairs dropped, and the cold arm's off-day angle with three versions.
+- check-message-timing: the batting-order message, by its new words.
+- check-message-parts: bg2 retired.
+- check-tag-ups: the running game set through every club's manager.
+- check-weather-cards: if the bullpen game's long man left the club between the games (a pitcher-bench arm put on waivers by a roster answer), whoever is in turn starts. The engine's own rule; the run's world changed and found it.
+- sw.js precaches `engine/GmLine.js`.
+
+**Checks run:** all 114 `check-*.mjs` (the five that failed in the batch fixed and rerun); the records kept again (contender-2, ember-1, important-1: the retired messages and the new words); the season harness 3,832/3,832; screen tests 65 of 65.
+
+**App:** `tfo-v2-r318`.

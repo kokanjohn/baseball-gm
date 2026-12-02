@@ -30,19 +30,19 @@ export const OFFDAY_POOL = [
    _relYes:{pl_nm:2},_relNo:{pl_nm:-2},_budgetCost:'misc_cost_xs'},
 
   {id:'od2',
-   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
-   from:"staff:hittingCoach",
-   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) wants to come in today and hit.", "{active_hitter_name} ({active_hitter_pos}) asked to use the off day for cage work.", "{active_hitter_name} ({active_hitter_pos}) called this morning about coming in to hit."], "ask": ["The swing has been a tick late all week, and an hour in the cage on an empty day is the best chance to fix it.", "The swing has been late all week. An hour in an empty cage is the best shot at fixing it.", "They've been a tick late all week, and a quiet hour in the cage is the fix I'd want."], "stakes": ["It costs them the day off, and a few of the others will feel they should come in too.", "It means no day off for them, and a few others will feel they have to come in too.", "They lose the day off, and the others will notice who came in."], "close": ["Or everyone takes the day, and we work on it in batting practice.", "Or everyone rests, and we work on it in BP.", {"text": "Or everyone rests and we get to it in BP. Either way, we'll get it fixed.", "when": {"tone": "warm"}}, {"text": "Or they rest, and we'll fix it in BP. I'm good either way.", "when": {"tone": "warm"}}, {"text": "Or everyone rests.", "when": {"tone": "cool"}}, {"text": "Or we wait for BP.", "when": {"tone": "cool"}}]},
+   // r308 §122.202 in versions. r318 §122.214–215 the line: the work is the coach's; the GM's part is opening the
+   // closed building on the off day (the staff on overtime).
+   from:"staff:hittingCoach", _gmReason:'money',
+   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) wants to come in today and hit.", "{active_hitter_name} ({active_hitter_pos}) asked to use the off day for cage work.", "{active_hitter_name} ({active_hitter_pos}) called this morning about coming in to hit."], "ask": ["The swing has been a tick late all week, and an hour in the cage on an empty day is the best chance to fix it. I'm happy to be there.", "The swing has been late all week. An hour in an empty cage is the best shot at fixing it, and I'll come in for it.", "They've been a tick late all week, and a quiet hour in the cage is the fix I'd want. I'll be there."], "stakes": ["The building is closed today, so it means a clubhouse attendant and security on overtime: {misc_cost_xs}.", "With the park closed, opening the cage takes an attendant and security on overtime, {misc_cost_xs}.", "Opening the building on an off day is {misc_cost_xs} in overtime for the attendant and security."], "close": ["Or it waits for batting practice.", "Or we get to it in BP.", {"text": "Or it waits for BP. We'll get it fixed either way.", "when": {"tone": "warm"}}, {"text": "Or we fix it in BP. I'm good either way.", "when": {"tone": "warm"}}, {"text": "Or it waits.", "when": {"tone": "cool"}}, {"text": "Or we wait for BP.", "when": {"tone": "cool"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
-   subject:["An off-day workout for {active_hitter_name}", "{active_hitter_name} wants to hit today", "Cage work on the off day?"],
+   subject:["An off-day workout for {active_hitter_name}", "{active_hitter_name} wants to hit today", "Open the cage on the off day?"],
    preview:["{active_hitter_name} wants to come in today and hit…", "{active_hitter_name} asked about the cage today…"],
    yesMsg:["The cage is open. We'll be there until it clicks.", "Cage is open; we'll stay until it's right."],
-   noMsg:["Everyone rests. We'll get to it in BP.", "A day off for all. We'll work on it in BP."],autoResolve:'no',_weight:1.0,type:'normal',tag:'TRAINING',sender:'{hitting_coach_name} (Hitting Coach)',avatar:'🎯',
+   noMsg:["The building stays closed. We'll get to it in BP.", "Closed today; we'll work on it in BP."],autoResolve:'no',_weight:1.0,type:'normal',tag:'TRAINING',sender:'{hitting_coach_name} (Hitting Coach)',avatar:'🎯',
    _minGames:10,_repeat:{gapDays:18,max:3},_offDayBy:14,
-   yesLabel:'Open the Cage',noLabel:'Everyone Rests',
-   yesEffect:{morale:-1},noEffect:{morale:1},
+   yesLabel:'Open the Building',noLabel:'Keep It Closed',
+   yesEffect:{},noEffect:{},_budgetCost:'misc_cost_xs',
    onYes:'offday_session',_trainGain:1},
-
   {id:'od3',_retired:true,_retiredWhy:'merged into ag_form_arm_cold offday angle (§122.195)',autoResolve:'no',_weight:1.0,type:'normal',tag:'TRAINING',sender:'{pitching_coach_name} (Pitching Coach)',avatar:'⚾',
    _minGames:10,_repeat:{gapDays:18,max:3},_offDayBy:13,
    subject:"A bullpen session for {active_bp_who}",
@@ -96,17 +96,18 @@ export const OFFDAY_POOL = [
    _expiresAfterMs:2*3600000},
 
   {id:'od7',
-   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
-   from:"dept:trainers",
-   parts:{"open": ["The legs are heavy after the last stretch.", "After the last run of games, the legs are heavy.", "We can see it in the treatment room: the legs are heavy after this stretch."], "ask": ["We'd like the whole team out of the building today — no early work, no treatment unless it's needed — and a later report time tomorrow.", "We'd like the building empty today: no early work, treatment only if it's needed, and a later report time tomorrow.", "Our ask: nobody in the building today, no early work or treatment unless needed, and report time pushed back tomorrow."], "stakes": ["Everyone comes back fresher. The coaches would rather keep tomorrow's early work; they think the edge is in the routine.", "They come back fresher. The coaches would keep tomorrow's early work, though; they believe in the routine.", "The players come back fresh. The coaches disagree: they want the early work, and the routine."], "close": ["Your call.", "What would you like?", "Let us know."]},
+   // r308 §122.202 in versions. r318 §122.214–215 the line: the off day's schedule is the staff's; the GM's part is
+   // paying for a recovery day (the therapists, the clinic's tubs).
+   from:"dept:trainers", _gmReason:'money',
+   parts:{"open": ["The legs are heavy after the last stretch.", "After the last run of games, the legs are heavy.", "We can see it in the treatment room: the legs are heavy after this stretch."], "ask": ["We'd like to make today a real recovery day: massage therapists brought in, and the sports clinic's cold tubs and pool booked for the afternoon.", "We'd like a recovery day today: outside massage therapists, and the clinic's tubs and pool for the afternoon.", "Our ask: bring in massage therapists today and book the sports clinic's recovery rooms for the afternoon."], "stakes": ["It's {misc_cost_sm}, and the players come back fresher for the next game.", "The cost is {misc_cost_sm}; the next game, they'd play on fresh legs.", "It runs {misc_cost_sm}, and it shows the next time out."], "close": ["Or they rest on their own, the usual way.", "Or the usual off day: rest on their own.", "Let us know."]},
    body:"{@open} {@ask} {@stakes} {@close}",
-   subject:["A real day of rest", "A full day off for the legs", "Rest, or the routine?"],
+   subject:["A real day of recovery", "A recovery day for the legs", "Recovery, on an off day"],
    preview:["The legs are heavy after the last stretch…", "After the last run of games…"],
-   yesMsg:["Building's closed. Report time is pushed back tomorrow.", "The building is closed, and report time moves back tomorrow."],
-   noMsg:["Usual schedule tomorrow. Early work as planned.", "The usual schedule: early work tomorrow."],autoResolve:'no',_weight:0.8,type:'normal',tag:'HEALTH',sender:'Head Trainer',avatar:'🩹',
+   yesMsg:["The therapists are here, and the clinic is booked for the afternoon.", "Recovery day: therapists in, the clinic booked."],
+   noMsg:["The usual off day; they rest on their own.", "They're resting on their own today."],autoResolve:'no',_weight:0.8,type:'normal',tag:'HEALTH',sender:'Head Trainer',avatar:'🩹',
    _minGames:30,_repeat:{gapDays:20,max:2},_offDayBy:12,
-   yesLabel:'Full Rest',noLabel:'Usual Schedule',
-   yesEffect:{teamFresh:1,morale:2},noEffect:{morale:1},
+   yesLabel:'Book the Recovery Day',noLabel:'The Usual Off Day',
+   yesEffect:{teamFresh:1,morale:1},noEffect:{},_budgetCost:'misc_cost_sm',
    },
 
   // ── the off day's news ──
@@ -144,19 +145,19 @@ export const OFFDAY_POOL = [
 export const ROAD_POOL = [
 
   {id:'rd1',
-   // r308 §122.202 in versions (the facts, the choices and the effects as they were)
-   from:"staff:benchCoach",
-   parts:{"open": ["The park in {road_city} plays {park_quirk}.", "{road_city}'s park plays {park_quirk}, and it changes how the game goes there.", "We're in {road_city}, where the park plays {park_quirk}."], "ask": ["I'd like to shade the lineup to it for the series — a different bat or two at the bottom of the order, the outfield positioned for it.", "For the series, I'd tilt the lineup to it: a bat or two at the bottom, the outfield set up for the park.", "I want to build the lineup around it this series, with a couple of changes at the bottom of the order and the outfield positioned for it."], "stakes": ["It squeezes a little more out of the series, but a couple of regulars will lose at-bats and notice.", "We'd get a little more out of the park; a couple of regulars would lose at-bats, and they'd notice.", "It's an edge, a small one, and it costs a couple of regulars some at-bats."], "close": ["Or we play our game and let the park be the park.", "Or we stick with our lineup and let the park be what it is.", {"text": "Or we play our game, and I'm fine with that too.", "when": {"tone": "warm"}}, {"text": "Or we play our game; that's fine too.", "when": {"tone": "warm"}}, {"text": "Or we play our game.", "when": {"tone": "cool"}}, {"text": "Or we don't.", "when": {"tone": "cool"}}]},
+   // r308 §122.202 in versions. r318 §122.214–215 the line: who plays is the GM's (the lineup); the order and the
+   // positioning are the manager's, so the ask is only which bats play the series.
+   from:"staff:benchCoach", _gmReason:'roster',
+   parts:{"open": ["The park in {road_city} plays {park_quirk}.", "{road_city}'s park plays {park_quirk}, and it changes how the game goes there.", "We're in {road_city}, where the park plays {park_quirk}."], "ask": ["I'd shade the lineup to it for the series: a different bat or two for this park.", "For the series, I'd tilt the lineup to it, with a bat or two swapped in for the park.", "I want a couple of different bats in the lineup this series, picked for the park."], "stakes": ["It squeezes a little more out of the series, but a couple of regulars will lose at-bats and notice.", "We'd get a little more out of the park; a couple of regulars would lose at-bats, and they'd notice.", "It's an edge, a small one, and it costs a couple of regulars some at-bats."], "close": ["Or we play our lineup and let the park be the park.", "Or we stick with our lineup and let the park be what it is.", {"text": "Or we play our lineup, and I'm fine with that too.", "when": {"tone": "warm"}}, {"text": "Or we play our lineup; that's fine too.", "when": {"tone": "warm"}}, {"text": "Or we play our lineup.", "when": {"tone": "cool"}}, {"text": "Or we don't.", "when": {"tone": "cool"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["How the park in {road_city} plays", "Shading the lineup for {road_city}", "The park in {road_city}"],
    preview:["The park in {road_city} plays {park_quirk}…", "{road_city}'s park plays {park_quirk}…"],
    yesMsg:["Lineup shaded for the park.", "The lineup is set for the park."],
    noMsg:["Our lineup, our game.", "We play it straight."],autoResolve:'no',_weight:1.0,type:'normal',tag:'COACHING',sender:'{bench_coach_name} (Bench Coach)',avatar:'💬',
    _requiresAway:true,_repeat:{gapDays:10,max:4},
-   yesLabel:'Shade the Lineup',noLabel:'Play Our Game',
+   yesLabel:'Shade the Lineup',noLabel:'Play Our Lineup',
    yesEffect:{},noEffect:{morale:1},
    },
-
   {id:'rd2',_retired:true,_retiredWhy:'merged into ag_media_win road angle (§122.195)',autoResolve:'no',_weight:0.8,type:'normal',tag:'MARKETING',sender:'PR Dept.',avatar:'📣',
    _requiresRoad:true,_oncePerSeries:true,_repeat:{gapDays:14,max:3},
    subject:"The morning show in {road_city}",
@@ -254,7 +255,7 @@ export const ROAD_POOL = [
    yesEffect:{morale:1},noEffect:{morale:-1},
    _budgetCost:'misc_cost_xs'},
 
-  {id:'rd7',
+  {id:'rd7', _retired:true, _retiredWhy:'r318 §122.214–215: a curfew is the manager\'s (small clubhouse matters); no GM angle',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["A few of the players have plans in {road_city} tonight, and it's the kind of town where a night out turns into a late one.", "Some of the players are heading out in {road_city} tonight, and nights out here run late.", "{road_city} on a free night: a few of the players have plans, and this town keeps them out late."], "ask": ["I can set a curfew — midnight, rooms checked — and we'll be sharper tomorrow.", "I'd like to set a midnight curfew, with rooms checked, so we're sharp tomorrow.", "A curfew at midnight, rooms checked, would keep us sharp tomorrow."], "stakes": ["They'll grumble, and the veterans don't like being treated like kids.", "They won't like it, and the veterans hate being treated like kids.", "The veterans will take it as an insult, and everyone will grumble."], "close": ["Or we trust them.", "Or we trust them to be smart.", {"text": "Or we trust them. I'd understand that call.", "when": {"tone": "warm"}}, {"text": "Or we trust them; I'm comfortable with that too.", "when": {"tone": "warm"}}, {"text": "Or we trust them.", "when": {"tone": "cool"}}, {"text": "Your call.", "when": {"tone": "cool"}}]},

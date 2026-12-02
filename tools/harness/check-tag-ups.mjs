@@ -23,7 +23,9 @@ let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? `\n      ${info}` : ''}`); };
 const N = 900;   // (r228 fewer runners stranded on third: a larger sample for the speed check)
 const measure = (runStyleKey) => {
-SM.mutate(s => { s.userTeam.strategy = { ...(s.userTeam.strategy || {}), run: runStyleKey }; for (const t of s.leagueTeams) t.strategy = { ...(t.strategy || {}), run: runStyleKey }; });
+// r318 §122.215 the running game is the manager's style: every club's manager set to the style that runs this way
+const styleKey = { more: 'runner', less: 'station', normal: 'quickHook' }[runStyleKey];
+SM.mutate(s => { s.userTeam.coachingStaff.manager.style = styleKey; for (const t of s.leagueTeams) if (t.manager) t.manager.style = styleKey; });
 const c = { situations: [], deep: [0, 0], shallow: [0, 0], mid: [], r3: 0, sent: 0, safe: 0, out3rd: 0, sf: 0, pop3: 0, popScored: 0, r2: 0, r2go: 0, r2out: 0, byF: { LF: [0, 0], CF: [0, 0], RF: [0, 0] }, r1: 0, r1go: 0, runs: 0, sfThirdOut: 0 };
 for (let i = 0; i < N; i++) {
   const opp = st.leagueTeams[i % st.leagueTeams.length];
@@ -78,7 +80,6 @@ check(`runner on second to an open third: LF ${pc(c.byF.LF[1], c.byF.LF[0])}, CF
 check(`first to second: rare (${pc(c.r1go, c.r1)})`, r(c.r1go, c.r1) > 0.01 && r(c.r1go, c.r1) < 0.15);
 const em = expect(STRATEGY.run.more), en = expect(STRATEGY.run.normal), el = expect(STRATEGY.run.less);
 check(`the running game, the same flies: Run More ${Math.round(em * 100)}% · Normally ${Math.round(en * 100)}% · Run Less ${Math.round(el * 100)}% sent from third`, em > en && en > el);
-SM.mutate(s => { s.userTeam.strategy = { ...(s.userTeam.strategy || {}), run: 'more' }; for (const t of s.leagueTeams) t.strategy = { ...(t.strategy || {}), run: 'more' }; });
 const more = measure('more'), less = measure('less');
 check(`…and in the games: Run More ${pc(more.sent, more.r3)} vs Run Less ${pc(less.sent, less.r3)} sent`, r(more.sent, more.r3) > r(less.sent, less.r3));
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);

@@ -23,7 +23,7 @@ import { evaluateTrade, remainingShare, yearsAfterThis, rapportGrade, rapportOf,
 import { coachRead, programRead, restRead, healthRead, isPitcher as isArm, teachRead, stretchRead, whoRead, WHO_SKILLS } from './PlayerWork.js';
 import { PLAYER_WORK, POSITION_RULES } from '../data/constants.js';
 import { posLabel, pitchRoles, primaryPos } from './Positions.js';   // r163 §122.35, r206
-import { strategyOf, battingOrder, recommendOrder, styleChoices, ORDER_STYLES, RUN_STYLES, HOOK_STYLES, penRolesOf } from './Strategy.js';   // r169
+import { strategyOf, recommendOrder, penRolesOf } from './Strategy.js';   // r169
 import * as Managers from './ManagerEngine.js';   // §122.64
 import { bullpenRoles } from './PitchingEngine.js';   // r169
 import { PROMOTIONS, FIELD_CARE, FA_WATCH } from '../data/constants.js';   // r169, r170, r204
@@ -936,7 +936,11 @@ W.sc_opponent = (f, r, who) => {
 const styleWord = { classic: 'the traditional way, with speed and contact at the top and power in the middle',
                     onbase: 'with our best contact hitters at the top', best: 'with our best bats at the top' };
 
-/** The Manager on the batting order: how it's built, and how the GM wants it built. */
+/**
+ * The Manager on the batting order: how it's built, and why. r318 §122.214–215 the order is the manager's: the GM
+ * picks who plays and where; the manager orders them (the style that fits the nine, sticky: Strategy.managerOrder).
+ * Information, no decision.
+ */
 W.mgr_lineup = (f, r, who) => {
   const out = [];
   const lu = f.lineup();
@@ -952,18 +956,15 @@ W.mgr_lineup = (f, r, who) => {
   const hot = lu.map(x => ({ p: x.p, b: bats[x.p.id] })).filter(x => x.b && x.b.ab >= 18 && avgOf(x.b.h, x.b.ab) >= .330).sort((a, b) => avgOf(b.b.h, b.b.ab) - avgOf(a.b.h, a.b.ab))[0];
   const cold = lu.map(x => ({ p: x.p, b: bats[x.p.id], i: lu.indexOf(x) })).filter(x => x.b && x.b.ab >= 20 && avgOf(x.b.h, x.b.ab) < .190).sort((a, b) => avgOf(a.b.h, a.b.ab) - avgOf(b.b.h, b.b.ab))[0];
   if (hot) out.push(`${hot.p.name} is the hottest bat we have: ${line(hot.b)} over the last ${plural(hot.b.g, 'game')}.`);
-  if (cold) out.push(`${cold.p.name} is ${line(cold.b)} over the last ${plural(cold.b.g, 'game')}.${cold.i <= 3 ? ' That\'s a lot of at-bats to give a cold bat near the top.' : ''}`);
+  if (cold) out.push(`${cold.p.name} is ${line(cold.b)} over the last ${plural(cold.b.g, 'game')}.${cold.i <= 3 ? ' That\'s a lot of at-bats to give a cold bat near the top, and I\'m watching it.' : ''}`);
   const hurt = f.injured().filter(p => p.pos !== 'SP' && p.pos !== 'RP');
   if (hurt.length) out.push(`We're still without ${list(hurt.slice(0, 2).map(p => p.name))}, so it's not the order I'd draw up healthy.`);
-  out.push(rec === cur ? `I'd keep it the way it is, but it's your call how we build it.` : `I'd build it ${styleWord[rec]}. It's your call.`);
-  const top5 = (k) => battingOrder(nine, k).slice(0, 5).map(p => p.name).join(', ');
-  return {
-    body: out, memo: { order: cur, rec },
-    decision: { team: true, onYes: 'set_strategy', choices: styleChoices('order', cur, rec, (k) => `${ORDER_STYLES[k].sub}: ${top5(k)}`), expiresInMs: 3 * MS_DAY },
-  };
+  out.push(rec === cur ? `With the nine you're playing, that's the order I'll keep.` : `With the nine you're playing now, I'm switching to building it ${styleWord[rec]}, starting next game.`);
+  out.push(`Who plays and where is yours; if you want a different look at the top, a different nine is how to get it.`);
+  return { body: out, memo: { order: cur, rec } };
 };
 
-/** The Manager on the hook: how long the starters stay in. */
+/** The Manager on the hook: how long the starters stay in, and why. r318 §122.215 the manager's style: information. */
 W.mgr_hook = (f, r, who) => {
   const out = [];
   const cur = strategyOf(f.u).hook;
@@ -973,26 +974,19 @@ W.mgr_hook = (f, r, who) => {
   const R = sum(rot), P = sum(pen.map(x => x.p));
   const rEra = eraOf(R.er, R.ip), pEra = eraOf(P.er, P.ip);
   const worn = pen.filter(x => x.status !== 'fresh').length;
-  let rec = 'normal';
   if (R.ip >= 40 && P.ip >= 20) {
     out.push(`Our starters are going ${(R.ip / Math.max(1, R.gs)).toFixed(1)} innings a start with a ${rEra.toFixed(2)} ERA. The bullpen is at ${pEra.toFixed(2)}.`);
-    if (pEra <= rEra - 0.75 && worn <= 1) { rec = 'quick'; out.push(`The bullpen has been the better group. Getting to it earlier would save us runs.`); }
-    else if (pEra >= rEra + 0.75 || worn >= Math.ceil(pen.length / 2)) { rec = 'long'; out.push(worn >= Math.ceil(pen.length / 2) ? `The bullpen is worn down: ${plural(worn, 'arm')} need${worn === 1 ? 's' : ''} rest. The starters have to carry more for a while.` : `The starters have been the better group, so I'd let them work deeper.`); }
-    else out.push(`The two groups are close, so the starters go as far as their stamina carries them.`);
+    if (worn >= Math.ceil(pen.length / 2)) out.push(`The bullpen is worn down: ${plural(worn, 'arm')} need${worn === 1 ? 's' : ''} rest. ${pen.length > 7 ? 'There are a lot of arms out there, but' : 'If the roster allows it,'} a fresh arm would help.`);
   } else {
-    out.push(f.season === 'spring' ? `In spring the starters are building up, so the hook doesn't apply until Opening Day.` : `It's too early to judge the two groups against each other.`);
-    rec = cur;
+    out.push(f.season === 'spring' ? `In spring the starters are building up, so none of this applies until Opening Day.` : `It's too early to judge the two groups against each other.`);
   }
-  // §122.64 the manager's own style, when it's about the hook (it leans the advice when the numbers don't).
+  // §122.64 the manager's own style, when it's about the hook.
   const mine = Managers.styleOf(f.u.coachingStaff?.manager);
-  if (mine?.part === 'hook') {
-    out.push(mine.setting === 'quick' ? `I'm a quick-hook manager. I'd rather go to the bullpen a batter early than a batter late.` : `I like to let my starters work deep.`);
-    if (rec === 'normal' || rec === cur) rec = mine.setting;
-  }
-  out.push(`A quick hook means fresher arms on the mound and a busier bullpen. A long leash rests the bullpen, but tired starters give up more late and pile up workload.`);
-  out.push(cur === 'normal' ? `Right now I'm going to the bullpen when the starter's stamina runs out.` : cur === 'quick' ? `Right now I'm going to the bullpen early.` : `Right now I'm letting the starters work deep.`);
-  if (mine?.part === 'hook' && cur !== mine.setting) out.push(`That's your call, not how I'd run it.`);
-  return { body: out, memo: { hook: cur, rec }, decision: { team: true, onYes: 'set_strategy', choices: styleChoices('hook', cur, rec), expiresInMs: 3 * MS_DAY } };
+  out.push(cur === 'quick' ? `I'm a quick-hook manager. I'd rather go to the bullpen a batter early than a batter late: fresher arms on the mound, a busier bullpen.`
+    : cur === 'long' ? `I like to let my starters work deep. It rests the bullpen; the cost is a tired starter now and then late in a game.`
+    : `I go to the bullpen when the starter's stamina runs out${mine?.part === 'run' ? '. My style is about the running game, not the hook' : ''}.`);
+  out.push(`The roles in the bullpen are yours, and so is who's on the staff; how long they pitch is mine.`);
+  return { body: out, memo: { hook: cur } };
 };
 
 /** The Pitching Coach on the rotation: the turns ahead, and each starter's arm. */
@@ -1012,28 +1006,24 @@ W.pc_bullpen = (f, r, who) => {
   return { body: [...h.body, ...extra], memo: {} };
 };
 
-/** The Bench Coach on the running game: how it's going, and how much the GM wants us to run. */
+/** The Bench Coach on the running game: how it's going, and how the manager runs it. r318 §122.215 information. */
 W.bc_tactics = (f, r, who) => {
   const t = _tactics(f, r, who);
   const cur = strategyOf(f.u).run;
   const team = f.roster();
   const sb = team.reduce((a, p) => a + (S(p)?.sb || 0), 0), cs = team.reduce((a, p) => a + (S(p)?.cs || 0), 0);
-  let rec;
   const out = [...t.body];
-  if (sb + cs >= 10) rec = sb / (sb + cs) >= 0.75 ? 'more' : sb / (sb + cs) < 0.68 ? 'less' : 'normal';
-  else {
+  if (sb + cs < 10) {
     const nine = f.lineup().map(x => x.p);
     const spd = nine.length ? nine.reduce((a, p) => a + (p.subRatings?.speed ?? 50), 0) / nine.length : 50;
-    rec = spd >= 60 ? 'more' : spd <= 45 ? 'less' : 'normal';
-    out.push(spd >= 60 ? `We have speed in this lineup (${Math.round(spd)} on average). I'd use it.` : spd <= 45 ? `This isn't a fast lineup (${Math.round(spd)} on average). Running costs us more outs than it gains.` : `We have some speed, not a lot. The fast runners should pick their spots.`);
+    out.push(spd >= 60 ? `We have speed in this lineup (${Math.round(spd)} on average).` : spd <= 45 ? `This isn't a fast lineup (${Math.round(spd)} on average).` : `We have some speed, not a lot.`);
   }
-  out.push(cur === 'normal' ? `Right now the fast runners pick their spots.` : cur === 'more' ? `Right now we're running a lot.` : `Right now we're holding the runners.`);
-  // §122.64 the manager's style, when it's about the running game.
-  const mg = f.u.coachingStaff?.manager, mine = Managers.styleOf(mg);
-  if (mine?.part === 'run' && mg?.name) out.push(mine.setting === 'more'
-    ? `${mg.name} wants to run${cur !== 'more' ? `, and isn't happy we're not` : ''}.`
-    : `${mg.name} would rather hold the runners${cur !== 'less' ? `, and isn't happy we're not` : ''}.`);
-  return { body: out, memo: { run: cur, rec }, decision: { team: true, onYes: 'set_strategy', choices: styleChoices('run', cur, rec), expiresInMs: 3 * MS_DAY } };
+  const mg = f.u.coachingStaff?.manager;
+  const skip = mg?.name || 'The manager';
+  out.push(cur === 'more' ? `${skip} likes to run, so we're running a lot, and the slower runners go too.`
+    : cur === 'less' ? `${skip} would rather hold the runners: only the fastest go, and only on the best chances.`
+    : `The fast runners pick their spots; ${mg?.name ? `${mg.name}'s` : 'the manager\'s'} style is about the pitching, not the running game.`);
+  return { body: out, memo: { run: cur } };
 };
 
 /** The Pitching Coach on one reliever's role (the GM picks the pitcher and the role). */

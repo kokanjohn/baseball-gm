@@ -3,8 +3,8 @@
 // Every club has a manager (rating, style) and plays the style; the same
 // schedule played with an elite, a league-typical and a poor manager of ours
 // (the CPU managers held at 60): the late, close games move the wins about
-// ±2 a season. Overruling the style halves the edge and wears on the
-// relationship. The winter: CPU clubs let losing managers go, the market,
+// ±2 a season. r318 §122.214–215 the style is the manager's alone (no
+// overrule: strategyOf reads it). The winter: CPU clubs let losing managers go, the market,
 // our search's two candidates, the hire.
 import { seedRandom } from './shims.js';            // MUST be first (installs globals)
 import { dice } from '../../engine/Dice.js';
@@ -39,7 +39,8 @@ check('every club has a manager with a rating (40–90) and a style', all.every(
 check('no two managers share a name, and none is one of our staff', new Set(all.map(m => m.name)).size === all.length
       && !Object.entries(user.coachingStaff).some(([k, c]) => k !== 'manager' && all.some(m => m.name === c?.name)));
 check('ours is paid by the rating', ours.salary === M.salaryFor(ours.quality));
-check('every club starts on its manager\'s style (no one overruled)', [user, ...st.leagueTeams].every(t => !M.overruled(t)));
+const plays = (t) => { const s = M.styleOf(M.managerOf(t)); return !!s && strategyOf(t)[s.part] === s.setting; };
+check('every club plays its manager\'s style', [user, ...st.leagueTeams].every(plays));
 const styles = new Set(all.map(m => m.style));
 check(`the CPU clubs play different styles (${[...styles].join(', ')})`, styles.size >= 3);
 
@@ -47,10 +48,9 @@ check(`the CPU clubs play different styles (${[...styles].join(', ')})`, styles.
 const norms = leagueNorms([user, ...st.leagueTeams], players);
 const T0 = st.schedule.find(g => !g.isSpring)?.gameTime;
 for (const t of st.leagueTeams) t.manager.quality = 60;
-const run = (q, label, { overrule = false } = {}) => {
+const run = (q, label) => {
   ours.quality = q;
   M.applyStyle(user);
-  if (overrule) { const s = M.styleOf(ours); user.strategy = { ...strategyOf(user), [s.part]: 'normal' }; }
   const t = { w: 0, close: 0, closeW: 0, us: 0, them: 0 };
   for (let i = 0; i < N; i++) {
     const opp = st.leagueTeams[i % st.leagueTeams.length];
@@ -68,27 +68,23 @@ console.log(`\nThe same schedule, ${N} games each (our manager's rating)`);
 seedRandom(77); const elite = run(90, 'elite 90');
 seedRandom(77); const avg = run(60, 'typical 60');
 seedRandom(77); const poor = run(40, 'poor 40');
-seedRandom(77); const over = run(90, 'elite, overruled', { overrule: true });
 const per162 = (a, b) => ((a.w - b.w) / N) * 162;
 check(`an elite manager wins more than a typical one: +${per162(elite, avg).toFixed(1)} a season (1–3.5)`, per162(elite, avg) >= 1 && per162(elite, avg) <= 3.5);
 check(`a poor manager wins fewer: ${per162(poor, avg).toFixed(1)} a season (−0.5 to −3)`, per162(poor, avg) <= -0.5 && per162(poor, avg) >= -3);
-check(`overruled, the elite manager's edge is about half (${per162(over, avg).toFixed(1)} vs ${per162(elite, avg).toFixed(1)})`,
-      per162(over, avg) < per162(elite, avg) && per162(over, avg) > 0);
-check('the late, close points: 90 → +2, 60 → 0, 40 → −1.3, halved when overruled', (() => {
+check('the late, close points: 90 → +2, 60 → 0, 40 → −1.3 (no overrule to halve them, r318)', (() => {
   const team = (q, s, set) => ({ manager: { quality: q, style: s }, strategy: { run: set, hook: 'normal' } });
   return Math.abs(M.lateClosePoints(team(90, 'runner', 'more')) - 2) < 1e-9 && M.lateClosePoints(team(60, 'runner', 'more')) === 0
-    && Math.abs(M.lateClosePoints(team(40, 'runner', 'more')) + 4 / 3) < 1e-9 && Math.abs(M.lateClosePoints(team(90, 'runner', 'less')) - 1) < 1e-9
+    && Math.abs(M.lateClosePoints(team(40, 'runner', 'more')) + 4 / 3) < 1e-9 && Math.abs(M.lateClosePoints(team(90, 'runner', 'less')) - 2) < 1e-9
     && M.lateClosePoints({}) === 0;
 })());
 
-console.log('\nThe relationship');
-M.applyStyle(user); ours.relationship = 50;
-check('played the manager\'s way: no wear', !M.afterGame(user) && ours.relationship === 50);
-const s0 = M.styleOf(ours); user.strategy = { ...strategyOf(user), [s0.part]: 'normal' };
-for (let i = 0; i < 20; i++) M.afterGame(user);
-check(`20 games against the style: 50 → ${ours.relationship}`, ours.relationship === 40);
-for (let i = 0; i < 200; i++) M.afterGame(user);
-check(`it bottoms out (${ours.relationship})`, ours.relationship === 15);
+console.log('\nThe style is the manager\'s (r318)');
+{
+  const s0 = M.styleOf(ours);
+  user.strategy = { ...(user.strategy || {}), [s0.part]: 'normal' };   // a save from before r318, overruled
+  check('a stored overrule from an old save doesn\'t count: the club plays the manager\'s style', strategyOf(user)[s0.part] === s0.setting);
+  check('no overrule to wear on the relationship (afterGame and overruled are gone)', typeof M.afterGame === 'undefined' && typeof M.overruled === 'undefined');
+}
 
 console.log('\nThe winter');
 for (const [i, t] of st.leagueTeams.entries()) { t.wins = [55, 60, 66, 70, 75, 80, 85, 90, 95][i % 9]; t.losses = 162 - t.wins; }
@@ -98,7 +94,7 @@ while (!ev.length && tries++ < 5) ev = M.cpuWinter(st, 0, dice('mgr-winter', tri
 console.log(`    ${ev.map(e => `${e.teamId} ${e.out} → ${e.in} (${e.record}${e.fired ? ', let go' : ''})`).join(' | ')}`);
 check('a losing club let its manager go; the club has a new one, on the new style', ev.length > 0 && ev.every(e => {
   const t = st.leagueTeams.find(x => x.id === e.teamId);
-  return before[e.teamId] === e.out && t.manager.name === e.in && e.in !== e.out && !M.overruled(t);
+  return before[e.teamId] === e.out && t.manager.name === e.in && e.in !== e.out && plays(t);
 }));
 check('the managers let go are on the market, or already managing another club', ev.every(e => (st.managerPool || []).some(m => m.name === e.out) || st.leagueTeams.some(t => t.manager.name === e.out && t.id !== e.teamId)));
 const names = [user.coachingStaff.manager.name, ...st.leagueTeams.map(t => t.manager.name)];
@@ -113,7 +109,7 @@ user.strategy = { run: 'normal', hook: 'normal', order: 'classic' };
 M.hire(st, A, 2);
 const m2 = user.coachingStaff.manager;
 check(`hired ${A.name}: two years, the club on the new style, off the market`,
-      m2.name === A.name && m2.contractExpiry === 4 && m2.quality === A.quality && !M.overruled(user) && !(st.managerPool || []).some(m => m.name === A.name));
+      m2.name === A.name && m2.contractExpiry === 4 && m2.quality === A.quality && plays(user) && !(st.managerPool || []).some(m => m.name === A.name));
 
 console.log('\nOur search (the cards)');
 {
@@ -135,7 +131,7 @@ console.log('\nOur search (the cards)');
   const A2 = card._mgrCands[0];
   CardEngine.resolve(card.instanceId, 'yes');
   const now2 = SM.get().userTeam.coachingStaff.manager;
-  check(`hired ${A2.name}: ours now, the club on the new style, the gate cleared`, now2.name === A2.name && !now2.searching && !M.overruled(SM.get().userTeam) && hardGates(SM.get()).manager === true);
+  check(`hired ${A2.name}: ours now, the club on the new style, the gate cleared`, now2.name === A2.name && !now2.searching && plays(SM.get().userTeam) && hardGates(SM.get()).manager === true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

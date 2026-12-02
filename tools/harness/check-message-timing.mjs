@@ -62,7 +62,7 @@ check(`${soon.length} messages that can come an hour or two ahead ask for nothin
   const mine = every.filter(c => /\blineup\b[^.]{0,30}\b(mine|my call)\b|\b(mine|my call)\b[^.]{0,20}\blineup\b/i.test(text(c)));
   check('no manager calls the lineup theirs', mine.length === 0, mine.map(c => c.id).join(', '));
   const mgr = all(FIRST_DAY_CORE).find(c => c.id === 'fd_mgr_order');
-  check('the batting-order message: the GM picks the nine and the approach; "Hear Them Out" promises no move', [].concat(mgr?.parts?.ask || mgr?.body || []).every(v => /You pick the nine/.test(typeof v === 'string' ? v : v.text)) && mgr?.noLabel === 'Hear Them Out' && ![].concat(mgr?.noMsg || []).some(m => /move .* up/.test(m))   /* (r312: every version) */);
+  check('the batting-order message (r318 §122.215): the GM picks who plays, the order is the manager\'s; "Hear Them Out" promises no move', [].concat(mgr?.parts?.ask || mgr?.body || []).every(v => { const t = typeof v === 'string' ? v : v.text; return /You pick (the nine|who plays)|Who plays is yours/.test(t) && /order is mine|I write the order/.test(t); }) && mgr?.noLabel === 'Hear Them Out' && ![].concat(mgr?.noMsg || []).some(m => /move .* up/.test(m))   /* (r312: every version) */);
 
   const sched = { f1: /next long road trip/, f2: /next road trip/, f4: /next road trip/, fr1: /calendar/, fr3: /set for/, x1: /next off day/, sp2: /before Opening Day/, mon_flush_clubhouse: /next homestand/ };
   // (r304 every version, where there are several; m1 merged into fr3)

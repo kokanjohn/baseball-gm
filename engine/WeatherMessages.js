@@ -218,10 +218,11 @@ export function decisionWords(kind, e, game) {
     case 'bp': {
       const o = crewMessage(e, game);
       return { subject: pick(['Rain before the game: batting practice?', 'Batting practice: the cages or the field?', 'Rain due during batting practice']),
-        body: `${o.body} ` + pick([`The rain is due during batting practice. In the cages, I cover the field at the first drop. On the field, it stays open until batting practice is done, and any rain on it is more work before first pitch.`,
-                                   `It should hit during batting practice. If we hit in the cages, I tarp the field at the first drop; if we stay on the field, it's open until they're done, and the rain it takes is more work before first pitch.`]),
-        yesLabel: 'Batting Practice in the Cages', noLabel: 'Batting Practice on the Field',
-        yesMsg: 'Batting practice moves to the cages.', noMsg: 'Batting practice stays on the field.' };
+        // r318 §122.214–215 the line: batting practice is the coaches'; the field is the GM's. The question is the field.
+        body: `${o.body} ` + pick([`The rain is due during batting practice, and the coaches have it on the field. I can tarp the field at the first drop and send them to the cages, or keep it open until they're done, and any rain it takes is more work before first pitch.`,
+                                   `It should hit during batting practice, which the coaches have on the field. Either I tarp it at the first drop and they finish in the cages, or the field stays open until they're done and takes the rain, and that's more work before first pitch.`]),
+        yesLabel: 'Tarp It at the First Drop', noLabel: 'Keep the Field Open',
+        yesMsg: 'The tarp goes on at the first drop; batting practice finishes in the cages.', noMsg: 'The field stays open for batting practice.' };
     }
     case 'calloff':
       return { subject: 'Call off today\'s game?',

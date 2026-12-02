@@ -121,12 +121,10 @@ const DISTINCT = {
   // r313 §122.207
   [key('op4', 'sp4')]: 'vendors: the equipment vendor\'s raise, and a new food vendor',
   [key('pg30_sp_concessions_hiring', 'wt_party')]: 'words alike only (concessions short-staffed; a party for the staff)',
-  [key('ag_form_bat', 'fd_hc_swing')]: 'a hitter\'s swing: in form during the season, and a rebuild in the first spring',
   [key('gm_hello_golf', 'od6')]: 'golf with another GM: in our first camp, and on an in-season off day',
   [key('em_family', 'em_family_b')]: 'the night\'s family emergency: a hitter\'s parent, and a starter\'s sibling (one a season)',
   [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
   [key('pg30_sth_seats', 'sth_group_conflict')]: 'a season-ticket holder\'s seats sold to a group: one fan at the gate today, and a 40-seat corporate block (the user kept both, r316)',
-  [key('ev_parking', 'rd1')]: 'words alike only (a park\'s parking for an event; a road park\'s quirks)',
 };
 /** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */
 const FLAGGED = {

@@ -1,7 +1,9 @@
 // r169 Compose: how the club plays, and the cleaned-up menu.
-//   - the batting order (Manager): three styles; the sim and the Manager's reply use the same order
-//   - the running game (Bench Coach): run more / less moves steal attempts, and who goes
-//   - the hook (Manager): a quick hook shortens starts, a long leash lengthens them
+//   r318 §122.214–215 the line: the order, the running game and the hook are the MANAGER's (his pick, his style);
+//   Compose explains them (information, no decision). The bullpen roles stay the GM's.
+//   - the batting order (Manager): three styles; the manager picks for the nine; the sim and the reply agree
+//   - the running game (the manager's style): run more / less moves steal attempts, and who goes
+//   - the hook (the manager's style): a quick hook shortens starts, a long leash lengthens them
 //   - a reliever's role (Pitching Coach): the GM's closer gets the ninth
 //   - a promotion (Ticket Office): starts the promotion, charges its cost, lifts the crowd
 //   - Media Relations, Community Affairs and Facilities are gone; the duplicate topics are merged
@@ -65,11 +67,9 @@ check('"best bats at the top": the four best overall hit first through fourth', 
       && [...nine].sort((a, b) => b.ovr - a.ovr).slice(0, 4).every(p => orders.best.slice(0, 4).includes(p.id)));
 const lineupCard = ask('mgr_lineup', 'manager');
 console.log(`    “${lineupCard?.subject}” — ${lineupCard?.body?.split('\n').slice(0, 3).join(' / ')}`);
-console.log(`      [${(lineupCard?._choices || []).map(c => c.label).join(' | ')}]`);
-check('the Manager\'s reply: the order now, three choices (recommended first)', !!lineupCard && lineupCard._choices?.length === 3 && lineupCard._choices.every(c => /^order:/.test(c.key)) && voiceOk(lineupCard));
-const pickOrder = lineupCard._choices.find(c => c.key === 'order:best');
-CE.resolve(lineupCard.instanceId, 'yes', { pick: pickOrder.key });
-check('tapped "Best Bats at the Top": the club\'s order style is set', Strat.strategyOf(U()).order === 'best');
+check('the Manager\'s reply: the order now and why, information (no decision: the order is the manager\'s)', !!lineupCard && !lineupCard._choices?.length && !lineupCard.noLabel
+      && /building the order/.test(lineupCard.body) && voiceOk(lineupCard));
+const pickNow = Strat.managerOrder(U(), nine.filter(p => !p.unavailable && !p.isInjured));
 const st0 = S();
 const norms = leagueNorms([st0.userTeam, ...st0.leagueTeams], st0.players);
 const opp = st0.leagueTeams[0];
@@ -77,8 +77,8 @@ const one = generatePlays({ isHome: true, gameTime: clock.get() + DAY, weather: 
                           { phase: st0.phase, isSpring: false, norms, rand: dice('strategy-order', 1), injuryYear: baseballYear(st0) });
 const firstBatters = [];
 for (const p of one.plays) if (p.half === 'BOT' && p.batterId && !firstBatters.includes(p.batterId)) firstBatters.push(p.batterId);
-const avail = Strat.battingOrder(nine.filter(p => !p.unavailable && !p.isInjured), 'best').map(p => p.id);
-check('…and the sim bats them in that order', firstBatters.slice(0, 4).join() === avail.slice(0, 4).join(), `${firstBatters.slice(0, 4).map(id => P(id)?.name)} vs ${avail.slice(0, 4).map(id => P(id)?.name)}`);
+const avail = Strat.battingOrder(nine.filter(p => !p.unavailable && !p.isInjured), pickNow).map(p => p.id);
+check(`the sim bats them in the manager's order (${pickNow})`, firstBatters.slice(0, 4).join() === avail.slice(0, 4).join(), `${firstBatters.slice(0, 4).map(id => P(id)?.name)} vs ${avail.slice(0, 4).map(id => P(id)?.name)}`);
 
 // ── The sim, by style ───────────────────────────────────────────
 const run = (mut, label, watch = null) => {
@@ -106,14 +106,15 @@ const run = (mut, label, watch = null) => {
   return r0;
 };
 console.log(`The running game (${N} games each)`);
-const rLess = run(u => { u.strategy = { run: 'less' }; }, 'less'), rNorm = run(u => { u.strategy = { run: 'normal' }; }, 'normal'), rMore = run(u => { u.strategy = { run: 'more' }; }, 'more');
+const style = (k) => (u) => { u.coachingStaff.manager.style = k; };   // r318 the manager's style decides
+const rLess = run(style('station'), 'less'), rNorm = run(style('quickHook'), 'normal'), rMore = run(style('runner'), 'more');
 const f = (r) => `${(r.sbA / N).toFixed(2)} tries a game, ${(r.sb / Math.max(1, r.sbA) * 100).toFixed(0)}% safe`;
 console.log(`    less: ${f(rLess)} · normal: ${f(rNorm)} · more: ${f(rMore)}`);
 check("run less: fewer tries, the rate as good or better", rLess.sbA < rNorm.sbA * 0.75 && rLess.sb / rLess.sbA >= rNorm.sb / rNorm.sbA - 0.05);
 check('run more: more tries, a worse rate (slower runners go)', rMore.sbA > rNorm.sbA * 1.3 && rMore.sb / rMore.sbA < rNorm.sb / rNorm.sbA);
 
 console.log(`The hook (${N} games each)`);
-const hQ = run(u => { u.strategy = { hook: 'quick' }; }, 'q'), hN = run(u => { u.strategy = { hook: 'normal' }; }, 'n'), hL = run(u => { u.strategy = { hook: 'long' }; }, 'l');
+const hQ = run(style('quickHook'), 'q'), hN = run(style('runner'), 'n'), hL = run(style('starters'), 'l');
 const ipS = (r) => (r.spOuts / 3 / N).toFixed(2);
 console.log(`    the starter's innings: quick ${ipS(hQ)} · normal ${ipS(hN)} · long ${ipS(hL)}`);
 check('a quick hook: shorter starts', hQ.spOuts < hN.spOuts * 0.93);
@@ -139,15 +140,14 @@ check('"Back to the Manager\'s Call": the manager picks again', bullpenRoles(U()
 // ── The running game and the hook through Compose ──────────────
 console.log('The running game (Bench Coach) and the hook (Manager)');
 const runCard = ask('bc_tactics', 'bench_coach');
-console.log(`    “${runCard?.subject}” — ${runCard?.body?.split('\n').filter(Boolean).slice(-2).join(' / ')}  [${(runCard?._choices || []).map(c => c.label).join(' | ')}]`);
-check('the Bench Coach: the record on the bases, three choices', !!runCard && runCard._choices?.length === 3 && voiceOk(runCard));
-CE.resolve(runCard.instanceId, 'yes', { pick: 'run:less' });
-check('tapped "Run Less": set', Strat.strategyOf(U()).run === 'less');
+console.log(`    “${runCard?.subject}” — ${runCard?.body?.split('\n').filter(Boolean).slice(-2).join(' / ')}`);
+const mgrStyle = Strat.MANAGER_STYLES[U().coachingStaff.manager.style];
+check('the Bench Coach: the record on the bases and how the manager runs them, information', !!runCard && !runCard._choices?.length && !runCard.noLabel && voiceOk(runCard));
 const hookCard = ask('mgr_hook', 'manager');
-console.log(`    “${hookCard?.subject}” — ${hookCard?.body?.split('\n').filter(Boolean)[1]}  [${(hookCard?._choices || []).map(c => c.label).join(' | ')}]`);
-check('the Manager on the hook: three choices', !!hookCard && hookCard._choices?.length === 3 && voiceOk(hookCard));
-CE.resolve(hookCard.instanceId, 'yes', { pick: 'hook:long' });
-check('tapped "Long Leash": set (the batting order kept)', Strat.strategyOf(U()).hook === 'long' && Strat.strategyOf(U()).order === 'best');
+console.log(`    “${hookCard?.subject}” — ${hookCard?.body?.split('\n').filter(Boolean).slice(-2).join(' / ')}`);
+check('the Manager on the hook: the style, information', !!hookCard && !hookCard._choices?.length && !hookCard.noLabel && voiceOk(hookCard)
+      && (mgrStyle?.part !== 'hook' || (mgrStyle.setting === 'quick' ? /quick-hook/.test(hookCard.body) : /work deep/.test(hookCard.body))));
+check('the strategy the club plays is the manager\'s style', Strat.strategyOf(U())[mgrStyle.part] === mgrStyle.setting);
 
 // ── A promotion ─────────────────────────────────────────────────
 console.log('A promotion (Ticket Office)');

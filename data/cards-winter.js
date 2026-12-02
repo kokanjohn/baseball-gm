@@ -15,7 +15,7 @@
 export const WINTER_POOL = [
 
   // ── while the postseason goes on without us ──
-  {id:'wt_exit',
+  {id:'wt_exit', _gmReason:'roster',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["I finished the exit meetings today. {pl_player_name} asked straight out for a bigger role next year.", "Exit meetings are done. {pl_player_name} asked me directly for a bigger role next year.", "The last exit meeting was {pl_player_name}'s, and they asked for a bigger role next season."], "ask": ["I'd like to tell them we'll look at it honestly this winter — it keeps them working, and it's true.", "I want to say we'll look at it honestly this winter; it's true, and it keeps them working.", "My instinct is to promise an honest look this winter, which is true and keeps them working."], "stakes": ["Or I tell them where they stand right now, which is harder to hear and cleaner in the spring.", "Or I tell them where they stand now: harder to hear, cleaner come spring.", "The other way is the truth about where they stand today, which is hard now and cleaner later."], "close": ["Your call.", {"text": "I'd value your read.", "when": {"tone": "warm"}}, {"text": "Either way, I'll handle it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What should I tell them?"]},
@@ -56,7 +56,7 @@ export const WINTER_POOL = [
    yesEffect:{},noEffect:{},
    yesMsg:["Two scouts stay out. Their read on the market will follow.", 'The scouts stay on the road.'],noMsg:["Everyone's home. Video it is.", 'Home for the winter. Video it is.'],
    onYes:'fd_fa_look',_budgetCost:'misc_cost_xs'},
-  {id:'wt_winterball',
+  {id:'wt_winterball', _gmReason:'roster',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:hittingCoach",
    parts:{"open": ["A winter league club wants {active_hitter_name} ({active_hitter_pos}) for six weeks.", "{active_hitter_name} ({active_hitter_pos}) has an offer from a winter league club: six weeks.", "A winter league team has asked for {active_hitter_name} ({active_hitter_pos}) for six weeks."], "ask": ["Everyday at-bats against good pitching is the best development there is this time of year.", "At-bats every day against good pitching: nothing develops a hitter better this time of year.", "Daily at-bats against real pitching is the best work they could get this winter."], "stakes": ["It's also more baseball on a body that just played a full season, and they come to spring a little more tired.", "It's also more baseball after a full season, and they'd come to spring a bit more tired.", "But it's more wear after a full season, and spring would find them more tired."], "close": ["Your call.", {"text": "I'd love for them to go, but it's your call.", "when": {"tone": "warm"}}, {"text": "Either way, I'll keep in touch.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
@@ -203,7 +203,7 @@ export const WINTER_POOL = [
    yesEffect:{morale:3},noEffect:{},
    _budgetCost:'misc_cost_sm'},
 
-  {id:'wt_clinic',
+  {id:'wt_clinic', _gmReason:'fans',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:pitchingCoach",
    parts:{"open": ["The high school coaches around town asked me to run a pitching clinic this winter — a Saturday, a few hundred coaches and players.", "I've been asked to run a pitching clinic for the high school coaches this winter: a Saturday, a few hundred people.", "The local high school coaches want a winter pitching clinic from me, a Saturday with a few hundred coaches and kids."], "ask": ["It's good for the club, and some of those kids will be ballplayers one day.", "It's good for the club, and some of those kids will play one day.", "Good for the club, and a few of those kids will be ballplayers."], "stakes": ["It's also a Saturday of my winter, and I'd want a couple of our pitchers there with me.", "It's a Saturday of my winter too, and I'd bring a couple of our pitchers.", "I'd give up a Saturday and want two of our pitchers along."], "close": ["Your call.", {"text": "I'd enjoy doing it.", "when": {"tone": "warm"}}, {"text": "Happy either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},

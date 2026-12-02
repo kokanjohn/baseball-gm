@@ -24,7 +24,7 @@
 export const AROUND_POOL = [
 
   // ── The advance scout ──────────────────────────────────────────────────────
-  { id: 'ag_scout', _around: 'scout', from: 'dept:advance_scouting', sender: 'Scouting', tag: 'SCOUTING', avatar: '🔭', type: 'normal',
+  { id: 'ag_scout', _gmReason: 'money', _around: 'scout', from: 'dept:advance_scouting', sender: 'Scouting', tag: 'SCOUTING', avatar: '🔭', type: 'normal',
     parts: {
       open: [
         'Advance report on {opp_club} ({opp_record}) ahead of the {series_len}-game set {series_where}.',
@@ -71,7 +71,9 @@ export const AROUND_POOL = [
     autoResolve: 'no', _ttl: 1 },
 
   // ── A hitter on a hot run (the hitting coach) ──────────────────────────────
+  // r318 §122.214–215 the line: the extra work is the coach's call; the GM is asked only for what costs money.
   { id: 'ag_form_bat', _around: 'form', from: 'staff:hittingCoach', sender: '{hitting_coach_name} (Hitting Coach)', tag: 'COACHING', avatar: '🏏', type: 'normal',
+    _gmReason: 'money',
     parts: {
       open: [
         '{active_hitter_name} is locked in: {form_line}.',
@@ -80,37 +82,37 @@ export const AROUND_POOL = [
         '{active_hitter_name} is on a tear, {form_line}.',
       ],
       ask: [
-        'I\'d like to add early work while it\'s this good and get the swing on video, so we can find it again when it goes.',
-        'I want to use this: early cage work every day this week and a session on tape, so we have the swing to go back to.',
-        'This is when I\'d put in the extra work, not in a cold spell. Early sessions, film, the whole thing.',
-        'I\'d bank it while it lasts: extra early swings and a film study of what\'s going right.',
+        'I\'m adding some early cage work while it\'s this good, and I want the swing on film so we can find it again when it goes.',
+        'This is when to bank a swing, not in a cold spell, so I\'m putting in early work with {active_hitter_name} this week.',
+        'I\'m going to use this: a few early sessions this week, and the swing on tape to go back to.',
+        'I\'m banking it while it lasts, with some extra early swings and a film study of what\'s going right.',
       ],
       stakes: [
-        'It costs some rest, and some hitters don\'t like anyone touching a hot streak.',
-        'The risk is wearing the bat down, and a few hitters get superstitious about changing anything.',
-        'It means a little more fatigue, and not every hitter loves the attention while it\'s going well.',
-        'Some hitters want to be left alone when it\'s going like this. It\'s a fair worry.',
+        'What I need from you is the camera: a high-speed rig in the cage for the week runs {misc_cost_xs}.',
+        'The one thing I can\'t do on my own is the film. A high-speed camera rental for the week is {misc_cost_xs}.',
+        'Our cage camera can\'t show what I want to see. A proper high-speed rig for the week costs {misc_cost_xs}.',
       ],
       close: [
-        'Want me to do it?',
-        'Your call.',
-        'I can start tomorrow.',
-        'Let me know.',
+        'Without it, I\'ll do what I can with the camera we have.',
+        'If not, we\'ll get by with ours.',
+        'Either way the work happens; the rig makes it stick.',
       ],
     },
     subject: ['{active_hitter_name} is locked in', 'A hot bat: {active_hitter_name}', 'Banking {active_hitter_name}\'s swing', '{active_hitter_name} on a tear'],
     preview: ['{active_hitter_name}: {form_line}…', 'While {active_hitter_name} is this hot…', 'Something clicked for {active_hitter_name}…'],
     body: '{@open} {@ask} {@stakes} {@close}',
-    yesLabel: ['Do the extra work', 'Bank the swing', 'Start the early sessions'],
-    noLabel: ['Leave the routine alone', 'Don\'t touch a hot streak', 'Let it ride'],
-    yesMsg: ['The early sessions started the next day; the swing is on film.', 'Extra cage work and a film session for {active_hitter_name}.'],
-    noMsg: ['{active_hitter_name}\'s routine stays as it is.', 'Nobody touched the streak.'],
-    yesEffect: { ovr: 1, morale: -1 }, noEffect: { morale: 1 },
-    _relYes: { act_hi: -1 }, _relNo: { act_hi: 1 },
+    yesLabel: ['Rent the camera rig', 'Pay for the film work', 'Get the high-speed rig'],
+    noLabel: ['Use what we have', 'Make do with ours', 'Not this time'],
+    yesMsg: ['The rig is up in the cage; the swing is on film.', 'High-speed film of {active_hitter_name}\'s swing, banked.'],
+    noMsg: ['The coach is working with the cage camera we have.', 'The early work goes on, with our own camera.'],
+    yesEffect: { ovr: 1 }, noEffect: {},
+    _budgetCost: 'misc_cost_xs',
     autoResolve: 'no', _ttl: 2 },
 
   // ── An arm on a hot run (the pitching coach) ───────────────────────────────
+  // r318 §122.215 the study is the coach's; the GM is asked for the lab time.
   { id: 'ag_form_arm_hot', _around: 'form', from: 'staff:pitchingCoach', sender: '{pitching_coach_name} (Pitching Coach)', tag: 'COACHING', avatar: '⚾', type: 'normal',
+    _gmReason: 'money',
     parts: {
       open: [
         '{active_pitcher_name} is dealing: {form_line}.',
@@ -119,35 +121,37 @@ export const AROUND_POOL = [
         '{active_pitcher_name} has found something, {form_line}.',
       ],
       ask: [
-        'I want to sit down with the video and pin down what\'s different, the grip, the slot, all of it.',
-        'I\'d like a film session this week to write down exactly what\'s working, so we can get back to it when it slips.',
-        'Let me take an off day to break the delivery down on tape while it\'s right.',
-        'I\'d like to map it now: pitch shapes, release point, sequencing. A run like this is the best time to learn.',
+        'I\'m going through the video this week to pin down what\'s different: the grip, the slot, all of it.',
+        'I\'m writing down exactly what\'s working this week, so we can get back to it when it slips.',
+        'A run like this is the best time to learn, so I\'m mapping it now: pitch shapes, release point, sequencing.',
       ],
       stakes: [
-        'It eats into the rest between outings, and some pitchers would rather not think about it.',
-        'It\'s time out of recovery, and a few pitchers get in their heads when you study a good run.',
-        'It costs some downtime, and thinking too hard about a hot streak can cool it off.',
+        'Video only goes so far. A motion-capture session at the lab across town would measure all of it, for {misc_cost_xs}.',
+        'What would make it exact is an hour at the biomechanics lab, {misc_cost_xs}, between starts.',
+        'The lab can capture the delivery to the inch. It\'s {misc_cost_xs} for a session between outings.',
       ],
       close: [
-        'All right with you?',
-        'Your call.',
-        'Want me to set it up?',
+        'Without it, the video will have to do.',
+        'If not, I\'ll work from the tape.',
+        'Your money, your call; the study happens either way.',
       ],
     },
     subject: ['{active_pitcher_name} is dealing', 'A hot run: {active_pitcher_name}', 'What\'s working for {active_pitcher_name}'],
     preview: ['{active_pitcher_name}: {form_line}…', 'While {active_pitcher_name} is this good…'],
     body: '{@open} {@ask} {@stakes} {@close}',
-    yesLabel: ['Set up the session', 'Map it while it\'s right', 'Do the film work'],
-    noLabel: ['Just let the arm work', 'Leave it alone', 'Not while it\'s going well'],
-    yesMsg: ['The film session is done; what\'s working is written down.', '{active_pitcher_name} and the staff went through the tape.'],
-    noMsg: ['The routine stays as it is.', 'Nobody touched what\'s working.'],
-    yesEffect: { ovr: 1, morale: -1 }, noEffect: { morale: 1 },
-    _relYes: { act_pi: -1 }, _relNo: { act_pi: 1 },
+    yesLabel: ['Book the lab session', 'Pay for the motion capture', 'Send them to the lab'],
+    noLabel: ['The video is enough', 'Work from the tape', 'Not this time'],
+    yesMsg: ['The lab session is done; what\'s working is measured and written down.', '{active_pitcher_name}\'s delivery is captured to the inch.'],
+    noMsg: ['The coach is working from the video.', 'The study goes on, from the tape.'],
+    yesEffect: { ovr: 1 }, noEffect: {},
+    _budgetCost: 'misc_cost_xs',
     autoResolve: 'no', _ttl: 2 },
 
   // ── An arm on a cold run (the pitching coach) ──────────────────────────────
+  // r318 §122.215 the extra side work is the coach's; the GM is asked for a specialist (or, on an off day, to open
+  // the building for the session: od3's angle, merged in r303).
   { id: 'ag_form_arm_cold', _around: 'form', from: 'staff:pitchingCoach', sender: '{pitching_coach_name} (Pitching Coach)', tag: 'COACHING', avatar: '⚾', type: 'normal',
+    _gmReason: 'money',
     parts: {
       open: [
         '{active_pitcher_name} is struggling: {form_line}.',
@@ -156,38 +160,40 @@ export const AROUND_POOL = [
         'It hasn\'t been pretty for {active_pitcher_name}: {form_line}.',
       ],
       ask: [
-        'I want two extra bullpen sessions this week to rebuild the delivery from the ground up.',
-        'I\'d like extra side sessions with me until the release point comes back.',
-        'Let me set the normal throwing program aside and rework the mechanics in the bullpen.',
-        'I\'d add extra side work this week. Something in the delivery has drifted.',
-        // r303 §122.195 on an off day: the session today, with nobody around (od3, merged in)
-        { text: 'It\'s an off day, so I\'d like a bullpen session today, with nobody around, to work on the release point.', when: { angle: 'offday' } },
+        'Something in the delivery has drifted, and I\'m adding side sessions this week to find it.',
+        'I\'m putting in extra side work until the release point comes back.',
+        'I\'m reworking the mechanics in the bullpen this week.',
+        { text: 'It\'s an off day, and I\'d like {active_pitcher_name} in the bullpen this afternoon, with nobody around, to work on the release point.', when: { angle: 'offday' } },
         { text: 'With the day off, I want an hour in the bullpen this afternoon to rebuild the delivery.', when: { angle: 'offday' } },
-        { text: 'Nobody is here today. It\'s the best chance for a quiet bullpen session on the mechanics.', when: { angle: 'offday' } },
+        { text: 'Nobody is here today, which makes it the best chance for a quiet bullpen session on the mechanics.', when: { angle: 'offday' } },
       ],
       stakes: [
-        'More throwing means a more tired arm for a few days, and the frustration is already showing.',
-        'The extra work adds wear, and it could read as a sign we\'ve lost faith.',
-        'It costs rest, and a pitcher in a rut doesn\'t always want more attention on it.',
+        'A second set of eyes would help: a mechanics specialist I trust can come in for two days, {misc_cost_xs}.',
+        'I\'d like to bring in a delivery specialist for a couple of days. It\'s {misc_cost_xs}.',
+        'There\'s a specialist who fixes exactly this. Two days of their time is {misc_cost_xs}.',
+        { text: 'The building is closed today, so it needs the bullpen opened and a trainer on hand: {misc_cost_xs} in staff time.', when: { angle: 'offday' } },
+        { text: 'Opening the park on an off day means a grounds worker and a trainer on overtime, {misc_cost_xs}.', when: { angle: 'offday' } },
+        { text: 'With the park closed, I need the bullpen opened and a trainer there: {misc_cost_xs} in overtime.', when: { angle: 'offday' } },
       ],
       close: [
-        'Do I go ahead?',
-        'Your call.',
-        'Want me to start?',
+        'Without it, I\'ll keep at it myself.',
+        'If not, the side work goes on with me.',
+        'Your call on the money.',
       ],
     },
     subject: ['{active_pitcher_name} is struggling', 'Fixing {active_pitcher_name}', 'A rough run for {active_pitcher_name}'],
     preview: ['{active_pitcher_name}: {form_line}…', 'Something has drifted in {active_pitcher_name}\'s delivery…'],
     body: '{@open} {@ask} {@stakes} {@close}',
-    yesLabel: ['Do the extra sessions', 'Rework the delivery', 'Start the side work'],
-    noLabel: ['Work through it as is', 'Leave the program alone', 'Give it time'],
-    yesMsg: ['The extra bullpen sessions started the next day.', '{active_pitcher_name} is back in the bullpen with the staff.'],
-    noMsg: ['The normal program stays.', 'No extra work for now.'],
-    yesEffect: { ovr: 1, morale: -1 }, noEffect: { morale: 1 },
-    _relYes: { act_pi: -1 }, _relNo: { act_pi: 1 },
+    yesLabel: ['Bring in the specialist', 'Pay for the help', 'Get a second set of eyes'],
+    noLabel: ['The coach handles it', 'Keep it in-house', 'Not this time'],
+    yesMsg: ['The specialist is in for two days.', '{active_pitcher_name} has a second set of eyes on the delivery.'],
+    noMsg: ['The coach is handling the side work.', 'It stays in-house.'],
+    yesEffect: { ovr: 1 }, noEffect: {},
+    _budgetCost: 'misc_cost_xs',
     autoResolve: 'no', _ttl: 2,
-    // r303 §122.195 on an off day, od3's own effect: a session today, real work on the pitcher it names
-    _angles: { offday: { yesMsg: ['Session set for this afternoon.', 'The bullpen is booked for this afternoon.'], yesEffect: {}, onYes: 'offday_session', _trainGain: 1 } } },
+    _angles: { offday: { yesLabel: ['Open the bullpen', 'Pay the overtime'], noLabel: ['Keep the building closed', 'It can wait'],
+      yesMsg: ['The bullpen is open this afternoon.', 'Session set for this afternoon.'], noMsg: ['The building stays closed today.'],
+      yesEffect: {}, onYes: 'offday_session', _trainGain: 1 } } },
 
   // ── A soft stretch of crowds (the ticket office; in a rebuild, after a no, the owner) ──────────────────────
   // r303 §122.195 one message for the soft gate: the ticket office's promotion (mon_soft_promo merged in, its

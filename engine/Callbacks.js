@@ -78,9 +78,11 @@ export const CALLBACKS = [
         body: `${what} Since then: ${line(p, x)}. ${good(p, x) ? v(['They came out of it.', 'They\'re out of it.', 'That\'s a hitter who found it again.']) : v(['Not all the way back, but better.', 'Better, if not all the way.'])}`, yesEffect: { morale: 1 } });
       return { sender: coach(st, 'hittingCoach', 'Hitting Coach'), avatar: '🎯', tag: 'TRAINING', _targetPlayerId: p.id,
         subject: v([`${p.name} is still cold`, `${p.name} hasn't come out of it`, `Still waiting on ${p.name}`]), preview: `${what} It hasn't turned…`,
-        body: `${what} ` + v([`It hasn't turned: ${line(p, x)} since.`, `It hasn't come around: ${line(p, x)} since then.`]) + ` I'd like an hour a day in the cage with them, before anyone else is in the building — a week of it, and their off-day rest goes with it. Or we leave it alone and trust the at-bats.`,
-        yesLabel: 'Start the Work', noLabel: 'Trust the At-Bats', yesEffect: { morale: -1 }, noEffect: {},
-        yesMsg: 'We start tomorrow at one.', noMsg: 'We\'ll leave it alone.', autoResolve: 'no', _raw: { onYes: 'offday_session', _trainGain: 1 } };
+        // r318 §122.214–215 the line: the cage work is the coach's; the GM's part is the playing time (a few games out).
+        body: `${what} ` + v([`It hasn't turned: ${line(p, x)} since.`, `It hasn't come around: ${line(p, x)} since then.`]) + ' ' + v([`I'd take them out of the lineup for three games and work with them in the cage while they're out. Or we keep playing them and trust the at-bats.`, `I'd like three games out of the lineup for them, with cage work every day they're out. Or they keep playing, and we trust the at-bats.`]),
+        yesLabel: 'Three Games Out', noLabel: 'Keep Playing Them', yesEffect: {}, noEffect: {},
+        yesMsg: 'Out for three games; we start in the cage tomorrow.', noMsg: 'They keep playing.', autoResolve: 'no', _gmReason: 'roster',
+        _raw: { onYes: 'train_hitter', _trainGames: 3, _trainGain: 1 } };
     } },
 
   // (r309 §122.203 event_back retired: it followed the one-off bookings rv1–rv11, which r300's events replaced.)

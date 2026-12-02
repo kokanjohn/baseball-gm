@@ -122,7 +122,7 @@ export function deliverPriorityCard(atMs, expiresAtMs) {
     `Going into the winter, the biggest hole${b ? 's are' : ' is'} ${b ? `${a.long} and ${b.long}` : a.long}. Tell me which one we go after first, and the scouts will build the free-agent list around it.`,
   ].filter(Boolean);
   const card = _rosterCard(state, {
-    cardId: 'os_priority', tag: 'COACHING', sender: mgr, avatar: '📋', type: 'normal',
+    cardId: 'os_priority', tag: 'COACHING', _gmReason: 'roster', sender: mgr, avatar: '📋', type: 'normal',
     _rosterKey: `os:priority:${state.seasonNum}`,
     subject: R.outcome === 'champion' ? 'Looking back on a title — and the winter\'s priority' : 'Looking back — and the winter\'s priority',
     preview: `${Cap(W.how)}. The winter's biggest hole${b ? 's' : ''}: ${b ? `${a.short} and ${b.short}` : a.short}.`,

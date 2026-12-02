@@ -183,7 +183,7 @@ export const COACHING_CONTRACT_POOL = [
     autoResolve:'no', autoResolveTax:{morale:-1},
     _relYes:{'hc_nm':2,'mgr_nm':2}, _relNo:{'hc_nm':-3,'mgr_nm':-1},
   },
-  { id:'coach_bench_mediator',
+  { id:'coach_bench_mediator', _retired:true, _retiredWhy:'r318 §122.214–215 the line: a spat between two players is the manager\'s and the coaches\' (small clubhouse matters)',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:benchCoach",
    parts:{"open": ["There's a simmering tension between two players that {manager_name} hasn't addressed yet.", "Two players have something simmering between them, and {manager_name} hasn't stepped in yet.", "There's friction between two players, and {manager_name} hasn't dealt with it yet."], "ask": ["I can handle it quietly — that's the better outcome for the clubhouse, and it spares {manager_name} the awkwardness.", "I could handle it quietly, which is better for the room and saves {manager_name} an awkward moment.", "Let me take care of it quietly: better for the clubhouse, and easier on {manager_name}."], "stakes": ["Or we take it to {manager_name}, which gets it settled, but the manager will take it as being told how to run the room.", "Taking it to {manager_name} settles it, but it'll feel like being told how to run the room.", "If we bring it to {manager_name}, it gets settled, and the manager hears it as a lesson in running the room."], "close": ["What's your read?", {"text": "I'd value your read.", "when": {"tone": "warm"}}, {"text": "Happy to handle it either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "Your call."]},
@@ -1437,7 +1437,7 @@ export const DECISIONS_POOL = [
        _relYes:null, _relNo:null, _budgetCost:null, _requiresLeaderTrait:false,
      },
    }},
-  {id:'x4',
+  {id:'x4', _retired:true, _retiredWhy:'r318 §122.214–215 the line: the clubhouse music is the manager\'s (small clubhouse matters)',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:player_rep",
    parts:{"open": ["{active_hitter_name} has been leading a push from the younger players for a music rotation in the clubhouse. The veterans — {d4_second_player} among them — want quiet pregame focus.{active_hitter_trait_note}", "The clubhouse is split on music: {active_hitter_name} and the younger players want a rotation, and the veterans, {d4_second_player} among them, want quiet.{active_hitter_trait_note}", "Music has split the room. {active_hitter_name} leads the younger players asking for a rotation; {d4_second_player} and the veterans want it quiet before games.{active_hitter_trait_note}"], "ask": ["Mediating now keeps it from becoming a real distraction{streak_context_clause}.", "A fair policy now keeps it from becoming a real distraction{streak_context_clause}.", "If you set a policy now, it won't become a real distraction{streak_context_clause}."], "stakes": ["Picking either side risks alienating the other group.", "Taking a side risks losing the other group.", "Siding with either group could alienate the other."], "close": ["Your call.", "What would you like to do?", "Let us know."]},
@@ -2252,7 +2252,7 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:2},noEffect:{morale:-3},
    _budgetCost:'misc_cost_xs',_requiresSpring:true,_requiresTargetCoverage:true},
 
-  {id:'sp14',
+  {id:'sp14', _retired:true, _retiredWhy:'r318 §122.214–215 the line: how hard camp runs is the manager\'s (pregame work); no GM angle',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["I need to know what you want from this spring.", "Before camp gets going: what do you want from this spring?", "I'd like your read on how hard to run camp."], "ask": ["A hard camp means two-a-days, film sessions and full accountability from day one — the players will be sharper and the fundamentals locked in by Opening Day, but some of them will grind their teeth at me for six weeks.", "A hard camp is two-a-days, film and accountability from the first day; they'll be sharper by Opening Day, and some of them will resent me for six weeks.", "Hard means two-a-days, film and no slack from day one. They'd be sharp and sound by Opening Day, and grumbling the whole way."], "stakes": ["A light camp means we build confidence, let the veterans find their legs and keep the mood loose — the clubhouse arrives in a good place, but we may not be as tight mechanically.", "Light means confidence, veterans finding their legs and a loose mood; we'd arrive in a good place, maybe a little less tight.", "Light builds confidence and keeps it loose, and the veterans ease in. Good mood, maybe looser fundamentals."], "close": ["I can run it either way. What do you want?", {"text": "I can run it either way, and I'd like your read.", "when": {"tone": "warm"}}, {"text": "Either way works for me.", "when": {"tone": "warm"}}, {"text": "I can run it either way.", "when": {"tone": "cool"}}, {"text": "Your call.", "when": {"tone": "cool"}}, "Your call."]},
@@ -2493,7 +2493,7 @@ export const FOLLOWUP_POOL = [
   }},
 
   // x4: music tension — subtype A (policy) or D (press)
-  {type:'x4', subtype:'A', card:{id:'x4_followup',
+  {type:'x4', subtype:'A', card:{id:'x4_followup', _retired:true, _retiredWhy:'r318 §122.215: its message (x4, the clubhouse music) is retired',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["The music dispute never went away, and today a veteran walked out of warmups early.", "The music fight is still going, and a veteran walked out of warmups early today.", "Today a veteran left warmups early over the music. It never went away."], "ask": ["It's a dugout distraction now. You can set a formal policy and back me publicly, or bring in a team counselor at a small cost to mediate.", "It's a distraction in the dugout. Set a formal policy and back me publicly, or bring in a counselor, at a small cost, to mediate.", "Now it's distracting the dugout. A formal policy with your public backing, or a counselor to mediate for a small cost."], "stakes": ["Doing nothing risks it getting worse.", "Leaving it will make it worse.", "If we do nothing, it grows."], "close": ["I need your backing.", {"text": "I'd really appreciate your support here.", "when": {"tone": "warm"}}, {"text": "I'll handle it whichever way.", "when": {"tone": "warm"}}, {"text": "I need your backing.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "Your call."]},
@@ -2507,7 +2507,7 @@ export const FOLLOWUP_POOL = [
     _rawBudgetCostNo:25,
   }},
 
-  {type:'x4', subtype:'D', card:{id:'x4_followup',
+  {type:'x4', subtype:'D', card:{id:'x4_followup', _retired:true, _retiredWhy:'r318 §122.215: its message (x4, the clubhouse music) is retired',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
    parts:{"open": ["A reporter has a tip about the ongoing clubhouse music divide and is calling for comment.", "A reporter is calling for comment on a tip about the clubhouse music divide.", "We've had a call from a reporter who's heard about the music split in the clubhouse."], "ask": ["Getting ahead of it with a unified statement limits the damage.", "A unified statement gets ahead of it and limits the damage.", "If we put out a unified statement, the damage is limited."], "stakes": ["Going silent lets the reporter frame it however they want — and they will.", "Silence lets the reporter frame it, and they will.", "Saying nothing hands the reporter the framing."], "close": ["We need a decision.", "Your call.", "How do we respond?"]},
@@ -2758,7 +2758,7 @@ export const PREGAME_POOL = [
    noMsg:"Standard setup. If the cell hits, the crew will react.",
    _isPreGame:true},
 
-  {id:'pg_locker_room',
+  {id:'pg_locker_room', _gmReason:'relations',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["Something is different in there today. I can't explain it — the music is a little louder, nobody's on their phone.", "There's something in the clubhouse today. The music's louder, nobody's on a phone.", "It feels different in there today: louder music, phones away. I can't explain it."], "ask": ["I've seen this before. Do you want to come down and say something to the group before we go?", "I've felt this before. Would you come down and say a few words before we go out?", "I've seen it before. Want to come down and talk to them before the game?"], "stakes": ["It doesn't have to be long. Two minutes. But if you feel what I'm feeling, it could be the right call.", "Two minutes is plenty. If you feel it too, it could be the right moment.", "Just two minutes. If you're feeling what I am, it could be the right call."], "close": ["Up to you.", {"text": "I'd love to have you down here.", "when": {"tone": "warm"}}, {"text": "Either way, I think we're ready.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Up to you.", "when": {"tone": "cool"}}, "Your call."]},
@@ -3221,7 +3221,7 @@ export const BETWEEN_GAMES_POOL = [
    yesMsg:"Briefing done. The staff feels prepared.",noMsg:"Report handed out informally. The players have the basics.",
    _budgetCost:'misc_cost_xs',_requiresTravelDay:true,_oncePerSeries:true},
 
-  {id:'bg2',
+  {id:'bg2', _retired:true, _retiredWhy:'r318 §122.214–215 the line: a travel-day video session is the manager\'s (pregame work); no GM angle',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["Writing from the plane. Travel day has a rhythm to it — some players decompress, some stew. {bg2_player_note}", "On the way to the airport. Travel days go two ways: some players unwind, some stew. {bg2_player_note}", "Travel day. Half the room is asleep, the other half is chewing on the last series. {bg2_player_note}"], "ask": ["I usually let it run, but I wanted your read: a light video session at the hotel, or keep it fully dark?", "Normally I'd leave it alone. Do you want a light video session at the hotel, or a fully dark day?", "I'd like your read: a short video session tonight at the hotel, or nothing at all?"], "stakes": ["The session means one extra hour on them, but they arrive sharper. Fully dark means better rest, but we go in cold.", "An hour of video and they show up sharper; a dark day and they're rested but cold.", "Video costs them an hour and sharpens them up. Going dark rests them, and we start the series cold."], "close": ["What do you think?", "Your call.", {"text": "I'm good either way; I trust your read.", "when": {"tone": "warm"}}, {"text": "Whatever you pick, I'll make it work.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}]},
@@ -3321,7 +3321,7 @@ export const BETWEEN_GAMES_POOL = [
 
   // ── RETURN HOME CARDS (_requiresHomeStandOpener after road trip of 7+) ───
 
-  {id:'bg10',
+  {id:'bg10', _retired:true, _retiredWhy:'r318 §122.214–215 the line: marking the homecoming with early BP is the manager\'s; the fans\' side is bg6\'s',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["Long trip. Everybody's ready to be home.", "That was a long trip, and everyone's ready to be home.", "After a long trip, we're all glad to be back."], "ask": ["I want to do something small to mark it — nothing dramatic, just an acknowledgment: early BP, music, a little event.", "I'd like something small to mark it: early BP, music, a little event.", "Something small to mark it would be good, early BP and some music."], "stakes": ["The players would love it, and so would the fans who come early. Or the standard routine, which costs nothing and changes nothing.", "The players and the early fans would love it; the standard routine costs nothing and changes nothing.", "Players and early fans would enjoy it. The usual routine changes nothing."], "close": ["Your call.", {"text": "I think they'd love it.", "when": {"tone": "warm"}}, {"text": "Up to you.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
@@ -3347,7 +3347,7 @@ export const BETWEEN_GAMES_POOL = [
 
   // ── BETWEEN-SERIES STAFF CHECK-IN ─────────────────────────────────────────
 
-  {id:'bg12',
+  {id:'bg12', _gmReason:'money',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:hittingCoach",
    parts:{"open": ["I've been watching {bg12_player} closely. Something small is off — {bg12_observation}.", "Something small has crept into {bg12_player}'s game: {bg12_observation}.", "I noticed it in batting practice: {bg12_observation}, with {bg12_player}."], "ask": ["It's not affecting performance yet, but it will. A focused 30-minute session tomorrow before BP ({misc_cost_xs} for extra facility time) should fix it and give {bg12_player} a real step forward.", "It hasn't cost us yet, but it will. Thirty focused minutes before BP tomorrow, {misc_cost_xs} for the extra facility time, should fix it.", "Nothing in the numbers yet, but it's coming. A 30-minute session before BP tomorrow ({misc_cost_xs} in facility time) would clean it up and help {bg12_player} take a step."], "stakes": ["Working it into the normal routine costs nothing, but the flaw may linger.", "We could work it into the normal routine for free, but these things tend to linger.", "The normal routine costs nothing, though the flaw might hang around."], "close": ["Your call.", "Let me know.", {"text": "Happy to do it either way; just let me know.", "when": {"tone": "warm"}}, {"text": "Whatever you decide, I'll make it work.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Up to you.", "when": {"tone": "cool"}}]},
@@ -3375,7 +3375,7 @@ export const COMPOSE_RESPONSE_POOL = {
     sender:'{manager_name} (Manager)', avatar:'⚾',
     subject:"Lineup notes ahead of the series",
     body:"Some lineup thinking for the next few games: I've been moving {active_hitter_name} up in the order — the at-bats have been quality even when the results haven't been there. I want to keep the bottom of the order aggressive on the bases. No major changes unless something forces the issue.",
-    yesLabel:'Noted', yesEffect:{}, yesMsg:"Lineup approach confirmed.",
+    yesLabel:'Noted', yesEffect:{}, yesMsg:"Noted.",
   },
 
   mgr_morale: {

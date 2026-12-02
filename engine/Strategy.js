@@ -1,14 +1,19 @@
 /**
  * engine/Strategy.js
- * r169 how the GM wants the club to play — set through Compose (the Manager, the Bench Coach, the
- * Pitching Coach), used by the sim for our club. The CPU clubs play the defaults.
+ * r169 how the club plays, used by the sim. r318 §122.214–215 the line: the batting order and the
+ * game's style are the MANAGER's (the GM picks who plays and where; the bullpen roles stay the GM's).
  *
- *   team.strategy = { order, run, hook }
+ *   strategyOf(team) = { order, run, hook }
  *     order  'classic'  speed and contact at the top, the best bat third, power fourth and fifth
  *            'onbase'   the best contact hitters at the top, then the same
  *            'best'     the best bats at the top: most plate appearances to the best hitters
+ *            the manager picks it for the nine the GM plays (managerOrder: by the numbers, sticky),
+ *            kept in team.strategy.order between games (settleOrder)
  *     run    'less' | 'normal' | 'more'     how often runners try to steal (and who goes)
  *     hook   'quick' | 'normal' | 'long'    how long the starter stays in
+ *            run and hook come from the club's manager's style (MANAGER_STYLES): one part is the
+ *            manager's way, the other plays normal. A club without a manager (an All-Star squad)
+ *            plays normal.
  *   team.penRoles = { closer: id|null, setup: [id, id] }   the GM's bullpen roles (the rest by value)
  *
  * Pure: never imports StateManager.
@@ -32,22 +37,29 @@ export const HOOK_STYLES = Object.freeze({
   long:   { label: 'Long Leash', sub: 'Let starters work deeper: a rested bullpen, tired starters' },
 });
 
-/** The club's strategy, with the defaults filled in. */
+/**
+ * §122.64 (moved here r318) each manager style: the part of the game it's about, and the setting the manager plays.
+ * ManagerEngine re-exports it.
+ */
+export const MANAGER_STYLES = Object.freeze({
+  runner:    { part: 'run',  setting: 'more',  label: 'Runner',             words: 'likes to run' },
+  station:   { part: 'run',  setting: 'less',  label: 'Station to station', words: 'holds the runners' },
+  quickHook: { part: 'hook', setting: 'quick', label: 'Quick hook',         words: 'goes to the bullpen early' },
+  starters:  { part: 'hook', setting: 'long',  label: 'Rides the starters', words: 'lets the starters work deep' },
+});
+
+/** The club's manager (ours in the coaching staff, a CPU club's on the team), or null. */
+const _manager = (team) => team?.coachingStaff?.manager || team?.manager || null;
+
+/** The club's strategy: the order the manager keeps, the running game and the hook by the manager's style. */
 export function strategyOf(team) {
   const s = team?.strategy || {};
+  const st = MANAGER_STYLES[_manager(team)?.style];
   return {
     order: ORDER_STYLES[s.order] ? s.order : 'classic',
-    run: RUN_STYLES[s.run] ? s.run : 'normal',
-    hook: HOOK_STYLES[s.hook] ? s.hook : 'normal',
+    run: st?.part === 'run' ? st.setting : 'normal',
+    hook: st?.part === 'hook' ? st.setting : 'normal',
   };
-}
-
-/** Set one part of the strategy on the draft (a style it doesn't know is ignored). */
-export function setStrategy(team, part, style) {
-  const known = { order: ORDER_STYLES, run: RUN_STYLES, hook: HOOK_STYLES }[part];
-  if (!team || !known?.[style]) return false;
-  team.strategy = { ...strategyOf(team), [part]: style };
-  return true;
 }
 
 // ── The batting order ───────────────────────────────────────────
@@ -103,11 +115,18 @@ export function recommendOrder(pool, current = 'classic') {
   return Object.keys(ORDER_STYLES).sort((a, b) => val(b) - val(a))[0];
 }
 
-/** The choices for one part of the strategy: the recommended first; the current marked "Keep". */
-export function styleChoices(part, current, rec, subFor = null) {
-  const styles = { order: ORDER_STYLES, run: RUN_STYLES, hook: HOOK_STYLES }[part];
-  return Object.keys(styles).sort((a, b) => (b === rec) - (a === rec))
-    .map(k => ({ key: `${part}:${k}`, label: k === current ? `Keep It: ${styles[k].label}` : styles[k].label, sub: subFor ? subFor(k) : styles[k].sub }));
+/** r318 §122.215 the order style the manager uses for this nine: the one that fits, the one kept when it's close. */
+export function managerOrder(team, pool) {
+  return recommendOrder(pool, strategyOf(team).order);
+}
+
+/** r318 after a game: the manager keeps the style he used (so the next pick is sticky to it). Mutates `team`. */
+export function settleOrder(team, pool) {
+  if (!team || !pool?.length) return false;
+  const k = managerOrder(team, pool);
+  if (team.strategy?.order === k) return false;
+  team.strategy = { ...(team.strategy || {}), order: k };
+  return true;
 }
 
 // ── The running game ────────────────────────────────────────────

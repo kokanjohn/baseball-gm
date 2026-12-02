@@ -79,7 +79,7 @@ import {
 import { PITCH_HOOK_EXTRA_BF, PITCH_SHELLED_RUNS, PITCH_SHELLED_EARLY_RUNS, WEAR, PINCH_HIT } from '../data/constants.js';
 import { canPlay, primaryPos, posLabel, defenseOf, reliefBoost, exposure, valueAt } from './Positions.js';
 import { DEFENSE_SIM as DS, TAG_UP, GROUND_ADV, WILD_PITCH, IBB } from '../data/constants.js';   // r205 §122.83, r227 §122.106, r228 §122.107
-import { battingOrder, strategyOf, runStyle, hookStyle } from './Strategy.js';   // r169
+import { battingOrder, managerOrder, runStyle, hookStyle } from './Strategy.js';   // r169
 import { lateClosePoints } from './ManagerEngine.js';   // §122.64
 import { atBatFactor } from './PlayEdges.js';   // r316 §122.211 decisions that change play
 import { dice } from './Dice.js';   // r226 §122.105 where the ball went: its own stream, never the game's
@@ -2787,10 +2787,11 @@ function _buildLineup(team, players, isCPU) {
   // Batting order: CPU uses OVR sort, user team uses sub-rating derivation.
   // lineupSlots defines WHO is in the lineup; batting order defines SEQUENCE.
   // An All-Star squad's manager builds a real order too (§75).
-  // r169 our club's order by the GM's style (Strategy); an All-Star squad's the traditional one.
+  // r169 our club's order by a style (Strategy); an All-Star squad's the traditional one.
+  // r318 §122.215 the order is the manager's: the style that fits the nine the GM plays (sticky to the one he kept).
   const orderedStarters = isCPU && !team.isAllStar
     ? [...starterPlayers].sort((a,b) => b.ovr - a.ovr)
-    : battingOrder(starterPlayers, team.isAllStar ? 'classic' : strategyOf(team).order);
+    : battingOrder(starterPlayers, team.isAllStar ? 'classic' : managerOrder(team, starterPlayers));
 
   // §75 All-Star squad: the bench and staff are the squad's own (named), not
   // roster groups — selected starters and relievers both pitch in relief.

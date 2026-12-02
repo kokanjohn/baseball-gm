@@ -184,8 +184,8 @@ export function scheduleFirstDay(context) {
   const quiet = STAFF_QUIET;   // r213 §122.91
   const plan = firstDayTimes(now, first.gameTime, quiet, r);
   // Which cards: one version per core slot (in order of importance), then the secondary, shuffled.
-  const core = CORE_SLOTS.slice(0, plan.core).map(slot => pick(FIRST_DAY_CORE[slot]));
-  const second = [...FIRST_DAY_SECONDARY].map(c => ({ c, k: r() })).sort((a, b) => a.k - b.k).map(o => o.c);
+  const core = CORE_SLOTS.slice(0, plan.core).map(slot => pick(FIRST_DAY_CORE[slot].filter(c => !c._retired)));   // r318 never a retired one
+  const second = [...FIRST_DAY_SECONDARY].filter(c => !c._retired).map(c => ({ c, k: r() })).sort((a, b) => a.k - b.k).map(o => o.c);
   // Other GMs: three clubs (not one already on the phone with us).
   const busy = new Set((st.inbox || []).map(c => c.sender || ''));
   const clubs = (st.leagueTeams || []).filter(t => ![...busy].some(s => s.includes(t.name)))

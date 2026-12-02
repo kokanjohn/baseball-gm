@@ -104,7 +104,11 @@ console.log('\nDoubleheader — a bullpen game');
   const rotAfter1 = SM.get().userTeam.rotation.currentIndex;
   await play(i1 + 1);
   const g2 = SM.get().schedule[i1 + 1];
-  check(`game two's starter was ${st.players[longId].name}`, starterOf(g2) === longId, `started ${starterOf(g2)}`);
+  // (r318 if the long man left the club between the games, e.g. a pitcher-bench arm put on waivers by a roster
+  // answer during game one, the named start is moot and whoever is in turn starts: the engine's own rule.)
+  const stillOurs = (SM.get().userTeam.rosterIds || []).includes(longId);
+  check(`game two's starter was ${st.players[longId].name}${stillOurs ? '' : ' (or, gone from the club between the games, whoever is in turn)'}`,
+    stillOurs ? starterOf(g2) === longId : !!starterOf(g2) && starterOf(g2) !== longId, `started ${starterOf(g2)}`);
   check('the rotation didn\'t turn for the bullpen game', SM.get().userTeam.rotation.currentIndex === rotAfter1);
 }
 

@@ -1,6 +1,6 @@
 // r169 Compose on screen: the recipients (no Media Relations, Community Affairs or Facilities); the
 // the Pitching Coach's "A reliever's role" (r196: the bullpen coach's job folded in) (pick a pitcher, pick a role); the Manager's batting order reply
-// with its three choices (the recommended first), tapped; the Ticket Office's promotion.
+// (r318 §122.214–215: the order is the manager's, so the reply explains it, with no choices); the Ticket Office's promotion.
 //   node tools/harness/test-compose-strategy-ui.mjs outDir [theme]
 // Needs a static server on :8765 serving the repo's parent (…/baseball-gm/).
 import { createRequire } from 'node:module';
@@ -78,16 +78,9 @@ await tap('[data-topic="mgr_lineup"]');
 await tap('#compose-send-btn');
 await release('mgr_lineup');
 const ch = await page.$$eval('.msg-choice', els => els.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
-check(`the Manager's reply: ${ch.length} choices, the first recommended`, ch.length === 3 && /recommended/i.test(ch[0]) && ch.some(x => /Best Bats at the Top/.test(x)));
-await page.evaluate(() => document.querySelector('.msg-choices')?.scrollIntoView({ block: 'end' }));
-await page.waitForTimeout(300);
+const said = await page.evaluate(async () => { const CE = await import('/baseball-gm/engine/CardEngine.js'); return CE.getInbox().find(c => c._composeTopic === 'mgr_lineup' || /batting order/i.test(c.subject || ''))?.body || ''; });
+check(`the Manager's reply explains the order, with no choices (the order is the manager's)`, ch.length === 0 && /building the order/.test(said), `${ch.length} choices; ${said.slice(0, 120)}`);
 await page.screenshot({ path: `${out}/compose-order-${theme}.png`, fullPage: false });
-const best = await page.$('.msg-choice[data-pick="order:best"]');
-await best.scrollIntoViewIfNeeded();
-await best.tap();
-await page.waitForTimeout(800);
-const order = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); return SM.get().userTeam.strategy?.order; });
-check('tapped "Best Bats at the Top": set', order === 'best');
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();

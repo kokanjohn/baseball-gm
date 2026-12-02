@@ -74,7 +74,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{atmo:4,ownerTrust:2},noEffect:{ownerTrust:-1},
      _budgetCost:'misc_cost_xs'},
 
-    {id:'mo_take_manager',
+    {id:'mo_take_manager', _gmReason:'staff',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["New GM usually means a new manager eventually. I'd rather know now.", "A new GM usually means a new manager sooner or later, and I'd rather know where I stand.", "New GMs bring their own managers eventually. I'd like to know now."], "ask": ["Do I have your support going into camp, or am I auditioning?", "Am I your manager going into camp, or am I auditioning?", "Going into camp: do I have your support, or is this an audition?"], "stakes": ["Say it publicly and it settles me and the clubhouse. If you'd rather let the season decide, I understand — it keeps your options open, and ownership will like that. I'll feel it, though.", "A public word settles me and the clubhouse. Letting the season decide keeps your options open, and ownership will like it; I'll feel it.", "Support me publicly and the room settles. Leave it to the season and you keep options, which ownership likes, and I'll know."], "close": ["Where do I stand?", "I'd like to know.", "Your call."]},
@@ -87,7 +87,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{manConf:6,morale:2},noEffect:{manConf:-3,ownerTrust:1},
      },
 
-    {id:'mo_take_clubhouse',
+    {id:'mo_take_clubhouse', _gmReason:'relations',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:benchCoach",
    parts:{"open": ["The players want a clubhouse meeting before the first game.", "Before the first game, the players would like a clubhouse meeting.", "The players are asking for a meeting with you before the first game."], "ask": ["The veterans want to know if you're going to blow it up. Some of the kids just want to know your name.", "The veterans want to know whether you'll blow it up; some of the kids just want your name.", "Veterans want to know if it's all being torn down. The kids want to know who you are."], "stakes": ["Speaking to the whole room gives them the bigger lift. Meeting them one at a time over the week is a smaller lift, but it leaves the room to our manager, {manager_name}, who'd appreciate that.", "The whole room lifts them more. One at a time over the week is smaller, and leaves the room to {manager_name}, who'd like that.", "Address them all for the bigger lift, or meet them one by one this week, which leaves the room to {manager_name}, gratefully."], "close": ["Your call.", {"text": "I'd love to see you in there.", "when": {"tone": "warm"}}, {"text": "Either way works.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
@@ -129,7 +129,7 @@ export const MOMENT_CARDS = Object.freeze({
 
   // ── First day of camp (seasons after the first) ─────────────────────────
   camp_open: [
-    {id:'mo_camp_win_hangover',
+    {id:'mo_camp_win_hangover', _retired:true, _retiredWhy:'r318 §122.214–215 the line: how hard camp opens is the manager\'s (pregame work); no GM angle',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["Coming off {last_record}, everybody walked in smiling. That's what scares me.", "After {last_record}, they all walked in smiling, and that worries me.", "Everyone came in smiling after {last_record}. That scares me a little."], "ask": ["I want to open camp with a hard week — set the tone that last year is over. The players won't enjoy it.", "I'd like a hard first week to make it clear last year is over. They won't enjoy it.", "A hard week to start camp would tell them last year's done; they won't like it."], "stakes": ["Or we ride the good feeling and ease them in, which keeps the room happy — but I'll be watching the first three weeks: a good start proves you right, and if it's a bad one, I'll say so.", "Or we ride the feeling and ease in, which keeps them happy, and I'll watch the first three weeks: a good start proves you right; a bad one, and I'll say so.", "Easing in keeps the good mood. I'll be watching the first three weeks, and if they go badly, I'll say so."], "close": ["Your call.", {"text": "I'd value your backing.", "when": {"tone": "warm"}}, {"text": "I'll run it either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
@@ -142,7 +142,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{manConf:3,morale:-1},noEffect:{morale:3},
      },
 
-    {id:'mo_camp_lose_reset',
+    {id:'mo_camp_lose_reset', _gmReason:'relations',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["After {last_record}, the room still feels heavy.", "The room still feels last season's {last_record}.", "{last_record} is still hanging over the room."], "ask": ["I want you in there on day one — the GM saying out loud that this year is different. Hearing it from you would lift them more than hearing it from me.", "I'd like you in there on day one, saying out loud this year is different; it means more from you than from me.", "Come in on day one and tell them this year is different. From you, it lifts them more."], "stakes": ["Or I handle it myself and you stay upstairs; I'd take that as trust.", "Or I handle it and you stay upstairs, which I'd take as trust.", "If you'd rather, I handle it, and I'll take that as trust."], "close": ["Your call.", {"text": "I'd love to have you there.", "when": {"tone": "warm"}}, {"text": "Either way, I'll handle it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
@@ -223,7 +223,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{atmo:2,morale:1},noEffect:{atmo:3},
      },
 
-    {id:'mo_spo_starter_pitch_count',
+    {id:'mo_spo_starter_pitch_count', _retired:true, _retiredWhy:'r318 §122.214–215 the line: a pitch count is the manager\'s and the coaches\' (in-game workload)',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:pitchingCoach",
    parts:{"open": ["{active_sp_name}'s first outing of the spring.", "{active_sp_name} makes the first start of the spring today.", "First spring outing for {active_sp_name}."], "ask": ["My call is a 30-pitch cap — arms aren't ready. {active_sp_name} is asking for 45, to get a real feel.", "I want a 30-pitch cap; arms aren't ready. {active_sp_name} wants 45 to get a real feel.", "I'd cap it at 30 pitches, because arms aren't ready; {active_sp_name} is asking for 45."], "stakes": ["Holding the cap backs the staff and keeps the arm safe; {manager_name} will like that. Allowing 45 pleases the players, but an arm that isn't ready could be a little off for the next few outings.", "The cap backs the staff and protects the arm, and {manager_name} will like it. Letting them go 45 pleases the players and risks a few off outings after.", "Thirty keeps the arm safe and backs the staff, as {manager_name} would want. Forty-five pleases the players; an arm that isn't ready could be off for a few starts."], "close": ["Your call.", {"text": "I'd appreciate the backing.", "when": {"tone": "warm"}}, {"text": "Your call; I'll manage it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
@@ -236,7 +236,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{manConf:1},noEffect:{morale:2,ovr:-1},
      },
 
-    {id:'mo_spo_lineup_kids',
+    {id:'mo_spo_lineup_kids', _gmReason:'roster',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["Regulars usually get two at-bats in the opener and head to the back fields.", "In the spring opener, the regulars usually get two at-bats and go to the back fields.", "Normally the regulars take two at-bats in the opener and head off."], "ask": ["But I've got a few kids who've never played in front of a crowd. Start the kids and let the regulars come in late?", "I have a few kids who've never played before a crowd. Start them, and bring the regulars in late?", "A few of the kids have never played in front of a crowd. Should they start, with the regulars late?"], "stakes": ["It would mean a lot to them and to the clubhouse — though the fans bought tickets to see the regulars.", "It'd mean a lot to them and the clubhouse, though the fans paid to see the regulars.", "The kids and the clubhouse would love it; the fans came for the regulars."], "close": ["Your call.", "What do you think?", {"text": "I'd love to give them the moment.", "when": {"tone": "warm"}}, {"text": "Let me know.", "when": {"tone": "cool"}}]},
@@ -308,7 +308,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{atmo:3,morale:1},noEffect:{atmo:4},
      },
 
-    {id:'mo_od_lineup_speech',
+    {id:'mo_od_lineup_speech', _gmReason:'relations',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["First game that counts.", "Opening Day. The first one that counts.", "It's the first game that counts."], "ask": ["I'd like you to say something to them before they take the field — a minute, no more. Or I can do it.", "Would you say a few words before they take the field? A minute. Or I'll do it.", "A minute from you before they go out? Or I can handle it."], "stakes": ["A few words from you would fire them up. Leaving it to me shows you trust my room.", "Hearing from you would fire them up; leaving it to me shows you trust the room.", "Your words would get them going. Mine would show you trust my room."], "close": ["Your call.", {"text": "I'd love to hear from you, if you'd like.", "when": {"tone": "warm"}}, {"text": "Either way works.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "Up to you."]},

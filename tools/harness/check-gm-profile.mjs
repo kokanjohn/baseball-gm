@@ -108,7 +108,7 @@ console.log('\nWhat it changes');
   SM.speculate(() => {
     SM.mutate(s => { s.gmRecord = { log: [], seasons: {} }; for (let k = 0; k < 40; k++) GMP.recordDecision(s, card({ cardId: `a${k}` }), 'auto', k); });
     const c = CE.deliverCardById('od2', buildCardContext());
-    check(`a GM who lets the staff decide is told the default (…${c.body.slice(-50)})`, c.body.endsWith('If I don\'t hear back, I\'ll go with “Everyone Rests.”'));
+    check(`a GM who lets the staff decide is told the default (…${c.body.slice(-50)})`, c.body.endsWith('If I don\'t hear back, I\'ll go with “Keep It Closed.”'));
     const d = CE.deliverCardById('od4', buildCardContext());
     check('…a department in its own voice', d.body.endsWith('If we don\'t hear back, we\'ll go with “Give Them the Day.”'));
   });

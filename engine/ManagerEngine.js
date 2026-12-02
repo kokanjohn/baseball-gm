@@ -12,11 +12,11 @@
  *   the bullpen). Calibrated (check-managers.mjs): about ±2 wins a season
  *   against a league-typical manager.
  *
- *   The style is how the manager wants to play one part of the game (the
- *   running game or the hook). A CPU club plays its manager's style. A new
- *   manager of ours starts the club on the style; the GM can overrule it
- *   (Strategy), and then the manager's late-game edge is cut in half and the
- *   relationship wears down a little with every game played that way.
+ *   The style is how the manager plays one part of the game (the running game
+ *   or the hook). Every club plays its manager's style (Strategy.strategyOf
+ *   reads it). r318 §122.214–215 the line: the style is the manager's alone,
+ *   and the GM's lever is hiring the manager (the overrule, its halved edge and
+ *   its wear on the relationship are gone). The batting order is his too.
  *
  *   The winter: a CPU club after a losing season may let its manager go
  *   (beginOffseason → cpuWinter). Those managers are on the market; when our
@@ -29,26 +29,15 @@
 import { STAFF_NAMES } from '../data/player-names.js';
 import { eventRand } from './Dice.js';
 import { qualityOf, qualityWord, rollQuality } from './CoachEngine.js';
-import { strategyOf, RUN_STYLES, HOOK_STYLES } from './Strategy.js';
+import { strategyOf, RUN_STYLES, HOOK_STYLES, MANAGER_STYLES } from './Strategy.js';
 import { enroll, leave, toMarket, samePerson, namesInUse } from './People.js';   // r281 §122.160, r284 namesInUse
 
-export { qualityWord };
-
-/** Each style: the part of the game it's about, and the setting the manager wants. */
-export const MANAGER_STYLES = Object.freeze({
-  runner:    { part: 'run',  setting: 'more',  label: 'Runner',             words: 'likes to run' },
-  station:   { part: 'run',  setting: 'less',  label: 'Station to station', words: 'holds the runners' },
-  quickHook: { part: 'hook', setting: 'quick', label: 'Quick hook',         words: 'goes to the bullpen early' },
-  starters:  { part: 'hook', setting: 'long',  label: 'Rides the starters', words: 'lets the starters work deep' },
-});
+export { qualityWord, MANAGER_STYLES };
 const STYLE_KEYS = Object.keys(MANAGER_STYLES);
 const SETTING_LABEL = { run: RUN_STYLES, hook: HOOK_STYLES };
 
 /** Rating points in a late, close game for a 90 manager (a 40 is −2/3 of it). */
 export const MGR_LATE_PTS = 2;
-export const MGR_OVERRULED = 0.5;          // the edge left when the GM plays against the style
-export const MGR_FRICTION = 0.5;           // relationship lost per game played against the style
-const MGR_FRICTION_FLOOR = 15;
 const MGR_BASE_SALARY = 225;               // $K a year (a league-typical manager earns about this)
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -82,38 +71,26 @@ export function ensureManager(m, rand = eventRand) {
   return m;
 }
 
-/** The club plays the manager's style (a new manager's first day; a CPU club always). */
+/**
+ * The club's stored strategy matches its manager's style (a new manager's first day; every club). Since r318
+ * strategyOf reads the style itself, so this only keeps the stored copy tidy (the order is kept).
+ */
 export function applyStyle(team, m = managerOf(team)) {
   const s = styleOf(m);
   if (!team || !s) return false;
-  team.strategy = { ...strategyOf(team), [s.part]: s.setting };
+  const now = strategyOf(team);
+  team.strategy = { order: now.order, run: now.run, hook: now.hook };
   return true;
-}
-
-/** The GM has the club playing against the manager's style. */
-export function overruled(team, m = managerOf(team)) {
-  const s = styleOf(m);
-  return !!s && strategyOf(team)[s.part] !== s.setting;
 }
 
 /**
  * Rating points the club's hitters and pitchers get in a late, close game:
- * +2 (90) … 0 (60) … −1.3 (40), halved while the GM overrules the style.
- * A club without a manager (an All-Star squad) gets none.
+ * +2 (90) … 0 (60) … −1.3 (40). A club without a manager (an All-Star squad) gets none.
  */
 export function lateClosePoints(team) {
   const m = managerOf(team);
   if (!m) return 0;
-  const pts = (qualityOf(m) - 60) / 30 * MGR_LATE_PTS;
-  return overruled(team, m) ? pts * MGR_OVERRULED : pts;
-}
-
-/** After a regular-season game of ours: playing against the manager's style wears on the relationship. */
-export function afterGame(team) {
-  const m = team?.coachingStaff?.manager;
-  if (!m || !overruled(team, m)) return false;
-  m.relationship = Math.max(MGR_FRICTION_FLOOR, (m.relationship ?? 50) - MGR_FRICTION);
-  return true;
+  return (qualityOf(m) - 60) / 30 * MGR_LATE_PTS;
 }
 
 /** Every manager's name in the league (ours and the CPU clubs'), and the market's. */

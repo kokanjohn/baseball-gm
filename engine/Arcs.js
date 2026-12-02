@@ -62,7 +62,8 @@ export const ARCS = [
     steps: [
       { build(st, arc) {
         const p = st.players[arc.who.p];
-        return { sender: mgr(st), avatar: '📋', tag: 'CULTURE', _targetPlayerId: p.id, _tokenPlayers: { pl_player: p.id },
+        // r318 §122.215 a farewell tour is the fans' and the other clubs' (the GM's), not the manager's
+        return { sender: mgr(st), avatar: '📋', tag: 'CULTURE', _gmReason: 'fans', _targetPlayerId: p.id, _tokenPlayers: { pl_player: p.id },
           subject: `${p.name}'s last season`, preview: `${p.name} would rather not make a fuss…`,
           body: `${p.name} hasn't wavered: this is the last season. They'd rather not make a fuss. We could make it a farewell tour anyway — a moment in every park, the fans saying goodbye — or keep it quiet and let them play it out their way.`,
           yesLabel: 'Make It a Farewell Tour', noLabel: 'Keep It Quiet', yesEffect: { atmo: 3 }, noEffect: {},

@@ -105,7 +105,7 @@ export function deliverMomentCard(moment, context, game = null, timing = 'soon')
   // r256 §122.135 a version that says it rained ("the infield is soft") only when it did, at our park, by the
   // earliest the message can arrive (a pregame message: 150 minutes before first pitch).
   const by = game && timing === 'pregame' ? game.gameTime - 150 * 60_000 : clockNow();
-  const versions = (MOMENT_CARDS[moment] || []).filter(c => _fitsMoment(c, sit)
+  const versions = (MOMENT_CARDS[moment] || []).filter(c => !c._retired && _fitsMoment(c, sit)
     && (!c._needsRain || ((!c._needsRain.home || !!game?.isHome) && rainHolds(state, c._needsRain, by))));
   if (!versions.length) return false;
   const seen = _seenMoments();

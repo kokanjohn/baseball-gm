@@ -43,7 +43,7 @@ const touched = defs.filter(d => !isParts(d) && compose(d, {}, 0) !== d);
 check(`every message not in parts comes through untouched (${defs.length - inParts.length})`, touched.length === 0, touched.slice(0, 5).map(d => d.id).join(', '));
 const brokenParts = inParts.map(d => [d.id, partsProblems(d)]).filter(([, p]) => p.length);
 check(`every message in parts is put together whole (${new Set(inParts.map(d => d.id)).size})`, brokenParts.length === 0, JSON.stringify(brokenParts.slice(0, 3)));
-for (const id of ['fn5', 'rd4', 'rd5', 'tier_media_feature', 'x3', 'sc2', 'fr3', 'b2', 'o3', 'fr2', 'odn1', 'bg2', 'pg30_power', 'hr2'])
+for (const id of ['fn5', 'rd4', 'rd5', 'tier_media_feature', 'x3', 'sc2', 'fr3', 'b2', 'o3', 'fr2', 'odn1', 'pg30_power', 'hr2']   /* (r318: bg2 retired) */)
   if (!inParts.some(d => d.id === id)) check(`${id} is in parts`, false);
 
 // ── The sample: the Visitors Bureau and the summer fair ──

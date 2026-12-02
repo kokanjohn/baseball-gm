@@ -168,7 +168,7 @@ export function buildStep(key, state, ctx, atMs) {
     const p = _expiring(state);
     if (!p) return null;
     const truth = stance === 'sell' ? 'we\'re listening on our veterans, and that includes them' : 'nothing is planned, but nobody is untouchable';
-    return { ...base, sender: mgr, relay: p.name, avatar: '📋', tag: 'CULTURE', _targetPlayerId: p.id,
+    return { ...base, sender: mgr, relay: p.name, avatar: '📋', tag: 'CULTURE', _gmReason: 'deal', _targetPlayerId: p.id,
       subject: `${p.name} asked if they're being traded`,
       preview: `${p.name} came to my office with a straight question…`,
       body: `${p.name} came to my office with a straight question: are they being traded? Their contract is up after the season, and they've seen the rumors. I can tell ${p.name} the truth, that ${truth}. Or I can tell them they're staying, and we'd better mean it.`,
@@ -294,13 +294,15 @@ export function buildAfter(state, ctx, atMs) {
     : moved ? 'The room is still sorting out who\'s who.'
     : rec.pct >= 0.5 ? 'The room took standing pat as belief in them.' : 'The room took standing pat as a shrug.';
   const did = moved ? `${ins.length ? `${ins.map(id => P(id)?.name).filter(Boolean).join(' and ')} in` : ''}${ins.length && outs.length ? ', ' : ''}${outs.length ? `${outs.map(id => P(id)?.name).filter(Boolean).join(' and ')} out` : ''}` : 'no moves';
-  out.push({ ...base('room'), sender: mgr, avatar: '📋', tag: 'CULTURE',
+  // r318 §122.214–215 the line: a meeting is the manager's; the GM's part is whether to come down and speak to it
+  // (the deals were the GM's).
+  out.push({ ...base('room'), sender: mgr, avatar: '📋', tag: 'CULTURE', _gmReason: 'relations',
     subject: 'The clubhouse, the morning after',
     preview: `The deadline's over: ${did}…`,
-    body: `The deadline's over: ${did}. ${room} I can bring them together before the game and say what this team is playing for now, or let the games do the talking.`,
-    yesLabel: 'Talk to the Team', noLabel: 'Let the Games Talk',
+    body: `The deadline's over: ${did}. ${room} I'm bringing them together before the game. The deals were yours, so it would mean more if you said what this team is playing for now. Or I'll do it.`,
+    yesLabel: 'I\'ll Come Down', noLabel: 'It\'s Your Room',
     yesEffect: { morale: broke ? -1 : 2 }, noEffect: broke ? { morale: -3 } : {},
-    yesMsg: 'Good talk. They needed it.', noMsg: 'We\'ll let the games talk.',
+    yesMsg: 'Good. They needed to hear it from you.', noMsg: 'I\'ll handle it.',
     autoResolve: 'no', expiresAtMs: atMs + 8 * HOUR, _raw: {} });
 
   // The owner (news): did we do what we said?

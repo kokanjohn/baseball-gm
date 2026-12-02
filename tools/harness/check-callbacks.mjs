@@ -73,7 +73,7 @@ console.log('\nEach callback');
   check('sat in a slump, since: .500 — news, the real line', c && !c.noLabel && /3-for-40/.test(c.body) && /\.500/.test(c.body));
   games(p2, now - 20 * DAY, 10, { ab: 4, h: 0, hr: 0 });
   c = fit('slump'); say(c);
-  check('…still cold: the coach asks to start the work (a decision)', c && c.noLabel && c._raw.onYes === 'offday_session');
+  check('…still cold: the coach asks for three games out to do the work (a decision: the playing time is the GM\'s, r318)', c && c.noLabel && c._raw.onYes === 'train_hitter' && c._raw._trainGames === 3 && c._gmReason === 'roster');
 
   // r309 §122.203 the booking's come-back is retired (the one-off bookings it followed were replaced by r300's events).
   check('event_back is retired: no callback follows the old bookings', !CALLBACKS.some(c => c.key === 'event_back' || (c.from || []).some(id => /^rv\d+$/.test(id))));

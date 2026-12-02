@@ -33,7 +33,7 @@ import { setPitchRole } from './Positions.js';   // r163
 import { signBlocker, sign as signFA, claimBlocker, claim as claimWaiver, roomFor } from './FreeAgency.js';   // r168, §122.66
 import { completeWatchClaim } from './TransactionEngine.js';   // r204 §122.82
 import { reportSummary } from './FaWatch.js';   // r204 §122.82
-import { setStrategy, setPenRole } from './Strategy.js';   // r169
+import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
 import { startPromo, post as postMoney, canSpend } from './FinanceEngine.js';   // r169
 import { PROMOTIONS, PROFILE } from '../data/constants.js';   // r169, r219
 import { drainageLevel, startDrainage } from './FieldCare.js';   // r170
@@ -150,11 +150,15 @@ const claimNext = {
   apply: (d, c) => { claimWaiver(d, c._targetPlayerId, c._dropId || null); return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: c._targetPlayerId }]; },
 };
 
-/** r169 how the club plays (the batting order, the running game, the hook): the choice the GM tapped. */
+/**
+ * r169 how the club plays (the batting order, the running game, the hook): the choice the GM tapped.
+ * r318 §122.214–215 the line: these are the manager's (his style, his order), so the GM no longer sets them. Kept as
+ * a no-op so a reply already in a save from before r318 still resolves; no new message asks it.
+ */
 const pickOf = (c) => c._pick || c._choices?.[0]?.key || '';
 const strategy = {
-  feasible: (st, c) => !!st.userTeam && /^(order|run|hook):/.test(pickOf(c)),
-  apply: (d, c) => { const [part, style] = pickOf(c).split(':'); setStrategy(d.userTeam, part, style); return []; },
+  feasible: (st) => !!st.userTeam,
+  apply: () => [],
 };
 
 /** r169 a bullpen role the GM gives one pitcher (or hands back to the manager). */

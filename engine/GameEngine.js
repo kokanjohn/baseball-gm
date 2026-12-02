@@ -70,6 +70,7 @@ import { injuriesFromPlays, beginInjury, clearInjuryUpdate } from './InjuryEngin
 import { computeOVR, computeAge, baseballYear, isAvailable } from './PlayerFactory.js';
 import { STAFF_NAMES } from '../data/player-names.js';
 import * as Managers from './ManagerEngine.js';   // §122.64
+import { settleOrder } from './Strategy.js';         // r318 §122.215
 import {
   generatePlays,
   accumulateStats,
@@ -926,7 +927,8 @@ function _commitAt(gameIndex) {
       // series. Only regular-season games count in the standings.
       const kind = g.isPlayoff ? 'playoff' : g.isSpring ? 'spring' : 'regular';
       _creditResult(s.userTeam, outcome, kind);
-      if (kind === 'regular') Managers.afterGame(s.userTeam);   // §122.64 a game played against the manager's style
+      // r318 §122.215 the manager keeps the order style he used for the nine the GM played (the next pick sticks to it)
+      settleOrder(s.userTeam, (s.userTeam.lineupSlots || []).map(x => x?.playerId && s.players[x.playerId]).filter(p => p && isAvailable(p)));
 
       // The opponent's record gets the mirror result — this game IS their
       // game for the date (one league calendar, §67).

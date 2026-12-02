@@ -87,9 +87,9 @@ const COMPOSE_CHANNELS = [
     role:     'Field Staff',
     priority: 'high',
     topics: [
-      { id: 'mgr_lineup',    label: 'The batting order',        desc: 'How the order is built, and how you want it built' },
+      { id: 'mgr_lineup',    label: 'The batting order',        desc: 'How the manager orders the nine you play, and why' },
       { id: 'mgr_morale',    label: 'Team morale check-in',     desc: 'Get a read on clubhouse atmosphere' },
-      { id: 'mgr_hook',      label: 'When to go to the bullpen', desc: 'How long the starters stay in: a quick hook or a long leash' },
+      { id: 'mgr_hook',      label: 'When to go to the bullpen', desc: 'How long the starters stay in, and the manager\'s style' },
       { id: 'mgr_rest',      label: 'A day off for a hitter',   desc: 'Pick a hitter: how worn down they are, and a day off if you want one', player: 'hitters' },
     ],
   },
@@ -141,7 +141,7 @@ const COMPOSE_CHANNELS = [
     role:     'Field Staff',
     priority: 'medium',
     topics: [
-      { id: 'bc_tactics',    label: 'The running game',         desc: 'Close games, steals, and how much you want us to run' },
+      { id: 'bc_tactics',    label: 'The running game',         desc: 'Close games, steals, and how the manager runs the bases' },
       // r251 §122.130 all the development work, here: any player and skill (the skill's coach does it), who to work
       // with, the complex (from Scouting), a new position
       { id: 'bc_work',       label: 'Work with a player on…',   desc: 'Pick a player and a skill: the right coach does the work', player: 'any', skill: true, choices: 'work' },
