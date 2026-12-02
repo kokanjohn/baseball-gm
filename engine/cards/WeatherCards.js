@@ -5,6 +5,7 @@
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
 import { say, wordsFor, staffTone } from '../Say.js';   // r307 §122.201
+import { composeText } from '../MessageParts.js';   // r317 §122.212
 import * as StateManager from '../../store/StateManager.js';
 import { GAME_WEATHER, FIELD_CARE } from '../../data/constants.js';
 import * as When from '../When.js';
@@ -35,6 +36,8 @@ import { _offerCanGo, deliverTradeOffer } from './TradeOffers.js';
 // ─────────────────────────────────────────────────────────────
 
 const _wxPct = (n) => `${n}%`;
+/** r317 §122.212 a card's words from composeText, for spreading into it (null: none). */
+const _wordsOf = (w) => w ? { subject: w.subject, preview: w.preview, body: w.body, _parts: w._parts, _partsId: w._partsId, _from: w._from, ...(w._partsRound ? { _partsRound: w._partsRound } : {}) } : null;
 
 
 /**
@@ -50,15 +53,29 @@ export function deliverRainStartCard(info, atMs) {
   if (!sp || !alt) return null;
   const what = info.kind === 'storms' ? 'storms' : info.kind === 'snow' ? 'snow' : 'rain';
   const at = info.city ? ` in ${info.city}` : '';
+  // r317 §122.212 the manager's words through the season's memory (composeText); the facts in every version
+  const W = `${what[0].toUpperCase()}${what.slice(1)}`, pct = _wxPct(info.chance), fp = _clock(info.gameTime), cool = GAME_WEATHER.ARM_COOL_MIN;
+  const w = _wordsOf(composeText(state, atMs, { id: 'wx_rain_start', from: 'staff:manager', body: '{@sky} {@rule} {@hold} {@or}',
+    subject: [`${W} likely tonight — start ${sp.name}?`, `${W} tonight: hold ${sp.name}?`, `${sp.name}'s start and the ${what}`, `Tonight's ${what}, and ${sp.name}`],
+    preview: [`${pct} chance of ${what} during the game${at}. Hold ${sp.name} a day and start ${alt.name}?`, `${pct} chance of ${what} tonight. ${alt.name} instead of ${sp.name}?`, `The ${what} could cut ${sp.name}'s start short.`],
+    parts: {
+      sky: [`The forecast for tonight${at} gives a ${pct} chance of ${what} during the game (first pitch ${fp}).`,
+            `Tonight's forecast${at}: a ${pct} chance of ${what} during the game, which starts at ${fp}.`,
+            `There's a ${pct} chance of ${what} during tonight's game${at} (first pitch ${fp}).`,
+            `We're looking at a ${pct} chance of ${what} once tonight's game${at} gets going at ${fp}.`],
+      rule: [`If play stops for ${cool} minutes or more, the pitcher on the mound doesn't go back out — a start cut short still counts as that pitcher's start.`,
+             `A stoppage of ${cool} minutes or more ends the night for whoever's pitching, and a start cut short still counts as their start.`,
+             `Any delay of ${cool} minutes or more and the pitcher on the mound is done; that short start still uses their turn.`],
+      hold: [`We can hold ${_who(sp)} a day and give the ball to ${_who(alt)} tonight; ${sp.name} would start the next game, on an extra day's rest.`,
+             `I could start ${_who(alt)} tonight and push ${_who(sp)} to the next game, with an extra day's rest.`,
+             `Holding ${_who(sp)} a day means ${_who(alt)} goes tonight and ${sp.name} pitches the next game, on an extra day of rest.`],
+      or: [`Or start ${sp.name} as planned and take our chances with the weather.`, `Or we keep ${sp.name} on schedule and hope it holds off.`, `Or ${sp.name} goes as planned, and we see what the weather does.`],
+    } }));
   return _deliverAt(_rosterCard(state, {
     cardId: 'wx_rain_start', tag: 'WEATHER', sender: _managerName(state), avatar: '🌧', type: 'urgent',
     _rosterKey: info.key, _wxGameTime: info.gameTime,
-    subject: `${what[0].toUpperCase()}${what.slice(1)} likely tonight — start ${sp.name}?`,
-    preview: `${_wxPct(info.chance)} chance of ${what} during the game${at}. Hold ${sp.name} a day and start ${alt.name}?`,
-    body: `The forecast for tonight${at} gives a ${_wxPct(info.chance)} chance of ${what} during the game (first pitch ${_clock(info.gameTime)}). `
-        + `If play stops for ${GAME_WEATHER.ARM_COOL_MIN} minutes or more, the pitcher on the mound doesn't go back out — a start cut short still counts as that pitcher's start. `
-        + `We can hold ${_who(sp)} a day and give the ball to ${_who(alt)} tonight; ${sp.name} would start the next game, on an extra day's rest. `
-        + `Or start ${sp.name} as planned and take our chances with the weather.`,
+    ...(w || { subject: `${W} likely tonight — start ${sp.name}?`, preview: `${pct} chance of ${what} during the game${at}.`,
+               body: `The forecast for tonight${at} gives a ${pct} chance of ${what} during the game (first pitch ${fp}). Or start ${sp.name} as planned.` }),
     yesLabel: `Hold ${sp.name}, start ${alt.name}`, noLabel: `Start ${sp.name}`,
     autoResolve: 'no', expiresAtMs: info.gameTime - 30 * 60_000,
     _raw: { onYes: 'wx_hold_starter', onNo: null, starterId: info.starterId, altId: info.altId },
@@ -106,23 +123,34 @@ export function deliverFieldPrepCard(info, atMs) {
   // facts in every version: the chance, the price, what it does, what it won't, the answer before first pitch)
   const pickV = (xs) => say(xs, staffTone(state, 'groundskeeper'), wordsFor(state, `wx:field:${state.seasonNum || 1}:${info.gameTime}`));
   const cost = formatK(info.costK);
+  // r317 §122.212 the groundskeeper's words through the season's memory (composeText); the facts in every version
+  const head = info.chance >= FIELD_CARE.prep.minChance ? `${what[0].toUpperCase()}${what.slice(1)} in the forecast` : 'A wet field';
+  const already = wet ? `, and we've already taken ${inches(info.wetIn)} of rain in the last day` : '';
+  const fw = _wordsOf(composeText(state, atMs, { id: 'field_prep', from: 'dept:grounds',
+    body: `{@sky} {@offer} {@limit}${info.drainage ? ' The drainage we put in already helps; this is on top of it.' : ''} {@close}`,
+    subject: [`${head} for the ${info.opp} game: the extra crew?`, `The extra crew for the ${info.opp} game?`, `${head}: the ${info.opp} game`, `Rain prep for the ${info.opp} game`],
+    preview: [`${_wxPct(info.chance)} chance of ${what}${wet ? `, and the field is already wet` : ''}. The extra crew and the full tarp setup: ${cost}.`,
+              `${_wxPct(info.chance)} chance of ${what}. The extra crew: ${cost}.`, `The extra crew and the full tarp, ${cost}?`],
+    parts: {
+      sky: [`The forecast for the game against the ${info.opp} (first pitch ${_clock(info.gameTime)}) gives a ${_wxPct(info.chance)} chance of ${what}${already}.`,
+            `There's a ${_wxPct(info.chance)} chance of ${what} for the ${info.opp} game at ${_clock(info.gameTime)}${already}.`,
+            `The ${info.opp} game (${_clock(info.gameTime)}) has a ${_wxPct(info.chance)} chance of ${what} in the forecast${already}.`],
+      offer: [`For ${cost} I can bring in the extra crew and set up the full tarp. If it rains before the game, the field is ready sooner. If play stops, we're back on the field faster. The infield stays firmer either way.`,
+              `With ${cost} for the extra crew and the full tarp, a rain before the game clears sooner, a stoppage ends sooner, and the infield stays firmer.`,
+              `${cost} gets us the extra crew and the full tarp: the field is ready sooner after rain, we're back faster after a stoppage, and the infield holds up.`,
+              `The extra crew and the full tarp cost ${cost}. They get the field ready sooner after rain, shorten any stoppage, and keep the infield firm.`],
+      limit: [`It won't stop lightning or a downpour, and if the rain misses us, the money is spent.`, `It can't stop lightning or a real downpour, and if the rain misses, the money is spent anyway.`,
+              `Lightning or a downpour beats any crew, and if it stays dry, we've spent the money.`],
+      close: [`I need an answer ${FIELD_CARE.prep.closeH} hours before first pitch.`, `I'll need to know ${FIELD_CARE.prep.closeH} hours before first pitch.`, `Let me know by ${FIELD_CARE.prep.closeH} hours before first pitch.`,
+              { tone: 'warm', text: `Let me know ${FIELD_CARE.prep.closeH} hours before first pitch, and we'll take care of the rest.` },
+              { tone: 'warm', text: `Just let me know ${FIELD_CARE.prep.closeH} hours before first pitch; the crew is ready either way.` },
+              { tone: 'cool', text: `Answer by ${FIELD_CARE.prep.closeH} hours before first pitch.` },
+              { tone: 'cool', text: `${FIELD_CARE.prep.closeH} hours before first pitch, I need an answer.` }],
+    } }));
   return _deliverAt(_rosterCard(state, {
     cardId: 'field_prep', tag: 'WEATHER', sender: 'Head Groundskeeper', avatar: '🌱', type: 'normal',
     _rosterKey: `wx:field:${state.seasonNum || 1}:${info.gameTime}`, _fieldGameTime: info.gameTime, _fieldCostK: info.costK,
-    subject: `${info.chance >= FIELD_CARE.prep.minChance ? `${what[0].toUpperCase()}${what.slice(1)} in the forecast` : 'A wet field'} for the ${info.opp} game: the extra crew?`,
-    preview: `${_wxPct(info.chance)} chance of ${what}${wet ? `, and the field is already wet` : ''}. The extra crew and the full tarp setup: ${formatK(info.costK)}.`,
-    body: `The forecast for the game against the ${info.opp} (first pitch ${_clock(info.gameTime)}) gives a ${_wxPct(info.chance)} chance of ${what}`
-        + `${wet ? `, and we've already taken ${inches(info.wetIn)} of rain in the last day` : ''}. `
-        + pickV([`For ${cost} I can bring in the extra crew and set up the full tarp. If it rains before the game, the field is ready sooner. If play stops, we're back on the field faster. The infield stays firmer either way. `,
-                 `With ${cost} for the extra crew and the full tarp, a rain before the game clears sooner, a stoppage ends sooner, and the infield stays firmer. `,
-                 `${cost} gets us the extra crew and the full tarp: the field is ready sooner after rain, we're back faster after a stoppage, and the infield holds up. `])
-        + pickV([`It won't stop lightning or a downpour, and if the rain misses us, the money is spent.`, `It can't stop lightning or a real downpour, and if the rain misses, the money is spent anyway.`])
-        + `${info.drainage ? ` The drainage we put in already helps; this is on top of it.` : ''} `
-        + pickV([`I need an answer ${FIELD_CARE.prep.closeH} hours before first pitch.`, `I'll need to know ${FIELD_CARE.prep.closeH} hours before first pitch.`,
-                 { tone: 'warm', text: `Let me know ${FIELD_CARE.prep.closeH} hours before first pitch, and we'll take care of the rest.` },
-                 { tone: 'warm', text: `Just let me know ${FIELD_CARE.prep.closeH} hours before first pitch; the crew is ready either way.` },
-                 { tone: 'cool', text: `Answer by ${FIELD_CARE.prep.closeH} hours before first pitch.` },
-                 { tone: 'cool', text: `${FIELD_CARE.prep.closeH} hours before first pitch, I need an answer.` }]),
+    ...(fw || { subject: `${head} for the ${info.opp} game: the extra crew?`, preview: `The extra crew and the full tarp setup: ${cost}.`, body: `The forecast for the ${info.opp} game gives a ${_wxPct(info.chance)} chance of ${what}. The extra crew and the full tarp: ${cost}.` }),
     yesLabel: `Bring In the Crew (${formatK(info.costK)})`, noLabel: "We'll Manage",
     autoResolve: 'no', expiresAtMs: info.gameTime - FIELD_CARE.prep.closeH * 3_600_000,
     yesMsg: pickV(['The extra crew is booked.', 'The extra crew is on its way.']), noMsg: pickV(['The regular crew it is.', 'We\'ll manage with the regular crew.']),
@@ -473,11 +501,22 @@ export function deliverOwnerCutOrder(playerId, amountK, atMs) {
   return _deliverAt(_rosterCard(state, {
     cardId: 'owner_cut_order', tag: 'OWNERSHIP', sender: 'Front Office', relay: owner, avatar: '💼', type: 'urgent',
     _rosterKey: `owner:order:${state.seasonNum}:${order.dueAt}`, _targetPlayerId: playerId,
-    subject: `${owner} wants ${formatK(amountK)} off the payroll`,
-    preview: `${owner} sent word: "${line}" Due ${due.startsWith('in ') ? due : `by ${due}`}.`,
-    body: `${owner} sent word this morning: "${line}" Ownership wants ${formatK(amountK)} a year off the payroll by the payday ${due === 'today' || due === 'tomorrow' || due.startsWith('in ') ? due : `on ${due}`}. `
-        + `The obvious contract is ${_who(p)}, at ${formatK(p.contractSalary)} a year. We can find a club to take it — it's a salary dump, nothing much comes back but the savings — `
-        + `or release the player: waivers, and the salary comes off the payroll at once. Or tell ownership we're keeping that contract and take the hit with them. Missing the deadline costs their trust and shrinks next season's payroll target.`,
+    // r317 §122.212 the front office's words through the season's memory (composeText); the facts in every version
+    ...(_wordsOf(composeText(state, atMs, { id: 'owner_cut_order', from: 'dept:front_office', body: `${owner} sent word this morning: "${line}" {@ask} {@which} {@ways} {@stakes}`,
+      subject: [`${owner} wants ${formatK(amountK)} off the payroll`, `A payroll cut: ${formatK(amountK)}`, `${owner}'s order: ${formatK(amountK)} off the payroll`, `${formatK(amountK)} off the payroll, by order`],
+      preview: [`${owner} sent word: "${line}" Due ${due.startsWith('in ') ? due : `by ${due}`}.`, `${formatK(amountK)} off the payroll, due ${due.startsWith('in ') ? due : `by ${due}`}.`, `Ownership wants ${formatK(amountK)} cut.`],
+      parts: {
+        ask: [`Ownership wants ${formatK(amountK)} a year off the payroll by the payday ${due === 'today' || due === 'tomorrow' || due.startsWith('in ') ? due : `on ${due}`}.`,
+              `The order is ${formatK(amountK)} a year off the payroll, due by the payday ${due === 'today' || due === 'tomorrow' || due.startsWith('in ') ? due : `on ${due}`}.`,
+              `They want ${formatK(amountK)} a year gone from the payroll by the payday ${due === 'today' || due === 'tomorrow' || due.startsWith('in ') ? due : `on ${due}`}.`],
+        which: [`The obvious contract is ${_who(p)}, at ${formatK(p.contractSalary)} a year.`, `The contract that fits is ${_who(p)}'s: ${formatK(p.contractSalary)} a year.`, `${_who(p)}, at ${formatK(p.contractSalary)} a year, is the obvious one.`],
+        ways: [`We can find a club to take it — it's a salary dump, nothing much comes back but the savings — or release the player: waivers, and the salary comes off the payroll at once.`,
+               `A club could take it as a salary dump (little comes back but the savings), or we release the player through waivers and the salary is off at once.`,
+               `Either another club takes it in a salary dump, with nothing much back, or we put the player on waivers and the salary comes off right away.`],
+        stakes: [`Or tell ownership we're keeping that contract and take the hit with them. Missing the deadline costs their trust and shrinks next season's payroll target.`,
+                 `Keeping the contract is also an answer, and ownership will hold it against us: a missed deadline costs their trust and next season's payroll target.`,
+                 `Or we keep it and take the heat; missing the deadline costs ownership's trust and shrinks next season's payroll target.`],
+      } })) || { subject: `${owner} wants ${formatK(amountK)} off the payroll`, preview: `Due ${due}.`, body: `${owner} sent word this morning: "${line}" Ownership wants ${formatK(amountK)} a year off the payroll.` }),
     _choices: [
       { key: 'dump', label: `Move ${p.name} to another club`, sub: 'A salary dump: the contract goes, nothing much comes back' },
       { key: 'release', label: `Release ${p.name}`, sub: `Waivers: ${formatK(p.contractSalary)} a year off at once; any club can claim` },
@@ -496,11 +535,20 @@ export function deliverOwnerOrderResult(result, atMs) {
   return _deliverNotice(`owner:orderResult:${state.seasonNum}:${result.dueAt}`, {
     cardId: result.met ? 'owner_order_met' : 'owner_order_missed', tag: 'OWNERSHIP', sender: owner, avatar: '💼',
     type: result.met ? 'good' : 'urgent',
-    subject: result.met ? 'Thank you for the payroll cut' : "The payroll wasn't cut",
-    preview: result.met ? `${formatK(result.cutK)} off the payroll, as I asked…` : `I asked for ${formatK(result.amountK)} off the payroll. It didn't happen…`,
-    body: result.met
-      ? `Payroll came down ${formatK(result.cutK)}, as I asked. I appreciate it — and I remember who delivered.`
-      : `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}. You've lost a good deal of my trust, and next season's payroll target will be smaller for it.`,
+    // r317 §122.212 the owner's words through the season's memory (composeText)
+    ...(_wordsOf(composeText(state, atMs, { id: result.met ? 'owner_order_met' : 'owner_order_missed', from: 'owner', body: '{@said}',
+      subject: result.met ? ['Thank you for the payroll cut', 'The payroll cut, done', 'You delivered on the payroll'] : ["The payroll wasn't cut", 'The payroll cut didn\'t happen', 'About the payroll cut'],
+      preview: result.met ? [`${formatK(result.cutK)} off the payroll, as I asked…`, `Payroll down ${formatK(result.cutK)}…`, 'You made the cut…']
+                          : [`I asked for ${formatK(result.amountK)} off the payroll. It didn't happen…`, `${formatK(result.amountK)} asked, and not delivered…`, 'The cut didn\'t happen…'],
+      parts: { said: result.met ? [
+        `Payroll came down ${formatK(result.cutK)}, as I asked. I appreciate it — and I remember who delivered.`,
+        `You took ${formatK(result.cutK)} off the payroll, as I asked. That's noted, and appreciated.`,
+        `${formatK(result.cutK)} off the payroll. Thank you; I won't forget who made it happen.`,
+      ] : [
+        `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}. You've lost a good deal of my trust, and next season's payroll target will be smaller for it.`,
+        `${formatK(result.amountK)} was the order; ${formatK(Math.max(0, result.cutK))} came off. That costs you my trust, and next season's payroll target shrinks because of it.`,
+        `I wanted ${formatK(result.amountK)} gone from the payroll. I got ${formatK(Math.max(0, result.cutK))}. My trust in you is down, and next season's payroll target will be smaller.`,
+      ] } })) || { subject: result.met ? 'Thank you for the payroll cut' : "The payroll wasn't cut", preview: '', body: result.met ? `Payroll came down ${formatK(result.cutK)}.` : `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}.` }),
     yesLabel: 'Understood', expiresAtMs: atMs + 3 * 86_400_000,
   }, atMs);
 }

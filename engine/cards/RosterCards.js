@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { composeText } from '../MessageParts.js';   // r317 §122.212
 import * as StateManager from '../../store/StateManager.js';
 import { PHASE, PLAYER_GROUP, INJURY_MRI_COST_K, INJURY_MRI_RESULT_MIN_MS, INJURY_MRI_RESULT_MAX_MS, INJURY_MORNING_EXAM_HOUR } from '../../data/constants.js';
 import { confirmDiagnosis, dayToDayAllowed, ilMinDays } from '../InjuryEngine.js';
@@ -54,6 +55,32 @@ export function _needFor(player) {
 }
 
 
+/** r317 §122.212 the trainer's first report, through the season's memory. */
+function injuryWords(state, player, label, inn, an, atMs) {
+  const N = player.name, who = `${N}${_hand(player)} (${player.pos})`;
+  const w = composeText(state, atMs, { id: 'injury_act1', from: 'dept:trainers', body: `{@what} {@out} {@ways}`,
+    subject: [`${N} hurt — evaluation needed`, `${N} left the game hurt`, `${N}: possible ${label}`, `${N} came out hurt`, `An injury: ${N}`],
+    preview: [`${N}${_hand(player)} came out of today's game${inn} with a possible ${label}.`, `${N} left${inn} with a possible ${label}.`, `A possible ${label} for ${N}.`],
+    parts: {
+      what: [
+        `${who} came out of today's game${inn} with what looks like ${an} ${label}.`,
+        `We pulled ${who} from today's game${inn}. It looks like ${an} ${label}.`,
+        `${who} left today's game${inn}. My first read is ${an} ${label}.`,
+        `${who} was hurt${inn} today. From what I can see, it's ${an} ${label}.`,
+        `${who} came off the field${inn} with ${an} ${label}, as best I can tell.`,
+      ],
+      out: [`${N} is unavailable until we know more.`, `Until we know more, ${N} can't play.`, `${N} is out for now.`, `For now, ${N} sits until we know what it is.`],
+      ways: [
+        `An MRI now returns results in an hour or two, so any roster move can be made before midnight and the replacement reports tomorrow. Or we wait for the team physician's exam in the morning, which costs nothing, but a signing made tomorrow won't report until the day after.`,
+        `If we send ${N} for an MRI now, we'll have results in an hour or two: time to make a move before midnight, with the replacement here tomorrow. The team physician's exam in the morning is free, but then a signing won't report until the day after tomorrow.`,
+        `Two ways to go. An MRI now gives us an answer in an hour or two, so we can make a move tonight and have the replacement tomorrow. Or the team physician looks at it in the morning, at no cost, and any signing reports a day later.`,
+        `The MRI tonight means an answer in an hour or two and a move before midnight, so a replacement is here tomorrow. Waiting for the physician in the morning is free; a signing then reports the day after.`,
+      ],
+    } });
+  return w ? { subject: w.subject, preview: w.preview, body: w.body, _parts: w._parts, _partsId: w._partsId, _from: w._from, ...(w._partsRound ? { _partsRound: w._partsRound } : {}) }
+           : { subject: `${N} hurt — evaluation needed`, preview: `A possible ${label} for ${N}.`, body: `${who} came out of today's game${inn} with what looks like ${an} ${label}. ${N} is unavailable until we know more.` };
+}
+
 /**
  * deliverInjuryAct1(playerId, atMs)
  * Act 1 — the trainer's report right after the game: exam tonight or wait?
@@ -75,19 +102,10 @@ export function deliverInjuryAct1(playerId, atMs = clockNow()) {
     sender:   'Head Trainer',
     _rosterKey: `injury:${playerId}:act1`,
     _targetPlayerId: playerId,
-    // r306 §122.200 the words from the message's own dice (the facts in every version: the inning, the MRI's hour or
-    // two and a move by midnight, the free morning exam and a signing a day later)
-    subject:  say([`${player.name} hurt — evaluation needed`, `${player.name} left the game hurt`, `${player.name}: possible ${label}`], 'neutral', ww),
-    preview:  `${player.name}${_hand(player)} came out of today's game${inn} with a possible ${label}.`,
-    body:     say([
-      `${player.name}${_hand(player)} (${player.pos}) came out of today's game${inn} with what looks like ${an} ${label}.`,
-      `We pulled ${player.name}${_hand(player)} (${player.pos}) from today's game${inn}. It looks like ${an} ${label}.`,
-      `${player.name}${_hand(player)} (${player.pos}) left today's game${inn}. My first read is ${an} ${label}.`,
-    ], 'neutral', ww) + ` ${player.name} is unavailable until we know more. ` + say([
-      `An MRI now returns results in an hour or two, so any roster move can be made before midnight and the replacement reports tomorrow. Or we wait for the team physician's exam in the morning, which costs nothing, but a signing made tomorrow won't report until the day after.`,
-      `If we send ${player.name} for an MRI now, we'll have results in an hour or two: time to make a move before midnight, with the replacement here tomorrow. The team physician's exam in the morning is free, but then a signing won't report until the day after tomorrow.`,
-      `Two ways to go. An MRI now gives us an answer in an hour or two, so we can make a move tonight and have the replacement tomorrow. Or the team physician looks at it in the morning, at no cost, and any signing reports a day later.`,
-    ], 'neutral', ww),
+    // r317 §122.212 the words through the season's memory (composeText): one of the season's most frequent. The facts
+    // in every version: the inning, the MRI's hour or two and a move by midnight, the free morning exam and a signing
+    // a day later.
+    ...injuryWords(state, player, label, inn, an, atMs),
     yesLabel: `MRI Now (${'$'}${INJURY_MRI_COST_K}K)`,
     noLabel:  'Wait for the morning exam',
     _budgetCost: INJURY_MRI_COST_K,
@@ -465,40 +483,49 @@ function _deliverOpenSpotsCard(atMs) {
   const at = Math.max(atMs, Math.min(atMs + 20 * 60_000, fillAt - 10 * 60_000));
   const coming = pendingArrivals(st, 'user').map(t => st.players[t.playerId]).filter(Boolean).map(p => p.name);
   const game = nextLineupGame(st);
-  const parts = [];
-  // r306 §122.200 the manager's words from the message's own dice, in the manager's tone with the GM
-  const ww = wordsFor(st, `${base}:${sig.join(',')}`), tone = staffTone(st, 'manager'), pickV = (xs) => say(xs, tone, ww);
+  // r317 §122.212 the manager's words through the season's memory (composeText): one of the season's most frequent
+  const P = {};
   if (nextOpen.length) {
     const when = game ? When.untilFull(game.gameTime, at) : 'the next game';
     const are = nextOpen.length > 1 ? 'are' : 'is', it = nextOpen.length > 1 ? 'they\'re' : 'it\'s', go = _list(_spotMoves(st, moves));
-    parts.push(pickV([
-      `For our game ${when}, ${_list(nextOpen)} ${are} open. If ${it} still open at ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go}.`,
-      `We have ${_list(nextOpen)} open for the game ${when}. If nothing changes by ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go}.`,
-      `${_list(nextOpen)[0].toUpperCase()}${_list(nextOpen).slice(1)} ${are} open for ${when}. Come ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go} unless you set it first.`,
-    ]));
+    const L = _list(nextOpen), Lc = `${L[0].toUpperCase()}${L.slice(1)}`;
+    P.next = [
+      `For our game ${when}, ${L} ${are} open. If ${it} still open at ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go}.`,
+      `We have ${L} open for the game ${when}. If nothing changes by ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go}.`,
+      `${Lc} ${are} open for ${when}. Come ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go} unless you set it first.`,
+      `${Lc} ${are} still open for the game ${when}. My plan at ${_clock(fillAt)}, an hour before first pitch: ${go}.`,
+    ];
   }
   // later: by slot, its games in order ("SS is open Tuesday at 7:05 PM and Wednesday at 1:10 PM")
   const bySlot = new Map();
   for (const x of later) bySlot.set(x.slot, [...(bySlot.get(x.slot) || []), x.gameTime]);
   const laterWords = [...bySlot].map(([slot, ts]) => `${slot} is open ${_list(ts.map(t => When.untilFull(t, at)))}`);
   if (laterWords.length) {
-    parts.push(`In the lineups you set ahead, ${_list(laterWords)}. I'll fill ${later.length > 1 ? 'those' : 'that'} at each game's deadline if you don't.`);
+    const those = later.length > 1 ? 'those' : 'that';
+    P.later = [
+      `In the lineups you set ahead, ${_list(laterWords)}. I'll fill ${those} at each game's deadline if you don't.`,
+      `Looking ahead: ${_list(laterWords)}. If you leave ${those}, I'll fill ${those} at each game's deadline.`,
+      `The lineups you set ahead have a gap: ${_list(laterWords)}. I'll fill ${those} at each game's deadline unless you do.`,
+    ];
   }
+  const comingLine = coming.length ? ` ${_list(coming)} ${coming.length > 1 ? 'report' : 'reports'} at midnight and ${coming.length > 1 ? 'land' : 'lands'} on the bench, so you could wait for that and move them in yourself.` : '';
+  P.team = ['Or set it however you like in Team.', 'Or set it yourself in Team.', 'You can also set it in Team.', 'Team is where you can set it yourself.',
+            { tone: 'warm', text: 'Or set it however you like in Team; I\'m happy either way.' }, { tone: 'warm', text: 'Or set it yourself in Team, and I\'ll go with that.' },
+            { tone: 'cool', text: 'Or set it in Team.' }, { tone: 'cool', text: 'Team, if you want it different.' }];
   const n = nextOpen.length + later.length;
   const subject = !later.length ? (nextOpen.length > 1 ? 'Open spots before the next game' : `${nextOpen[0][0].toUpperCase()}${nextOpen[0].slice(1)} is open`)
     : !nextOpen.length && bySlot.size === 1 ? `${[...bySlot.keys()][0]} is open in the lineups ahead`
     : 'Open spots in the lineups ahead';
+  const ow = composeText(st, at, { id: `open_spots:${P.next ? 'next' : ''}${P.later ? 'later' : ''}`, from: 'staff:manager', parts: P,
+    body: [P.next ? '{@next}' : null, P.later ? '{@later}' : null].filter(Boolean).join(' ') + comingLine + ' {@team}' });
   const card = _rosterCard(st, {
     cardId: 'open_spots', tag: 'LINEUP', sender: _managerName(st), avatar: '📋', type: 'normal',
     _rosterKey: `${base}:${sig.join(',')}`, _rosterKind: 'openspots', _openSig: sig,
     subject,
     preview: nextOpen.length ? `Open: ${_list(nextOpen)}. I'll fill ${nextOpen.length > 1 ? 'them' : 'it'} at ${_clock(fillAt)} if you don't.`
       : `${_list(laterWords)}.`,
-    body: parts.join(' ')
-        + (coming.length ? ` ${_list(coming)} ${coming.length > 1 ? 'report' : 'reports'} at midnight and ${coming.length > 1 ? 'land' : 'lands'} on the bench, so you could wait for that and move them in yourself.` : '')
-        + ' ' + pickV(['Or set it however you like in Team.', 'Or set it yourself in Team.', 'You can also set it in Team.',
-                       { tone: 'warm', text: 'Or set it however you like in Team; I\'m happy either way.' }, { tone: 'warm', text: 'Or set it yourself in Team, and I\'ll go with that.' },
-                       { tone: 'cool', text: 'Or set it in Team.' }, { tone: 'cool', text: 'Team, if you want it different.' }]),
+    ...(ow ? { body: ow.body, _parts: ow._parts, _partsId: ow._partsId, _from: ow._from, ...(ow._partsRound ? { _partsRound: ow._partsRound } : {}) }
+           : { body: [P.next?.[0], P.later?.[0]].filter(Boolean).join(' ') + comingLine + ' Or set it in Team.' }),
     yesLabel: n > 1 ? 'Fill the Spots' : 'Fill the Spot',
     noLabel: "I'll set it in Team",
     expiresAtMs: fillAt,
@@ -528,6 +555,58 @@ function _deliverNeedCard(state, need, index, needs, atMs) {
              sub: `${posLabel(p)}, OVR ${p.ovr}, ${formatK(t.salary || 0)} a year${line ? `; ${line}` : ''}` };
   });
   const ww = wordsFor(state, `need:${deadline}:${index}`), pickV = (xs) => say(xs, staffTone(state, 'manager'), ww);
+  const camp = winter ? _day(state.offseason.springAt, atMs) : null, have = 28 - needs.short;
+  const dl = deadline ? `${_clock(deadline)} (${_day(deadline, atMs)})` : null;
+  const w = composeText(state, atMs, { id: `roster_need:${winter ? 'camp' : 'season'}:${picks.length ? 'picks' : 'none'}:${dl ? 'dl' : 'open'}`, from: 'staff:manager',
+    body: `{@open} {@list} {@pick}${dl ? ' {@close}' : ''}`,
+    subject: needs.short > 1 ? [`${needs.short} open roster spots`, `We're ${needs.short} players short`, `${needs.short} spots to fill`, `Short ${needs.short} players`]
+                             : ['Open roster spot', 'We\'re a player short', 'A roster spot to fill', 'One spot open', 'We need a player'],
+    preview: winter ? [`Camp opens ${camp}: we're ${needs.short} short of 28.`, `${needs.short} short of 28 for camp.`, `We need ${what} before camp.`]
+                    : [`We're ${needs.short} short of 28 — I need ${what}.`, `${needs.short} short of 28.`, `I need ${what}.`],
+    parts: {
+      open: winter ? [
+        `Camp opens ${camp}, and we have ${have} players under contract for it. I need ${what}.`,
+        `We have ${have} players under contract for camp, which opens ${camp}. I need ${what}.`,
+        `Camp opens ${camp} and we're at ${have}. I need ${what}.`,
+        `Before camp opens ${camp}, I need ${what}: we have ${have} under contract.`,
+      ] : [
+        `We're carrying ${have} active players. I need ${what}.`,
+        `We're down to ${have} active players, and I need ${what}.`,
+        `With ${have} active players, we're short: I need ${what}.`,
+        `I need ${what}. We're at ${have} active players.`,
+        `${have} active players isn't enough. I need ${what}.`,
+      ],
+      list: picks.length ? [
+        `These are the best free agents who fit, with what they're asking for a one-year deal (paid only for the days on our roster).`,
+        `Here are the free agents who fit best, and what each is asking for a one-year deal (paid only for the days on our roster).`,
+        `The free agents below fit; each price is a one-year deal, paid only for the days on our roster.`,
+        `I've listed the best fits on the market with their asking prices (one year, paid only for the days with us).`,
+      ] : [
+        'No free agent fits right now — look at the waiver wire or make a trade.',
+        'Nobody on the free-agent list fits right now; the waiver wire or a trade might.',
+        'The free-agent list has nobody who fits. A waiver claim or a trade could.',
+      ],
+      pick: picks.length ? (winter ? [
+        'A signing reports when camp opens. Or pick anyone in League → Players.',
+        'Whoever we sign reports when camp opens; anyone in League → Players is fair game too.',
+        'A signing reports for camp. You can also choose anyone in League → Players.',
+      ] : [
+        'A signing reports tomorrow. Or pick anyone in League → Players.',
+        'Whoever we sign reports tomorrow; anyone in League → Players is fair game too.',
+        'A signing would be here tomorrow. You can also choose anyone in League → Players.',
+      ]) : ['Or pick anyone in League → Players.', 'League → Players has everyone, if you see someone.', 'You can also look through League → Players.'],
+      close: dl ? [
+        `If nothing's done by ${dl}, I'll sign someone myself.`,
+        `If it's still open at ${dl}, I'll sign someone.`,
+        `I'll fill it myself at ${dl} if it's still open.`,
+        { tone: 'warm', text: `If you'd rather I handle it, I'll sign someone at ${dl}.` },
+        { tone: 'warm', text: `No rush: if it's still open at ${dl}, I'll take care of it.` },
+        { tone: 'cool', text: `${dl}, or I sign someone.` },
+        { tone: 'cool', text: `If it's not done by ${dl}, I'll sign someone.` },
+      ] : ['(none)', '(none)', '(none)'],
+    } });
+  const needWords = w ? { subject: w.subject, preview: w.preview, body: w.body, _parts: w._parts, _partsId: w._partsId, _from: w._from, ...(w._partsRound ? { _partsRound: w._partsRound } : {}) }
+                      : { subject: 'Open roster spot', preview: `We're ${needs.short} short of 28.`, body: `I need ${what}. Or pick anyone in League → Players.` };
   const card = _rosterCard(state, {
     cardId:   'roster_need',
     tag:      'ROSTER',
@@ -537,24 +616,8 @@ function _deliverNeedCard(state, need, index, needs, atMs) {
     _rosterKind: 'need',
     _need:    need,
     _choices: choices.length ? choices : null,
-    // r306 §122.200 the manager's words from the message's own dice, in the manager's tone with the GM
-    subject:  needs.short > 1 ? say([`${needs.short} open roster spots`, `We're ${needs.short} players short`], 'neutral', ww) : say(['Open roster spot', 'We\'re a player short', 'A roster spot to fill'], 'neutral', ww),
-    preview:  winter ? `Camp opens ${_day(state.offseason.springAt, atMs)}: we're ${needs.short} short of 28.` : `We're ${needs.short} short of 28 — I need ${what}.`,
-    body:     (winter ? pickV([`Camp opens ${_day(state.offseason.springAt, atMs)}, and we have ${28 - needs.short} players under contract for it. I need ${what}.`,
-                               `We have ${28 - needs.short} players under contract for camp, which opens ${_day(state.offseason.springAt, atMs)}. I need ${what}.`])
-                      : pickV([`We're carrying ${28 - needs.short} active players. I need ${what}.`, `We're down to ${28 - needs.short} active players, and I need ${what}.`,
-                               `With ${28 - needs.short} active players, we're short: I need ${what}.`]))
-            + (picks.length ? ' ' + pickV([`These are the best free agents who fit, with what they're asking for a one-year deal (paid only for the days on our roster).`,
-                                           `Here are the free agents who fit best, and what each is asking for a one-year deal (paid only for the days on our roster).`])
-                              + ` ${winter ? 'A signing reports when camp opens.' : 'A signing reports tomorrow.'}`
-                            : ' ' + pickV(['No free agent fits right now — look at the waiver wire or make a trade.', 'Nobody on the free-agent list fits right now; the waiver wire or a trade might.']))
-            + ` Or pick anyone in League → Players.`
-            + (deadline ? ' ' + pickV([`If nothing's done by ${_clock(deadline)} (${_day(deadline, atMs)}), I'll sign someone myself.`,
-                                       `If it's still open at ${_clock(deadline)} (${_day(deadline, atMs)}), I'll sign someone.`,
-                                       { tone: 'warm', text: `If you'd rather I handle it, I'll sign someone at ${_clock(deadline)} (${_day(deadline, atMs)}).` },
-                                       { tone: 'warm', text: `No rush: if it's still open at ${_clock(deadline)} (${_day(deadline, atMs)}), I'll take care of it.` },
-                                       { tone: 'cool', text: `${_clock(deadline)} (${_day(deadline, atMs)}), or I sign someone.` },
-                                       { tone: 'cool', text: `If it's not done by ${_clock(deadline)} (${_day(deadline, atMs)}), I'll sign someone.` }]) : ''),
+    // r317 §122.212 the manager's words through the season's memory (composeText): one of the season's most frequent
+    ...needWords,
     yesLabel: picks.length ? `Sign ${picks[0].name}` : 'Understood',
     noLabel:  `I'll choose in League → Players`,
     expiresAtMs: deadline,
@@ -748,8 +811,32 @@ function _deliverManagerFillCard(ev) {
   const one   = ids.length === 1;
   // r306 §122.200 the manager's words from the message's own dice, in the manager's tone with the GM (the cost with
   // ownership, the midnight report and the release before it, in every version)
-  const pickV = (xs) => say(xs, staffTone(st, 'manager'), wordsFor(st, key));
   const who = one ? names[0] : 'them', rep = one ? `${names[0]} reports` : 'They report';
+  const terms = _mfillTerms(st, ids);
+  // r317 §122.212 the manager's words through the season's memory (composeText): one of the season's most frequent
+  const ot = ev.penalty?.ownerTrust ?? -2, at1 = ev.penalty?.atmosphere ?? -1, nums = `(Owner Trust ${ot}, Atmosphere ${at1})`;
+  const w = composeText(st, ev.atMs, { id: `manager_fill:${one ? 'one' : 'more'}`, from: 'staff:manager', body: `{@did} {@cost} {@then}`,
+    subject: [`I signed ${them}`, `${them} signed for the open spot`, `The open spot: I signed ${them}`, `${them}, for the open spot`, `I filled the spot: ${them}`],
+    preview: ['No move was made before the deadline, so I made it.', 'The deadline passed with the spot open, so I filled it.', 'I filled the open spot at the deadline.'],
+    parts: {
+      cost: [`Ownership noticed ${nums}.`, `Ownership wasn't thrilled ${nums}.`, `It cost us a little with ownership ${nums}.`, `Upstairs noticed ${nums}.`],
+      did: [
+        `Nobody made a move on the open roster spot before the deadline, so I signed ${them}${terms}.`,
+        `The deadline came with the roster spot still open, so I signed ${them}${terms}.`,
+        `We couldn't wait any longer on the open spot: I signed ${them}${terms}.`,
+        `The spot was still open at the deadline. I went with ${them}${terms}.`,
+        `With the deadline here and nobody signed, I brought in ${them}${terms}.`,
+      ],
+      then: [
+        `${rep} at midnight. If you'd rather pick, I can release ${who} before then (nothing owed before reporting) — the spot opens again, and you'll get the call to make before our next game.`,
+        `${rep} at midnight. If you want someone else, say so before then and I'll release ${who}, with nothing owed; the spot opens again and the call is yours before our next game.`,
+        `${rep} at midnight. Before then, ${who === 'them' ? 'they' : who} can go with nothing owed, and the spot is yours to fill before our next game.`,
+        { tone: 'warm', text: `${rep} at midnight. If you had someone else in mind, no hard feelings: I'll release ${who} before then (nothing owed), and the spot is yours to fill before our next game.` },
+        { tone: 'warm', text: `${rep} at midnight. Happy to undo it if you'd rather choose: I'll release ${who} before then (nothing owed), and the call is yours before our next game.` },
+        { tone: 'cool', text: `${rep} at midnight. You can release ${who} before then (nothing owed) and pick someone yourself before our next game.` },
+        { tone: 'cool', text: `${rep} at midnight. Release ${who} before then if you want (nothing owed); the spot opens again before our next game.` },
+      ],
+    } });
   const card = _rosterCard(st, {
     cardId:   'manager_fill',
     tag:      'ROSTER',
@@ -757,17 +844,8 @@ function _deliverManagerFillCard(ev) {
     type:     'urgent',
     _rosterKey: key,
     _fillIds: ids,
-    subject:  pickV([`I signed ${them}`, `${them} signed for the open spot`, `The open spot: I signed ${them}`]),
-    preview:  pickV(['No move was made before the deadline, so I made it.', 'The deadline passed with the spot open, so I filled it.']),
-    body:     pickV([`Nobody made a move on the open roster spot before the deadline, so I signed ${them}${_mfillTerms(st, ids)}.`,
-                     `The deadline came with the roster spot still open, so I signed ${them}${_mfillTerms(st, ids)}.`,
-                     `We couldn't wait any longer on the open spot: I signed ${them}${_mfillTerms(st, ids)}.`]) + ` ${cost} `
-            + pickV([`${rep} at midnight. If you'd rather pick, I can release ${who} before then (nothing owed before reporting) — the spot opens again, and you'll get the call to make before our next game.`,
-                     `${rep} at midnight. If you want someone else, say so before then and I'll release ${who}, with nothing owed; the spot opens again and the call is yours before our next game.`,
-                     { tone: 'warm', text: `${rep} at midnight. If you had someone else in mind, no hard feelings: I'll release ${who} before then (nothing owed), and the spot is yours to fill before our next game.` },
-                     { tone: 'warm', text: `${rep} at midnight. Happy to undo it if you'd rather choose: I'll release ${who} before then (nothing owed), and the call is yours before our next game.` },
-                     { tone: 'cool', text: `${rep} at midnight. You can release ${who} before then (nothing owed) and pick someone yourself before our next game.` },
-                     { tone: 'cool', text: `${rep} at midnight. Release ${who} before then if you want (nothing owed); the spot opens again before our next game.` }]),
+    ...(w ? { subject: w.subject, preview: w.preview, body: w.body, _parts: w._parts, _partsId: w._partsId, _from: w._from, ...(w._partsRound ? { _partsRound: w._partsRound } : {}) }
+          : { subject: `I signed ${them}`, preview: 'No move was made before the deadline, so I made it.', body: `I signed ${them}${terms}. ${cost} ${rep} at midnight.` }),
     yesLabel: `Keep ${one ? names[0] : 'them'}`,
     noLabel:  `Release ${one ? names[0] : 'them'} — I'll pick`,
     expiresAtMs: reportAt,

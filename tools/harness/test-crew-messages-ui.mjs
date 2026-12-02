@@ -65,9 +65,9 @@ const tap = async (sel) => { await page.tap(sel); await page.waitForTimeout(400)
 await tap('.nav-item[data-tab="decisions"]');
 await page.waitForTimeout(600);
 const list = await page.evaluate(() => document.body.innerText);
-check('Messages lists the crew\'s word, the estimate in the subject', list.includes('Head Groundskeeper') && list.includes(`First pitch delayed`), list.slice(0, 300));
+check('Messages lists the crew\'s word, the estimate in the subject', list.includes('Head Groundskeeper') && list.includes(info.est)   /* (r317: the start-delay subject in versions, each with the estimate) */, list.slice(0, 300));
 await page.screenshot({ path: `${out}/crew-messages-${theme}.png` });
-const delayed = info.ids[info.subjects.findIndex(x => x.startsWith('First pitch delayed'))];
+const delayed = info.ids[info.subjects.findIndex(x => x.includes(info.est))];   // (r317: the start delay, by its estimate)
 await tap(`[data-open="${delayed}"]`);
 await page.waitForTimeout(2600);
 const read = await page.evaluate(() => ({ body: document.querySelector('.mr-body')?.innerText || '', btn: [...document.querySelectorAll('[data-resolve]')].map(b => b.textContent.trim()) }));

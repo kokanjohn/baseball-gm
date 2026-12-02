@@ -17,6 +17,7 @@ import { hometownPlayer } from './AwayDays.js';
 import { sameOpponent } from './Opponents.js';   // r282 §122.161
 import { ballDate } from './BallDate.js';   // r307 §122.201
 import { say, wordsFor, staffTone } from './Say.js';
+import { composeText } from './MessageParts.js';   // r317 §122.212
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -163,15 +164,32 @@ export const CALLBACKS = [
       const plan = (st.developmentPlans || []).find(x => x.playerId === e.p && x.source === e.id && Math.abs((x.createdAt || 0) - e.at) < DAY && x.status !== 'active');
       return plan ? { took: (plan.applied || 0) >= 1 } : null;
     },
-    build: (st, e, { took }) => {
-      const p = st.players[e.p], m = monthOf(st, e.at), v = wordsOf(st, 'work', e, isP(p) ? 'pitchingCoach' : 'hittingCoach');
+    build: (st, e, { took }, at) => {
+      // r317 §122.212 one of the season's most frequent: its words through the season's memory (composeText)
+      const p = st.players[e.p], m = monthOf(st, e.at), who = isP(p) ? 'pitchingCoach' : 'hittingCoach';
+      const w = composeText(st, at, { id: `cb_work:${took ? 'took' : 'not'}`, from: `staff:${who}`, body: '{@say}',
+        subject: [`${p.name}'s extra work`, `The work with ${p.name}`, `${p.name}: the work is done`, `How the work went for ${p.name}`, `${p.name}'s program`],
+        preview: [`The work you approved for ${p.name} in ${m} is done…`, `${p.name}'s work from ${m}…`, `The ${m} work with ${p.name}…`],
+        parts: { say: took ? [
+          `The work you approved for ${p.name} in ${m} is done, and it took: they're a better player for it. They know who signed off on it.`,
+          `${p.name}'s work from ${m} is finished, and it took. They're better for it, and they know you approved it.`,
+          `What we started with ${p.name} in ${m} has stuck. You can see it in their game now, and they know it was your call.`,
+          `Good news on ${p.name}: the ${m} work carried over. They're a better player, and they know who backed it.`,
+          `${p.name} came out of the ${m} work better than they went in. It shows, and they're grateful you okayed it.`,
+          { tone: 'warm', text: `The work you approved for ${p.name} in ${m} paid off: they're a better player for it. Thanks for backing it; they know you did.` },
+          { tone: 'warm', text: `${p.name}'s ${m} work landed. They're better for it, and so am I for having your support on it.` },
+        ] : [
+          `The work you approved for ${p.name} in ${m} is done. It didn't take this time — nothing we can see in their game yet. It happens.`,
+          `${p.name}'s work from ${m} is done, but it didn't take. Nothing shows in the game yet. It happens.`,
+          `The ${m} work with ${p.name} didn't carry over. Not every program does.`,
+          `We gave ${p.name}'s ${m} work a fair shot, and it hasn't shown up in the games. Sometimes it comes later; sometimes it doesn't.`,
+          `${p.name} put in the time from ${m}, but nothing's changed in their game that I can point to. That's part of it.`,
+        ] } });
+      const v = wordsOf(st, 'work', e, who);
       return news({ sender: isP(p) ? coach(st, 'pitchingCoach', 'Pitching Coach') : coach(st, 'hittingCoach', 'Hitting Coach'), avatar: '🏋️', tag: 'TRAINING', _targetPlayerId: p.id,
-        subject: v([`${p.name}'s extra work`, `The work with ${p.name}`, `${p.name}: the work is done`]), preview: `The work you approved for ${p.name} in ${m} is done…`,
-        body: took ? v([`The work you approved for ${p.name} in ${m} is done, and it took: they're a better player for it. They know who signed off on it.`,
-                        `${p.name}'s work from ${m} is finished, and it took. They're better for it, and they know you approved it.`,
-                        { tone: 'warm', text: `The work you approved for ${p.name} in ${m} paid off: they're a better player for it. Thanks for backing it; they know you did.` }])
-                   : v([`The work you approved for ${p.name} in ${m} is done. It didn't take this time — nothing we can see in their game yet. It happens.`,
-                        `${p.name}'s work from ${m} is done, but it didn't take. Nothing shows in the game yet. It happens.`]),
+        ...(w ? { subject: w.subject, preview: w.preview, body: w.body, _parts: w._parts, _partsId: w._partsId, _from: w._from, ...(w._partsRound ? { _partsRound: w._partsRound } : {}) }
+              : { subject: `${p.name}'s extra work`, preview: `The work you approved for ${p.name} in ${m} is done…`,
+                  body: took ? v([`The work you approved for ${p.name} in ${m} is done, and it took.`]) : v([`The work you approved for ${p.name} in ${m} is done. It didn't take this time.`]) }),
         ...(took ? { _raw: { _relYes: { pl_nm: 1 } }, _tokenPlayers: { pl_player: p.id } } : {}) });
     } },
 

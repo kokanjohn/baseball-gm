@@ -63,6 +63,23 @@ export const RIVAL_POOL = [
     // r303 §122.195 a rival or bitter club in our park: rivalry night, an ask to dress the park (mon_pg_rival, merged
     // in; it went by division, and now goes by the real history, the user's choice)
     _angles: {
+      // r317 §122.212 a later series the same season: this season's meetings, not the history again
+      again: {
+        parts: {
+          open: [
+            '{club_cap} again, {where_short}.',
+            'Another series with {club}, {where_short}.',
+            'We see {club} again, {where_short}.',
+          ],
+          more: [
+            '{season_line} {series_line}',
+            '{season_line} And {series_line_lc}',
+            'Where we stand with them this year: {season_line_lc} {series_line}',
+          ],
+        },
+        subject: ['{club_cap} again', 'Another series with {club}', 'Back at it with {club}'],
+        preview: ['{club_cap} again, {where_short}…', 'Another series with {club}…'],
+      },
       home: {
         from: 'dept:marketing', sender: 'Marketing', tag: 'MARKETING', avatar: '⚔️', type: 'good', _toastOnly: false,
         autoResolve: 'skip', yesLabel: ['Make it an event', 'Dress the park', 'Go big'], noLabel: ['Just play the game', 'Keep it simple', 'No extras'],

@@ -279,7 +279,20 @@ function memoryCandidate(state, context, atMs, log) {
  * club; the same club again after RIVAL_SERIES_GAP_DAYS.
  */
 const RIVAL_SERIES_GAP_DAYS = 14;
-const SERIES_LINE = { bitter: 'It\'ll be loud, and it\'ll be personal.', rival: 'Expect a loud crowd and a long series.', friendly: 'It\'s always a friendly series between us.' };
+// r317 §122.212 three wordings each (one line every time read alike across a season)
+const SERIES_LINE = {
+  bitter:   ['It\'ll be loud, and it\'ll be personal.', 'Nobody on either side will be holding back.', 'Expect some edge to it.'],
+  rival:    ['Expect a loud crowd and a long series.', 'These are never quiet.', 'It\'s always a battle with them.'],
+  friendly: ['It\'s always a friendly series between us.', 'There\'s no bad blood with this club.', 'We get along with them, and it shows.'],
+};
+const _w = (n) => ['no wins', 'one win', 'two wins', 'three wins', 'four wins', 'five wins', 'six wins', 'seven wins'][n] || `${n} wins`;
+/** r317 §122.212 this season's meetings with a club so far, in words (null before the first). */
+function seasonLine(state, oppId) {
+  const met = (state.schedule || []).filter(x => x._committed && !x.isSpring && !x.isPlayoff && x.opponentId === oppId && !x.cancelled);
+  if (!met.length) return null;
+  const w = met.filter(x => (x.ourScore ?? 0) > (x.theirScore ?? 0)).length, l = met.length - w;
+  return w > l ? `We've taken ${w} of ${met.length} from them this season.` : w < l ? `They've won ${l} of the ${met.length} we've played this season.` : `We're ${w}–${l} with them this season.`;
+}
 function rivalSeriesCandidate(state, context, atMs, log) {
   const g = context?.nextGame;
   if (!g || g.isSpring || g.isPlayoff || state.phase === PHASE.SPRING_TRAINING) return null;
@@ -298,8 +311,12 @@ function rivalSeriesCandidate(state, context, atMs, log) {
   // r307 §122.201 a close race too (the standings' rival series stays quiet for a club with history): one line on it
   const race = raceWith(state, g.opponentId);
   const raceLine = race?.closest && race.near ? ` And we're ${gapWords(race.gap)} in the standings.` : '';
-  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle,
-           facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: SERIES_LINE[level] + raceLine }, amountsK: {} } };
+  // r317 §122.212 the history once a season: a later series with them talks about this season's meetings instead
+  // (its `again` angle), and the line on the series is one of three
+  const so_far = seasonLine(state, g.opponentId);
+  const pick = SERIES_LINE[level][Math.floor(dice(diceSeed(state), 'around', 'rivalLine', g.opponentId, String(atMs))() * SERIES_LINE[level].length)];
+  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle: angle || (so_far ? 'again' : null),
+           facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: pick + raceLine, series_line_lc: (pick + raceLine).charAt(0).toLowerCase() + (pick + raceLine).slice(1), season_line: so_far || '', season_line_lc: so_far ? so_far.charAt(0).toLowerCase() + so_far.slice(1) : '' }, amountsK: {} } };
 }
 
 /**

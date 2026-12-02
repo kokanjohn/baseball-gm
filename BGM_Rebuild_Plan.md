@@ -17304,3 +17304,53 @@ The r303 check (check-duplicates) flagged four pairs. The user chose to merge th
 **Checks run:** all 113 `check-*.mjs`; the season harness 3,832/3,832; screen tests 65 of 65; the records kept again.
 
 **App:** `tfo-v2-r316`.
+
+## §122.212 — r317: the message count measured, and the repeaters
+
+**The measure** (two seasons each, contender and ember, the GM answering everything; audit-messages):
+
+| Kind of day | Messages a day | Normal's target |
+|---|---|---|
+| Season, home game | 5.7 | ~8 |
+| Season, road game | 4.6 | ~6 |
+| Off day | 2.5 | ~4 |
+| Stretch run | 4.3 | ~6–8 |
+| Postseason | 2.7 | ~6–8 |
+| Spring, home / road | 5.4 / 3.2 | ~8 / ~6 |
+
+- Normal is at about 70% of its targets, so Hardcore stays hidden.
+- Notices (nothing to decide) are 16–19% of game-day messages, 26% in the stretch run and 40% in the postseason.
+
+**The user's decisions:**
+- Fix the repeats first (this release); then come back to new sets for the gaps (step 2).
+- If Hardcore's 10–12 a day can't be reached naturally, adjust it rather than add messages for their own sake.
+
+**The rival series read alike itself** (4 pairs, up to 77%): the same club's series came back with the same history.
+- Now the history is told once a season. A later series with that club gets the `again` angle: how this season's meetings have gone ("We've taken 3 of 4 from them this season").
+- The line on the series is one of three for each level of history.
+
+**The most frequent code-written messages through the season's memory.** `MessageParts.composeText` (new) puts a message the engine writes in code together the way a data message in parts is put together. Its versions go through compose, so:
+- versions take turns in rounds;
+- a send is kept from reading alike an earlier one of the season.
+
+The memory is keyed by the set's own id (`_partsId`; `recordUse` takes it over the card id). So a message with more than one set (the rest ask, by who writes and about what) keeps each set apart. Converted, most with four or five versions a piece, and fixed sentences folded into versions:
+- the rest ask: the physician, the coaches and the manager, position players and arms;
+- roster_need, manager_fill (the cost to ownership, in versions), open_spots;
+- injury_act1, the extra-work callback (cb_work);
+- wx_rain_start, field_prep;
+- the owner's payroll cut order and its result.
+
+The crew's weather notices (WeatherMessages, pure) got more versions for the most frequent moments: the outlook, the update, the rain missing us, the tarp, a late start, a game in doubt, the heads-up, a delay.
+
+**What it did** (the same four seasons, pairs of one season's messages reading alike, 60% or more): **1,566 → 439**. The converted messages still repeat their facts now and then (a message sent fifteen times a season can't always stay apart). The most frequent left: rehab_choice, roster_advice, sit_slump, sit_milestone, and Stadium Ops' notices.
+
+**Checks:**
+- **check-varied-wording:** ten sends through composeText, none reading alike an earlier one, remembered under the set's id; and the rival `again` angle.
+- **check-callbacks:** reads the extra work's versions.
+- **test-crew-messages-ui:** finds the late start by its estimate (its subject is in versions now).
+
+**Checks run:** all 113 `check-*.mjs`; the season harness 3,832/3,832; screen tests 65 of 65; the records kept again.
+
+**Next** (the user's order): step 2, new sets for the gaps — the survey of what exists on each topic and the proposals, to the user before writing any. Hardcore's 10–12 is adjusted if it can't be reached naturally.
+
+**App:** `tfo-v2-r317`.

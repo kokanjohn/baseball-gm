@@ -107,7 +107,7 @@ console.log('\nExtra work, once it\'s done');
   rec({ cardId: 'tr3', _targetPlayerId: p.id }, now - 40 * DAY);
   SM.mutate(s => { (s.developmentPlans ||= []).push({ id: 'x', playerId: p.id, source: 'tr3', createdAt: now - 40 * DAY, status: 'done', applied: 2 }); });
   const c = fit('work'); if (c) say(c);
-  check('it took: the coach says so, the month real', c && /it took/.test(c.body) && c.body.includes(p.name));
+  check('it took: the coach says so, the month real', c && /it took|took|carried over|stuck|better|landed|paid off/.test(c.body)   /* (r317: in versions) */ && c.body.includes(p.name));
   SM.mutate(s => { s.developmentPlans.at(-1).status = 'active'; });
   check('…not while it\'s still going', fit('work') == null);
 }

@@ -15,7 +15,8 @@ import { clock, seedRandom } from './shims.js';            // MUST be first (ins
 import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { say, toneOf, staffTone, wordsFor, STAFF_CLOSE } from '../../engine/Say.js';
-import { compose, partsProblems } from '../../engine/MessageParts.js';
+import { compose, partsProblems, composeText, recordUse, wordRuns, alike, READ_ALIKE } from '../../engine/MessageParts.js';
+import { RIVAL_POOL } from '../../data/cards-rivals.js';
 import { findSituations, raceWith } from '../../engine/Situations.js';
 import { levelWith, worstLine } from '../../engine/Rivals.js';
 import { CALLBACKS } from '../../engine/Callbacks.js';
@@ -104,6 +105,28 @@ check('a neutral manager: a plain opening', /^A plain open/.test(compose(def, S(
   const card = flight.build(S(), { id: 'od1', p: p.id, at, c: 'yes', s: 1 }, {});
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][ballDate(S(), at).getMonth()];
   check(`a callback names the baseball calendar's month (${month})`, card.body.includes(month), card.body);
+}
+
+// r317 §122.212 the most frequent code-written messages go through the season's memory (composeText): ten sends in a
+// row, each recorded as Entry does, and none reads alike an earlier one; the memory is keyed by the set's own id
+{
+  const spec = (n) => ({ id: 'check_vw', from: 'staff:manager', body: '{@a} {@b}', subject: ['One', 'Two', 'Three', 'Four'],
+    parts: { a: [`Player ${n} needs a day off after a long run of games.`, `We should rest player ${n} before the legs go.`, `It's time to give player ${n} a breather.`, `Player ${n} has carried a heavy load lately.`, `I'd sit player ${n} for one game soon.`],
+             b: ['The bench can cover it without trouble.', 'Anyone on the bench can step in for a game.', 'We have the depth to handle it.', 'The others will pick it up.', 'It costs us very little.'] } });
+  const outs = [];
+  for (let i = 0; i < 10; i++) {
+    const w = composeText(SM.get(), clock.get(), spec('Kim'));
+    outs.push(w);
+    SM.mutate(d => recordUse(d, { cardId: 'not_the_key', ...w }));
+  }
+  const runs = outs.map(w => wordRuns(`${w.subject} ${w.body}`));
+  let worst = 0;
+  for (let i = 1; i < runs.length; i++) for (let j = 0; j < i; j++) worst = Math.max(worst, alike(runs[i], runs[j]));
+  check(`composeText: ten sends, none reading alike an earlier one (the most alike ${Math.round(worst * 100)}%), remembered under the set's id`,
+    worst < READ_ALIKE && SM.get().partsUsed?.check_vw?.n === 10 && !SM.get().partsUsed?.not_the_key && outs.every(w => w._partsId === 'check_vw'));
+  const riv = RIVAL_POOL.find(d => d.id === 'riv_series');
+  check('a later series with a rival this season says how this season has gone, not the history again (riv_series `again`)',
+    !!riv._angles?.again && JSON.stringify(riv._angles.again.parts).includes('{season_line') && !JSON.stringify(riv._angles.again.parts).includes('{history_line'));
 }
 
 console.log(`\n${pass}/${pass + fail} checks passed`);

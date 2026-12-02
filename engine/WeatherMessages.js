@@ -72,36 +72,43 @@ export function crewMessage(e, game) {
   switch (e.kind) {
     case 'outlook': {
       const w = _what(e.wx);
-      const start = e.proj === 'doubt' ? "As it looks now, we may not get this one in."
-        : e.proj === 'delayed' && e.estStart ? `As it looks now, first pitch could slip to about ${at(e.estStart)}.`
-        : 'As it looks now, we start on time.';
+      // r317 §122.212 the season's most frequent crew message: more ways to say each piece (the facts in every one)
+      const start = e.proj === 'doubt' ? pick(['As it looks now, we may not get this one in.', 'Right now I don\'t like our chances of playing.', 'We may not get this one in.'])
+        : e.proj === 'delayed' && e.estStart ? pick([`As it looks now, first pitch could slip to about ${at(e.estStart)}.`, `First pitch might slide to around ${at(e.estStart)}.`, `We could be looking at a ${at(e.estStart)} start.`])
+        : pick(['As it looks now, we start on time.', 'I expect we start on time.', 'It shouldn\'t touch the start.', 'We should go on schedule.']);
       if (e.field) {
         subject = e.field === 'snow' ? 'Snow on the field' : 'A soaked field';
         body = `${e.field === 'snow' ? 'Snow is covering the field' : 'The field took a lot of rain'} ahead of today's game${vs}. ${start}`;
         break;
       }
-      subject = pick([`${_cap(w)} in the forecast today`, `Keeping an eye on the ${w}`, `${_cap(w)} on the radar`]);
-      body = `The radar has ${w} reaching us around ${at(e.rainAt)}`
-           + `${e.chance != null ? `, with a ${e.chance}% chance during the game${vs}` : ''}. ${start}`;
+      subject = pick([`${_cap(w)} in the forecast today`, `Keeping an eye on the ${w}`, `${_cap(w)} on the radar`, `Today's ${w}`, `Watching the ${w}`]);
+      const ch = e.chance != null ? e.chance : null;
+      body = pick([
+        `The radar has ${w} reaching us around ${at(e.rainAt)}${ch != null ? `, with a ${ch}% chance during the game${vs}` : ''}.`,
+        `There's ${w} due here about ${at(e.rainAt)}${ch != null ? `. The chance of it during the game${vs}: ${ch}%` : ''}.`,
+        `${_cap(w)} should get here around ${at(e.rainAt)}${ch != null ? `, a ${ch}% chance it hits during the game${vs}` : ''}.`,
+        `I'm watching ${w} on the radar, here by about ${at(e.rainAt)}${ch != null ? `; ${ch}% it reaches us during the game${vs}` : ''}.`,
+      ]) + ` ${start}`;
       break;
     }
     case 'update': {
       const worse = (e.proj === 'doubt') || (e.proj === 'delayed' && e.prevProj === 'ontime') || (e.chance ?? 0) > (e.prevChance ?? 0);
-      subject = worse ? 'The forecast is getting worse' : 'The forecast is improving';
-      const start = e.proj === 'doubt' ? 'Right now I don\'t see a window to get this one in.'
-        : e.proj === 'delayed' && e.estStart ? `It could push first pitch to about ${at(e.estStart)}.`
-        : 'We should start on time.';
+      subject = worse ? pick(['The forecast is getting worse', 'The radar looks worse', 'Worse news on the weather']) : pick(['The forecast is improving', 'The radar looks better', 'Better news on the weather']);
+      const start = e.proj === 'doubt' ? pick(['Right now I don\'t see a window to get this one in.', 'I don\'t see a window right now.'])
+        : e.proj === 'delayed' && e.estStart ? pick([`It could push first pitch to about ${at(e.estStart)}.`, `First pitch might move to around ${at(e.estStart)}.`])
+        : pick(['We should start on time.', 'The start looks safe.', 'We should go on time.']);
       body = `${e.chance != null ? `Now a ${e.chance}% chance of rain during the game (was ${e.prevChance}%). ` : ''}${e.rainAt ? `The radar has it here around ${at(e.rainAt)}. ` : ''}${start}`;
       break;
     }
     case 'clearing':
-      subject = pick(['The rain is missing us', 'Looks dry for the game']);
-      body = `The rain on the radar is sliding past.${e.chance != null ? ` Down to a ${e.chance}% chance during the game.` : ''} We should be fine.`;
+      subject = pick(['The rain is missing us', 'Looks dry for the game', 'The rain is passing by', 'Dry, it looks like']);
+      body = pick(['The rain on the radar is sliding past.', 'That band is going north of us.', 'The rain is tracking away from the park.', 'It looks like the rain misses us.'])
+           + `${e.chance != null ? pick([` Down to a ${e.chance}% chance during the game.`, ` The chance during the game is down to ${e.chance}%.`]) : ''} ` + pick(['We should be fine.', 'We\'re in good shape.', 'No problem for the game.']);
       break;
     case 'tarp_on':
       // r307 §122.201 more ways to say it (the facts kept: why, and the estimate)
-      subject = pick(['The tarp is on', 'Tarp on the field', 'Under the tarp']);
-      body = `${e.reason === 'lightning' ? pick(['Lightning in the area', 'Lightning nearby', 'There\'s lightning close by']) : pick(['Rain is here', 'The rain arrived', 'It\'s raining'])}, so the tarp is on the field.`
+      subject = pick(['The tarp is on', 'Tarp on the field', 'Under the tarp', 'Covering the field', 'The tarp is out']);
+      body = `${e.reason === 'lightning' ? pick(['Lightning in the area', 'Lightning nearby', 'There\'s lightning close by']) : pick(['Rain is here', 'The rain arrived', 'It\'s raining', 'It started coming down'])}${pick([', so the tarp is on the field.', '. The tarp is on.', ', and we\'ve covered the field.', '. We have the field covered.'])}`
            + `${e.estStart ? pick([` We're looking at about ${at(e.estStart)} for first pitch.`, ` First pitch is looking like ${at(e.estStart)}.`]) : ''}`;
       break;
     case 'tarp_off':
@@ -116,9 +123,10 @@ export function crewMessage(e, game) {
            + ` Another ${e.mins} minutes or so.${est ? ` ${e.inGame ? 'Play' : 'First pitch'} now about ${at(est)}.` : ''}`;
       break;
     case 'start_delayed':
-      subject = `First pitch delayed: about ${at(e.estStart)}`;
+      subject = pick([`First pitch delayed: about ${at(e.estStart)}`, `A late start: about ${at(e.estStart)}`, `First pitch around ${at(e.estStart)}`]);
       body = pick([`We won't start on time${vs}. Estimated first pitch: ${at(e.estStart)}.`, `We're not starting on time${vs}. Look for first pitch around ${at(e.estStart)}.`,
-                   `No on-time start${vs}. Our best estimate for first pitch: ${at(e.estStart)}.`]);
+                   `No on-time start${vs}. Our best estimate for first pitch: ${at(e.estStart)}.`, `The start${vs} is pushed back. We're aiming for about ${at(e.estStart)}.`,
+                   `We'll be late getting going${vs}: first pitch around ${at(e.estStart)}, as it looks now.`]);
       break;
     case 'start_estimate': {
       const later = e.estStart > e.prevEst;
@@ -132,21 +140,22 @@ export function crewMessage(e, game) {
       body = pick([`We'll start on time after all${vs}.`, `Good news: we'll start on time${vs}.`]);
       break;
     case 'start_doubt':
-      subject = 'This one is in doubt';
-      body = 'The radar doesn\'t show a window. We may not get this game in.';
+      subject = pick(['This one is in doubt', 'Today\'s game is in doubt', 'We may not play today']);
+      body = pick(['The radar doesn\'t show a window. We may not get this game in.', 'I don\'t see a break on the radar. This one may not happen.', 'No window on the radar. We might not get this one in.']);
       break;
     case 'first_pitch':
       subject = pick(['We\'re under way', 'First pitch is in', 'Play ball']);
       body = pick([`First pitch went at ${at(e.at)}, ${_mins(e.lateMin)} late.`, `We got going at ${at(e.at)}, ${_mins(e.lateMin)} late.`]);
       break;
     case 'heads_up':
-      subject = pick(['Rain on the way', 'Weather coming in']);
-      body = `${pick(['Rain is', 'The weather is'])} about ${Math.max(5, Math.round((e.eta - e.at) / 60_000))} minutes out. Expect the tarp.`;
+      subject = pick(['Rain on the way', 'Weather coming in', 'Here it comes', 'Rain close']);
+      body = `${pick(['Rain is', 'The weather is', 'The band is'])} about ${Math.max(5, Math.round((e.eta - e.at) / 60_000))} minutes out. ${pick(['Expect the tarp.', 'The crew is ready with the tarp.', 'We\'ll have the tarp out.'])}`;
       break;
     case 'delay': {
       const inn = inningOf();
-      subject = e.reason === 'lightning' ? 'Lightning delay' : e.reason === 'snow' ? 'Snow delay' : 'Rain delay';
-      body = `${pick([`Play is stopped${inn ? ` in ${inn}` : ''} and the tarp is on.`, `We've stopped${inn ? ` in ${inn}` : ''}, and the tarp is on.`])}`
+      const kindW = e.reason === 'lightning' ? 'Lightning' : e.reason === 'snow' ? 'Snow' : 'Rain';
+      subject = pick([`${kindW} delay`, `A ${kindW.toLowerCase()} delay${inn ? ` in ${inn}` : ''}`, `Stopped for ${kindW === 'Lightning' ? 'lightning' : kindW === 'Snow' ? 'snow' : 'rain'}`]);
+      body = `${pick([`Play is stopped${inn ? ` in ${inn}` : ''} and the tarp is on.`, `We've stopped${inn ? ` in ${inn}` : ''}, and the tarp is on.`, `The umpires stopped it${inn ? ` in ${inn}` : ''}. The tarp's out.`])}`
            + `${e.estResume ? pick([` We're estimating play resumes around ${at(e.estResume)}.`, ` Our estimate for play to resume: ${at(e.estResume)}.`]) : pick([' No window on the radar yet.', ' The radar doesn\'t show a window yet.'])}`;
       break;
     }

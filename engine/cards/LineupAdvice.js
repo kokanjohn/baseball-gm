@@ -18,6 +18,7 @@ import { _benchCoach } from './OffseasonCards.js';
 import { _deliverNotice, _managerName, _slotPlayed, _slotWhere, _whoHasSpot } from './RosterCards.js';
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 import { say, wordsFor, staffTone, STAFF_CLOSE } from '../Say.js';   // r306 §122.200
+import { composeText } from '../MessageParts.js';   // r317 §122.212
 
 // ── §113 Back from an injury, but not back in the lineup ──────────────────
 
@@ -497,52 +498,72 @@ function _restCard(st, cand, game, at) {
   const autoSit = w.worn;
   const mgrSits = autoSit ? (role === 'manager' ? ` If I don't hear from you by first pitch, I'll sit ${X} myself.`
                                                 : ` If there's no answer by first pitch, ${mgr || 'the manager'} will sit ${X}.`) : '';
-  let sender, avatar, subject, preview, body;
+  // r317 §122.212 the words through the season's memory (MessageParts.composeText): each voice its own set of
+  // versions, so a send doesn't read alike an earlier one; the cover and the manager's step are the facts, outside
+  let sender, avatar, words;
   if (role === 'physician') {
     sender = 'Team Physician'; avatar = '🩺';
-    subject = pickV([`${X} is worn down`, `A day for ${X}`, `${X}'s workload`]);
-    preview = pickV([`${n} straight starts without a real day off.`, `${n} starts in a row, and it shows.`]);
-    body = pickV([
-      `${X} is worn down: ${n} straight starts without a real day off. This is when hamstrings and obliques go. I'd sit ${X} ${when}.`,
-      `I've been watching ${X}'s workload: ${n} starts in a row, and the body is showing it. Worn-down players get hurt. My advice is a day off ${when}.`,
-      `${n} straight starts, and ${X} is running on fumes. That's when the soft-tissue injuries come. I'd give ${X} the day ${when}.`,
-    ]) + ` ${cover}${mgrSits}`;
+    words = composeText(st, at, { id: 'rest_ask:physician', from: 'dept:physician', body: `{@say} ${cover}${mgrSits}`,
+      subject: [`${X} is worn down`, `A day for ${X}`, `${X}'s workload`, `${X} needs a day`, `Rest for ${X}`],
+      preview: [`${n} straight starts without a real day off.`, `${n} starts in a row, and it shows.`, `${n} in a row, and the body is tired.`],
+      parts: { say: [
+        `${X} is worn down: ${n} straight starts without a real day off. This is when hamstrings and obliques go. I'd sit ${X} ${when}.`,
+        `I've been watching ${X}'s workload: ${n} starts in a row, and the body is showing it. Worn-down players get hurt. My advice is a day off ${when}.`,
+        `${n} straight starts, and ${X} is running on fumes. That's when the soft-tissue injuries come. I'd give ${X} the day ${when}.`,
+        `The treatment room tells the story on ${X}: ${n} starts without a break, and everything's tight. I'd rest ${X} ${when}.`,
+        `${X} has gone ${n} games without a day. I see this pattern before pulls and strains, so I'm recommending rest ${when}.`,
+      ] } });
   } else if (role === 'pitchingCoach') {
     sender = pc; avatar = '⚾';
-    subject = pickV([`${X} needs a day`, `${X} behind the plate`, `A fresh catcher for the staff`]);
-    preview = `${n} straight behind the plate.`;
-    body = pickV([
-      `${X} has caught ${n} straight. My pitchers notice when a catcher's legs go: the low strikes stop getting framed and the blocks get slow. Give ${X} a day off ${when} and the pitchers get a fresh catcher back.`,
-      `That's ${n} in a row behind the plate for ${X}. I'd like ${X} fresh for the next turn through our rotation, so I'm asking for a day off ${when}.`,
-      `${n} straight behind the plate is a lot. The framing is slipping, and my pitchers feel it. A day for ${X} ${when} would help all of us.`,
-    ]) + ` ${cover}${mgrSits} ${pickV(STAFF_CLOSE)}`;
+    words = composeText(st, at, { id: 'rest_ask:pitchingCoach', from: 'staff:pitchingCoach', body: `{@say} ${cover}${mgrSits} {@close}`,
+      subject: [`${X} needs a day`, `${X} behind the plate`, `A fresh catcher for the staff`, `A day for our catcher`, `${X}'s legs`],
+      preview: [`${n} straight behind the plate.`, `${n} in a row behind the plate.`, `${X} has caught ${n} straight.`],
+      parts: { say: [
+        `${X} has caught ${n} straight. My pitchers notice when a catcher's legs go: the low strikes stop getting framed and the blocks get slow. Give ${X} a day off ${when} and the pitchers get a fresh catcher back.`,
+        `That's ${n} in a row behind the plate for ${X}. I'd like ${X} fresh for the next turn through our rotation, so I'm asking for a day off ${when}.`,
+        `${n} straight behind the plate is a lot. The framing is slipping, and my pitchers feel it. A day for ${X} ${when} would help all of us.`,
+        `My guys are losing low strikes, and it's because ${X} is tired: ${n} straight in the crouch. A day off ${when}, please.`,
+        `${X} won't say it, but ${n} games behind the plate in a row shows in the blocking. I'd rest ${X} ${when} for the staff's sake.`,
+      ], close: STAFF_CLOSE } });
   } else if (role === 'hittingCoach') {
     sender = hc; avatar = '🏏';
-    subject = pickV([`${X}'s bat has slowed`, `A day for ${X}?`, `${X} is a step late`]);
-    preview = `${n} straight starts. The swing is a step late.`;
-    body = pickV([
-      `${X} has started ${n} straight and the bat has slowed down. The swing is fine; it's legs and hands. A day off ${when} clears it.`,
-      `I'm seeing late swings from ${X}. ${n} starts in a row will do that. One day out of the lineup ${when} and the timing comes back.`,
-      `${X} is fouling off pitches that used to be line drives. That's ${n} straight starts talking. A day off ${when} and the bat speed comes back.`,
-    ]) + ` ${cover}${mgrSits} ${pickV(STAFF_CLOSE)}`;
+    words = composeText(st, at, { id: 'rest_ask:hittingCoach', from: 'staff:hittingCoach', body: `{@say} ${cover}${mgrSits} {@close}`,
+      subject: [`${X}'s bat has slowed`, `A day for ${X}?`, `${X} is a step late`, `${X}'s timing`, `${X} needs a reset`],
+      preview: [`${n} straight starts. The swing is a step late.`, `${n} in a row, and the bat is slower.`, `${X} is late on fastballs.`],
+      parts: { say: [
+        `${X} has started ${n} straight and the bat has slowed down. The swing is fine; it's legs and hands. A day off ${when} clears it.`,
+        `I'm seeing late swings from ${X}. ${n} starts in a row will do that. One day out of the lineup ${when} and the timing comes back.`,
+        `${X} is fouling off pitches that used to be line drives. That's ${n} straight starts talking. A day off ${when} and the bat speed comes back.`,
+        `The cage work says ${X} is fine; the games say tired. ${n} straight starts. I'd give ${X} ${when} off to reset.`,
+        `${X} is chasing more and squaring up less, which is what ${n} games in a row looks like. A day ${when} would fix it.`,
+      ], close: STAFF_CLOSE } });
   } else {
     sender = mgr || 'Front Office'; avatar = '📋';
-    subject = catcher ? pickV([`A day for ${X}?`, `${X} could use a day`, `Resting ${X}`]) : pickV([`${X} could use a day`, `A day off for ${X}?`, `Resting ${X}`]);
-    preview = catcher ? `${n} straight behind the plate.` : `${n} straight starts.`;
-    body = (catcher
-      ? pickV([`${X} has caught ${n} straight and it's starting to show: slower out of the crouch, a step late on the blocks. I'd like to give ${X} a full day ${when}.`,
-               `That's ${n} games in a row behind the plate for ${X}. I'd rather give ${X} a day now than lose the bat for a week later. I'd sit ${X} ${when}.`,
-               `${n} straight behind the plate. ${X} won't ask for a day, so I'm asking for ${X}: ${when}.`])
-      : pickV([`${X} has started ${n} straight and is starting to wear down. Better a day off now than a slump later: I'd like to give ${X} the day ${when}.`,
-               `${n} starts in a row for ${X}. Nothing's wrong yet, but this is when I like to get ahead of it. I'd sit ${X} ${when}.`,
-               `${X} has played ${n} straight. A day ${when} now saves us a week later.`]))
-         + ` ${cover} ${pickV(STAFF_CLOSE)}${mgrSits}`;
+    words = composeText(st, at, { id: catcher ? 'rest_ask:manager:catcher' : 'rest_ask:manager', from: 'staff:manager', body: `{@say} ${cover} {@close}${mgrSits}`,
+      subject: catcher ? [`A day for ${X}?`, `${X} could use a day`, `Resting ${X}`, `${X} behind the plate`, `Our catcher needs a day`]
+                       : [`${X} could use a day`, `A day off for ${X}?`, `Resting ${X}`, `${X} is tired`, `A breather for ${X}`],
+      preview: catcher ? [`${n} straight behind the plate.`, `${n} in a row catching.`, `${X} has caught ${n} straight.`]
+                       : [`${n} straight starts.`, `${n} in a row for ${X}.`, `${X} hasn't had a day in a while.`],
+      parts: { say: catcher ? [
+        `${X} has caught ${n} straight and it's starting to show: slower out of the crouch, a step late on the blocks. I'd like to give ${X} a full day ${when}.`,
+        `That's ${n} games in a row behind the plate for ${X}. I'd rather give ${X} a day now than lose the bat for a week later. I'd sit ${X} ${when}.`,
+        `${n} straight behind the plate. ${X} won't ask for a day, so I'm asking for ${X}: ${when}.`,
+        `Catchers need their days, and ${X} is due: ${n} straight. I'd sit ${X} ${when}.`,
+        `${X}'s knees have had ${n} games in a row. One day off ${when} keeps ${X} fresh for the next stretch.`,
+      ] : [
+        `${X} has started ${n} straight and is starting to wear down. Better a day off now than a slump later: I'd like to give ${X} the day ${when}.`,
+        `${n} starts in a row for ${X}. Nothing's wrong yet, but this is when I like to get ahead of it. I'd sit ${X} ${when}.`,
+        `${X} has played ${n} straight. A day ${when} now saves us a week later.`,
+        `I'd like to get ${X} a breather ${when}. ${n} straight starts, and the legs are starting to go.`,
+        `Everybody needs a day, and ${X} hasn't had one in ${n} games. ${when.charAt(0).toUpperCase() + when.slice(1)} looks like the time.`,
+      ], close: STAFF_CLOSE } });
   }
+  const { subject, preview, body } = words || { subject: `A day for ${X}`, preview: `${n} straight starts.`, body: `I'd give ${X} a day off ${when}. ${cover}${mgrSits}` };
   return _rosterCard(st, {
     cardId: 'rest_ask', tag: 'LINEUP', sender, avatar, type: 'normal',
     _rosterKey: `rest:${p.id}:${game.index}:${game.gameTime}`, _targetPlayerId: p.id, _playerIds: [sub.id], _restWorn: !!w.worn,
     _restGame: { index: game.index, gameTime: game.gameTime },   // (our games have no id: the index, and the time — a game moved by weather is a new question)
-    subject, preview, body,
+    subject, preview, body, ...(words ? { _parts: words._parts, _partsId: words._partsId, _from: words._from, ...(words._partsRound ? { _partsRound: words._partsRound } : {}) } : {}),
     yesLabel: `Sit ${X} ${day === 'today' ? 'Today' : day === 'tomorrow' ? 'Tomorrow' : 'Next Game'}`,
     noLabel: `Keep ${X} In`,
     yesMsg: pickV([`Done. ${X} gets the day and ${B} is in.`, `${X} sits; ${B} plays.`, `Done. ${B} is in for ${X}.`]),
@@ -579,43 +600,54 @@ function _armRestCard(st, { p, w, arm, sub }, game, at) {
   const cover = starter ? `${sub.name} can take the turn instead, and the rotation moves up a day behind.` : '';
   const many = recent.length >= 2;
   const used = many ? `pitched ${recent.length} times in the last week` : 'carried a heavy load lately';
-  const close = role === 'physician' ? '' : ` ${pickV(STAFF_CLOSE)}`;
-  let sender, avatar, subject, preview, body;
+  // r317 §122.212 the words through the season's memory (MessageParts.composeText), each voice and arm its own set
+  let sender, avatar, words;
+  const closeRef = role === 'physician' ? '' : ' {@close}';
   if (role === 'physician') {
     sender = 'Team Physician'; avatar = '🩺';
-    subject = pickV([`${X}'s arm is worn down`, `${X}'s arm needs rest`, `A worn arm: ${X}`]);
-    preview = starter ? 'The workload has caught up with the arm.' : many ? `Pitched ${recent.length} times in the last week.` : 'A heavy load lately.';
     const load = starter ? `the innings have piled up, ${deep ? `about ${deep} a start lately` : 'start after start'}` : used;
-    body = pickV([
-      `${X}'s arm is worn down: ${load}. Tired arms are the ones that get hurt.`,
-      `The arm is tired: ${X} has ${starter ? `piled up the innings${deep ? `, about ${deep} a start` : ''}` : used}. That's when elbows and shoulders go.`,
-      `${X} has ${starter ? 'carried a starter\'s load' : used}, and the arm is telling us. I don't want to wait for it to get worse.`,
-    ]) + ` My advice is to ${what}${starter ? '' : ` starting ${day === 'today' ? 'today' : 'with the next game'}`}. ${cover}${mgrSits}`;
+    words = composeText(st, at, { id: `rest_ask:arm:physician:${arm}`, from: 'dept:physician',
+      body: `{@say} My advice is to ${what}${starter ? '' : ` starting ${day === 'today' ? 'today' : 'with the next game'}`}. ${cover}${mgrSits}`,
+      subject: [`${X}'s arm is worn down`, `${X}'s arm needs rest`, `A worn arm: ${X}`, `${X}'s arm`],
+      preview: starter ? ['The workload has caught up with the arm.', 'The innings have piled up.', 'A tired arm.']
+                       : many ? [`Pitched ${recent.length} times in the last week.`, `${recent.length} outings in a week.`, 'A tired arm.'] : ['A heavy load lately.', 'The arm is tired.', 'A worn arm.'],
+      parts: { say: [
+        `${X}'s arm is worn down: ${load}. Tired arms are the ones that get hurt.`,
+        `The arm is tired: ${X} has ${starter ? `piled up the innings${deep ? `, about ${deep} a start` : ''}` : used}. That's when elbows and shoulders go.`,
+        `${X} has ${starter ? 'carried a starter\'s load' : used}, and the arm is telling us. I don't want to wait for it to get worse.`,
+        `I examined ${X}'s arm today. It's sore in the way that comes before an injury: ${load}.`,
+      ] } });
   } else {
     sender = role === 'manager' ? (mgr || 'Front Office') : pc; avatar = role === 'manager' ? '📋' : '⚾';
+    const fromKey = role === 'manager' ? 'staff:manager' : 'staff:pitchingCoach';
     if (starter) {
-      subject = pickV([`Skip ${X}'s start?`, `${X} could use a turn off`, `An extra day for ${X}?`]);
-      preview = deep ? `About ${deep} innings a start lately.` : 'The workload is building.';
-      body = pickV([
-        `${X} has been going deep${deep ? `, about ${deep} innings a start` : ''}, and the arm is carrying it: the fastball is a tick short late and the slider is flattening out. I'd skip the start ${when} and let the arm catch up.`,
-        `The workload is catching up with ${X}. Nothing's hurt, but the bullpen sessions have been flat. One turn off now saves us a month on the shelf later.`,
-        `${X}'s velocity dips after the fourth inning now, and the side sessions have been short. I'd push the start ${when} back and give the arm a breather.`,
-      ]) + ` ${cover}${close}${mgrSits}`;
+      words = composeText(st, at, { id: `rest_ask:arm:${role}:starter`, from: fromKey, body: `{@say} ${cover}${closeRef}${mgrSits}`,
+        subject: [`Skip ${X}'s start?`, `${X} could use a turn off`, `An extra day for ${X}?`, `${X}'s next start`],
+        preview: deep ? [`About ${deep} innings a start lately.`, `${X} has been going ${deep} a start.`, 'The workload is building.'] : ['The workload is building.', 'The arm is carrying a lot.', 'A turn off?'],
+        parts: { say: [
+          `${X} has been going deep${deep ? `, about ${deep} innings a start` : ''}, and the arm is carrying it: the fastball is a tick short late and the slider is flattening out. I'd skip the start ${when} and let the arm catch up.`,
+          `The workload is catching up with ${X}. Nothing's hurt, but the bullpen sessions have been flat. One turn off now saves us a month on the shelf later.`,
+          `${X}'s velocity dips after the fourth inning now, and the side sessions have been short. I'd push the start ${when} back and give the arm a breather.`,
+          `I'd like to give ${X} an extra day: the stuff isn't as crisp, and that's how it starts. Skip the turn ${when} and we get the good version back.`,
+        ], close: STAFF_CLOSE } });
     } else {
-      subject = pickV([`${X} needs a breather`, `Two days for ${X}?`, `Resting ${X}'s arm`]);
-      preview = many ? `Pitched ${recent.length} times in the last week.` : 'A heavy load lately.';
-      body = pickV([
-        `${X} has ${used}, and the arm is showing it: the velocity is down and the warm-ups take longer. I'd like to keep ${X} down for two days.`,
-        `We've leaned on ${X}${many ? `: ${recent.length} times in the last week` : ' lately'}. Two days without throwing in a game and the arm comes back. The rest of the pen can cover.`,
-        `${X} has been our go-to${many ? `, ${recent.length} times in a week` : ''}, and it shows in the warm-ups. Two days off and ${X} is fresh again.`,
-      ]) + `${close}${mgrSits}`;
+      words = composeText(st, at, { id: `rest_ask:arm:${role}:reliever`, from: fromKey, body: `{@say}${closeRef}${mgrSits}`,
+        subject: [`${X} needs a breather`, `Two days for ${X}?`, `Resting ${X}'s arm`, `${X}'s arm`],
+        preview: many ? [`Pitched ${recent.length} times in the last week.`, `${recent.length} outings in a week.`, 'A heavy load lately.'] : ['A heavy load lately.', 'We\'ve leaned on this arm.', 'The arm is tired.'],
+        parts: { say: [
+          `${X} has ${used}, and the arm is showing it: the velocity is down and the warm-ups take longer. I'd like to keep ${X} down for two days.`,
+          `We've leaned on ${X}${many ? `: ${recent.length} times in the last week` : ' lately'}. Two days without throwing in a game and the arm comes back. The rest of the pen can cover.`,
+          `${X} has been our go-to${many ? `, ${recent.length} times in a week` : ''}, and it shows in the warm-ups. Two days off and ${X} is fresh again.`,
+          `The pen has used ${X} hard${many ? `, ${recent.length} times this week` : ''}. I'd shut ${X} down for two days before the arm makes the call for us.`,
+        ], close: STAFF_CLOSE } });
     }
   }
+  const { subject, preview, body } = words || { subject: `${X}'s arm`, preview: 'A heavy load lately.', body: `I'd ${what}. ${cover}${mgrSits}` };
   return _rosterCard(st, {
     cardId: 'rest_ask', tag: 'LINEUP', sender, avatar, type: 'normal',
     _rosterKey: `rest:${p.id}:${game.index}:${game.gameTime}`, _targetPlayerId: p.id, _playerIds: sub ? [sub.id] : [], _restWorn: !!w.worn,
     _restArm: arm, _restGame: { index: game.index, gameTime: game.gameTime },
-    subject, preview, body,
+    subject, preview, body, ...(words ? { _parts: words._parts, _partsId: words._partsId, _from: words._from, ...(words._partsRound ? { _partsRound: words._partsRound } : {}) } : {}),
     yesLabel: starter ? `Skip ${X}'s Start` : `Rest ${X} Two Days`,
     noLabel: starter ? `${X} Pitches` : `Keep ${X} Available`,
     yesMsg: starter ? pickV([`Done. ${sub.name} takes the turn and ${X} gets the extra rest.`, `${sub.name} starts instead; ${X} gets the extra day.`])

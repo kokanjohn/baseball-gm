@@ -288,9 +288,10 @@ export function compose(def, state, atMs, angle = null) {
 
 /** Remember the versions a message used (inside a mutate; at Entry, when it reaches Messages). */
 export function recordUse(draft, card) {
-  if (!card?._parts || !card.cardId) return;
+  const key = card?._partsId || card?.cardId;   // r317 §122.212 a code-written message's own set of versions
+  if (!card?._parts || !key) return;
   const all = (draft.partsUsed ||= {});
-  const m = (all[card.cardId] ||= { n: 0 });
+  const m = (all[key] ||= { n: 0 });
   const fresh = new Set(card._partsRound || []);
   for (const [field, i] of Object.entries(card._parts)) {
     const f = (m[field] ||= { seen: [], last: null });
@@ -355,4 +356,26 @@ export function partsProblems(def) {
   else if (typeof f !== 'string' || !f.trim()) out.push(`${id}: \`from\` isn't a key`);
   else if (f.startsWith('staff:') && !STAFF.has(f.slice(6))) out.push(`${id}: \`from\` names no staff job ('${f}')`);
   return out;
+}
+
+/**
+ * r317 §122.212 a message the engine writes in code, put together the way a data message in parts is: its versions
+ * (strings, or Say's { text, tone } — a tone version is `when: { tone }` here) go through compose, so the per-save
+ * memory keeps a send from reading alike an earlier one of the season, and rounds don't repeat a version until the
+ * others have had their turn. The facts are already in the versions' text. A part's list must keep its length and
+ * order from send to send (the memory counts versions by place); a sentence that comes and goes belongs in `body`'s
+ * own text, outside the parts.
+ *   composeText(state, atMs, { id, from, parts, subject, preview, body }) → the card's fields
+ *     ({ subject, preview, body, _parts, _partsId, _partsRound?, _partsRelaxed?, _from }), or null when it can't be
+ *     put together. `id` names the set of versions (the memory's key: `_partsId`); a message with more than one set
+ *     (the rest ask from the physician or a coach) gives each its own, e.g. 'rest_ask:physician'.
+ */
+const _toneV = (list) => Array.isArray(list) ? list.map(v => (v && typeof v === 'object' && v.tone) ? { text: v.text, when: { tone: v.tone } } : v) : list;
+export function composeText(state, atMs, { id, from, parts, subject, preview, body }) {
+  const def = { id, from, body, parts: Object.fromEntries(Object.entries(parts || {}).map(([k, l]) => [k, _toneV(l)])),
+    ...(subject != null ? { subject: _toneV(subject) } : {}), ...(preview != null ? { preview: _toneV(preview) } : {}) };
+  const out = compose(def, state, atMs);
+  if (!out) return null;
+  return { subject: out.subject, preview: out.preview, body: out.body, _parts: out._parts, _from: out._from, _partsId: id,
+    ...(out._partsRound ? { _partsRound: out._partsRound } : {}), ...(out._partsRelaxed ? { _partsRelaxed: out._partsRelaxed } : {}) };
 }
