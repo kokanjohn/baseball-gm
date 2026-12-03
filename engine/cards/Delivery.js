@@ -85,7 +85,8 @@ export function checkAndDeliver(context) {
   };
   const nextT = Number.isFinite(context.nextGame?.gameTime) ? context.nextGame.gameTime : null;
   const offDay = byMoment.offday ? offDayWindow(state, clockNow(), nextT) : null;
-  if (offDay) want.offday = (eventRand() < AWAY_DAY.offday ? 1 : 0) + (eventRand() < AWAY_DAY.offdayExtra ? 1 : 0);
+  // (r320 §122.219 a third now and then: the ballpark's business on an off day; the plan's room still caps it)
+  if (offDay) want.offday = (eventRand() < AWAY_DAY.offday ? 1 : 0) + (eventRand() < AWAY_DAY.offdayExtra ? 1 : 0) + (eventRand() < (AWAY_DAY.offdayThird || 0) ? 1 : 0);
   if (byMoment.road && context.nextGame && !context.nextGame.isHome && !context.nextGame.isSpring && !context.nextGame.isPlayoff) {
     want.road = eventRand() < AWAY_DAY.road ? 1 : 0;
   }
@@ -131,8 +132,11 @@ export function checkAndDeliver(context) {
     let n = Math.min(want[moment], room - delivered.length);
     if (!pools || (n <= 0 && !cardDebug.onEligible)) continue;
     const eligible = [];
-    for (const poolName of pools) {
-      for (const card of _filterEligible(ALL_POOLS[poolName] || [], context, state, poolName)) {
+    // r320 §122.219 an off day: the ballpark's business goes on (the between-games messages marked `_offDayToo`: the
+    // sponsors, the season-ticket holders, the office's deals), whether the team is home or away
+    const extra = moment === 'offday' ? (byMoment.between || []).map(p => [p, (ALL_POOLS[p] || []).filter(c => c._offDayToo)]) : [];
+    for (const [poolName, list] of [...pools.map(p => [p, ALL_POOLS[p] || []]), ...extra]) {
+      for (const card of _filterEligible(list, context, state, poolName)) {
         if (!taken.has(card.id) && !(card._family && takenFamilies.has(card._family)) && !(card._story && takenStories.has(card._story))) eligible.push({ ...card, _fromPool: poolName });
       }
     }

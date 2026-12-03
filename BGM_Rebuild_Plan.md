@@ -17564,3 +17564,47 @@ They are real situations within their budgets, so the day counts move a little. 
 - screen tests 65 of 65.
 
 **App:** `tfo-v2-r319`.
+
+---
+
+## §122.219 — r320: off days away from home (the user's steer and choices)
+
+**The user:** off days shouldn't be only for when the team is home. The ballpark keeps working; preparing for the coming homestand, for one.
+
+**The user's choices:**
+- Both a new homestand-prep set and the ballpark's existing business on any off day.
+- The prep set: game-day staffing, a local vendor stand, the clubhouse readied for the return. Not the field before the opener.
+- Of the three home-only off-day messages, only the open house opens up. The family day needs the players in town, and renting the field while we're away is the events calendar's.
+
+**Built:**
+- **The off day before a homestand** (`_offDayBeforeHomestand`: the last game away, the next at our park; CardLog):
+  - `od_hs_staffing` (Stadium Ops.; only for a big crowd, `_bigHomestand: 0.85` of capacity on the forecast for the first game). Extra gate and concession staff for the homestand: `misc_cost_sm`, atmosphere +2; the usual crew, atmosphere −2.
+  - `od_hs_vendor` (Concessions Mgmt.): a local restaurant's concourse stand.
+    - Yes: the flat fee (`event_rev_sm`, the default if unanswered).
+    - No: a share of sales (`vendor_share`). The share is set to beat the fee by `HOMESTAND_PREP.vendorEdge` (1.25×) at the forecast crowd, then paid from each home game's real crowd through the homestand (`finances.vendorShare`, posted in `FinanceEngine.homeGate` as gate income, "Vendor share"). A bet on the crowds.
+  - `od_hs_clubhouse` (Equipment Mgr.): the lounge, the video room and paint while the clubhouse is empty. `misc_cost_xs`, morale +2.
+- **The open house** (`od_open_house`) on any off day.
+- **The ballpark's business on off days:** 17 between-games messages marked `_offDayToo` can also come on an off day, home or away, through the off day's draw (Delivery). That's the sponsors, the ad deals, the TV rights, the season-ticket holders, the scholarship, the equipment vendor and the scoreboard (`f2 fn2 x2 ad1–5 fn3 fr4 fr5 op4 sp_renew sp_complaint sth_upgrade sth_group_conflict sth_delinquency`), plus three of the money set (`mon_flush_clubhouse`, `mon_media_winning|losing`). None speaks of a game that day.
+- **The off day's draw:** a second message more often (`AWAY_DAY.offdayExtra` 0.2 → 0.5), and a third now and then (`offdayThird` 0.3). The plan's off-day room (3–4) still caps it.
+
+**Measured** (two seasons each of a contender and an ember club, GM answering everything):
+- **Off days:** 2.5 → **3.0** a day, inside the 3–4 target. Days with no decision went from 24% to 16%.
+- **Game days held:** home 5.9, road 4.6.
+- **Stretch run:** 4.1 (a different world each run; ±0.4 is noise here).
+- **Postseason:** 2.9.
+- **Over the four seasons:** the family day 6, the field rental 4, the open house 4, the clubhouse 4, the vendor 4, the extra staff 2 (only for big crowds).
+
+**Checks:**
+- **check-new-sets:** 36. Adds the homestand prep's gates on built states, the big-crowd line, the vendor share set and paid from a home game's crowd, and live off days bringing the prep and the ballpark's business.
+- **check-away-days:** counts the off day's draw, the off-day messages and the business, at 25–60 in 30 plans.
+- **check-duplicates:** two pairs declared. Staffing and the owner's staff dinner share words only. The vendor has the same fee-or-share shape as the events calendar's terms, but a different deal (a stand on our concourse during our homestand).
+- **check-game-pushes:** the final-score push compared is the last one planned before first pitch. Once the world changed (the off day's extra draws), game 45's look-ahead at T0−10h foresaw 9–0, and from 17:05 on it foresaw the real 2–0. No decision had resolved and the lineup was the same.
+  - **Open (found, not fixed):** the look-ahead's final can change during the day without a GM action. A phone that last synced in the morning would get the morning's final. To look into: what moves the game between the two looks (the weather's refresh, or a draw on the shared event dice).
+
+**Checks run:**
+- all 115 `check-*.mjs` (four fixed and rerun);
+- the records kept again;
+- the season harness 3,831/3,831;
+- screen tests 65 of 65.
+
+**App:** `tfo-v2-r320`.

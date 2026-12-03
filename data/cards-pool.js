@@ -463,7 +463,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Approve Renovation',noLabel:'Hold Off',
    yesEffect:{morale:12,atmo:6},noEffect:{morale:-4},
    _budgetCost:'misc_cost_lg',_requeueOnNo:true,_requeueCooldown:30},
-  {id:'f2',
+  {id:'f2', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
    parts:{"open": ["A local contractor quoted us {misc_cost_lg} for a full LED ribbon board replacement.", "We have a quote for new LED ribbon boards: {misc_cost_lg}, from a local contractor.", "A contractor came back at {misc_cost_lg} to replace the ribbon boards with LED."], "ask": ["It would go in during an upcoming road trip, with no game-day disruption.", "They'd install it on a road trip, so no game is affected.", "Installation would be on the next long road trip; no games disrupted."], "stakes": ["Fans have complained about the old boards for years. It's the kind of visible investment that tells them we're serious about the fan experience.", "Fans have grumbled about the old boards for years, and this is an investment they'd see.", "The old boards have been a fan complaint for years; new ones show we mean it about the experience."], "close": ["Do we upgrade?", "Your call.", "Shall we go ahead?"]},
@@ -962,7 +962,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Approve the Cuts',noLabel:'Maintain Spending',
    yesEffect:{morale:-9},noEffect:{morale:-3,budget:-0.05},
    onYes:'scouting_suppress',_requeueOnNo:true,_requeueCooldown:20},
-  {id:'fn2',
+  {id:'fn2', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["A regional bank is offering {rev_amount} for naming rights on one section of the ballpark — not the whole stadium.", "There's an offer of {rev_amount} from a regional bank to name one section of the ballpark.", "A regional bank wants to put its name on a section of the ballpark, for {rev_amount}."], "ask": ["A clean deal, and the bank has no controversy.", "It's a clean deal with a bank that has no controversy.", "Clean terms, no controversy around the bank."], "stakes": ["Worth knowing: long-time season-ticket holders in that section have used the current name for years. Most won't care. Some will write letters.", "The season-ticket holders there have called it by its name for years; most won't mind, and some will write letters.", "The longtime season-ticket holders in that section know it by its current name. A few will write in."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
@@ -986,7 +986,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Approve It',noLabel:'Not Right Now',
    yesEffect:{morale:4},noEffect:{morale:-2},
    _budgetCost:'misc_cost_xs'},
-  {id:'x2',
+  {id:'x2', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:community",
    parts:{"open": ["A local university wants to co-brand a scholarship program with us.", "A university here would like to partner with us on a scholarship fund.", "We've been asked by a local university to co-brand a scholarship program."], "ask": ["It costs {misc_cost_xs} and very little of your time.", "It's {misc_cost_xs} and hardly any of your time.", "The cost is {misc_cost_xs}, and almost none of your time."], "stakes": ["It builds tremendous goodwill — and a pipeline of local fans for decades.", "The goodwill is enormous, and it grows local fans for decades.", "It earns a lot of goodwill and a generation of local fans."], "close": ["Do we partner?", "Your call.", "Shall we?"]},
@@ -1066,7 +1066,7 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:2,atmo:4},noEffect:{morale:-1,atmo:-3},
    yesMsg:["The camp is set for the next free week, and registrations are already covering it: {camp_revenue} back against the {camp_cost}.", 'The camp is set for the next off week. The city is already talking about it.'],noMsg:["We're disappointed. Community goodwill takes a small hit.", 'We\'ll sit this one out.'],
    _budgetCost:'camp_cost',_revenueToken:'camp_revenue'},
-  {id:'ad1',
+  {id:'ad1', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
    parts:{"open": ["A regional auto dealership is offering {rev_amount} for a 12-month ad on the left field fence.", "There's an offer of {rev_amount} for a year on the left field wall, from a regional auto dealer.", "A regional car dealership wants the left field fence for 12 months, at {rev_amount}."], "ask": ["Clean design, no brand controversy — the dealership has been a community fixture for decades.", "The design is clean, and the dealership is a longtime local fixture with no controversy.", "It's a clean ad from a dealership that's been part of the community for decades."], "stakes": ["Declining keeps the wall clean, but {rev_amount} walks out the door.", "Saying no keeps the wall clean and the {rev_amount} gone.", "A clean wall costs us {rev_amount}."], "close": ["Do we sign?", "Your call.", "Shall we?"]},
@@ -1078,7 +1078,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Sign the Contract',noLabel:'Keep It Clean',
    yesEffect:{atmo:2},noEffect:{atmo:-1},
    _revenueToken:'rev_amount'},
-  {id:'ad2',
+  {id:'ad2', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
    parts:{"open": ["A national beverage brand is offering {rev_amount} for a full-season scoreboard sponsorship.", "There's a scoreboard offer from a national beverage brand: {rev_amount} for the season.", "A national drinks brand wants the scoreboard for the full season, at {rev_amount}."], "ask": ["High visibility, family-friendly branding, strong money.", "It's visible, family-friendly and well paid.", "Good visibility, family branding, real money."], "stakes": ["The caveat: it's a full-season lock-in, so if the brand gets bad press mid-season, we ride it out — we can't pull it down without a penalty.", "The catch is the lock-in: if the brand gets bad press, we're stuck with it unless we pay a penalty.", "It's locked for the season, though; bad press for them means we ride it out or pay to pull it."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
@@ -1091,7 +1091,7 @@ export const DECISIONS_POOL = [
    yesEffect:{atmo:3},noEffect:{atmo:-1},
    _revenueToken:'rev_amount',
    _followup:{on:"yes",chance:0.60,delayMin:15,delayMax:34}},
-  {id:'ad3',
+  {id:'ad3', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
    parts:{"open": ["A local restaurant chain is offering {rev_amount} for dugout railing and concession menu placement.", "A local restaurant chain wants the dugout railing and a spot on the concession menus, for {rev_amount}.", "There's an offer of {rev_amount} from a local restaurant chain for the dugout railing and menu placement."], "ask": ["They're a community staple, and the partnership will land well with fans.", "They're well loved locally, and fans will like it.", "Fans like them; it's a local favorite."], "stakes": ["One wrinkle: the menu placement cuts into our current food vendor's exclusivity. Passing keeps that relationship clean.", "The menu part cuts into our food vendor's exclusivity, though; a pass keeps that relationship clean.", "But putting them on the menus breaks our food vendor's exclusivity. Passing keeps the vendor happy."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
@@ -1321,7 +1321,7 @@ export const DECISIONS_POOL = [
    _requiresPositionMatch:true,
    yesEffect:{ovr:2,morale:3},noEffect:{morale:-1,ovr:-1},
    yesMsg:"{audition_hitter_name} is in the lineup. {active_hitter_name} goes to the bench for now.",noMsg:"The starter keeps the job.",onYes:'audition_promote',_rosterContract:'roster:promote:hitter'},
-  {id:'fn3',
+  {id:'fn3', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["{tv_network} is offering a {rev_amount} early-renewal premium to lock in the broadcast deal now.", "{tv_network} wants to renew the broadcast deal early, with a {rev_amount} premium.", "An early-renewal offer from {tv_network}: {rev_amount} to lock in the broadcast deal now."], "ask": ["We project the deal's full market value at {broadcast_market} when it expires — a gap of roughly {broadcast_gap}.", "At expiry we think it's worth {broadcast_market}, about {broadcast_gap} more.", "Our projection at expiry is {broadcast_market}, roughly {broadcast_gap} above this."], "stakes": ["Locking in early gives us certainty. Waiting captures more if the season holds, but gives the network a chance to walk or renegotiate down if our record slips.", "Locking in now is certain. Waiting gets more if we keep winning, and lets the network walk or cut the price if we slip.", "Early means certainty. Waiting means more money if the season holds up, or less if our record slides."], "close": ["Your call.", "Lock it in, or wait?", "Let us know."]},
@@ -1542,7 +1542,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Approve the Discount',noLabel:'Hold Prices',
    yesEffect:{morale:2,atmo:4,gate:{price:-0.15,fill:0.10,homeGames:10}},noEffect:{atmo:-2,ownerTrust:-2},
    yesMsg:"Prices are lowered for the next ten home games. The crowds will tell us if it works.",noMsg:"Prices held. I accept it — for now."},
-  {id:'fr4',
+  {id:'fr4', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["A regional craft brewery is offering {rev_amount} for exclusive pouring rights for the rest of the season.", "There's an offer of {rev_amount} from a regional craft brewery for exclusive pouring rights through the season.", "A regional craft brewery wants our taps to itself for the rest of the season, for {rev_amount}."], "ask": ["Fans like craft beer, and there's no brand controversy.", "Fans like it, and there's no controversy.", "Craft beer goes over well, and the brand is clean."], "stakes": ["The catch: exclusivity means the two lager vendors we carry now lose their taps, and they have relationships with other local clubs. It could get awkward.", "The two lager vendors we carry would lose their taps, though, and they know people at other local clubs. Awkward.", "Exclusive means our two lager vendors lose their taps, and they're connected around town."], "close": ["Do we sign?", "Your call.", "Shall we?"]},
@@ -1555,7 +1555,7 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:2,atmo:3},noEffect:{atmo:1},
    _revenueToken:'rev_amount',
    _followup:{on:"yes",chance:0.35,delayMin:10,delayMax:24}},
-  {id:'ad4',
+  {id:'ad4', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
    parts:{"open": ["A national athletic wear brand is offering {rev_amount} for a logo on our batting helmets for the rest of the season.", "There's an offer of {rev_amount} to put a national athletic brand's logo on our batting helmets this season.", "A national athletic wear company wants its logo on our helmets for the rest of the season, at {rev_amount}."], "ask": ["Strong brand alignment, no controversy, and finance loves it.", "It fits our brand, there's no controversy, and finance is keen.", "Good fit, no controversy, and finance likes it a lot."], "stakes": ["One flag: helmets are personal, and a couple of veterans have pushed back on equipment branding before. Passing keeps the clubhouse happy, but {rev_amount} walks.", "Helmets are personal, though, and some veterans have objected to branded gear before. Passing keeps the room happy and loses {rev_amount}.", "The players feel strongly about their helmets, and a couple of veterans have pushed back before. A pass keeps them happy and costs {rev_amount}."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
@@ -1567,7 +1567,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Accept the Deal',noLabel:'Keep Helmets Clean',
    yesEffect:{morale:-1,atmo:3},noEffect:{morale:2},
    _revenueToken:'rev_amount'},
-  {id:'ad5',
+  {id:'ad5', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
    parts:{"open": ["A tech company is offering {rev_amount} for scoreboard sponsorship.", "There's a scoreboard offer of {rev_amount} from a tech company.", "A tech company wants the scoreboard, for {rev_amount}."], "ask": ["The money is strong, but the brand has been in the news for controversial reasons lately.", "It's good money from a brand that's been in the news for the wrong reasons.", "Strong money, and a brand with recent controversy."], "stakes": ["Finance says take it; PR says think carefully.", "Finance wants it; PR is wary.", "Finance is for it, and PR has doubts."], "close": ["Your call.", "Do we accept?", "Let us know."]},
@@ -1581,7 +1581,7 @@ export const DECISIONS_POOL = [
    _revenueToken:'rev_amount'},
 
   // sp_renew: Existing sponsor renewal negotiation — end of season pressure
-  {id:'sp_renew',
+  {id:'sp_renew', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["Our presenting sponsor has come back ahead of the renewal window.", "The presenting sponsor is back at the table early, before the renewal window.", "Our presenting sponsor wants to talk renewal early."], "ask": ["They want a reduced rate and more in-stadium visibility in exchange for another season. A reduced rate trims what they pay us every payday.", "For another season they want a lower rate and more visibility in the park. The lower rate means less every payday.", "They'll renew for a lower rate and more in-park visibility, which trims our take every payday."], "stakes": ["Holding firm keeps the full rate — but they've made it clear they'll walk.", "Holding firm keeps the rate, and they've said they'll walk.", "If we hold firm, we keep the rate, and they say they're gone."], "close": ["Your call.", "How would you like to handle it?", "Let us know."]},
@@ -1597,7 +1597,7 @@ export const DECISIONS_POOL = [
    autoResolveTax:{atmo:-2}},
 
   // sp_complaint: Existing sponsor unhappy with visibility during losing stretch
-  {id:'sp_complaint',
+  {id:'sp_complaint', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["Our scoreboard sponsor has raised concerns. Attendance has softened, and their exposure is below the impressions in the contract.", "The scoreboard sponsor says attendance is down and they aren't getting the impressions the contract promises.", "Complaints from our scoreboard sponsor: softer crowds, fewer impressions than the contract says."], "ask": ["They're threatening to trigger the underperformance clause unless we respond. We can offer comp tickets and an upgraded activation, or let legal handle the clause dispute.", "Unless we respond, they'll invoke the underperformance clause. Comp tickets and a better activation, or we let legal fight the clause.", "They'll use the underperformance clause unless we act: comps and an upgraded activation, or legal."], "stakes": ["A dispute won't help the relationship.", "Legal could win the point and lose the sponsor's goodwill.", "Fighting it may cost more than it saves."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -1629,7 +1629,7 @@ export const DECISIONS_POOL = [
    autoResolveTax:{atmo:-2}},
 
   // sth_upgrade: Long-tenured STH requesting section relocation
-  {id:'sth_upgrade',
+  {id:'sth_upgrade', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:fan_relations",
    parts:{"open": ["A 20-year season-ticket holder is asking to move to a lower-bowl premium section that is technically sold out.", "Someone who's held season tickets for 20 years wants to move into a premium lower-bowl section that's sold out on paper.", "A season-ticket holder of 20 years has asked for seats in a sold-out premium section of the lower bowl."], "ask": ["We've held two seats back for operational use. Moving them honors that loyalty at no revenue cost.", "We do have two seats held back for operations; moving them there honors the loyalty and costs us nothing.", "Two seats are held back for operational use, and giving them those would cost no revenue."], "stakes": ["Declining keeps the operational buffer.", "Saying no keeps the buffer.", "A no keeps those seats for operations."], "close": ["Your call.", "Shall we move them?", "Let us know."]},
@@ -1645,7 +1645,7 @@ export const DECISIONS_POOL = [
    autoResolveTax:{atmo:-1}},
 
   // sth_group_conflict: Corporate group booking conflicts with STH block
-  {id:'sth_group_conflict',
+  {id:'sth_group_conflict', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:fan_relations",
    parts:{"open": ["Group sales closed a corporate outing package — 40 seats in the lower bowl — and 12 of them are in a section reserved for season-ticket holders.", "A 40-seat corporate package in the lower bowl overlaps a season-ticket section by 12 seats.", "Group sales sold a corporate group 40 lower-bowl seats, 12 of them in a season-ticket section."], "ask": ["We're fielding the calls. We can upgrade the affected season-ticket holders to premium seats at cost, or refund the corporate group and eat the deposit.", "The phones are ringing. Upgrade the season-ticket holders to premium at our cost, or refund the group and lose the deposit.", "We're taking calls. Either the season-ticket holders move to premium seats on us, or the corporate group gets its money back and we eat the deposit."], "stakes": ["Either way it costs us.", "Both ways cost money.", "There's no free way out."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -1661,7 +1661,7 @@ export const DECISIONS_POOL = [
    autoResolveTax:{atmo:-3}},
 
   // sth_delinquency: Block of STH renewals overdue — fan relations flagging it
-  {id:'sth_delinquency',
+  {id:'sth_delinquency', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:fan_relations",
    parts:{"open": ["Finance flagged that 15% of season-ticket payment plan accounts are past due — most by one missed installment.", "15% of season-ticket payment plans are past due, finance says, mostly by one installment.", "Finance found a cluster of late season-ticket payment plans: 15%, most one payment behind."], "ask": ["We recommend a grace extension with a personal call, which has historically recovered 80% of these accounts.", "We'd extend grace and call each one; that has brought back about 80% in the past.", "A grace period and a personal call usually recovers about 80%, and that's our recommendation."], "stakes": ["The hard line starts the formal cancellation process immediately.", "The hard line is to begin cancellations now.", "Or we start formal cancellations right away."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -1679,7 +1679,7 @@ export const DECISIONS_POOL = [
   // ── Coaching staff mid-season cards (from COACHING_CONTRACT_POOL) ────────
   ...COACHING_CONTRACT_POOL.filter(c => c._requiresRegular || c._minGames),
 
-  {id:'fr5',
+  {id:'fr5', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["A local real estate developer is offering {rev_amount} for naming rights on your suite for the season.", "There's an offer of {rev_amount} from a local developer to name your suite this season.", "A local real estate developer wants to put its name on your suite, for {rev_amount}."], "ask": ["Fans never see it — it's purely internal; the developer gets to mention it in pitches to clients.", "The fans never see it; the developer just uses it with clients.", "It's internal only; the developer wants it for client pitches."], "stakes": ["A low-friction deal, but you'll have their reps in the building on game nights.", "Easy money, though their reps will be around on game nights.", "No real downside, except their reps in the building on game nights."], "close": ["Interested?", "Your call.", "Shall we?"]},
@@ -1801,7 +1801,7 @@ export const DECISIONS_POOL = [
    _budgetCost:'misc_cost_xs',_ttl:2,
    _expireMsg:'Ignored — league hospitality complaint filed. Fine incoming.',
    _expireFx:{atmo:-7,morale:-3}},
-  {id:'op4',
+  {id:'op4', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:equipment",
    parts:{"open": ["Our equipment and laundry vendor is demanding a mid-contract increase of {misc_cost_sm} for the season.", "The laundry and gear supplier wants {misc_cost_sm} more this season, in the middle of the contract.", "Our equipment vendor is asking for a {misc_cost_sm} raise mid-contract."], "ask": ["Paying keeps supply flowing without interruption. Pushing back saves money but could cause a short supply gap the players will definitely notice.", "If we pay, nothing changes. If we push back, we save money and may go short for a while, and the players will notice.", "Paying keeps everything coming; pushing back saves the money and risks a gap the players will feel."], "stakes": ["Either way, they'll be back at the table if this isn't settled.", "They'll be back if it isn't settled.", "It won't go away until it's settled."], "close": ["Do we pay?", "Your call.", "Let us know."]},

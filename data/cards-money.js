@@ -153,7 +153,7 @@ export const MONEY_BETWEEN = [
    yesLabel:'Pull the Fireworks',noLabel:'Keep the Fireworks',
    yesEffect:{atmo:-3},noEffect:{atmo:1},
    _budgetCost:{no:'misc_cost_sm'}},
-  {id:'mon_flush_clubhouse',
+  {id:'mon_flush_clubhouse', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
    parts:{"open": ["Club funds are healthy at {funds_now}.", "With club funds at {funds_now}, we're in good shape.", "Funds are at {funds_now}: healthy."], "ask": ["We have plans to redo the clubhouse recovery area — cold tubs, a new training table, better lighting — for {misc_cost_lg}.", "We'd like to redo the clubhouse recovery area: cold tubs, a training table, better lighting, {misc_cost_lg}.", "There are plans for the recovery area: cold tubs, a new table, better lights, at {misc_cost_lg}."], "stakes": ["The players would notice the day it opens. Or we leave the money where it is.", "The players would notice on day one. Or the money stays put.", "They'd feel it the day it opens; or we keep the money."], "close": ["Do we build it?", "Your call.", "Let us know."]},
@@ -279,7 +279,7 @@ export const MONEY_BETWEEN = [
    _budgetCost:'misc_cost_sm'},
 
   // ── Media rights, tied to how the club is doing ──────────────────────────
-  {id:'mon_media_winning',
+  {id:'mon_media_winning', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["Winning shows up in the ratings.", "The ratings are up with the team.", "Our winning is showing in the ratings."], "ask": ["{tv_network} is offering to extend the local rights deal now at a better rate — about 4% more on every payday from here on.", "{tv_network} wants to extend the local rights deal now, at about 4% more every payday.", "{tv_network} has offered an early extension of the local rights, about 4% more each payday."], "stakes": ["Waiting until the deal is up could bring more if we keep winning, or less if we don't.", "If we wait for the deal to run out, we get more if we keep winning, less if not.", "Waiting is a bet: more if the winning lasts, less if it doesn't."], "close": ["Extend now?", "Your call.", "Let us know."]},
@@ -292,7 +292,7 @@ export const MONEY_BETWEEN = [
    yesLabel:'Extend Now',noLabel:'Wait for the Open Market',
    yesEffect:{local:0.04},noEffect:{},
    },
-  {id:'mon_media_losing',
+  {id:'mon_media_losing', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["Losing shows up in the ratings, too.", "The losing is in the ratings.", "Our ratings are soft with the losses."], "ask": ["{tv_network} wants to cut the rights fee by 3% for the rest of the deal.", "{tv_network} wants 3% off the rights fee for the rest of the deal.", "{tv_network} is asking to cut the rights fee 3% for the remaining years."], "stakes": ["Refusing risks them pulling games off the main channel — less exposure, and sponsors notice that. Agreeing keeps the relationship and costs us a little every payday.", "If we refuse, they may move games off the main channel, and sponsors notice. Agreeing costs a little each payday and keeps the peace.", "Say no and games could move off the main channel, which sponsors notice; say yes and we lose a little every payday."], "close": ["Your call.", "Which way?", "Let us know."]},

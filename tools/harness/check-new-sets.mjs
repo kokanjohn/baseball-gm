@@ -13,6 +13,10 @@
  *     game's field worn (soft); the merchandise order is kept by round and settled.
  *   - The plan: the targets lowered; the postseason in the plan.
  *   - Live: a new club's first `days` days, the GM saying yes: the new sets come, and do what they say.
+ *   - r320 §122.219 the off day away from home: the homestand's prep (extra staff for a big crowd, a local vendor's
+ *     fee or share, the clubhouse freshened while empty) only on the off day before a homestand; the open house on any
+ *     off day; the ballpark's business (`_offDayToo`) on off days too; the vendor's share paid from each home game's
+ *     crowd, the homestand through.
  */
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
@@ -31,6 +35,10 @@ import { AROUND_POOL } from '../../data/cards-around.js';
 import { OFFDAY_POOL } from '../../data/cards-away.js';
 import { DAY_PLAN, AROUND, STRETCH_STORY, PHASE } from '../../data/constants.js';
 import { liveUntil } from './drive.mjs';
+import { _filterEligible } from '../../engine/cards/CardLog.js';
+import { homeGate, crowdFor } from '../../engine/FinanceEngine.js';
+import { DECISIONS_POOL } from '../../data/cards-pool.js';
+import { HOMESTAND_PREP } from '../../data/constants.js';
 
 const DAYS = parseInt(process.argv[2] || '150', 10);
 let pass = 0, fail = 0;
@@ -41,13 +49,14 @@ const DAY = 86_400_000, HOUR = 3_600_000;
 console.log('The definitions');
 const AROUND_NEW = ['ag_visitors_favor', 'ag_scout_stay', 'ag_il_travel', 'ag_standing_room'];
 const OFF_NEW = ['od_family_day', 'od_rent_field', 'od_open_house'];
+const PREP_IDS = ['od_hs_staffing', 'od_hs_vendor', 'od_hs_clubhouse'];
 {
   const defs = [...AROUND_NEW.map(id => AROUND_POOL.find(d => d.id === id)), ...OFF_NEW.map(id => OFFDAY_POOL.find(d => d.id === id))];
   check('all seven are there', defs.every(Boolean), [...AROUND_NEW, ...OFF_NEW].filter((id, i) => !defs[i]).join(', '));
   const bad = defs.filter(Boolean).flatMap(d => partsProblems(d).map(x => `${d.id}: ${x}`));
   check('each in parts, nothing wrong', bad.length === 0, bad.join('; '));
   check('each a decision with a named GM reason', defs.filter(Boolean).every(d => isDecision(d) && gmReason(d).how === 'named'));
-  check('the off-day ones only on an off day at home', OFF_NEW.every(id => OFFDAY_POOL.find(d => d.id === id)?._offDayAtHome));
+  check('the family day and the field rental only on an off day at home (r320: the open house on any)', ['od_family_day', 'od_rent_field'].every(id => OFFDAY_POOL.find(d => d.id === id)?._offDayAtHome));
 }
 
 seedRandom(41);
@@ -129,6 +138,42 @@ console.log('\nThe actions');
   check('the merchandise order: kept by round, then settled', d.postMerch[k]?.costK === 80 && d.postMerch[k].settled === true);
 }
 
+console.log('\nThe off day away from home (r320)');
+const PREP = ['od_hs_staffing', 'od_hs_vendor', 'od_hs_clubhouse'];
+{
+  check('the homestand prep is there, in parts, each a named GM decision', PREP.every(id => { const d = OFFDAY_POOL.find(x => x.id === id); return d && !partsProblems(d).length && isDecision(d) && gmReason(d).how === 'named' && d._offDayBeforeHomestand; }));
+  check('the open house on any off day; the family day and the field rental still at home', !OFFDAY_POOL.find(d => d.id === 'od_open_house')._offDayAtHome
+    && OFFDAY_POOL.find(d => d.id === 'od_family_day')._offDayAtHome && OFFDAY_POOL.find(d => d.id === 'od_rent_field')._offDayAtHome);
+  check(`the ballpark's business marked for off days too (${DECISIONS_POOL.filter(c => c._offDayToo).length} in the decisions)`, DECISIONS_POOL.filter(c => c._offDayToo).length >= 15);
+  // the gates, on a state built by hand: the last game away, the next at home (the off day before a homestand) …
+  const st = structuredClone(S());
+  st.phase = PHASE.REGULAR_SEASON;
+  const reg = st.schedule.filter(g => !g.isSpring);
+  const iAway = reg.findIndex((g, i) => i > 5 && !g.isHome && reg[i + 1]?.isHome);
+  const iHome = reg.findIndex((g, i) => i > 5 && g.isHome && reg[i + 1]?.isHome);
+  const at = (i) => { const s2 = structuredClone(st); for (const g of s2.schedule) if (!g.isSpring && g.gameTime <= reg[i].gameTime) g._committed = true; return s2; };
+  const defs = PREP.map(id => ({ ...OFFDAY_POOL.find(x => x.id === id), _minGames: 0, _bigHomestand: undefined }));
+  const okBefore = _filterEligible(defs, { nextGame: reg[iAway + 1] }, at(iAway), 'OFFDAY_POOL').length;
+  const okHome = _filterEligible(defs, { nextGame: reg[iHome + 1] }, at(iHome), 'OFFDAY_POOL').length;
+  check(`the prep only on the off day before a homestand (${okBefore} there, ${okHome} at home)`, okBefore === 3 && okHome === 0);
+  const big = [{ ...OFFDAY_POOL.find(x => x.id === 'od_hs_staffing'), _minGames: 0 }];
+  const s2 = at(iAway), cap = s2.userTeam.finances.market.capacity;
+  const fc = crowdFor(s2, 'user', { atMs: reg[iAway + 1].gameTime, expected: true }).attendance;
+  const bigOk = _filterEligible(big, { nextGame: reg[iAway + 1] }, s2, 'OFFDAY_POOL').length === 1;
+  check(`the extra staff only for a big crowd (forecast ${Math.round(fc / cap * 100)}% of capacity; the line ${HOMESTAND_PREP.bigFill * 100}%)`, bigOk === (fc >= cap * HOMESTAND_PREP.bigFill));
+  // the vendor's share: set at the forecast, paid from each home game's crowd
+  const d = at(iAway);
+  CARD_ACTIONS.vendor_share.apply(d, { _revenueK: 40 }, reg[iAway].gameTime + 6 * HOUR);
+  const vs = d.userTeam.finances.vendorShare;
+  let games = 0; for (let j = iAway + 1; reg[j]?.isHome; j++) games++;
+  check(`the share: the homestand's ${games} home games, set to beat the fee at the forecast (${vs?.perFanUsd} a fan)`, vs?.gamesLeft === games && vs.perFanUsd > 0
+    && Math.abs(vs.perFanUsd * fc * games / 1000 - 40 * HOMESTAND_PREP.vendorEdge) < 2);
+  const f0 = d.userTeam.finances.funds;
+  const g1 = homeGate(d, 'user', { atMs: reg[iAway + 1].gameTime });
+  const paid = d.userTeam.finances.funds - f0 - g1.gateK;
+  check(`…paid from the crowd at each home game (${g1.attendance} fans → $${paid}K)`, paid === Math.round(g1.attendance * vs.perFanUsd / 1000) && d.userTeam.finances.vendorShare.gamesLeft === games - 1);
+}
+
 console.log(`\nLive (${DAYS} days, the GM saying yes)`);
 {
   const got = new Map();
@@ -152,6 +197,10 @@ console.log(`\nLive (${DAYS} days, the GM saying yes)`);
   console.log(`    came: ${[...seen].map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}`);
   check('the recurring game-day sets come (the visitors, the scout, standing room: at least two of them)', ['ag_visitors_favor', 'ag_scout_stay', 'ag_standing_room'].filter(id => seen.has(id)).length >= 2);
   check('the off-day set comes (at least one of the three)', OFF_NEW.some(id => seen.has(id)));
+  const offDays = [...got.values()].filter(c => c._moment === 'offday' || c._offDay);
+  const prepSeen = [...got.values()].filter(c => PREP.includes(c.cardId)).length, biz = offDays.filter(c => DECISIONS_POOL.some(d => d.id === c.cardId && d._offDayToo)).length;
+  console.log(`    off-day messages ${offDays.length}: the homestand's prep ${prepSeen}, the ballpark's business ${biz}`);
+  check('the homestand prep and the ballpark\'s business come on off days', prepSeen > 0 && biz > 0);
   const byId = (id) => effects.filter(e => e.c.cardId === id);
   const vis = byId('ag_visitors_favor');
   check(`…the visitors' favor answered yes: rapport up (${vis.length})`, vis.every(e => e.post.rap === e.pre.rap + AROUND.visitors.rapportYes));

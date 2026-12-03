@@ -13,6 +13,7 @@ import { isAvailable } from '../PlayerFactory.js';
 import { clockNow } from '../Clock.js';
 import { sameOpponent } from '../Opponents.js';
 import { rainHolds } from '../FieldCare.js';
+import { crowdFor } from '../FinanceEngine.js';   // r320 §122.219 a big homestand coming (the crowd forecast)
 import { _hasBenchSP, _hasPositionCoverage } from './Helpers.js';
 import { ALL_POOLS } from './Pools.js';
 import { _cardActionsHandled } from './ScoutingTips.js';
@@ -221,9 +222,18 @@ export function _filterEligible(pool, context, state, poolName = null) {
     // Location gates
     if (card._requiresHome && !context.nextGame?.isHome) return false;
     // r319 §122.217 an off day spent at home: the last game played and the next one both at our park
-    if (card._offDayAtHome) {
+    // r320 §122.219 the off day before a homestand: the last game away, the next one at our park (the team on its way home)
+    if (card._offDayAtHome || card._offDayBeforeHomestand) {
       const last = (state.schedule || []).filter(g => g?._committed && !g.isSpring).at(-1);
-      if (!context.nextGame?.isHome || (last && !last.isHome)) return false;
+      if (!context.nextGame?.isHome || context.nextGame.isSpring) return false;
+      if (card._offDayAtHome && last && !last.isHome) return false;
+      if (card._offDayBeforeHomestand && (!last || last.isHome)) return false;
+    }
+    // r320 a big crowd forecast for the homestand's first game (the share of capacity)
+    if (card._bigHomestand) {
+      const g = context.nextGame, cap = state.userTeam?.finances?.market?.capacity || 0;
+      const c = g && cap ? crowdFor(state, 'user', { atMs: g.gameTime, expected: true }) : null;
+      if (!c || c.attendance < cap * card._bigHomestand) return false;
     }
     if (card._requiresRoad && context.nextGame?.isHome)  return false;
     // We travel to a road series (a flight, a bus): the next game is away and opens its series.

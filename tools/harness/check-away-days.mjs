@@ -70,9 +70,12 @@ console.log('The off day');
   check('no window when the next game is tomorrow', offDayWindow(S(), clock.get(), sched[roadIdx].gameTime) == null);
 
   const P = plans(offIdx, 30);
-  const off = P.flatMap(p => p.cards.filter(c => c._pool === 'OFFDAY_POOL').map(c => ({ c, w: p.win })));
-  const days = P.filter(p => p.cards.some(c => c._pool === 'OFFDAY_POOL')).length;
-  check(`an off-day message on most off days (${days}/30), about one a day (${off.length} in 30)`, days >= 18 && off.length >= 20 && off.length <= 40);
+  // (r320 §122.219 the off day's draw: the off-day messages and the ballpark's business marked for off days; one to
+  // three a day, the plan's room the cap)
+  const offOf = (p) => p.cards.filter(c => c._moment === 'offday');
+  const off = P.flatMap(p => offOf(p).map(c => ({ c, w: p.win })));
+  const days = P.filter(p => offOf(p).length).length;
+  check(`an off-day message on most off days (${days}/30), one to two a day on average (${off.length} in 30)`, days >= 18 && off.length >= 25 && off.length <= 60);
   check('each on the off day itself, 9am–7pm', off.length > 0 && off.every(({ c, w }) => c.deliverAtMs >= w.startMs && c.deliverAtMs <= w.endMs && dayOf(c.deliverAtMs) === dayOf(w.startMs)),
     off.filter(({ c, w }) => !(c.deliverAtMs >= w.startMs && c.deliverAtMs <= w.endMs)).map(({ c }) => `${c.cardId} ${new Date(c.deliverAtMs)}`).join('; '));
   // r254 §122.133 a message with a time of day in it arrives by its hour (the golf at one: by 11).

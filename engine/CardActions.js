@@ -35,7 +35,7 @@ import { completeWatchClaim } from './TransactionEngine.js';   // r204 §122.82
 import { reportSummary } from './FaWatch.js';   // r204 §122.82
 import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
 import { startPromo, post as postMoney, canSpend } from './FinanceEngine.js';   // r169
-import { PROMOTIONS, PROFILE, AROUND as AROUND_C } from '../data/constants.js';   // r169, r219, r319
+import { PROMOTIONS, PROFILE, AROUND as AROUND_C, HOMESTAND_PREP } from '../data/constants.js';   // r169, r219, r319, r320
 import { drainageLevel, startDrainage } from './FieldCare.js';   // r170
 import { homeMorning } from './AwayDays.js';   // r217 §122.96
 import { isRetiring, oneMoreOdds, stayOneMore } from './Retirement.js';   // r222 §122.101
@@ -172,6 +172,25 @@ const rentPark = {
   apply(d, c, atMs) {
     const next = (d.schedule || []).find(g => g && g.isHome && !g._committed && g.gameTime > atMs && !g.isSpring);
     if (next) d.userTeam.fieldWear = { gameTime: next.gameTime, atMs };
+    return [];
+  },
+};
+
+/**
+ * r320 §122.219 a local vendor's stand for the homestand on a share of its sales (the flat fee declined): its cut of each
+ * home game's crowd (FinanceEngine.homeGate), set to beat the flat fee by HOMESTAND_PREP.vendorEdge at the forecast.
+ */
+const vendorShare = {
+  feasible: () => true,
+  apply(d, c, atMs) {
+    const fin = d.userTeam?.finances, sched = d.schedule || [];
+    const i = sched.findIndex(g => g && !g._committed && g.gameTime > atMs && !g.isSpring);
+    if (!fin?.market || i < 0 || !sched[i].isHome) return [];
+    let games = 0;
+    for (let j = i; j < sched.length && sched[j]?.isHome && !sched[j].isPlayoff; j++) games++;
+    const crowd = Finance.crowdFor(d, 'user', { atMs: sched[i].gameTime, expected: true })?.attendance || fin.market.capacity * 0.7;
+    const flatK = c._revenueK || 30;
+    fin.vendorShare = { gamesLeft: games, perFanUsd: Math.round(flatK * 1000 * HOMESTAND_PREP.vendorEdge / (crowd * games) * 100) / 100, flatK, atMs };
     return [];
   },
 };
@@ -869,6 +888,7 @@ export const CARD_ACTIONS = Object.freeze({
   il_travel:            ilTravel,
   rent_park:            rentPark,
   post_merch:           postMerch,
+  vendor_share:         vendorShare,   // r320
   merch_settled:        merchSettled,
 });
 

@@ -130,6 +130,9 @@ const DISTINCT = {
   [key('od_family_day', 'pl_medical_family')]: 'words alike only (a family day at the park; a family member in the hospital)',
   [key('fd_open_practice', 'od_open_house')]: 'the season-ticket holders shown the park: a camp workout in the first spring; tours on an off day in the season',
   [key('mo_spo_returning_fans', 'od_open_house')]: 'the season-ticket holders: early gates at spring home games; tours on an off day in the season',
+  // r320 §122.219 the homestand's prep
+  [key('od_hs_staffing', 'wt_party')]: 'words alike only (extra game-day staff for a big homestand; the owner\'s winter dinner for the staff)',
+  [key('ev_terms', 'od_hs_vendor')]: 'the same fee-or-share shape, different deals: an event\'s gate at the park vs. a vendor\'s sales on our concourse during our homestand',
   [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
   [key('pg30_sth_seats', 'sth_group_conflict')]: 'a season-ticket holder\'s seats sold to a group: one fan at the gate today, and a 40-seat corporate block (the user kept both, r316)',
 };

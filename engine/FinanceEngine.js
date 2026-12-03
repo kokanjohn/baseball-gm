@@ -488,6 +488,14 @@ export function homeGate(draft, teamId, opts) {
   if (opts.noTicket) return { ...crowd, gateK: 0, noTicket: true };
   post(t.finances, crowd.gateK, 'gate', opts.playoff ? 'Playoff gate' : 'Home gate', opts.atMs);
   if (!opts.playoff && t.finances.promo?.gamesLeft > 0) t.finances.promo.gamesLeft -= 1;
+  // r320 §122.219 a local vendor's stand on a share of sales: its cut of each home game's crowd, the homestand through
+  const vs = !opts.playoff ? t.finances.vendorShare : null;
+  if (vs?.gamesLeft > 0) {
+    const k = crowd.attendance * vs.perFanUsd / 1000;
+    if (k > 0) post(t.finances, k, 'gate', 'Vendor share', opts.atMs);
+    vs.gamesLeft -= 1;
+    vs.paidK = (vs.paidK || 0) + Math.round(k);
+  }
   return crowd;
 }
 

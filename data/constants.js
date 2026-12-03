@@ -1412,7 +1412,11 @@ export const STORY_PACE = Object.freeze({ cap: 2.5, share: 0.75 });
 
 // r217 §122.96 off days and road trips: on the first whole day with no game before the next one, a message this often
 // (and a second this often); on a road game day, one more this often.
-export const AWAY_DAY = Object.freeze({ offday: 0.8, offdayExtra: 0.2, road: 0.55 });
+// r320 §122.219 an off day's second message more often: the ballpark's business and the homestand's prep go on
+export const AWAY_DAY = Object.freeze({ offday: 0.8, offdayExtra: 0.5, offdayThird: 0.3, road: 0.55 });
+// r320 §122.219 the homestand's prep: the big-crowd line for the extra staff (of capacity); a local vendor's share of
+// sales, set so it beats the flat fee by `vendorEdge` at the forecast crowd (more if the crowds come, less if not)
+export const HOMESTAND_PREP = Object.freeze({ bigFill: 0.85, vendorEdge: 1.25 });
 
 // r218 §122.97 the winter, a day at a time: a day with this many decisions already is busy (nothing more); a quiet day
 // gets a message this often, a news one this share of the time.
