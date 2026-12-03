@@ -522,7 +522,7 @@ function _restCard(st, cand, game, at) {
         `${X} has caught ${n} straight. My pitchers notice when a catcher's legs go: the low strikes stop getting framed and the blocks get slow. Give ${X} a day off ${when} and the pitchers get a fresh catcher back.`,
         `That's ${n} in a row behind the plate for ${X}. I'd like ${X} fresh for the next turn through our rotation, so I'm asking for a day off ${when}.`,
         `${n} straight behind the plate is a lot. The framing is slipping, and my pitchers feel it. A day for ${X} ${when} would help all of us.`,
-        `My guys are losing low strikes, and it's because ${X} is tired: ${n} straight in the crouch. A day off ${when}, please.`,
+        `My pitchers are losing low strikes, and it's because ${X} is tired: ${n} straight in the crouch. A day off ${when}, please.`,
         `${X} won't say it, but ${n} games behind the plate in a row shows in the blocking. I'd rest ${X} ${when} for the staff's sake.`,
       ], close: STAFF_CLOSE } });
   } else if (role === 'hittingCoach') {

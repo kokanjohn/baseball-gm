@@ -10,8 +10,12 @@
  *   toll       (12) pushed: the physician on who's wearing down (a day off, or keep pushing); rested: the legs are fresh
  *   lastweek   (6)  our seed set: rest the regulars? Still moving: the owner's bonus for the clubhouse
  *   lastday    (1)  the manager: what's at stake today
- *   preview:<series>  game 1 of each of our series: the scouts on the opponent; at home the ticket office, on the road
- *                     the travel coordinator (the families on the trip)
+ *   preview:<series>  game 1 of each of our series: the scouts on the opponent (r319 a decision: the full package, an
+ *                     edge for the series); at home the ticket office, on the road the travel coordinator (the families
+ *                     on the trip; r319 and a quiet hotel away from the crowds: the club rested for game one)
+ *   media:<series>    r319 §122.217 the day before game 1: the league's media day (the players all afternoon, or short)
+ *   ops:<series>      r319 game 2's morning of a series at home: the players ask for seats for family (money or morale)
+ *   (after a round won, r319: the merchandise order for the next round; after that round, how it sold)
  *   after:<series>    the morning after each of our series: won — the clubhouse (celebrate, or one more round);
  *                     lost — the owner, and the manager's word to the fans; the title — the parade
  *
@@ -47,6 +51,10 @@ export function storyMoments(state) {
     const r = dice(diceSeed(state), 'stretch', season, id);
     const first = games.reduce((a, b) => (a.gameTime <= b.gameTime ? a : b));
     out.push({ key: `preview:${id}`, series: id, atMs: Math.max(_dayAt(first.gameTime, 8), first.gameTime - 5 * HOUR) + Math.floor(r() * 45) * MIN });
+    // r319 §122.217 the day before game 1: media day; game 2's morning (a series of more than one game): the family seats
+    out.push({ key: `media:${id}`, series: id, atMs: _dayAt(first.gameTime - DAY, 11) + Math.floor(r() * 90) * MIN });
+    const second = [...games].sort((a, b) => a.gameTime - b.gameTime)[1];
+    if (second) out.push({ key: `ops:${id}`, series: id, atMs: Math.max(_dayAt(second.gameTime, 9), second.gameTime - 6 * HOUR) + Math.floor(r() * 60) * MIN });
     const s = findSeries(state.playoffBracket, id);
     if (s?.status === 'final') {
       const played = games.filter(g => g._committed || g.status === 'final' || g.boxScore);
@@ -208,11 +216,24 @@ export function buildStep(m, state, ctx, atMs) {
     const best = (t?.rosterIds || []).map(id => state.players[id]).filter(p => p && isAvailable(p)).sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
     const bat = best.find(p => p.pos !== 'SP' && p.pos !== 'RP'), arm = best.find(p => p.pos === 'SP');
     const dir = u.coachingStaff?.scoutingDirector;
+    // r319 §122.217 the scouts' preview is a decision now (a notice before): the full playoff package, an edge for the
+    // series (the advance report, §90), through its last game
+    const sg = (state.schedule || []).filter(g => g?.isPlayoff && g.seriesId === m.series).sort((a, b) => a.gameTime - b.gameTime);
+    const rs = dice(diceSeed(state), 'stretch', season, key, 'scout');
+    const scoutK = Math.round((STRETCH_STORY.scoutK[0] + rs() * (STRETCH_STORY.scoutK[1] - STRETCH_STORY.scoutK[0])) / 5) * 5;
+    const fmtLen = ser.bestOf > 1 ? `best of ${ser.bestOf}` : 'one game, win or go home';
     const scout = { ...base(`${key}:scout`), cardId: 'stretch_preview_scout', sender: dir && !dir.vacant ? dir.name : 'Scouting', avatar: '🔭', tag: 'SCOUTING',
+      _gmReason: 'money', _budgetCost: scoutK, _scoutTeamId: opp.id, _scoutCoversMs: (sg.length ? sg[sg.length - 1].gameTime : atMs) + 6 * HOUR,
       subject: `The ${round}: the ${opp.name}`,
       preview: `Our read on the ${opp.name}…`,
-      body: `The ${round} against the ${opp.name} (${opp.wins}–${opp.losses}) starts today${ser.bestOf > 1 ? `, best of ${ser.bestOf}` : ', one game, win or go home'}. ${bat ? `The bat to worry about is ${bat.name} (OVR ${bat.ovr}).` : ''} ${arm ? `${arm.name} (OVR ${arm.ovr}) is their best arm.` : ''} ${host ? 'Every game is at our place.' : 'Every game is at theirs.'}`.replace(/\s+/g, ' ').trim(),
-      yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', expiresAtMs: atMs + 10 * HOUR, _news: true, _raw: {} };
+      body: `The ${round} against the ${opp.name} (${opp.wins}–${opp.losses}) starts today, ${fmtLen}. ${bat ? `The bat to worry about is ${bat.name} (OVR ${bat.ovr}).` : ''} ${arm ? `${arm.name} (OVR ${arm.ovr}) is their best arm.` : ''} `
+        + `${host ? 'Every game is at our place.' : 'Every game is at theirs.'} `
+        + ['For the full playoff package, every pitch of their last month broken down for our hitters and pitchers, it\'s ' + _fmt(scoutK) + '.',
+           'The full workup, the video and the tendencies for every one of them, is ' + _fmt(scoutK) + '.'][Math.floor(rs() * 2)]
+        + ' Or the basics above are what we go with.',
+      yesLabel: 'The Full Package', noLabel: 'The Basics Will Do',
+      yesMsg: 'The full package is with the staff.', noMsg: 'We go with the basics.',
+      autoResolve: 'no', expiresAtMs: atMs + 5 * HOUR, _raw: { onYes: 'scout_series' } };
     const k = _revenueK(state, STRETCH_STORY.playoffShare);
     const deal = host
       ? { ...base(`${key}:gate`), cardId: 'stretch_preview_gate', sender: 'Ticket Office', avatar: '🎟️', tag: 'MARKETING', _revenueK: k,
@@ -227,14 +248,75 @@ export function buildStep(m, state, ctx, atMs) {
           yesLabel: 'Bring the Families', noLabel: 'Team Only', yesEffect: { morale: 2 }, noEffect: {},
           yesMsg: 'Booked. The families are coming.', noMsg: 'Team only.',
           autoResolve: 'no', expiresAtMs: atMs + 6 * HOUR, _raw: {} };
-    return [scout, deal];
+    if (host) return [scout, deal];
+    // r319 §122.217 on the road: a quiet hotel away from the crowds (more money; the club rested for game one)
+    const hk = Math.max(15, Math.round(k * STRETCH_STORY.hotelShare / 5) * 5);
+    const hotel = { ...base(`${key}:hotel`), cardId: 'stretch_preview_hotel', sender: 'Travel Coordinator', avatar: '🏨', tag: 'OPERATIONS', _budgetCost: hk,
+      subject: `A quieter hotel for the ${round}?`, preview: 'Downtown will be loud all series…',
+      body: [`Our usual hotel is downtown, and with the ${round} in town, so are their fans: horns at two in the morning. A resort twenty minutes out has room for the whole group, ${_fmt(hk)} more.`,
+             `The hotel we use there sits in the middle of their fans for the ${round}. There's a quiet place outside the city that can take us all, for ${_fmt(hk)} more.`][Math.floor(rs() * 2)]
+        + ' The players would sleep before game one. Or we stay where we always do.',
+      yesLabel: 'Move Us Out of Town', noLabel: 'Our Usual Hotel', yesEffect: { teamFresh: 1 }, noEffect: {},
+      yesMsg: 'Moved. The buses leave from the resort.', noMsg: 'The usual hotel.',
+      autoResolve: 'no', expiresAtMs: atMs + 5 * HOUR, _raw: {} };
+    return [scout, deal, hotel];
+  }
+
+  // r319 §122.217 the day before game 1: the league's media day
+  if (key.startsWith('media:')) {
+    if (!opp) return null;
+    const rm = dice(diceSeed(state), 'stretch', season, key);
+    return { ...base(key), cardId: 'stretch_media_day', sender: 'Media Relations', avatar: '🎙️', tag: 'MARKETING', _gmReason: 'press',
+      subject: `Media day for the ${round}`, preview: 'The league wants the players tomorrow afternoon…',
+      body: [`Media day for the ${round} is tomorrow. The league asks for every player for the afternoon: podiums, the national networks, the local stations, all of it.`,
+             `The league's media day for the ${round} is tomorrow, and the networks want the whole roster for the afternoon.`][Math.floor(rm() * 2)]
+        + ' Giving them the full afternoon wins the coverage, and a long day before game one costs the players some legs. Or a short session: the stars for an hour, the rest at the hotel, and cooler coverage.',
+      yesLabel: 'The Full Afternoon', noLabel: 'A Short Session', yesEffect: { teamTired: 1, atmo: 2 }, noEffect: { atmo: -1 },
+      yesMsg: 'The whole roster is on the podium schedule.', noMsg: 'An hour with the stars, and back to the hotel.',
+      autoResolve: 'no', expiresAtMs: atMs + 10 * HOUR, _raw: {} };
+  }
+
+  // r319 §122.217 game 2's morning, at home: the players ask for seats for family
+  if (key.startsWith('ops:')) {
+    if (!host || !opp) return null;
+    const fk = Math.max(15, Math.round(_revenueK(state, STRETCH_STORY.playoffShare) * STRETCH_STORY.familyShare / 5) * 5);
+    const rf = dice(diceSeed(state), 'stretch', season, key);
+    return { ...base(key), cardId: 'stretch_family_seats', sender: 'Ticket Office', avatar: '🎟️', tag: 'MARKETING', _budgetCost: fk,
+      subject: 'Seats for the players\' families', preview: 'The players asked for more seats for family…',
+      body: [`The players asked for more seats for family and friends for the rest of the ${round} at home: about two hundred.`,
+             `The clubhouse asked us for about two hundred more seats for the players' families for the ${round}.`][Math.floor(rf() * 2)]
+        + ` Every one we hold back is one we don't sell at playoff prices: about ${_fmt(fk)}. Or the usual allotment, and they buy the rest like everyone else.`,
+      yesLabel: 'Hold the Seats', noLabel: 'The Usual Allotment', yesEffect: { morale: 3 }, noEffect: { morale: -1 },
+      yesMsg: 'Two hundred seats, held for the families.', noMsg: 'The usual allotment.',
+      autoResolve: 'no', expiresAtMs: atMs + 6 * HOUR, _raw: {} };
   }
 
   if (key.startsWith('after:')) {
     const won = (ser.winner === 'A') === weA;
+    // r319 §122.217 the merchandise ordered for this round: how it sold (a news line, with the money), and, after a
+    // round won (not the last), the order for the next one
+    const order = state.postMerch && Object.values(state.postMerch).find(o => o?.season === season && o.round === ser.round && !o.settled);
+    const sold = order ? { ...base(`${key}:merch_sold`), cardId: 'stretch_merch_sold', sender: 'Merchandising', avatar: '🧢', tag: 'MARKETING',
+      _revenueK: Math.round(order.costK * (won ? STRETCH_STORY.merchWin : STRETCH_STORY.merchLose) / 5) * 5, _merchRound: ser.round,
+      subject: won ? 'The playoff gear sold out' : 'The playoff gear, after the loss',
+      body: won ? `The ${round} gear is gone: ${_fmt(Math.round(order.costK * STRETCH_STORY.merchWin / 5) * 5)} back on what we spent.`
+                : `With the ${round} lost, most of the gear sits in the warehouse. What sold brought back ${_fmt(Math.round(order.costK * STRETCH_STORY.merchLose / 5) * 5)}.`,
+      yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', expiresAtMs: atMs + 24 * HOUR, _news: true, _raw: { onYes: 'merch_settled' } } : null;
+    const NEXT = { WILD_CARD: 'FIRST_ROUND', FIRST_ROUND: 'DIVISION_SERIES', DIVISION_SERIES: 'WORLD_SERIES' };
+    const nextRound = won ? NEXT[ser.round] : null;
+    const mk = nextRound ? Math.max(20, Math.round((state.userTeam?.finances?.payroll || state.userTeam?.finances?.payrollTarget || 0) * STRETCH_STORY.merchShare / 5) * 5) : 0;
+    const merch = nextRound ? { ...base(`${key}:merch`), cardId: 'stretch_merch', sender: 'Merchandising', avatar: '🧢', tag: 'MARKETING',
+      _budgetCost: mk, _merchRound: nextRound, _seriesId: m.series,
+      subject: `Gear for the ${ROUND_NAME[nextRound]}?`, preview: 'The factory needs the order today…',
+      body: `If we order the ${ROUND_NAME[nextRound]} gear today (the shirts, the caps, the hats they throw on the field), it's here for the first game: ${_fmt(mk)} up front. `
+        + `If we win the round, it sells out, about ${_fmt(Math.round(mk * STRETCH_STORY.merchWin / 5) * 5)} back. If we're out, most of it sits in a warehouse. Or we skip the rush and sell what we have.`,
+      yesLabel: 'Place the Order', noLabel: 'Sell What We Have', yesEffect: {}, noEffect: {},
+      yesMsg: 'Ordered. The trucks come Thursday.', noMsg: 'We\'ll sell what we have.',
+      autoResolve: 'no', expiresAtMs: atMs + 8 * HOUR, _raw: { onYes: 'post_merch' } } : null;
+    const extra = [sold, merch].filter(Boolean);
     if (won && ser.round === 'WORLD_SERIES') {
       const k = _revenueK(state, STRETCH_STORY.paradeShare);
-      return { ...base(key), cardId: 'stretch_parade', sender: 'Community Relations', avatar: '🏆', tag: 'MARKETING', _budgetCost: k,
+      const parade = { ...base(key), cardId: 'stretch_parade', sender: 'Community Relations', avatar: '🏆', tag: 'MARKETING', _budgetCost: k,
         subject: 'Champions — the parade',
         preview: 'The city wants a parade…',
         body: `Champions. The city wants a parade: the full route downtown costs us about ${_fmt(k)} for our share of the security and the floats. Or a rally at the ballpark, smaller and cheaper. Either way, the city is going to celebrate.`,
@@ -242,9 +324,10 @@ export function buildStep(m, state, ctx, atMs) {
         yesEffect: { atmo: 6, ownerTrust: 1 }, noEffect: { atmo: 3 },
         yesMsg: 'The full parade. The city will never forget it.', noMsg: 'A rally at the ballpark it is.',
         autoResolve: 'no', expiresAtMs: atMs + 24 * HOUR, _raw: {} };
+      return extra.length ? [parade, ...extra] : parade;
     }
     if (won) {
-      return { ...base(key), cardId: 'stretch_won', sender: mgr, avatar: '📋', tag: 'CULTURE', _budgetCost: STRETCH_STORY.celebrateK,
+      const celebrate = { ...base(key), cardId: 'stretch_won', sender: mgr, avatar: '📋', tag: 'CULTURE', _budgetCost: STRETCH_STORY.celebrateK,
         subject: `We won the ${round}`,
         preview: `We beat the ${opp?.name}. The room wants to celebrate…`,
         body: `We beat the ${opp?.name}. The room wants a proper celebration, champagne and all, about ${_fmt(STRETCH_STORY.celebrateK)} for the clubhouse staff. Or we keep it low-key and save it for the end.`,
@@ -252,6 +335,7 @@ export function buildStep(m, state, ctx, atMs) {
         yesEffect: { morale: 2 }, noEffect: { manConf: 1 },
         yesMsg: 'Champagne it is.', noMsg: 'Low-key. Eyes on the next round.',
         autoResolve: 'no', expiresAtMs: atMs + 12 * HOUR, _raw: {} };
+      return extra.length ? [celebrate, ...extra] : celebrate;
     }
     const far = ['DIVISION_SERIES', 'WORLD_SERIES'].includes(ser.round);
     return [
@@ -267,6 +351,7 @@ export function buildStep(m, state, ctx, atMs) {
         yesEffect: { atmo: 2 }, noEffect: {},
         yesMsg: 'The letter is out.', noMsg: 'We\'ll let it speak.',
         autoResolve: 'no', expiresAtMs: atMs + 24 * HOUR, _raw: {} },
+      ...extra,
     ];
   }
   return null;

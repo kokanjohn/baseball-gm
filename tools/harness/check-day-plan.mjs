@@ -2,7 +2,7 @@
  * tools/harness/check-day-plan.mjs
  * DEV/TEST ONLY — r297 §122.183 The day plan and around the game, the first set (the design: §122.182).
  *
- *   - The count: drawn from its kind of day's range (home 7–9, road 5–7, off 3–5; Hardcore 10–12), the same day the
+ *   - The count: drawn from its kind of day's range (r319 §122.217: home 6–8, road 5–6, off 3–4; Hardcore 8–10, 7–9, 5–7), the same day the
  *     same count; heavy days about one in fourteen, 3–5 more. Not in the postseason or the winter.
  *   - Everything counts (the user's choice): a day's messages are those that came and those on their way.
  *   - Played: no drawn message takes a day past its count (a short day sends fewer); the messages around the game come
@@ -68,15 +68,15 @@ for (const k of kinds) for (let i = 0; i < 700; i++) {
   else if (t.n < lo || t.n > hi) inRange = false;
   if (dayTarget(S(), k, key).n !== t.n) same = false;
 }
-check('the count: within its kind of day\'s range (home 7–9, road 5–7, off 3–5), the same day the same count', inRange && same);
+check('the count: within its kind of day\'s range (home 6–8, road 5–6, off 3–4), the same day the same count', inRange && same);
 check(`…heavy days about one in fourteen, 3–5 more (${heavy} of ${n})`, heavyOk && heavy > n / 22 && heavy < n / 9);
 SM.mutate(s => { s.settings.messageMode = 'hardcore'; });
-const hc = kinds.every(k => { const t = dayTarget(S(), k, '2401-05-05'); return t.n >= 10 && t.n <= 12 + (t.heavy ? 5 : 0); });
+const hc = kinds.every(k => { const t = dayTarget(S(), k, '2401-05-05'), [lo, hi] = DAY_PLAN.hardcore[k]; return lo === { home: 8, road: 7, off: 5 }[k] && hi === { home: 10, road: 9, off: 7 }[k] && t.n >= lo && t.n <= hi + (t.heavy ? 5 : 0); });
 SM.mutate(s => { s.settings.messageMode = 'important'; });
 const imp = dayTarget(S(), 'home', '2401-05-05').n;
 SM.mutate(s => { s.settings.messageMode = 'normal'; });
-check('…Hardcore 10–12 on every kind of day; Important only plays the Normal plan', hc && imp === dayTarget(S(), 'home', '2401-05-05').n);
-check('…not in the winter or the postseason', !planRuns({ phase: PHASE.OFFSEASON }) && !planRuns({ phase: PHASE.WORLD_SERIES }) && planRuns({ phase: PHASE.REGULAR_SEASON }));
+check('…Hardcore 8–10 at home, 7–9 on the road, 5–7 off; Important only plays the Normal plan', hc && imp === dayTarget(S(), 'home', '2401-05-05').n);
+check('…not in the winter; the postseason too (r319 §122.217)', !planRuns({ phase: PHASE.OFFSEASON }) && planRuns({ phase: PHASE.WORLD_SERIES }) && planRuns({ phase: PHASE.REGULAR_SEASON }));
 const key0 = dayKey(clock.get());
 const before = onDay(S(), key0);
 SM.mutate(s => { s.scheduledCards = [...(s.scheduledCards || []), { instanceId: 'x1', cardId: 'x', deliverAtMs: clock.get() + HOUR }]; s.inbox = [...s.inbox, { instanceId: 'x2', cardId: 'x', arrivedAtMs: clock.get(), resolved: true }]; });

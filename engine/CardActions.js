@@ -35,7 +35,7 @@ import { completeWatchClaim } from './TransactionEngine.js';   // r204 §122.82
 import { reportSummary } from './FaWatch.js';   // r204 §122.82
 import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
 import { startPromo, post as postMoney, canSpend } from './FinanceEngine.js';   // r169
-import { PROMOTIONS, PROFILE } from '../data/constants.js';   // r169, r219
+import { PROMOTIONS, PROFILE, AROUND as AROUND_C } from '../data/constants.js';   // r169, r219, r319
 import { drainageLevel, startDrainage } from './FieldCare.js';   // r170
 import { homeMorning } from './AwayDays.js';   // r217 §122.96
 import { isRetiring, oneMoreOdds, stayOneMore } from './Retirement.js';   // r222 §122.101
@@ -128,6 +128,70 @@ const scoutSeries = {
     const prev = d.userTeam.advanceReports?.[c._scoutTeamId];
     d.userTeam.advanceReports = { ...(d.userTeam.advanceReports || {}),
       [c._scoutTeamId]: { coversThroughMs: Math.max(prev?.coversThroughMs || 0, c._scoutCoversMs || 0), boughtAtMs: atMs } };
+    return [];
+  },
+};
+
+// ── r319 §122.217 the new sets' actions ──────────────────────────────────────
+
+/** The visiting club's favor: yes earns rapport with that club for trade talks; no costs a little. */
+const visitorFavor = (yes) => ({
+  feasible: () => true,
+  apply(d, c) {
+    const id = c._aroundClubId;
+    if (id) adjustRapport(d, id, yes ? AROUND_C.visitors.rapportYes : AROUND_C.visitors.rapportNo);
+    return [];
+  },
+});
+
+/** The scout's extra day: the player goes on the list the trade desk works from (scouted, as a report would). */
+const scoutStay = {
+  feasible: () => true,   // (the player is the delivery's: _aroundPlayerId is set once the message is made; apply guards)
+  apply(d, c, atMs) {
+    const p = d.players[c._aroundPlayerId];
+    if (p) p._scoutedAt = atMs;
+    return [];
+  },
+};
+
+/** An injured player travels with the team: the rehab away from the training room runs slower. */
+const ilTravel = {
+  feasible: () => true,   // (as above; apply guards: still on the IL)
+  apply(d, c) {
+    const p = d.players[c._aroundPlayerId];
+    if (p?.injury?.status === 'il' && Number.isFinite(p.injury.eligibleAt)) {
+      p.injury = { ...p.injury, eligibleAt: p.injury.eligibleAt + AROUND_C.ilTravel.slowerDays * 86_400_000, traveled: true };
+    }
+    return [];
+  },
+};
+
+/** The empty park rented out on an off day: the next home game's infield takes the wear (FieldCare.fieldFor). */
+const rentPark = {
+  feasible: () => true,
+  apply(d, c, atMs) {
+    const next = (d.schedule || []).find(g => g && g.isHome && !g._committed && g.gameTime > atMs && !g.isSpring);
+    if (next) d.userTeam.fieldWear = { gameTime: next.gameTime, atMs };
+    return [];
+  },
+};
+
+/** Playoff merchandise ordered for a round: paid now (the card's cost); it sells if we advance (StretchStory). */
+const postMerch = {
+  feasible: () => true,
+  apply(d, c) {
+    const season = d.seasonNum || 1;
+    if (c._merchRound) d.postMerch = { ...(d.postMerch || {}), [`${season}:${c._merchRound}`]: { season, round: c._merchRound, costK: c._budgetCost || 0 } };
+    return [];
+  },
+};
+
+/** How the round's merchandise sold (the news's money is the card's): the order is settled. */
+const merchSettled = {
+  feasible: () => true,
+  apply(d, c) {
+    const k = `${d.seasonNum || 1}:${c._merchRound}`;
+    if (d.postMerch?.[k]) d.postMerch = { ...d.postMerch, [k]: { ...d.postMerch[k], settled: true } };
     return [];
   },
 };
@@ -799,6 +863,13 @@ export const CARD_ACTIONS = Object.freeze({
   move_to_dh:           moveToDH,
   move_bp_to_rotation:  bpToRotation,
   scout_series:         scoutSeries,   // r316 §122.211
+  visitor_favor_yes:    visitorFavor(true),    // r319 §122.217
+  visitor_favor_no:     visitorFavor(false),
+  scout_stay:           scoutStay,
+  il_travel:            ilTravel,
+  rent_park:            rentPark,
+  post_merch:           postMerch,
+  merch_settled:        merchSettled,
 });
 
 /** Can this card's choices all still happen? (no handler = not ours to judge) */

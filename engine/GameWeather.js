@@ -80,7 +80,7 @@ export function gameParams(game = {}) {
 export const planKey = (game) => `${fieldKey(game?.field || null)}|s${game?.sayAt ?? ''}|r${game?.startInRain ? 1 : 0}|h${game?.extraHands ? 1 : 0}|b${game?.bp || ''}|g${game?.gmCalls ? 1 : 0}|c${game?.gmCallAt ?? ''}`;
 
 /** A plan's field, as a key (a plan made for another field is made again). */
-export const fieldKey = (field) => (field ? `d${field.drainage || 0}${field.prep ? 'p' : ''}` : '');
+export const fieldKey = (field) => (field ? `d${field.drainage || 0}${field.prep ? 'p' : ''}${field.worn ? 'w' : ''}` : '');
 const NO_FIELD = { ...fieldParams(null), crewWindowMin: GW.CREW_WINDOW_MIN, startInRain: false, troubleCut: 0, bp: null, sayAt: null };
 
 const MIN = 60_000;
@@ -607,7 +607,7 @@ export function gameRecord(ctx, plan, conditions) {
   const park = ctx.map.parks[plan.venueId] || ctx.map.parks.user;
   const first = plan.startAt ?? plan.gameTime;
   const rainIn = rainTotal(ctx, park.x, park.y, first - 12 * 60 * MIN, first, 20);
-  const soft = Math.min(1, rainIn / fieldParams(plan.field).softIn);   // r170 drainage and prep: a firmer infield
+  const soft = Math.max(Math.min(1, rainIn / fieldParams(plan.field).softIn), plan.field?.worn ? FC.wear.soft : 0);   // r170 drainage and prep: a firmer infield (r319 a worn one: soft)
   return {
     weather: c ? { label: c.label, icon: c.icon, tempF: Math.round(c.tempF), humidity: c.humidity, windMph: c.windMph,
                    windOutMph: c.windOutMph, windText: c.windText, scoringMod: 1.0 } : null,

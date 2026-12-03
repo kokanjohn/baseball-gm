@@ -110,6 +110,44 @@ export const OFFDAY_POOL = [
    yesEffect:{teamFresh:1,morale:1},noEffect:{},_budgetCost:'misc_cost_sm',
    },
 
+  // ── r319 §122.217 the off day at home: the GM's side of it (the park, the money, the fans) ──
+  {id:'od_family_day',
+   from:"dept:fan_relations", _gmReason:'money',
+   parts:{"open": ["The players' families have been asking about a day at the park, and today is open.", "With the park empty today, a few players asked whether their families could come out.", "An open day at home, and the families keep asking to see the field."], "ask": ["We'd open the field this afternoon: the kids run the bases, the families eat in the clubhouse, the players play host.", "We'd like to give them the afternoon: the field open, a meal in the clubhouse, the players showing them around.", "The plan: the field open to the families for the afternoon, with lunch in the clubhouse."], "stakes": ["Staff and food come to {misc_cost_xs}, and a room that feels like a family is worth a lot this time of year.", "It's {misc_cost_xs} for the staff and the catering; the players would remember it.", "The cost is {misc_cost_xs}. The room gets a lift out of days like this."], "close": ["Or the park stays closed today.", "Or we keep the day quiet.", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["A family day at the park?", "The families on the field today", "An afternoon for the families"],
+   preview:["The players' families have been asking about a day at the park…", "With the park empty today…"],
+   yesMsg:["The gates open at one for the families.", "Family day: the field is theirs this afternoon."],
+   noMsg:["The park stays closed today.", "A quiet day; maybe another time."],autoResolve:'no',_weight:0.9,type:'good',tag:'CULTURE',sender:'Fan Relations',avatar:'👨‍👩‍👧',
+   _offDayAtHome:true,_minGames:20,_repeat:{gapDays:30,max:2},_offDayBy:11,
+   yesLabel:'Open the Field to Them',noLabel:'Keep the Park Closed',
+   yesEffect:{morale:3},noEffect:{},_budgetCost:'misc_cost_xs'},
+
+  {id:'od_rent_field',
+   // (the field is the groundskeeper's to talk about: check-field-messages)
+   from:"dept:grounds", _gmReason:'ballpark',
+   parts:{"open": ["A company called this morning: they want my field today for their employees' softball game.", "We had a call: a local company wants to play its softball game on the field today.", "Short notice, but a company wants the field this afternoon for an employee softball game."], "ask": ["They'd pay {event_rev_sm} for the afternoon, on the big-league field itself.", "The offer is {event_rev_sm} for the afternoon on the real field.", "They're offering {event_rev_sm} to play on it this afternoon."], "stakes": ["I'll tell you straight: a couple hundred amateurs in cleats chew up an infield, and it won't be back to what it was by our next home game.", "I can patch it tonight, but not all the way: the infield will play soft for the next home game.", "Our next home game would be on an infield that's had a softball game on it. It'll play soft for a game."], "close": ["Or we say no and keep it for us.", "Or the field stays ours.", "Your call."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["Rent out the field today?", "A softball game on our field?", "An offer for the empty field"],
+   preview:["A company wants the field today…", "A softball game on the big-league field…"],
+   yesMsg:["The field is theirs this afternoon. I start patching at six.", "Rented. The patch-up is tonight."],
+   noMsg:["The field stays ours.", "We passed; the infield stays as it is."],autoResolve:'no',_weight:0.8,type:'normal',tag:'OPERATIONS',sender:'Head Groundskeeper',avatar:'🌱',
+   _offDayAtHome:true,_minGames:10,_repeat:{gapDays:25,max:2},_offDayBy:10,
+   yesLabel:'Rent It Out',noLabel:'Keep the Field',
+   yesEffect:{},noEffect:{},_revenueToken:'event_rev_sm',onYes:'rent_park'},
+
+  {id:'od_open_house',
+   from:"dept:ticket_office", _gmReason:'fans',
+   parts:{"open": ["Renewal season isn't far off, and the park is empty today.", "With the park closed today, we have an idea for the season-ticket holders.", "An empty park and season-ticket renewals coming: a good combination."], "ask": ["We'd open it to the season-ticket holders this afternoon: the clubhouse, the dugouts, the field, the press box.", "We'd like to give the season-ticket holders tours this afternoon: the clubhouse, the dugouts, a walk on the field.", "Our idea: an open house for the season-ticket holders, with tours of the clubhouse and the field."], "stakes": ["Guides, security and the clubhouse staff are {misc_cost_xs}, and the people who pay for the full season would see the places they never get to.", "It's {misc_cost_xs} for the staff. Holders who feel like insiders renew.", "The staff runs {misc_cost_xs}; it's the kind of thing holders talk about at renewal time."], "close": ["Or we save it for another day.", "Or the park stays closed.", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["An open house for the season-ticket holders?", "Tours for the season-ticket holders", "The park, open to the holders"],
+   preview:["The park is empty today, and renewals are coming…", "An open house for the season-ticket holders…"],
+   yesMsg:["The tours start at two. We've emailed every holder.", "Open house this afternoon; every holder is invited."],
+   noMsg:["Another day, then.", "The park stays closed today."],autoResolve:'no',_weight:0.8,type:'good',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
+   _offDayAtHome:true,_minGames:25,_repeat:{gapDays:40,max:1},_offDayBy:11,
+   yesLabel:'Open the Park to Them',noLabel:'Not Today',
+   yesEffect:{atmo:3},noEffect:{},_budgetCost:'misc_cost_xs'},
+
   // ── the off day's news ──
   {id:'odn1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)

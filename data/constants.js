@@ -1459,6 +1459,10 @@ export const SITUATIONS = Object.freeze({
 export const STRETCH_STORY = Object.freeze({
   gamesLeft: Object.freeze({ race: 25, tickets: 18, toll: 12, lastweek: 6, lastday: 1 }),
   minK: 40, ticketShare: 0.012, bonusShare: 0.01, playoffShare: 0.02, paradeShare: 0.015, celebrateK: 30,
+  // r319 §122.217 postseason operations: the scouts' full package ($K); the family seats (a share of the gate's
+  // playoff money); the quiet hotel (of the trip); the merchandise order (paid now; back at `merchWin` × if we win the
+  // round it's for, `merchLose` × if we're out in it)
+  scoutK: Object.freeze([15, 30]), familyShare: 0.25, hotelShare: 0.3, merchShare: 0.012, merchWin: 2.4, merchLose: 0.5,
 });
 
 // r215 §122.94 the trade deadline as a story: each step this many of our regular-season games before the deadline
@@ -1815,8 +1819,9 @@ export const REHAB = Object.freeze({
 });
 
 export const DAY_PLAN = Object.freeze({
-  normal:   Object.freeze({ home: [7, 9], road: [5, 7], off: [3, 5] }),
-  hardcore: Object.freeze({ home: [10, 12], road: [10, 12], off: [10, 12] }),
+  // r319 §122.213/217 the targets lowered to what real situations fill (the plan is a ceiling, never filler)
+  normal:   Object.freeze({ home: [6, 8], road: [5, 6], off: [3, 4] }),
+  hardcore: Object.freeze({ home: [8, 10], road: [7, 9], off: [5, 7] }),
   heavy:    Object.freeze({ chance: 1 / 14, add: [3, 5] }),
 });
 
@@ -1873,12 +1878,26 @@ export const AROUND = Object.freeze({
     memory: Object.freeze({ spring: 1, season: 14, stretch: 4 }),   // r298 §122.185 a party's favor, or pulling back
     city: Object.freeze({ spring: 2, season: 20, stretch: 5 }),     // r299 §122.187 (City.cityPace: Hardcore twice this)
     rivalSeries: Object.freeze({ spring: 0, season: 20, stretch: 8 }),   // r302 §122.193 a series against a club with history
+    // r319 §122.217 the recurring game-day sets
+    visitors: Object.freeze({ spring: 0, season: 8, stretch: 2 }),    // the visiting club asks a favor
+    scoutStay: Object.freeze({ spring: 0, season: 7, stretch: 2 }),   // the scout stays behind for one of theirs
+    ilTravel: Object.freeze({ spring: 0, season: 4, stretch: 1 }),    // an injured player of ours travels
+    standing: Object.freeze({ spring: 0, season: 7, stretch: 3 }),    // standing room for a sellout
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,
   blowout: 7, extras: true, mediaGapDays: 3,
   scoutCostK: [5, 15],
   memoryGapDays: 4, favorK: [15, 45], mendK: { sponsor: [10, 40], community: [5, 15], media: [0, 0], city: [10, 25] },
+  // r319 §122.217 visitors: a home series' opener, this share of them, not within gapDays; the crew's overtime ($K); rapport
+  visitors: Object.freeze({ chance: 0.4, gapDays: 9, costK: [4, 9], rapportYes: 4, rapportNo: -1 }),
+  // the scout stays an extra day: a road series' last game; a regular of theirs worth a look; the cost ($K)
+  scoutStay: Object.freeze({ chance: 0.5, gapDays: 10, costK: [6, 12], minOvr: 62 }),
+  // an injured player of ours travels: a road trip's first series; on the IL with at least minDays to go; the rehab's cost
+  ilTravel: Object.freeze({ gapDays: 18, minDays: 5, slowerDays: 2 }),
+  // standing room: tomorrow's home game sold out (expected crowd at `fill` of capacity); the tickets (`share` of
+  // capacity) at `priceUsd` each
+  standing: Object.freeze({ gapDays: 7, fill: 0.98, share: 0.03, priceUsd: 22 }),
 });
 
 export const MESSAGE_MODE_NAMES = Object.freeze({ important: 'Important only', normal: 'Normal', hardcore: 'Hardcore' });
@@ -2325,6 +2344,8 @@ export const WEATHER_STORY = Object.freeze({
 });
 
 export const FIELD_CARE = Object.freeze({
+  // r319 §122.217 the park rented out on an off day: the next home game's infield plays at least this soft
+  wear: Object.freeze({ soft: 0.45 }),
   drainage: Object.freeze({ soakPerLevel: 6, soggyPerLevel: 0.4, washoutPerLevel: 0.6, prepPerMmCut: 0.2, softPerLevel: 0.35, max: 3,
                             dryRatePerLevel: 0.5, dryMinPerLevel: 3,
                             costK: Object.freeze([150, 250, 400]), workDays: 6, winterWet: 6 }),

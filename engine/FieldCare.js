@@ -11,7 +11,8 @@
  *
  *   drainageAt(state, atMs)          the level that counts at a moment (a job counts once it's done)
  *   drainageLevel(state)             the level built or under way (what an offer builds on)
- *   fieldFor(state, venueId, t)      a game's field (our park only; null when there's nothing to it)
+ *   fieldFor(state, venueId, t)      a game's field (our park only; null when there's nothing to it); r319 `worn`
+ *                                    after the park was rented out (userTeam.fieldWear: the next home game)
  *   prepCostK(chance, wetIn)         the crew's price, by the forecast
  *   drainageCostK(level)             the next level's price
  *   roadWindow(state, atMs)          the next stretch away long enough for the drainage work
@@ -43,7 +44,8 @@ export function drainageLevel(state) {
 export function fieldFor(state, venueId, gameTime) {
   if (venueId !== 'user') return null;
   const drainage = drainageAt(state, gameTime), prep = !!state?.fieldPrep?.[gameTime];
-  return drainage || prep ? { drainage, prep } : null;
+  const worn = state?.userTeam?.fieldWear?.gameTime === gameTime;   // r319 §122.217 the park rented out the off day before
+  return drainage || prep || worn ? { drainage, prep, ...(worn ? { worn: true } : {}) } : null;
 }
 
 /** $8K for a 40% chance, up to $20K for a sure thing (a field already wet costs more to get ready). */

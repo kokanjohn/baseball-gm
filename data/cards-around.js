@@ -666,4 +666,149 @@ export const AROUND_POOL = [
     noMsg: ['We let it ride.', 'We\'ll wait it out.'],
     _budgetCost: 'mend_cost', yesEffect: { ownerTrust: 1 }, noEffect: { ownerTrust: -1 },
     autoResolve: 'no', _ttl: 3 },
+
+  // ── r319 §122.217 the recurring game-day sets (each a GM decision under the line, §122.214) ─────────────────────
+  // The visiting club asks a favor (a home series' opener): our crew's overtime against rapport with that club.
+  { id: 'ag_visitors_favor', _around: 'visitors', from: 'dept:ops', sender: 'Stadium Ops', tag: 'OPERATIONS', avatar: '🏟️', type: 'normal',
+    _gmReason: 'relations', _tier: 'optional',   // (around the game is optional: the staff's in Important only)
+    parts: {
+      open: [
+        '{visitor_club_cap} got in late: their flight sat on the runway for three hours.',
+        'The traveling secretary for {visitor_club} called. A mechanical held their flight, and they landed after midnight.',
+        '{visitor_club_cap} had a rough trip in: a late flight, and the bus to the hotel after one in the morning.',
+      ],
+      ask: [
+        'They\'re asking for the field and the cages late this morning, before our people are normally in.',
+        'They\'d like the cages and an hour on the field this morning, earlier than we usually open.',
+        'Their ask: the cages open early and the field for a late-morning workout.',
+      ],
+      stakes: [
+        'Our crew and the clubhouse staff on overtime is {favor_cost}. Their front office would remember it the next time we talk trades.',
+        'It\'s {favor_cost} in overtime for our people, and the kind of favor their GM doesn\'t forget.',
+        'The overtime runs {favor_cost}. Clubs keep track of who helped them out.',
+      ],
+      close: [
+        'Or they make do with the normal schedule.',
+        'Or they wait for the usual hours.',
+        'Your call.',
+      ],
+    },
+    subject: ['{visitor_club_cap} ask a favor', 'A late flight for {visitor_club}', 'Early access for {visitor_club}?'],
+    preview: ['{visitor_club_cap} got in late…', 'The traveling secretary for {visitor_club} called…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Open It Up for Them', 'Help Them Out', 'Pay the Overtime'],
+    noLabel: ['The Usual Hours', 'They Can Wait', 'Not This Time'],
+    yesMsg: ['The cages are open for them at nine.', 'Done. Their GM called to say thanks.'],
+    noMsg: ['They\'ll have the usual hours.', 'The normal schedule for them.'],
+    _budgetCost: 'favor_cost', onYes: 'visitor_favor_yes', onNo: 'visitor_favor_no',
+    yesEffect: {}, noEffect: {},
+    autoResolve: 'no', _ttl: 1 },
+
+  // The scout stays behind for one of their regulars (a road series): a cost, and the trade desk works the player.
+  { id: 'ag_scout_stay', _around: 'scoutStay', from: 'dept:scouting', sender: 'Scouting', tag: 'SCOUTING', avatar: '🔭', type: 'normal',
+    _gmReason: 'deal',
+    parts: {
+      open: [
+        'While we\'re in town, there\'s one of theirs worth a closer look: {their_player}, their {their_player_role}.',
+        '{their_player} is the one I keep writing about on {their_club}: their {their_player_role}.',
+        'Being in their park gives us a look at {their_player}, the {their_player_role} for {their_club}.',
+      ],
+      ask: [
+        'I\'d like to stay behind a day after the series: the workouts, the bullpen, how they carry themselves when nobody\'s watching.',
+        'Let me stay an extra day and watch the work the cameras don\'t show.',
+        'An extra day here would let me see the practice work, not just the games.',
+      ],
+      stakes: [
+        'The extra day is {stay_cost}, and {their_player} goes on the list the trade desk works from.',
+        'It costs {stay_cost}. With a full report, the trade desk can work on {their_player} properly.',
+        'That\'s {stay_cost} in travel, and a real file on {their_player} if we ever want to deal for them.',
+      ],
+      close: [
+        'Or I fly home with the team.',
+        'Or I come home with everyone.',
+        'Let me know.',
+      ],
+    },
+    subject: ['A closer look at {their_player}', 'An extra day on {their_player}?', 'Staying behind for {their_player}'],
+    preview: ['There\'s one of theirs worth a closer look…', 'An extra day on {their_player}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Stay the Extra Day', 'Get the Full Report', 'Watch Them Up Close'],
+    noLabel: ['Come Home With the Team', 'Not Now', 'The Games Are Enough'],
+    yesMsg: ['The scout stays through tomorrow; the report follows.', 'An extra day on {their_player}. The trade desk has the file.'],
+    noMsg: ['The scout is on the team flight.', 'Home with the team.'],
+    _budgetCost: 'stay_cost', onYes: 'scout_stay',
+    yesEffect: {}, noEffect: {},
+    autoResolve: 'no', _ttl: 1 },
+
+  // An injured player of ours wants to travel (a road trip's start): a lift in the room against a slower rehab.
+  { id: 'ag_il_travel', _around: 'ilTravel', from: 'dept:physician', sender: 'Team Physician', tag: 'HEALTH', avatar: '🩺', type: 'normal',
+    _gmReason: 'roster',
+    parts: {
+      open: [
+        '{il_player} wants to come on the road trip.',
+        '{il_player} asked to travel with the team on this trip.',
+        '{il_player} doesn\'t want to sit at home for this trip and asked to come along.',
+      ],
+      ask: [
+        'The room would like having them around, and they\'re going stir-crazy here.',
+        'They\'d be in the dugout every night, and the clubhouse likes them there.',
+        'Being with the team would do them good, and the team too.',
+      ],
+      stakes: [
+        'The catch is the rehab: away from our training room, it runs about {il_days} days slower.',
+        'On the road, without our equipment, the rehab loses about {il_days} days.',
+        'Hotel gyms aren\'t our training room. Figure {il_days} more days before they\'re back.',
+      ],
+      close: [
+        'Or they stay home and work.',
+        'Or they rehab here, on schedule.',
+        'Your call.',
+      ],
+    },
+    subject: ['{il_player} wants to travel', 'Bring {il_player} on the trip?', '{il_player} and the road trip'],
+    preview: ['{il_player} wants to come on the road trip…', '{il_player} asked to travel with the team…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Bring Them Along', 'They Travel', 'Let Them Come'],
+    noLabel: ['Rehab at Home', 'They Stay and Work', 'Keep the Schedule'],
+    yesMsg: ['{il_player} is on the flight.', '{il_player} travels with us.'],
+    noMsg: ['{il_player} rehabs at home.', 'Home and on schedule.'],
+    onYes: 'il_travel',
+    yesEffect: { morale: 2 }, noEffect: {},
+    autoResolve: 'no', _ttl: 1 },
+
+  // Standing room for tomorrow's sellout (home): revenue and a louder park, or no crowding.
+  { id: 'ag_standing_room', _around: 'standing', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎟️', type: 'normal',
+    _gmReason: 'fans',
+    parts: {
+      open: [
+        'Tomorrow against {sro_opp} is sold out.',
+        'Every seat is gone for tomorrow\'s game with {sro_opp}.',
+        'We sold the last seat for tomorrow against {sro_opp} this morning.',
+      ],
+      ask: [
+        'We could open standing room: about {sro_n} tickets on the concourse rails and the outfield deck.',
+        'There\'s room for about {sro_n} standing-room tickets along the rails and the outfield deck.',
+        'Standing room would add about {sro_n} tickets, the rails and the outfield deck.',
+      ],
+      stakes: [
+        'That\'s about {sro_amt}, and a louder park. The concourses get crowded, and some regulars will grumble about it.',
+        'It brings in about {sro_amt} and more noise; the lines at the stands get longer.',
+        'About {sro_amt}, a packed park, and crowded concourses for everyone else.',
+      ],
+      close: [
+        'Or we stay at capacity.',
+        'Or we leave it at the seats we have.',
+        'Let us know.',
+      ],
+    },
+    subject: ['Standing room for tomorrow?', 'Tomorrow is sold out', 'A sellout: standing room?'],
+    preview: ['Tomorrow is sold out…', 'Every seat is gone for tomorrow…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Open Standing Room', 'Sell the Standing Room', 'Pack It In'],
+    noLabel: ['Stay at Capacity', 'The Seats We Have', 'Not This Time'],
+    yesMsg: ['Standing room goes on sale at ten.', 'Standing-room tickets are on sale.'],
+    noMsg: ['We stay at capacity.', 'No standing room tomorrow.'],
+    _revenueToken: 'sro_amt',
+    yesEffect: { atmo: 2 }, noEffect: {},
+    autoResolve: 'no', _ttl: 1 },
 ];

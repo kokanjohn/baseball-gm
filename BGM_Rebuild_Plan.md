@@ -17481,3 +17481,86 @@ This replaces §122.56's line and the first-day plan's note that "the lineup is 
 **Checks run:** all 114 `check-*.mjs` (the five that failed in the batch fixed and rerun); the records kept again (contender-2, ember-1, important-1: the retired messages and the new words); the season harness 3,832/3,832; screen tests 65 of 65.
 
 **App:** `tfo-v2-r318`.
+
+---
+
+## §122.217 — Step 2: the new sets, the user's choices (design; building as r319)
+
+**Postseason operations** (each series, in the stretch story's preview of it; every one a GM decision under the line):
+- **Media day:** the players available all afternoon (press goodwill; the club a little tired for game one) or a short session (cooler coverage).
+- **Family tickets at home:** the players ask for seats for family; each one held back is one not sold at playoff prices (money against morale).
+- **Playoff merchandise:** a rush order for the next round, paid now; it sells big if we advance, and is mostly lost if we're out (a gamble).
+- **A quiet hotel on the road:** away from the downtown crowds: more money, the club rested for game one.
+- **The scouts' preview becomes a decision** (a notice before): the full playoff package, an edge for the series (the advance report).
+
+**The off-day set:**
+- **Family day at the park:** open the field to the players' families (a staff cost, a lift in the room).
+- **Rent out the empty park:** a company game or a film shoot (real revenue; the field takes wear: the next home game's infield plays soft).
+- **Season-ticket open house:** tours of the clubhouse and the field (a staff cost; goodwill).
+
+**Recurring game-day sets** (around the game, budgeted by part of the year):
+- **Visitors ask a favor** (a home series' opener): their flight was late; late field and cage time costs our crew's overtime, and earns rapport with that club for trade talks.
+- **The scout stays behind** (a road series): an extra day on one of their players (a cost), and the player goes on the list the trade desk works from.
+- **An injured player travels** (a road trip's start): a player on the IL wants to come along (a lift in the clubhouse) at the cost of a slower rehab (two more days).
+- **Standing room tonight** (a sellout coming at home): open standing room (revenue, a louder park) or not.
+
+**Targets** (§122.213): Normal home 6–8, road 5–6, off 3–4; Hardcore home 8–10, road 7–9, off 5–7. **The postseason joins the day plan.** **No Hardcore-only tier for now** (Hardcore isn't offered in Settings yet).
+
+## §122.218 — r319: step 2 built (to §122.217)
+
+**Recurring game-day sets** (around the game: `AroundGame` candidates, `data/cards-around.js`; budgets in `AROUND.budget`, terms in `AROUND.visitors|scoutStay|ilTravel|standing`):
+- `ag_visitors_favor` (Stadium Ops; a home series' opener, 40% of them, 9 days apart): the visiting club got in late and asks for early field and cage time. Yes: our crew's overtime, rapport +4 with that club (`visitor_favor_yes`); no: −1.
+- `ag_scout_stay` (Scouting; a road series' last game, half of them, 10 days apart): an extra day on one of their regulars (OVR 62+, not starred, not scouted lately). Yes: the cost, and the player scouted (`_scoutedAt`: the list the trade desk works from).
+- `ag_il_travel` (the Team Physician; a road trip's first series; a player of ours on the IL with 5–45 days to go, once a stay): yes, they travel (morale +2), and the rehab runs two days slower (`il_travel`).
+- `ag_standing_room` (the Ticket Office; tomorrow's home game sold out on the crowd forecast): about 3% of capacity in standing room, its money and a louder park.
+- The press after a big game now follows a playoff game too.
+- A situation's club or player rides on the message (`cand.extra` → `_aroundClubId`, `_aroundPlayerId`). Their actions are feasible at creation and guard when applied (the r316 lesson: `_scoutTeamId`).
+
+**The off-day set** (`OFFDAY_POOL`, only on an off day at home: `_offDayAtHome`, the last game and the next at our park):
+- `od_family_day` (Fan Relations; staff, morale +3).
+- `od_rent_field` (the Head Groundskeeper; a company softball game on our field: `event_rev_sm` in, and the next home game's field is worn: `userTeam.fieldWear`, `FieldCare.fieldFor` → `worn`, the infield at least `FIELD_CARE.wear.soft` (0.45) soft at first pitch, its weather plan made again via `fieldKey`).
+- `od_open_house` (the Ticket Office; tours for the season-ticket holders: staff, atmosphere +3).
+
+**Postseason operations** (StretchStory, per series):
+- `preview:` the scouts' read is a decision now: the full playoff package (`STRETCH_STORY.scoutK`, $15–30K), the advance report's edge through the series' last game.
+- On the road, `stretch_preview_hotel`: a quiet hotel out of town (more money; the club rested for game one).
+- `media:` the day before game 1: `stretch_media_day`. Yes: the club a little tired for game one, atmosphere +2; no: −1.
+- `ops:` game 2's morning at home: `stretch_family_seats` (the seats held back, at playoff prices; morale +3, or −1).
+- `after:` a round won (not the last): `stretch_merch`, the gear for the next round, paid now (`post_merch`, kept by round). After that round, `stretch_merch_sold`: 2.4× back if it was won, 0.5× if not (`merch_settled`).
+
+**The plan:**
+- `DAY_PLAN` Normal home 6–8, road 5–6, off 3–4; Hardcore 8–10, 7–9, 5–7.
+- `DayPlan.IN_PLAN` takes the four postseason phases.
+- audit-messages reads the new targets.
+
+**Measured** (two seasons each of a contender and an ember club, GM answering everything):
+
+| Kind of day | Before (r317) | Now | Target |
+|---|---|---|---|
+| Home game day | 5.7 | 5.9 | 6–8 |
+| Road game day | 4.6 | 4.8 | 5–6 |
+| Off day | 2.5 | 2.5 | 3–4 |
+| Stretch run | 4.3 | 4.6 | — |
+| Postseason | 2.7 | 2.8 | — |
+
+The final measure includes the press after playoff games (the contender's two seasons run again). Over the four seasons the new sets came:
+- visitors 27, scout 27, injured travel 16, standing room 13;
+- off days: rent the field 6, open house 3, family day 2;
+- postseason: media day 9, family seats 9, the scouts' package 9, the merchandise order 5.
+
+They are real situations within their budgets, so the day counts move a little. Most of the remaining gap is on off days, where the at-home gate holds the new off-day set back.
+
+**Checks:**
+- **check-new-sets.mjs** (new, 28): the definitions; the postseason operations on series built by hand; every action's effect; the plan; 150 live days in which every new set came and did what it says.
+- **check-day-plan:** the new ranges, with the postseason in the plan.
+- **check-duplicates:** six distinct pairs declared (shared words: trips, families, the season-ticket holders shown the park).
+- **check-field-messages:** the field rental is the Head Groundskeeper's to tell (Stadium Ops doesn't talk about the field).
+- Found by the season harness: the pitching coach's catcher rest ask said "My guys". It now says "My pitchers" (gender-neutral text).
+
+**Checks run:**
+- all 115 `check-*.mjs` (check-field-messages fixed and rerun);
+- the records kept again;
+- the season harness 3,835/3,835;
+- screen tests 65 of 65.
+
+**App:** `tfo-v2-r319`.

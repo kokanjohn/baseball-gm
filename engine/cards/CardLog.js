@@ -220,6 +220,11 @@ export function _filterEligible(pool, context, state, poolName = null) {
 
     // Location gates
     if (card._requiresHome && !context.nextGame?.isHome) return false;
+    // r319 §122.217 an off day spent at home: the last game played and the next one both at our park
+    if (card._offDayAtHome) {
+      const last = (state.schedule || []).filter(g => g?._committed && !g.isSpring).at(-1);
+      if (!context.nextGame?.isHome || (last && !last.isHome)) return false;
+    }
     if (card._requiresRoad && context.nextGame?.isHome)  return false;
     // We travel to a road series (a flight, a bus): the next game is away and opens its series.
     if (card._requiresAway && (!context.nextGame || context.nextGame.isHome || !stretch.seriesOpener)) return false;

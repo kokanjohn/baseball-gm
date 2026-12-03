@@ -8,8 +8,8 @@
  *   - Now and then a day comes in heavy (DAY_PLAN.heavy), so the count can't be guessed.
  *   - The draw is the save's dice on the day itself: the same day always plans the same count (the look-ahead and the
  *     record agree with play).
- *   - Spring and the regular season only (the trade deadline is the season); the postseason and the winter keep
- *     their own pace. Important only plays the Normal plan (the staff take the optional ones); Hardcore its own.
+ *   - Spring, the regular season (the trade deadline is the season) and, from r319 (§122.217), the postseason; the
+ *     winter keeps its own pace. Important only plays the Normal plan (the staff take the optional ones); Hardcore its own.
  *   - A short day sends fewer (the user's choice): the plan is a ceiling for what's drawn, never filler.
  *
  * PURE: no StateManager.
@@ -17,7 +17,8 @@
 import { DAY_PLAN, PHASE, MESSAGE_MODES } from '../data/constants.js';
 import { dice, diceSeed } from './Dice.js';
 
-const IN_PLAN = new Set([PHASE.SPRING_TRAINING, PHASE.REGULAR_SEASON, PHASE.TRADE_DEADLINE]);
+const IN_PLAN = new Set([PHASE.SPRING_TRAINING, PHASE.REGULAR_SEASON, PHASE.TRADE_DEADLINE,
+  PHASE.WILD_CARD, PHASE.FIRST_ROUND, PHASE.DIVISION_SERIES, PHASE.WORLD_SERIES]);   // r319 §122.217 the postseason too
 
 /** The local calendar day of a time ('2027-04-09'). */
 export function dayKey(ms) {

@@ -10,6 +10,13 @@
  *   media   our last game was a big one: a walk-off, a shutout, a win in extra innings, a blowout either way
  *   memory  r298 §122.185 a warm party offers a favor, a cool or sour one pulls back (Memory.js)
  *   city    r299 §122.187 the city's offices (City.js, data/cards-city.js)
+ *   r319 §122.217 the recurring game-day sets (the line, §122.214: each a GM decision):
+ *   visitors   a home series' opener: the visiting club, late in, asks for field and cage time (our crew's overtime;
+ *              rapport with that club)
+ *   scoutStay  a road series' last game: the scout wants to stay an extra day on one of their regulars (a cost; the player goes on
+ *              the list the trade desk works from)
+ *   ilTravel   a road trip's first series: a player of ours on the IL wants to travel (a lift; a slower rehab)
+ *   standing   tomorrow's home game sold out: standing room (revenue, a louder park)
  *
  *   aroundCandidates(state, context, atMs) → [{ id, kind, key, rank, facts: { values, amountsK }, preset, segment }]
  *     most timely first. `preset` names the player the message is about (the usual role tokens).
@@ -34,6 +41,7 @@ import { sameOpponent } from './Opponents.js';
 import { dice, diceSeed } from './Dice.js';
 import { partiesWithRecord, standingOf, partyName, kindOf } from './Memory.js';   // r298 §122.185
 import { MEMORY } from '../data/parties.js';
+import { crowdFor } from './FinanceEngine.js';   // r319 §122.217 standing room: tomorrow's expected crowd
 
 const DAY = 86_400_000;
 /**
@@ -217,7 +225,8 @@ function crowdCandidate(state, context, atMs, log) {
 /** Was our last game a big one? */
 function mediaCandidate(state, context, atMs, log) {
   if (!gapOk(log.done.media, atMs, AROUND.mediaGapDays)) return null;
-  const played = (state.schedule || []).filter(g => g._committed && !g.isPlayoff && g.result && g.result !== 'postponed' && g.score);
+  // r319 §122.217 a playoff game too (the postseason is in the day plan now): the press after a big October night
+  const played = (state.schedule || []).filter(g => g._committed && g.result && g.result !== 'postponed' && g.score);
   const g = played[played.length - 1];
   if (!g || !Number.isFinite(g.endedAt) || atMs - g.endedAt > 18 * 3_600_000) return null;
   const key = `media:${g.gameTime}`;
@@ -319,6 +328,92 @@ function rivalSeriesCandidate(state, context, atMs, log) {
            facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: pick + raceLine, series_line_lc: (pick + raceLine).charAt(0).toLowerCase() + (pick + raceLine).slice(1), season_line: so_far || '', season_line_lc: so_far ? so_far.charAt(0).toLowerCase() + so_far.slice(1) : '' }, amountsK: {} } };
 }
 
+// ── r319 §122.217 the recurring game-day sets ─────────────────────────────────
+
+/** The next game opens a series (home or road, against a new opponent). */
+function seriesOpener(state, g) {
+  const sched = state.schedule || [];
+  const i = sched.indexOf(g), prev = i > 0 ? sched[i - 1] : null;
+  return !prev || prev.isSpring || !sameOpponent(prev, g) || !!prev.isHome !== !!g.isHome;
+}
+const inSeason = (state, g) => g && !g.isSpring && !g.isPlayoff && state.phase !== PHASE.SPRING_TRAINING;
+const clubOf = (state, id) => (state.leagueTeams || []).find(t => t.id === id) || null;
+const roll = (state, ...k) => dice(diceSeed(state), 'around', ...k)();
+const costIn = (state, [lo, hi], ...k) => Math.max(lo, Math.round((lo + roll(state, 'cost', ...k) * (hi - lo))));
+
+/** The visiting club asks a favor: a home series' opener, now and then. */
+function visitorsCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.visitors;
+  if (!inSeason(state, g) || !g.isHome || !seriesOpener(state, g)) return null;
+  const key = `visitors:${g.seriesId || g.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.visitors, atMs, V.gapDays)) return null;
+  if (roll(state, key) >= V.chance) return null;
+  const club = clubOf(state, g.opponentId);
+  if (!club) return null;
+  const costK = costIn(state, V.costK, key);
+  return { id: 'ag_visitors_favor', kind: 'visitors', key, also: ['visitors'], rank: 2.5, preset: null,
+           facts: { values: { visitor_club: `the ${club.name}`, visitor_club_cap: `The ${club.name}`, favor_cost: kFmt(costK) }, amountsK: { favor_cost: costK } },
+           extra: { _aroundClubId: club.id } };
+}
+
+/** The scout stays behind for one of their regulars: a road series' last game, now and then (after the series). */
+function scoutStayCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.scoutStay;
+  if (!inSeason(state, g) || g.isHome) return null;
+  const sched = state.schedule || [], after = sched[sched.indexOf(g) + 1];
+  if (after && !after.isSpring && sameOpponent(after, g) && !after.isHome) return null;   // (the series' last game)
+  const key = `scoutStay:${g.seriesId || g.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.scoutStay, atMs, V.gapDays)) return null;
+  if (roll(state, key) >= V.chance) return null;
+  const club = clubOf(state, g.opponentId);
+  if (!club) return null;
+  const starred = new Set(Object.keys(state.starred || {}));
+  const fresh = (p) => !(Number.isFinite(p._scoutedAt) && atMs - p._scoutedAt < 60 * DAY);
+  const pool = (club.rosterIds || []).map(id => state.players?.[id])
+    .filter(p => p && !p.isInjured && (p.ovr || 0) >= V.minOvr && fresh(p) && !starred.has(p.id) && ACTIVE.has(p.group));
+  if (!pool.length) return null;
+  const p = pool[Math.floor(roll(state, key, 'who') * pool.length)];
+  const costK = costIn(state, V.costK, key);
+  const pos = isP(p) ? (p.pos === 'SP' ? 'starter' : 'reliever') : 'regular';
+  return { id: 'ag_scout_stay', kind: 'scoutStay', key, also: ['scoutStay'], rank: 1.5, preset: null,
+           facts: { values: { their_club: `the ${club.name}`, their_player: p.name, their_player_role: `${pos} (${p.pos}, OVR ${p.ovr})`, stay_cost: kFmt(costK) }, amountsK: { stay_cost: costK } },
+           extra: { _aroundPlayerId: p.id, _aroundClubId: club.id } };
+}
+
+/** An injured player of ours wants to travel: a road trip's first series. */
+function ilTravelCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.ilTravel;
+  if (!inSeason(state, g) || g.isHome || !seriesOpener(state, g)) return null;
+  const sched = state.schedule || [], i = sched.indexOf(g), prev = i > 0 ? sched[i - 1] : null;
+  if (prev && !prev.isHome) return null;   // (the trip's first series: the last game was at home)
+  if (!gapOk(log.done.ilTravel, atMs, V.gapDays)) return null;
+  const who = (state.userTeam?.rosterIds || []).map(id => state.players?.[id])
+    .filter(p => p?.injury?.status === 'il' && Number.isFinite(p.injury.eligibleAt) && p.injury.eligibleAt - atMs >= V.minDays * DAY && p.injury.eligibleAt - atMs <= 45 * DAY)   // (not a season-ender)
+    .sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0];
+  if (!who) return null;
+  const key = `ilTravel:${who.id}:${g.seriesId || g.gameTime}`;
+  if (log.done[`ilTravel:${who.id}`] != null) return null;   // (once a stay)
+  return { id: 'ag_il_travel', kind: 'ilTravel', key, also: ['ilTravel', `ilTravel:${who.id}`], rank: 2.7, preset: null,
+           facts: { values: { il_player: who.name, il_days: word(V.slowerDays) }, amountsK: {} },
+           extra: { _aroundPlayerId: who.id } };
+}
+
+/** Standing room: tomorrow's home game is sold out. */
+function standingCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.standing;
+  if (!inSeason(state, g) || !g.isHome) return null;
+  const key = `standing:${g.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.standing, atMs, V.gapDays)) return null;
+  const capacity = state.userTeam?.finances?.market?.capacity || 0;
+  if (!capacity) return null;
+  const c = crowdFor(state, 'user', { atMs: g.gameTime, expected: true });
+  if (!c || c.attendance < capacity * V.fill) return null;
+  const n = Math.round(capacity * V.share / 50) * 50;
+  const revK = Math.max(5, Math.round(n * V.priceUsd / 1000));
+  return { id: 'ag_standing_room', kind: 'standing', key, also: ['standing'], rank: 2.8, preset: null,
+           facts: { values: { sro_n: n.toLocaleString('en-US'), sro_amt: kFmt(revK), sro_opp: `the ${g.opponent || 'visitors'}` }, amountsK: { sro_amt: revK } } };
+}
+
 /**
  * The situations calling for one of the set now, most timely first; each within its part of the year's budget and
  * with none of its kind waiting.
@@ -329,7 +424,8 @@ export function aroundCandidates(state, context = {}, atMs) {
   const log = logOf(state);
   const segment = aroundSegment(state, context);
   const out = [];
-  for (const find of [rivalSeriesCandidate, scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate]) {
+  for (const find of [rivalSeriesCandidate, scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate,
+                      visitorsCandidate, scoutStayCandidate, ilTravelCandidate, standingCandidate]) {   // r319 §122.217
     const c = find(state, context, atMs, log);
     if (!c) continue;
     const budget = (c.kind === 'city' ? cityPace(state).budget : AROUND.budget[c.kind])?.[segment] ?? 0;   // (r299 the city's by the mode)

@@ -106,7 +106,8 @@ export function checkAndDeliver(context) {
       if (!instance) { if (cardDebug.onDropped) cardDebug.onDropped(cand.id); continue; }
       delivered.push({ ...instance, _pool: 'AROUND_POOL', _moment: 'plan', _planDay: day.window, _around: { kind: cand.kind, key: cand.key, also: cand.also || [], segment: cand.segment },
         ...(cand.kind === 'scout' && Number.isFinite(nextT) ? { _byFirstPitch: nextT } : {}),
-        ...(cand.scout ? { _scoutTeamId: cand.scout.teamId, _scoutCoversMs: cand.scout.coversMs } : {}) });   // r316 §122.211
+        ...(cand.scout ? { _scoutTeamId: cand.scout.teamId, _scoutCoversMs: cand.scout.coversMs } : {}),   // r316 §122.211
+        ...(cand.extra || {}) });   // r319 §122.217 the club or player a situation is about (_aroundClubId, _aroundPlayerId)
       day.room--;
     }
     // The game's day takes the pregame and in-game messages; the off day its own. Between games, the road's and a

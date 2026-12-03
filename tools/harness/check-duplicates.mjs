@@ -123,6 +123,13 @@ const DISTINCT = {
   [key('pg30_sp_concessions_hiring', 'wt_party')]: 'words alike only (concessions short-staffed; a party for the staff)',
   [key('gm_hello_golf', 'od6')]: 'golf with another GM: in our first camp, and on an in-season off day',
   [key('em_family', 'em_family_b')]: 'the night\'s family emergency: a hitter\'s parent, and a starter\'s sibling (one a season)',
+  // r319 §122.217 the new sets: distinct situations that share words
+  [key('ag_il_travel', 'rd4')]: 'words alike only (an injured player on the trip; a long trip wearing on the team)',
+  [key('ag_il_travel', 'sc1')]: 'words alike only (an injured player on the trip; a scouting trip abroad)',
+  [key('od_family_day', 'rd3')]: 'families: the players\' families on our field on an off day; a player\'s family at a road series',
+  [key('od_family_day', 'pl_medical_family')]: 'words alike only (a family day at the park; a family member in the hospital)',
+  [key('fd_open_practice', 'od_open_house')]: 'the season-ticket holders shown the park: a camp workout in the first spring; tours on an off day in the season',
+  [key('mo_spo_returning_fans', 'od_open_house')]: 'the season-ticket holders: early gates at spring home games; tours on an off day in the season',
   [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
   [key('pg30_sth_seats', 'sth_group_conflict')]: 'a season-ticket holder\'s seats sold to a group: one fan at the gate today, and a 40-seat corporate block (the user kept both, r316)',
 };
