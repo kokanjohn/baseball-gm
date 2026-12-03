@@ -1825,7 +1825,9 @@ export const REHAB = Object.freeze({
 export const DAY_PLAN = Object.freeze({
   // r319 §122.213/217 the targets lowered to what real situations fill (the plan is a ceiling, never filler)
   normal:   Object.freeze({ home: [6, 8], road: [5, 6], off: [3, 4] }),
-  hardcore: Object.freeze({ home: [8, 10], road: [7, 9], off: [5, 7] }),
+  // r323 §122.223 Hardcore's road and off-day targets lowered to what plays naturally (measured 6.1 and 3.4 a day, r322;
+  // the user's choice, §122.212's rule). More sets may raise them later (earmarked, §122.223).
+  hardcore: Object.freeze({ home: [8, 10], road: [6, 7], off: [3, 5] }),
   heavy:    Object.freeze({ chance: 1 / 14, add: [3, 5] }),
   // r322 §122.221 Hardcore is more of the same messages, more often (the user's choice): its pace on the sets that come
   // by choice (DayPlan.paceOf) halves their gaps and multiplies their budgets and chances by this. Real events

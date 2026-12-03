@@ -17725,3 +17725,26 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 **Open for the user:** Hardcore's road and off-day targets (measured 6.1 and 3.4 against 7–9 and 5–7), lowered to what plays naturally, or left as a ceiling.
 
 **App:** `tfo-v2-r322`.
+
+## §122.223 — r323: Hardcore's targets lowered; more sets earmarked; what's open (the user's choices, Dec 3)
+
+**The user's choice:** lower Hardcore's road and off-day targets to what plays naturally (§122.212's rule), and **earmark adding more messages later**, if sets or situations come up that make sense or are missing from the game.
+
+**Built:** `DAY_PLAN.hardcore` is home 8–10 (unchanged), road 6–7 (was 7–9), off 3–5 (was 5–7). Measured at r322: 8.0, 6.1 and 3.4 a day. The plan is a ceiling, so a few Hardcore days that came in above the new ceiling now come in at it. The audit's targets, check-day-plan and check-new-sets read the new ranges.
+
+**Earmarked (not scheduled):** new sets for Hardcore's road and off days, and for Normal's, which sit a little under target too (road 4.8 against 5–6, off 2.9 against 3–4). Each new set gets a survey of what exists first (the standing rule) and must be a real situation with a GM reason under the line. If they lift the measured counts, the targets go back up to match.
+
+**Open after r322–323** (found in the plan and in this release's runs; none blocks play):
+1. **Varied wording, the roster clock's own messages:** roster_need, open_spots, injury_act1, cb_work, rest_ask and manager_fill still read alike now and then. That's 105 pairs over four seasons on r321's code and 116 now. r317 converted them to versions; they come often enough that more versions are the fix.
+2. **Notices:** messages with no decision are still 16–19% of game-day messages and about a third of the postseason's. §122.213: into decisions where a real choice exists.
+3. **fr3 (the Booster Club) is sometimes skipped:** its version that recalls a moment is picked when the memory has none, so `{party_moment}` is unfilled and the message isn't delivered. Seen in r321's runs too.
+4. **b2 (the DFA claim)** asks for a `waivers` angle it doesn't have; the base text is the waivers one, so it reads right. A console warning only.
+5. **From r289 (§122.170), still open:**
+   - A trade line reads "the Harborview Gulls answers" (LeagueTradeCards: a plural club name with a singular verb).
+   - Roster advice quotes OVR while deciding on the value at the spot (LineupAdvice).
+   - Five checks start at the real clock, so each run starts differently (check-diamonds, check-promises, check-injury-decision, check-scouting-director, check-trade-advice).
+6. **Test environment:** test-radar-frames can't run in a cloud session's Chromium (CPU throttling refused).
+
+**Checks run:** all 117 `check-*.mjs`; the records (hardcore-1 kept again, 1,248 → 1,185 messages: the lower ceiling; the other three match); the season harness 3,834/3,834; screen tests 64 of 65 (test-radar-frames, as above).
+
+**App:** `tfo-v2-r323`.

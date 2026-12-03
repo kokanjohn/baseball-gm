@@ -64,9 +64,9 @@ await startNewGame({ archetypeId: 'contender', gmName: 'Test GM', city: 'Testvil
 
 console.log('\nThe plan');
 {
-  check('the targets lowered (Normal home 6–8, road 5–6, off 3–4; Hardcore 8–10, 7–9, 5–7)',
+  check('the targets lowered (Normal home 6–8, road 5–6, off 3–4; Hardcore 8–10, 6–7, 3–5 from r323)',
     JSON.stringify(DAY_PLAN.normal) === JSON.stringify({ home: [6, 8], road: [5, 6], off: [3, 4] })
-    && JSON.stringify(DAY_PLAN.hardcore) === JSON.stringify({ home: [8, 10], road: [7, 9], off: [5, 7] }));
+    && JSON.stringify(DAY_PLAN.hardcore) === JSON.stringify({ home: [8, 10], road: [6, 7], off: [3, 5] }));
   check('the postseason is in the plan; the winter isn\'t',
     [PHASE.WILD_CARD, PHASE.FIRST_ROUND, PHASE.DIVISION_SERIES, PHASE.WORLD_SERIES].every(phase => planRuns({ phase })) && !planRuns({ phase: PHASE.OFFSEASON }));
   const n = dayTarget(S(), 'home', '2027-05-01').n;

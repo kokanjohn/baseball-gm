@@ -114,10 +114,10 @@ for (const k of ORDER) {
 }
 
 // ── r295 §122.178 by tier and mode, and the targets ──
-// The message plan (r319 §122.217, from DAY_PLAN): Normal home 6–8, road 5–6, off 3–4; Hardcore 8–10, 7–9, 5–7.
+// The message plan (r319 §122.217, from DAY_PLAN): Normal home 6–8, road 5–6, off 3–4; Hardcore 8–10, 6–7, 3–5 (r323).
 // The stretch run and the postseason play the game-day ranges; the winter keeps its own pace.
 const NORMAL = { first3: null, spring_home: '6–8', spring_road: '5–6', home: '6–8', road: '5–6', rainout: '6–8', off: '3–4', stretch: '5–8', postseason: '5–8', offseason: null };
-const HARD = { spring_home: '8–10', spring_road: '7–9', home: '8–10', road: '7–9', rainout: '8–10', off: '5–7', stretch: '7–10', postseason: '7–10', first3: 'not set' };
+const HARD = { spring_home: '8–10', spring_road: '6–7', home: '8–10', road: '6–7', rainout: '8–10', off: '3–5', stretch: '6–10', postseason: '6–10', first3: 'not set' };
 lines.push('');
 lines.push('By tier, and the plan\'s targets (messages a day):');
 lines.push('');
