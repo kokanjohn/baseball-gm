@@ -28,6 +28,8 @@ export const RUNS = {
   'ember-1':     { args: ['1', '2'], env: { ARCH: 'ember', REGION: 'south' } },
   // r296 §122.180 a season in Important only, the GM answering everything that reaches Messages
   'important-1': { args: ['1', '3'], env: { ARCH: 'contender', GM: 'all', REGION: 'east', MODE: 'important' } },
+  // r322 §122.221 a season in Hardcore (more of the same messages, more often), the GM answering everything
+  'hardcore-1':  { args: ['1', '1'], env: { ARCH: 'contender', GM: 'all', REGION: 'north', MODE: 'hardcore' } },
 };
 
 const argv = process.argv.slice(2);

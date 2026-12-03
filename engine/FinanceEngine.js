@@ -442,10 +442,12 @@ export function crowdFor(state, teamId, { atMs, playoff = false, atmosphere = nu
   const rivalry = visitor ? crowdLift(state, visitor, atMs) : 0;
   // r300 §122.189 an event in the lot or on the plaza that day: the parking (with the shuttles, less)
   const lot = teamId === 'user' && !playoff ? calendarTerms(state, atMs).fill : 0;
+  // r322 §122.221 a promotion night planned for this game (AroundSets.js): its crowd
+  const night = teamId === 'user' && !playoff ? fin.promoNights?.[atMs]?.fill || 0 : 0;
   // r299 §122.187 transit's late trains (or their absence) at our night games, by its standing with the club
   const trains = teamId === 'user' && !playoff && new Date(atMs).getHours() >= 18 ? cityTerms(state, atMs).nightFill : 0;
   let fill = clamp((A.base + A.perAtmo * (atmosphere ?? t.atmosphere ?? 60)) * form * dayMult * noise * wf
-                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains + lot + rivalry, A.min, 1);
+                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains + lot + rivalry + night, A.min, 1);
   if (playoff) fill = Math.min(1, fill + A.playoffLift);
   // A ticket promotion (§78.8): its price and its crowd, regular-season home games.
   const promo = !playoff && fin.promo?.gamesLeft > 0 ? fin.promo : null;

@@ -134,6 +134,14 @@ const DISTINCT = {
   [key('od_hs_staffing', 'wt_party')]: 'words alike only (extra game-day staff for a big homestand; the owner\'s winter dinner for the staff)',
   [key('ev_terms', 'od_hs_vendor')]: 'the same fee-or-share shape, different deals: an event\'s gate at the park vs. a vendor\'s sales on our concourse during our homestand',
   [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
+  // r322 §122.221 Hardcore's new sets (shared with Normal): distinct situations that share words
+  [key('ag_promo_order', 'fd_mgr_order')]: 'words alike only (the order for a promotion night\'s giveaway; the manager\'s batting order)',
+  [key('ag_promo_order@gone', 'mon_pg_giveaway')]: 'bobbleheads, different problems: a planned night\'s bobblehead of a player who has left the club; a pallet from a canceled promotion given away today',
+  [key('ag_charity_visit@youth', 'wt_clinic')]: 'clinics: our players at the youth league\'s fields in the season; the pitching coach\'s winter clinic for the high school coaches',
+  [key('ag_sponsor_host', 'fr5')]: 'suites, different asks: a sponsor wants a player at its suite after a game; a developer wants to name the GM\'s suite',
+  [key('ag_sponsor_host', 'ig_suite_complaint')]: 'a sponsor\'s suite: a player asked up after the game; a complaint about the catering during it',
+  [key('ag_sponsor_host', 'pg30_suite_overlap')]: 'corporate suites: a sponsor\'s clients meeting a player; two accounts booked into one suite',
+  [key('ag_sponsor_host@road', 'gm_new_dinner')]: 'dinners: a sponsor\'s client dinner on the road; a new GM\'s invitation in the first days',
   [key('pg30_sth_seats', 'sth_group_conflict')]: 'a season-ticket holder\'s seats sold to a group: one fan at the gate today, and a 40-seat corporate block (the user kept both, r316)',
 };
 /** Found by this check, waiting on the user's decision: reported, not failed. (r303's four were merged in r304.) */

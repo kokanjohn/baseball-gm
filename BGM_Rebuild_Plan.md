@@ -17629,3 +17629,99 @@ They are real situations within their budgets, so the day counts move a little. 
 - screen tests 65 of 65.
 
 **App:** `tfo-v2-r321`.
+
+---
+
+## §122.221 — Hardcore mode: the user's choices (design; building as r322 on the user's go)
+
+**What Hardcore is** (the user, Dec 3): **more of the same messages, more often.** It changes how many messages come, and nothing else: the deadlines, the penalties, the money and the effects are Normal's. Normal and Hardcore share their messages. Hardcore-only messages are allowed where they make sense, but none is planned now.
+
+**The four new sets: shared, at about twice the pace in Hardcore** (the city's model, §122.187: `City.cityPace`). Normal gets them at a light pace, which also helps its short road days (4.6 against 5–6). Each is a GM decision under the line (§122.214), optional, so the staff answer it in Important only unless it's worth $50K or more:
+1. **Promotion nights** (the Ticket Office and Marketing; *fans, money*). Planned ahead, like the calendar's events, and distinct from `ag_crowd_soft` (a price promotion after soft crowds) and `mon_pg_giveaway` (tonight's giveaway):
+   - **The pitch,** 10–20 days before a home date, a weekend first: a bobblehead of one of our players, a theme night, fireworks, or a kids' giveaway. Yes: the order is paid now; that night's crowd and atmosphere are up. No: nothing.
+   - **A few days before:** the order size, either more stock (more cost, more of the crowd covered) or what's ordered.
+   - **After the night:** what's left over, sold in the team store (money) or given to the remembered charity (its memory). If the player on the bobblehead has been traded or released by then, the follow-up asks what to do with the stock.
+2. **Road-city media** (PR; *press*). At a road series' opener the local paper, radio or TV asks for a player, the manager or the GM before the game. The angles come from memory and the rosters: a player back in their hometown or facing their old club, a rival's history, a hot streak. Yes: the club's press goes up (`media_boost`), and the player loses a little morale or goodwill; no: the city's coverage cools. Distinct from `ag_media_win|loss` (our own press after a big game).
+3. **Charity visits** (Community Relations; *fans, relations*). A hospital, school or youth clinic at home (on the remembered charity, or with the city's schools), or in the city we're visiting. Players' time on an off day or a morning, never pregame work. Yes: fans and atmosphere up, the party's memory up, a small cost in vans and gifts, and morale up or down by who goes. `rd8` (a one-off hospital visit on the road) folds into the set as versions and is retired as a single.
+4. **Sponsor hospitality** (Corporate Partnerships; *money, relations*). A sponsor or suite holder wants a player at a suite meet-and-greet at home, the GM at a client dinner, or players at a regional client event on the road. Yes: the sponsor's money and its memory up (renewal), the player's morale or rest down a little. No: the sponsor cools. Distinct from `pg30_suite_overlap`, `sp_renew` and `pg_sponsor_unhappy`.
+
+All four are written in parts, gender-neutral and under the voice rules, with the read-alike check on every send.
+
+**The existing sets come more often in Hardcore, within limits** (the user's choice):
+- One pace for the mode (`DayPlan.paceOf(state)`: 1 in Normal and Important only, 2 in Hardcore). It halves each set's gap between sends and doubles its season budget, as the city already does. It applies to around the game (`AROUND.budget` and the gaps), the off day's extra draws (`AWAY_DAY.offdayExtra|offdayThird`), the between-games draw, the homestand prep, and the new sets.
+- **Not paced** (real events, the same in every mode): injuries, trades, the weather, the roster clock, the deadline, once-per-series messages (the advance scout, the postseason operations), and the calendar's events.
+- **Within limits:** "never the same message twice" holds. A set that starts to read alike at Hardcore's pace stays at Normal's pace (`_hardcorePace: false` on the set), and the audit reports which.
+
+**When:**
+- **Spring, the regular season and the postseason:** Hardcore's ranges (home 8–10, road 7–9, off 5–7); playoff days use the game-day ranges.
+- **The winter:** Normal's pace, except the city's five a winter (already built).
+
+**Switching:** any time, like Important only. It applies from the next day's plan. Messages already waiting stay with the GM either way.
+
+**Settings:** the third choice in the Messages row (`MESSAGE_MODES_SHOWN` gains 'hardcore'), with its words in `MESSAGE_MODE_ABOUT`: everything in Normal, more often (about 8–10 messages on a home game day, 7–9 on the road, 5–7 on an off day), with the winter at Normal's pace. No confirmation step and no marker elsewhere.
+
+**The targets, measured honestly** (§122.212's rule): Hardcore needs about 2½–3 more decisions a day than Normal reaches now, about 400 a season. The four sets at Hardcore's pace and the existing sets doubled should give roughly half to two-thirds of that. r322 measures a Hardcore season against the targets (a new record, `hardcore-1`: contender, seed 1, one season, `GM=all`, `MODE=hardcore`). If it falls short, the targets are lowered to what plays naturally, and the user is shown the numbers before they change. No messages are added just to make up the count.
+
+**Checks planned:**
+- check-hardcore (new): the pace by mode, the gaps halved and the budgets doubled, real events unpaced, the winter at Normal's pace, the postseason on the plan's ranges, switching mid-season, and no read-alike sends in a Hardcore season.
+- check-new-sets: the four sets' definitions, gates, effects and GM reasons.
+- check-gm-line, check-duplicates, check-message-tiers (Settings now offers all three), check-day-plan.
+- test-message-mode-ui: the row opens to all three, and Hardcore saves and holds after a reload.
+- audit-messages: the Hardcore column measured, not just the target.
+- The records kept again (contender-2, ember-1, important-1) and hardcore-1 added. The season harness, and the screen tests.
+
+**Not built yet:** waits for the user's go.
+
+## §122.222 — r322: Hardcore mode (built to §122.221)
+
+**Hardcore is offered in Settings** (`MESSAGE_MODES_SHOWN` gains it): the third choice in the Messages row. Its words say what it does, not the targets (see the measure below): "Everything in Normal, more often: about a third more messages a day through spring, the season and the playoffs. The winter runs at Normal's pace."
+
+**One pace for the mode** (`DayPlan.paceOf`: 1 in Normal and Important only, `DAY_PLAN.hardcorePace` 2 in Hardcore; `pacedGap` halves a gap in whole days, at least one; `pacedChance` doubles a chance, at most 1). It applies to:
+- **Around the game** (AroundGame): every kind's gap between sends and its chance, and its season budget multiplied. That covers form, crowd, media, memory, the rival series, the visitors, the scout's extra day, the injured player's trip, standing room and the four new sets. Not paced: the advance scout (once a series) and a promotion night's own steps. The city keeps its own pace (`City.cityPace`, now read from `paceOf`, the same numbers as r299).
+- **The day's draws** (Delivery): in Hardcore the pregame, in-game, between-games, off-day and road draws are rolled again, only in Hardcore, so Normal's dice run as before. The plan's room still caps them. The between-games pool's story pace is drawn at the mode's pace.
+- **The pools' repeat rule** (`CardLog.pacedRule`): a card that comes back and is written in versions may come back twice as often, up to twice a season's max. A story (once a season), a requeued card and a card in fixed words keep Normal's rule, as does one that read alike at Hardcore's pace (`_hardcorePace: false`, the user's limit). In the measure that was `odn1`, the off day's "nothing doing" notice, which reads alike in Normal too.
+- **Not paced** (the same in every mode): injuries, trades, the weather, the roster clock, the deadline, the calendar's events, the postseason operations (once a series), and the winter (Normal's pace; the city's five a winter as built).
+
+**The four new sets** (`engine/AroundSets.js`, pure; `data/cards-around.js`, in parts; shared by Normal and Hardcore; each optional, with a named GM reason under the line):
+- **Promotion nights** (Ticket Office; *fans*). The pitch `ag_promo_night` comes 10–20 days before a home date, a weekend first: a bobblehead of our best-known player, a theme night (four themes), fireworks after a night game, or youth gloves for the kids. Yes: paid now, and the night is kept in `finances.promoNights[gameTime]`, whose crowd `FinanceEngine.crowdFor` adds that night (+6 to +12% of capacity). Its steps (`AROUND.promo`):
+  - `ag_promo_order`, 3–5 days before: more stock (40% more cost, +3% of the crowd).
+  - Its `gone` angle, when the player on the bobblehead has left the club: swap to youth gloves (a rush cost), or run it anyway (half the crowd, atmosphere −1).
+  - `ag_promo_left`, the day after: the leftovers are sold in the team store (money; the staff's default) or given to the remembered charity (its memory, atmosphere +1).
+- **Road-city media** (PR; *press*), `ag_road_media`: a road series' opener (35%, 8 days apart). The city's paper, radio, TV or morning show wants our best-known player (atmosphere +2, morale −1). The `home` angle is a hometown player's homecoming (`AwayDays.hometownPlayer`; morale +1). The `gm` angle asks for the GM (a quarter of the time; owner trust +1).
+- **Charity visits** (Community Relations; *fans*), `ag_charity_visit`: at home for the remembered charity or the youth league (the `youth` angle: a clinic), on the off day when there is one. It costs $3–8K for the vans and gifts; yes is atmosphere +2 and morale +1, no is atmosphere −1, and it's remembered. On the road, the `road` angle is the city's children's hospital: `rd8` merged in and retired, rewritten in four versions, once a season in each road city.
+- **Sponsor hospitality** (Partnerships; *money*), `ag_sponsor_host`: one of the sponsors wants our best-known player at its suite after a home game, or, on the road (the `road` angle), the GM and a player at a client dinner. The sponsor pays $10–30K, morale −1, and it's remembered.
+- **Spread out:** the four take at most one a delivery between them (two in Hardcore), so a fresh season, when all of them are due at once, doesn't crowd out the day's own messages. Found by check-away-days: the road pool went to 0 of 40 days.
+- **Budgets** (Normal; Hardcore ×2): promotion nights 0/6/1 (spring/season/stretch), road media 0/8/3, charity 1/8/2, sponsors 1/8/3.
+
+**Found and fixed: the look-ahead missed a doubleheader's second game** (an engine bug; this release's world exposed it in check-message-lookahead). When game two waits for a club's late first game (`GameEngine._wxHoldForClubs`), only its first pitch moves. `LookAhead.catchUp`'s progress key didn't include the first pitch, so a catch-up past it stopped there. The look-ahead, and so the pushes, never played the game or saw anything after it. The app's own tick ran again seconds later, so play recovered. The key now includes the current game's first pitch.
+
+**Measured** (two seasons each of a contender, seed 1, and an ember club, seed 2, the GM answering everything; messages a day):
+
+| Kind of day | r321 (Normal) | Normal now | Hardcore | Normal target | Hardcore target |
+|---|---|---|---|---|---|
+| Season, home game | 5.8 | 6.1 | 8.0 | 6–8 | 8–10 |
+| Season, road game | 4.9 | 4.8 | 6.1 | 5–6 | 7–9 |
+| Off day | 3.0 | 2.9 | 3.4 | 3–4 | 5–7 |
+| Stretch run | 4.4 | 4.8 | 5.0 | — | — |
+| Postseason | 2.6 | 2.8 | 2.9 | — | — |
+| Spring, home / road | 6.1 / 3.3 | 5.5 / 2.6 | 7.2 / 4.5 | — | — |
+
+- **Hardcore reaches its home-day target, not the road or off-day ones.** The pools ask for twice as much and make about half of it more; the rest is each message's own repeat rule, which "within limits" keeps. By §122.212's rule, the targets are to be lowered to what plays naturally, shown to the user first: **not changed in this release** (DAY_PLAN keeps 8–10 / 7–9 / 5–7 as a ceiling).
+- **A Hardcore season:** about a third more messages. hardcore-1 (contender, seed 1, north) has 1,248; contender-2 runs about 930 a season.
+- **Normal:** about the same as r321. The new sets fill room the pool draws took, within the plan's ceiling.
+- **Read alike:** the messages Hardcore paces read alike no more than in Normal, apart from `odn1`, set back to Normal's pace. The roster clock's own messages (roster_need, open spots, injuries; not paced) repeat as at r321: 105 pairs on r321's code over the same four seasons, 116 in Normal now, 145 in Hardcore.
+
+**Checks:**
+- **check-hardcore** (new, 41): the pace and what it paces (and what it doesn't: a story, a requeued card, fixed words, `_hardcorePace: false`); the city's pace as built; Hardcore's ranges in spring, the season and the postseason, the winter out of the plan; Settings; the four sets' definitions, gates, actions and crowd on states built by hand; the budget at the mode's pace; switching mid-season (the pace follows at once, waiting messages stay); and 120 live Hardcore days, in which the new sets come and do what they say, nothing is unfilled, no two sends of a drawn set read alike, and pool cards come back.
+- **check-record:** a fourth run, hardcore-1. All four kept again (contender-2 1,902 → 1,866 messages, ember-1 919 → 958, important-1 881 → 898; hardcore-1 1,248), changed on purpose (the new sets and their effects).
+- **check-duplicates:** seven pairs declared, each a different situation sharing words: the promotion order and the batting order; the gone bobblehead and `mon_pg_giveaway`'s canceled pallet; the youth clinic and `wt_clinic`; the sponsor's suite and `fr5`, `ig_suite_complaint`, `pg30_suite_overlap`; the road dinner and `gm_new_dinner`.
+- **check-message-tiers:** Settings offers all three.
+- **check-game-injuries:** the foreseen injury is looked for before the 9th. Hurt on the game's last play, the game is over before a message can come during it; the new world found one.
+- **test-message-mode-ui:** the row opens to three choices that fit; Hardcore saves with its words.
+- **multi-season** `PLANSTAT=1` reports each moment's asked and made without asking for more; **audit-messages** `ALLPARTS=1` lists every read-alike pair.
+
+**Checks run:** all 117 `check-*.mjs`; the records kept again; the season harness 3,834/3,834; screen tests 64 of 65: test-radar-frames can't run in this session's Chromium (it refuses the CPU-throttling call; it fails the same way on r321's code). test-rename-everywhere-ui ran once its three-season save was made.
+
+**Open for the user:** Hardcore's road and off-day targets (measured 6.1 and 3.4 against 7–9 and 5–7), lowered to what plays naturally, or left as a ceiling.
+
+**App:** `tfo-v2-r322`.

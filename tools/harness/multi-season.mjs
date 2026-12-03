@@ -332,6 +332,11 @@ if (DAYPLAN) {
     want.between += draw(spring ? (home ? EXTRA.springHome : EXTRA.springRoad) : home ? EXTRA.home : EXTRA.road);
     if (offDay) want.offday += draw(EXTRA.off);
   };
+}
+// r322 §122.221 PLANSTAT=1: the same measure of what each moment asked and made, without asking for more (the mode's own draws)
+if (DAYPLAN || process.env.PLANSTAT) {
+  const { cardDebug } = await import('../../engine/CardEngine.js');
+  if (!DAYPLAN) cardDebug.want = (want, { phase }) => { if ([PHASE.REGULAR_SEASON, PHASE.SPRING_TRAINING, PHASE.TRADE_DEADLINE].includes(phase)) planStat.days++; };
   cardDebug.onMade = (m, w, made) => {
     planStat.want[m] = (planStat.want[m] || 0) + w; planStat.made[m] = (planStat.made[m] || 0) + made;
     if (made < w) planStat.short[m] = (planStat.short[m] || 0) + 1;
@@ -397,7 +402,7 @@ if (process.env.AUDIT) {
   say(`audit: ${cards.length} messages → ${process.env.AUDIT}`);
 }
 for (const s of story) say(`  ${s}`);
-if (DAYPLAN) say(`  day plan (${DAYPLAN}): ${planStat.days} deliveries; inbox full ${planStat.full}×; by moment, asked/made (days short): ${Object.keys(planStat.want).map(m => `${m} ${planStat.want[m]}/${planStat.made[m]} (${planStat.short[m] || 0})`).join(', ')}`);
+if (DAYPLAN || process.env.PLANSTAT) say(`  day plan (${DAYPLAN || 'as played'}): ${planStat.days} deliveries; inbox full ${planStat.full}×; by moment, asked/made (days short): ${Object.keys(planStat.want).map(m => `${m} ${planStat.want[m]}/${planStat.made[m]} (${planStat.short[m] || 0})`).join(', ')}`);
 const st = SM.get();
 say(`  staff now: ${Coach.COACH_ROLES.map(r => `${st.userTeam.coachingStaff[r].name} ${st.userTeam.coachingStaff[r].quality}`).join(', ')}`);
 say(`  books: funds ${Math.round(st.userTeam.finances.funds)}K, price ×${st.userTeam.finances.ticketPrice || 1}, facilities ${JSON.stringify(st.userTeam.facilities || {})}, atmosphere ${st.userTeam.atmosphere}`);

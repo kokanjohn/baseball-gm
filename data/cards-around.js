@@ -811,4 +811,398 @@ export const AROUND_POOL = [
     _revenueToken: 'sro_amt',
     yesEffect: { atmo: 2 }, noEffect: {},
     autoResolve: 'no', _ttl: 1 },
+
+  // ── r322 §122.221 Hardcore's new sets, shared by Normal and Hardcore (AroundSets.js; each a GM decision, §122.214) ──
+
+  // A promotion night, pitched 10–20 days ahead (the Ticket Office): paid now, that night's crowd up.
+  { id: 'ag_promo_night', _around: 'promo', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎁', type: 'normal',
+    _gmReason: 'fans', _tier: 'optional',
+    parts: {
+      open: [
+        'We\'re planning ahead for {promo_game}, {promo_days} days out.',
+        '{promo_game} is {promo_days} days away, and it\'s open on the promotions calendar.',
+        'Looking at the calendar: {promo_game}, {promo_days} days from now, has nothing on it yet.',
+        'We have a date we\'d like to build up: {promo_game}, in {promo_days} days.',
+      ],
+      ask: [
+        'Our pitch is {promo_what}.',
+        'We\'d like to make it a promotion night: {promo_what}.',
+        'The idea is {promo_what}.',
+        'What we have in mind is {promo_what}.',
+      ],
+      stakes: [
+        'It costs {promo_cost}, paid now so the order is in on time, and nights like this usually bring about {promo_more} more people through the gates.',
+        'The order is {promo_cost} up front. We\'d expect roughly {promo_more} more fans that night.',
+        'It\'s {promo_cost} now, and we\'d count on about {promo_more} more in the seats for it.',
+      ],
+      close: [
+        'Shall we book it?',
+        'Do we go ahead?',
+        'Or we leave the date as it is.',
+      ],
+    },
+    subject: ['A promotion night?', 'Planning {promo_game}', 'Something for {promo_game}', 'A night to build up'],
+    preview: ['We\'re planning ahead for {promo_game}…', 'A promotion for {promo_game}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Book the Night', 'Place the Order', 'Make It a Night'],
+    noLabel: ['Leave the Date', 'Not This Time', 'Keep It Simple'],
+    yesMsg: ['It\'s booked. The order is in.', 'Done. We\'ll start promoting it this week.'],
+    noMsg: ['The date stays as it is.', 'No promotion that night.'],
+    _budgetCost: 'promo_cost', onYes: 'promo_night',
+    yesEffect: { atmo: 1 }, noEffect: {},
+    autoResolve: 'no', _ttl: 2 },
+
+  // The night's order, a few days before: more stock, or what's ordered. If the player on the bobblehead has left the
+  // club (the `gone` angle): swap the giveaway, or run it anyway.
+  { id: 'ag_promo_order', _around: 'promoStep', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎁', type: 'normal',
+    _gmReason: 'fans', _tier: 'optional',
+    parts: {
+      open: [
+        '{promo_game} is {promo_days} days off, and it\'s selling.',
+        'Advance sales for {promo_game} are ahead of a normal night.',
+        'The promotion for {promo_game} is getting noticed. Sales are up.',
+      ],
+      ask: [
+        'We could add to the order so the giveaway reaches about {order_more} more people.',
+        'If we order more now, about {order_more} more fans get one, and the line forms earlier.',
+        'A bigger order would cover about {order_more} more fans, and it\'s the line out the gate people talk about.',
+      ],
+      stakes: [
+        'The extra order is {order_cost}. A few more would come for it.',
+        'It\'s {order_cost} more, and a little more of a crowd.',
+        'That\'s another {order_cost}, for a slightly bigger night.',
+      ],
+      close: [
+        'Or we keep the order as it is.',
+        'Or what we ordered is enough.',
+        'Your call.',
+      ],
+    },
+    subject: ['The order for {promo_game}', 'More for {promo_game}?', '{promo_game}: the order'],
+    preview: ['Advance sales for {promo_game}…', '{promo_game} is selling…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Order More', 'Add to the Order', 'Make It Bigger'],
+    noLabel: ['Keep the Order', 'It\'s Enough', 'As It Is'],
+    yesMsg: ['The bigger order is in.', 'More are on the way.'],
+    noMsg: ['The order stays as it is.', 'What we ordered will do.'],
+    _budgetCost: 'order_cost', onYes: 'promo_more',
+    yesEffect: {}, noEffect: {},
+    autoResolve: 'no', _ttl: 1,
+    _angles: {
+      gone: {
+        parts: {
+          open: [
+            'We have a problem with {promo_game}: the bobbleheads are of {promo_player}, who isn\'t with the club anymore.',
+            '{promo_player} is gone, and {promo_player}\'s bobbleheads are sitting in our warehouse for {promo_game}.',
+            'The giveaway for {promo_game} is a {promo_player} bobblehead, and {promo_player} plays somewhere else now.',
+          ],
+          ask: [
+            'We could swap in a different giveaway, youth gloves, with a rush order.',
+            'A rush order of something else, youth gloves, would cover it in time.',
+            'We can still switch: youth gloves, rushed, instead.',
+          ],
+          stakes: [
+            'The rush is {order_cost}. If we run the bobbleheads anyway, some fans will love the oddity, but most of the extra crowd won\'t come.',
+            'It\'s {order_cost} to switch. Running a former player\'s bobblehead would draw about half the crowd we planned on, and some jokes.',
+            'Switching costs {order_cost}. Keeping it means a smaller night and a story the papers will enjoy more than we do.',
+          ],
+          close: [
+            'Or we run it as planned.',
+            'Your call.',
+            'Or the bobbleheads go out anyway.',
+          ],
+        },
+        subject: ['The {promo_player} bobbleheads', 'A giveaway problem', 'Bobbleheads of a former player'],
+        preview: ['We have a problem with {promo_game}…', '{promo_player} is gone, and the bobbleheads…'],
+        yesLabel: ['Swap the Giveaway', 'Rush the Gloves', 'Switch It'],
+        noLabel: ['Run It Anyway', 'Keep the Bobbleheads', 'Go Ahead as Planned'],
+        yesMsg: ['Youth gloves it is; the rush order is in.', 'Switched. The gloves arrive Thursday.'],
+        noMsg: ['The bobbleheads go out as planned.', 'We\'ll run it and take the jokes.'],
+        onYes: 'promo_swap', onNo: 'promo_run_anyway',
+        yesEffect: {}, noEffect: { atmo: -1 },
+      },
+    } },
+
+  // What's left after the night: sold in the team store (money), or given to the remembered charity (its memory).
+  { id: 'ag_promo_left', _around: 'promoStep', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎁', type: 'normal',
+    _gmReason: 'money', _tier: 'optional',
+    partyW: { yes: 0, no: 1, ignored: 0 }, partyMoment: { no: 'the giveaways we sent them' },
+    parts: {
+      open: [
+        'The promotion for {promo_game} went well, and we have {left_what} left over.',
+        '{promo_game} is done, and there are boxes of {left_what} still in the storeroom.',
+        'We came out of {promo_game} with {left_what} to spare.',
+      ],
+      ask: [
+        'The team store can sell them, about {left_amt} all told.',
+        'We could sell them in the team store for about {left_amt}.',
+        'They\'d bring about {left_amt} in the team store.',
+      ],
+      stakes: [
+        'Or we give them to {party_name}, who would put them to good use, and remember it.',
+        '{party_name_cap} would take them for the kids they work with. That kind of thing gets remembered.',
+        'The other option is {party_name}: they\'d hand them out, and they wouldn\'t forget it.',
+      ],
+      close: [
+        'Which way?',
+        'Your call.',
+        'Let us know.',
+      ],
+    },
+    subject: ['Leftover {left_what}', 'What\'s left from {promo_game}', 'The extra {left_what}'],
+    preview: ['The promotion went well, and there are {left_what} left…', 'Boxes of {left_what} in the storeroom…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Sell Them', 'Team Store', 'Put Them on Sale'],
+    noLabel: ['Give Them to {party_name_cap}', 'Donate Them', 'Send Them Over'],
+    yesMsg: ['They\'re on the shelves in the team store.', 'On sale in the team store.'],
+    noMsg: ['They\'re on their way to {party_name}.', '{party_name_cap} sent a thank-you already.'],
+    _revenueToken: 'left_amt',
+    yesEffect: {}, noEffect: { atmo: 1 },
+    autoResolve: 'yes', _ttl: 2 },
+
+  // The local press in a road city (PR): a player of ours (a hometown player first), or the GM.
+  { id: 'ag_road_media', _around: 'roadMedia', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
+    _gmReason: 'press', _tier: 'optional',
+    parts: {
+      open: [
+        '{media_outlet_cap} called ahead of the series with {media_opp}.',
+        'We heard from {media_outlet_local} this morning, before the series.',
+        '{media_outlet_cap} wants a piece on us while we\'re in {media_city}.',
+      ],
+      ask: [
+        'They\'d like {media_player} for twenty minutes before the game.',
+        'They want {media_player}: a sit-down in the visiting clubhouse before the game.',
+        'Their ask is {media_player}, for a short interview before first pitch.',
+      ],
+      stakes: [
+        'It plays well back home and around the league, but it cuts into {media_player}\'s quiet time on a game day.',
+        'Good coverage for the club, and a chore for {media_player}, who\'d rather be left alone before a game.',
+        'It\'s good for how the club looks. {media_player} won\'t love giving up the time.',
+      ],
+      close: [
+        'Or we pass this time.',
+        'Shall we set it up?',
+        'Your call.',
+      ],
+    },
+    subject: ['{media_outlet_cap} wants {media_player}', 'An interview in {media_city}', 'The press in {media_city}'],
+    preview: ['{media_outlet_cap} called ahead of the series…', 'An interview request in {media_city}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Set It Up', 'Make {media_player} Available', 'Do the Interview'],
+    noLabel: ['Pass', 'Not This Trip', 'Decline'],
+    yesMsg: ['It\'s set for three o\'clock.', 'Set up for before the game.'],
+    noMsg: ['We passed, politely.', 'Not this time; they understood.'],
+    yesEffect: { atmo: 2, morale: -1 }, noEffect: {},
+    autoResolve: 'no', _ttl: 1,
+    _angles: {
+      home: {
+        parts: {
+          open: [
+            '{media_player} grew up near {media_city}, and {media_outlet_local} knows it.',
+            '{media_outlet_cap} wants the hometown story: {media_player}, back in {media_city}.',
+            'It\'s a homecoming for {media_player} this series, and {media_outlet_local} called.',
+          ],
+          ask: [
+            'They\'d like {media_player} for a feature: the old neighborhood, the high school, the family in the stands.',
+            'They want a sit-down with {media_player} about growing up here.',
+            'Their ask is a long interview with {media_player}, with a camera crew at the old high school field.',
+          ],
+          stakes: [
+            'It takes a morning, and {media_player} would enjoy it. It plays well back home too.',
+            '{media_player} is all for it, and it\'s the kind of story that gets the club noticed.',
+            'A morning\'s work, a happy player, and good press.',
+          ],
+          close: ['Shall we set it up?', 'Your call.', 'Or we keep the morning free.'],
+        },
+        subject: ['{media_player}\'s homecoming', '{media_player}, back in {media_city}', 'A hometown story'],
+        preview: ['{media_player} grew up near {media_city}…', 'It\'s a homecoming for {media_player}…'],
+        yesEffect: { atmo: 2, morale: 1 }, noEffect: {},
+      },
+      gm: {
+        parts: {
+          open: [
+            '{media_outlet_cap} wants you, not a player, while we\'re in {media_city}.',
+            'An ask for you: {media_outlet_local} would like the GM before the series with {media_opp}.',
+            '{media_outlet_cap} called about the series, and they asked for you by title.',
+          ],
+          ask: [
+            'Fifteen minutes on the club, the season and what comes next.',
+            'A short interview about where the club is going.',
+            'They want your read on the season, live, about fifteen minutes.',
+          ],
+          stakes: [
+            'Owners like seeing their GM out front. You\'d be on the record about this season, though.',
+            'It\'s a chance to set the story about the club, and a chance to be quoted on a bad day.',
+            'Good for how ownership sees the front office, as long as it goes well.',
+          ],
+          close: ['Shall we book it?', 'Your call.', 'Or we pass.'],
+        },
+        subject: ['{media_outlet_cap} wants the GM', 'An interview for you in {media_city}', 'The GM on the air?'],
+        preview: ['{media_outlet_cap} wants you, not a player…', 'An ask for you…'],
+        yesLabel: ['Do the Interview', 'Book It', 'I\'ll Talk to Them'],
+        noLabel: ['Pass', 'Not This Time', 'Decline'],
+        yesMsg: ['You\'re on at four.', 'Booked.'],
+        yesEffect: { ownerTrust: 1, atmo: 1 }, noEffect: {},
+      },
+    } },
+
+  // A charity visit (Community Relations): at home for a remembered charity or the youth league, on the off day when
+  // there is one; on the road, the city's children's hospital (rd8, merged in: the `road` angle).
+  { id: 'ag_charity_visit', _around: 'charity', from: 'dept:community', sender: 'Community Relations', tag: 'MARKETING', avatar: '🤝', type: 'good',
+    _gmReason: 'fans', _tier: 'optional',
+    partyAsk: 'request', partyMoment: { yes: 'the players\' visit' },
+    parts: {
+      open: [
+        '{party_name_cap} asked whether a few of our players could visit.',
+        'A request from {party_name}: a visit from some of our players.',
+        '{party_name_cap} wrote to us about a visit from the club.',
+        { text: '{party_name_cap} still talks about {party_moment}, and they\'ve asked again.', when: { recall: true } },
+      ],
+      ask: [
+        'Three or four players for a couple of hours: the kids, some photos, a few signed balls.',
+        'A short visit on a free morning, with a few players and something signed to leave behind.',
+        'A few players for a morning, with caps and signed balls for the kids.',
+      ],
+      stakes: [
+        'The vans and the gifts run {charity_cost}, and the players give up a free morning.',
+        'It\'s {charity_cost} for the vans and the signed things, and a morning of the players\' time.',
+        'About {charity_cost} all in, plus a few players\' free morning.',
+      ],
+      close: [
+        'Shall we ask for volunteers?',
+        'Can we say yes?',
+        'Or we send our regrets.',
+      ],
+    },
+    subject: ['A visit for {party_name}', '{party_name_cap} asks for a visit', 'A morning with {party_name}'],
+    preview: ['{party_name_cap} asked whether a few players could visit…', 'A request from {party_name}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Send a Few Players', 'Ask for Volunteers', 'Say Yes'],
+    noLabel: ['Send Our Regrets', 'Not This Time', 'Pass'],
+    yesMsg: ['Four players signed up. We\'ll send pictures.', 'Volunteers already. Pictures to follow.'],
+    noMsg: ['We sent our regrets.', 'Not this time.'],
+    _budgetCost: 'charity_cost',
+    yesEffect: { atmo: 2, morale: 1 }, noEffect: { atmo: -1 },
+    autoResolve: 'no', _ttl: 2,
+    _angles: {
+      youth: {
+        parts: {
+          open: [
+            '{party_name_cap} asked for a few of our players at a clinic.',
+            'A request from {party_name}: a clinic on their fields, with some of our players.',
+            '{party_name_cap} would love a few players at their fields for a clinic.',
+          ],
+          ask: [
+            'An hour of teaching, catch with the kids, and autographs after.',
+            'A short clinic: grounders, swings, and photos at the end.',
+            'Two hours with the kids on a free morning, and some signed balls left behind.',
+          ],
+          stakes: [
+            'The vans and the equipment run {charity_cost}, and the players give up a free morning.',
+            'It\'s {charity_cost} for the vans and the gear, and a few players\' morning.',
+            'About {charity_cost}, plus a free morning.',
+          ],
+          close: ['Shall we ask for volunteers?', 'Can we say yes?', 'Or we pass this time.'],
+        },
+        subject: ['A clinic with {party_name}', '{party_name_cap} asks for a clinic', 'Kids, a field and our players'],
+        preview: ['{party_name_cap} asked for a few of our players at a clinic…', 'A clinic on their fields…'],
+      },
+      road: {
+        _budgetCost: null,
+        parts: {
+          open: [
+            'The children\'s hospital in {road_city} asked whether a few of our players could visit tomorrow morning.',
+            'A request from {road_city}: the pediatric ward hopes some of our players can come by before tomorrow\'s game.',
+            'We\'re in {road_city} for the series, and their children\'s hospital called about a morning visit.',
+            'A nurse at the hospital in {road_city} wrote to us. The kids there follow the league, and they\'d love a visit from a few players.',
+          ],
+          ask: [
+            'It isn\'t our city, and nobody would blame us for saying no, but a club that shows up on the road gets noticed around the league.',
+            'Nobody expects it of a visiting club, which is exactly why it gets noticed.',
+            'Most visiting teams don\'t do these. The ones that do are remembered for it.',
+            'It isn\'t our fan base, but word of a visit like this travels, back home too.',
+          ],
+          stakes: [
+            'It\'s an early morning before a night game.',
+            'The players would be up early before a night game.',
+            'It costs the players some sleep on a game day.',
+            'The only cost is a short night for whoever goes.',
+          ],
+          close: ['Shall we send a few players?', 'Should we ask for volunteers?', 'Do we go?', 'Your call.'],
+        },
+        subject: ['A hospital visit in {road_city}', 'Kids in {road_city} asked for us', 'A morning visit on the road', 'The pediatric ward in {road_city}'],
+        preview: ['The children\'s hospital in {road_city} asked whether a few players could visit…', 'A request from {road_city}\'s pediatric ward…', 'A morning visit while we\'re in {road_city}…'],
+        yesLabel: ['Send a Few Players', 'Ask for Volunteers', 'We\'ll Go'],
+        noLabel: ['Not This Trip', 'Pass', 'Not This Time'],
+        noMsg: ['We passed this time.', 'Not this trip.'],
+        yesEffect: { atmo: 2, morale: -1 }, noEffect: {},
+        partyAsk: null, partyMoment: null,
+      },
+    } },
+
+  // Sponsor hospitality (Partnerships): a player at a suite meet-and-greet; on the road, the GM and a player at a
+  // client dinner. The sponsor pays for the appearance and remembers the answer.
+  { id: 'ag_sponsor_host', _around: 'sponsorHost', from: 'dept:partnerships', sender: 'Partnerships', tag: 'MARKETING', avatar: '🤝', type: 'normal',
+    _gmReason: 'money', _tier: 'optional',
+    partyAsk: 'request', partyMoment: { yes: 'the suite visit' },
+    parts: {
+      open: [
+        '{party_name_cap} has clients in their suite for {host_game}.',
+        '{party_name_cap} is hosting clients at {host_game} and called us.',
+        'A request from {party_name}: they have a suite full of clients for {host_game}.',
+        { text: 'After {party_moment}, {party_name} asked again: clients in the suite for {host_game}.', when: { recall: true } },
+      ],
+      ask: [
+        'They\'d like {host_player} to stop by after the game: handshakes, photos, ten minutes.',
+        'They want {host_player} in the suite after the game for photos and a few signatures.',
+        'Their ask is {host_player}, after the game, for a meet-and-greet with the clients.',
+      ],
+      stakes: [
+        'They\'d pay {host_amt} for it, and it keeps them close for the renewal. {host_player} would rather go home.',
+        'It\'s {host_amt} from them, and goodwill at renewal time. A late night for {host_player}, though.',
+        '{host_amt} and a happy sponsor, against a long night for {host_player}.',
+      ],
+      close: [
+        'Shall we tell them yes?',
+        'Your call.',
+        'Or we tell them it doesn\'t work this time.',
+      ],
+    },
+    subject: ['{party_name_cap}\'s suite', 'A suite visit for {party_name}', '{host_player} and {party_name}'],
+    preview: ['{party_name_cap} has clients in their suite…', 'A request from {party_name}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Send {host_player} Up', 'Tell Them Yes', 'Set It Up'],
+    noLabel: ['Not This Time', 'Decline', 'It Doesn\'t Work'],
+    yesMsg: ['{host_player} will stop by after the game.', 'Set. They were thrilled.'],
+    noMsg: ['We told them it doesn\'t work this time.', 'Declined, politely.'],
+    _revenueToken: 'host_amt',
+    yesEffect: { morale: -1 }, noEffect: {},
+    autoResolve: 'no', _ttl: 1,
+    _angles: {
+      road: {
+        partyMoment: { yes: 'the client dinner on the road' },
+        parts: {
+          open: [
+            '{party_name_cap} has clients in {road_city} and wants to host a dinner while we\'re in town.',
+            'A request from {party_name}: they\'re hosting regional clients in {road_city} during the series.',
+            '{party_name_cap} has a client dinner in {road_city} on our off night there.',
+          ],
+          ask: [
+            'They\'d like you and {host_player} at the table.',
+            'They want the GM and {host_player} for the evening.',
+            'Their ask is you and {host_player}, for dinner and an hour of baseball talk.',
+          ],
+          stakes: [
+            'They\'d pay {host_amt} for it, and it keeps them close for the renewal. {host_player} would rather have the night off.',
+            'It\'s {host_amt} and goodwill at renewal time. A long evening for {host_player}.',
+            '{host_amt} and a happy sponsor, against a road night {host_player} would rather keep.',
+          ],
+          close: ['Shall we tell them yes?', 'Your call.', 'Or we pass this time.'],
+        },
+        subject: ['Dinner with {party_name} in {road_city}', '{party_name_cap}\'s clients in {road_city}', 'A client dinner on the road'],
+        preview: ['{party_name_cap} has clients in {road_city}…', 'A client dinner in {road_city}…'],
+        yesLabel: ['We\'ll Be There', 'Tell Them Yes', 'Book the Dinner'],
+        yesMsg: ['Dinner at seven. {host_player} is coming.', 'Booked.'],
+      },
+    } },
 ];

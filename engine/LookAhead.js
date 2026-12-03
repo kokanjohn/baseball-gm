@@ -186,7 +186,9 @@ export function catchUp(atMs) {
 function _progressKey() {
   const st = StateManager.get();
   const g = st.schedule?.[st.currentGameIndex ?? 0];
-  return `${st.currentGameIndex}|${g?.status}|${g?.livePlayIndex}|${g?._committed}|${(st.inbox || []).length}|${(st.scheduledCards || []).length}|${st.phase}|${st.rosterClockMs ?? ''}`;
+  // r322 §122.222 the first pitch too: a doubleheader's second game held for a late first game moves its first pitch
+  // (GameEngine._wxHoldForClubs) and nothing else, so a catch-up past it stopped there and never played the game
+  return `${st.currentGameIndex}|${g?.status}|${g?.gameTime}|${g?.livePlayIndex}|${g?._committed}|${(st.inbox || []).length}|${(st.scheduledCards || []).length}|${st.phase}|${st.rosterClockMs ?? ''}`;
 }
 
 /**

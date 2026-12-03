@@ -186,7 +186,7 @@ export const OFFDAY_POOL = [
    yesEffect:{morale:2},noEffect:{},_budgetCost:'misc_cost_xs'},
 
   // ── the off day's news ──
-  {id:'odn1',
+  {id:'odn1', _hardcorePace: false,   // r322 §122.221 read alike at Hardcore's pace: stays at Normal's
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["A quiet day. {div_race_line}", "Nothing on the schedule today. {div_race_line}", "An off day, and the players needed it. {div_race_line}"], "more": ["The players scattered — a few went fishing, a few slept, and the cage was empty for once. We go again tomorrow.", "Most of the players' cars were gone by noon. A couple came in to hit; everyone else stayed away. Back at it tomorrow.", "The clubhouse was empty by lunch: golf, family, a long nap. We'll be back at it tomorrow.", {"text": "The clubhouse emptied out early, which is how it should be. Thanks for giving them the room. Back at it tomorrow.", "when": {"tone": "warm"}}, {"text": "The players took the day. We're back at it tomorrow.", "when": {"tone": "cool"}}]},
@@ -344,7 +344,7 @@ export const ROAD_POOL = [
    yesEffect:{morale:-1},noEffect:{morale:2},
    },
 
-  {id:'rd8',
+  {id:'rd8', _retired: true, _retiredWhy: 'merged into ag_charity_visit, its road angle (§122.221)',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:community",
    parts:{"open": ["The children's hospital in {road_city} asked whether a few of our players could visit tomorrow morning.", "A request from the children's hospital in {road_city}: a visit from a few of our players tomorrow morning.", "{road_city}'s children's hospital wrote to ask for a few players tomorrow morning."], "ask": ["It isn't our city, and nobody would blame us for saying no — but a club that shows up on the road gets noticed around the league.", "It isn't our city, and no one would fault a no, but clubs that show up on the road get noticed.", "Nobody expects it of a visiting club, which is exactly why it gets noticed around the league."], "stakes": ["It's an early morning before a night game.", "It means an early morning before a night game.", "The players would be up early before a night game."], "close": ["Shall we send a few players?", "Should we ask for volunteers?", "Do we go?"]},

@@ -161,7 +161,7 @@ lines.push(`- Existing messages (reported): ${pairs.length} pairs; the same mess
 lines.push(`- Messages written in parts (a failing finding): ${partsPairs.length} pairs.`);
 const top = Object.entries(byCard).sort((a, b) => b[1] - a[1]).slice(0, 12);
 if (top.length) { lines.push(''); lines.push('| Message(s) | Pairs |'); lines.push('|---|---|'); for (const [k, n] of top) lines.push(`| ${k} | ${n} |`); }
-for (const p of partsPairs.slice(0, 8)) lines.push(`  PARTS ${p.file} season ${p.season}: ${cardOf(p.a)} ${Math.round(p.s * 100)}%: “${p.a.text.slice(0, 80)}” / “${p.b.text.slice(0, 80)}”`);
+for (const p of partsPairs.slice(0, process.env.ALLPARTS ? 9999 : 8)) lines.push(`  PARTS ${p.file} season ${p.season}: ${cardOf(p.a)} ${Math.round(p.s * 100)}%: “${p.a.text.slice(0, 80)}” / “${p.b.text.slice(0, 80)}”`);
 
 const out = lines.join('\n');
 console.log(out);

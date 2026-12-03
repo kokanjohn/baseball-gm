@@ -11,7 +11,7 @@ import * as When from '../When.js';
 import { planDeliveryTimes } from '../CardScheduler.js';
 import { clockNow } from '../Clock.js';
 import { dice, diceId, diceSeed, eventRand } from '../Dice.js';
-import { _filterEligible, _logDealt, _repeatRule, cardDebug } from './CardLog.js';
+import { _filterEligible, _logDealt, _repeatRule, pacedRule, cardDebug } from './CardLog.js';
 import { _maybeDeliverCashSale } from './Compose.js';
 import { _uuid } from './Helpers.js';
 import { ALL_POOLS, MAX_INBOX_SIZE, PHASE_POOLS, POOL_MOMENT } from './Pools.js';
@@ -19,7 +19,7 @@ import { _expireCards } from './Resolution.js';
 import { _createInstance, _selectCards } from './Selection.js';
 import { toSchedule, VIA } from './Entry.js';   // r291 §122.172
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
-import { planRuns, roomOn } from '../DayPlan.js';
+import { planRuns, roomOn, paceOf } from '../DayPlan.js';
 import { deliverEventSteps } from './EventCards.js';                                 // r300 §122.189 the calendar
 import { recordHistory } from './RivalCards.js';                                     // r302 §122.193 rivals and history                                   // r297 §122.183 the day plan
 import { aroundCandidates, noteAround, AROUND_DEFS } from '../AroundGame.js';         // r297 §122.183 around the game
@@ -90,6 +90,15 @@ export function checkAndDeliver(context) {
   if (byMoment.road && context.nextGame && !context.nextGame.isHome && !context.nextGame.isSpring && !context.nextGame.isPlayoff) {
     want.road = eventRand() < AWAY_DAY.road ? 1 : 0;
   }
+  // r322 §122.221 Hardcore: the day's draws again at its pace (more of the same messages; the plan's room still caps
+  // them, and a pool's own rules, never the same message twice). Only in Hardcore, so Normal's dice run as before.
+  for (let k = 1; k < paceOf(state); k++) {
+    want.pregame += eventRand() < CARD_DAY.pregameChance ? 1 : 0;
+    want.ingame  += eventRand() < CARD_DAY.ingameChance  ? 1 : 0;
+    want.between += CARD_DAY.betweenMin + (eventRand() < CARD_DAY.betweenExtraChance ? 1 : 0);
+    if (offDay) want.offday += (eventRand() < AWAY_DAY.offday ? 1 : 0) + (eventRand() < AWAY_DAY.offdayExtra ? 1 : 0);
+    if (byMoment.road && context.nextGame && !context.nextGame.isHome && !context.nextGame.isSpring && !context.nextGame.isPlayoff) want.road += eventRand() < AWAY_DAY.road ? 1 : 0;
+  }
   if (cardDebug.want) cardDebug.want(want, { offDay: !!offDay, nextGame: context.nextGame || null, phase: state.phase });   // (a check's seam: the day plan's measure)
   const delivered = [];
   // r297 §122.183 the day plan: the next game's day and the off day before it each have a count (everything counted);
@@ -98,7 +107,7 @@ export function checkAndDeliver(context) {
   if (plan) {
     for (const cand of aroundCandidates(state, context, clockNow())) {
       if (delivered.length >= room) break;
-      const day = (cand.kind === 'media' || cand.kind === 'form' || cand.kind === 'crowd') && plan.off?.room > 0 ? plan.off : plan.game;
+      const day = (cand.kind === 'media' || cand.kind === 'form' || cand.kind === 'crowd' || (cand.kind === 'charity' && cand.angle !== 'road')) && plan.off?.room > 0 ? plan.off : plan.game;   // (r322 a charity visit at home: on the off day)
       if (!day || day.room <= 0) continue;
       const def = AROUND_DEFS[cand.id] && cand.party ? { ...AROUND_DEFS[cand.id], party: cand.party } : AROUND_DEFS[cand.id];   // (r298 the party it's about)
       // r303 §122.195 the way it came picks its angle (and on an off day, the off day's, where it has one)
@@ -283,12 +292,13 @@ function _storyPace(state, context) {
   for (const n of (PHASE_POOLS[state.phase] || []).filter(x => (POOL_MOMENT[x] || 'between') === 'between')) {
     for (const c of ALL_POOLS[n] || []) {
       if (!c || c._retired || c._requiresSpring || c._intlFollowupOnly) continue;
-      const rule = _repeatRule(c, n);
+      const rule = pacedRule(_repeatRule(c, n), c, paceOf(state));   // r322 §122.221 at the mode's pace
       supply += Math.max(0, (rule.once ? 1 : (rule.max || 1)) - (log[c.id]?.n?.[season] || 0));
     }
   }
   const prev = state.storyPace?.season === season ? state.storyPace.credit : 1;
-  return { credit: Math.min(STORY_PACE.cap, prev + STORY_PACE.share * supply / left), isStory: () => true };
+  const k = paceOf(state);   // r322 §122.221 Hardcore draws the pool at its pace (what it has left still paces it to the last game)
+  return { credit: Math.min(STORY_PACE.cap * k, prev + STORY_PACE.share * k * supply / left), isStory: () => true };
 }
 
 

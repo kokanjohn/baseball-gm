@@ -215,6 +215,33 @@ const merchSettled = {
   },
 };
 
+// ── r322 §122.221 promotion nights (AroundSets.js) ───────────────────────────
+
+/** The night is on: finances.promoNights[gameTime] (FinanceEngine.crowdFor adds its crowd that night). */
+const promoNight = {
+  feasible: () => true,   // (the night is the delivery's: _promoGameTime is set once the message is made; apply guards)
+  apply(d, c) {
+    const fin = d.userTeam?.finances, t = c._promoGameTime;
+    if (!fin || !Number.isFinite(t)) return [];
+    const nights = {};
+    for (const [k, v] of Object.entries(fin.promoNights || {})) if (v?.season === (d.seasonNum || 1)) nights[k] = v;   // (this season's only)
+    const p = c._promoPlayerId ? d.players[c._promoPlayerId] : null;
+    nights[t] = { season: d.seasonNum || 1, kind: c._promoKind, playerId: c._promoPlayerId || null, playerName: p?.name || null,
+                  fill: c._promoFill || 0, costK: c._promoCostK || c._budgetCost || 0 };
+    fin.promoNights = nights;
+    return [];
+  },
+};
+/** A change to a planned night (the order step): `fn(night)`. */
+const promoChange = (fn) => ({
+  feasible: () => true,
+  apply(d, c) {
+    const n = d.userTeam?.finances?.promoNights?.[c._promoGameTime];
+    if (n) fn(n);
+    return [];
+  },
+});
+
 /** r167 §122.35 the pitching coach's sim games: a reliever stretched out (one at a time). */
 const simGames = {
   feasible(st, c) { const r = stretchRead(st, c._targetPlayerId); return !!r && r.need > 0 && !activeSimGames(st); },
@@ -890,6 +917,10 @@ export const CARD_ACTIONS = Object.freeze({
   post_merch:           postMerch,
   vendor_share:         vendorShare,   // r320
   merch_settled:        merchSettled,
+  promo_night:          promoNight,   // r322 §122.221
+  promo_more:           promoChange((n) => { n.fill += AROUND_C.promo.moreFill; n.more = true; }),
+  promo_swap:           promoChange((n) => { n.kind = 'kids'; n.playerId = null; n.playerName = null; n.swapped = true; }),
+  promo_run_anyway:     promoChange((n) => { n.fill *= AROUND_C.promo.goneFill; n.gone = true; }),
 });
 
 /** Can this card's choices all still happen? (no handler = not ours to judge) */

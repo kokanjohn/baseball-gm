@@ -89,7 +89,8 @@ for (let d = 0; d < 80 && !found; d++) {
   const g0 = st.schedule[st.currentGameIndex];
   if (!g0) break;
   const L = lookAhead(clock.get());
-  const ours = (L?.plays || []).find(p => p._injury && st.players[p._injury.playerId]?.teamId === 'user');
+  // (r322 one before the 9th: hurt on the game's last play, the game is over before any message can come during it)
+  const ours = (L?.plays || []).find(p => p._injury && st.players[p._injury.playerId]?.teamId === 'user' && p.inning < 9);
   if (ours) { found = { L, play: ours, idx: g0.index, g0 }; break; }
   // Not this one: play it (app closed: the next-morning catch-up) and move on.
   clock.set(g0.gameTime + 15 * 3600_000); tick(); releaseDueCards();

@@ -17,6 +17,9 @@
  *              the list the trade desk works from)
  *   ilTravel   a road trip's first series: a player of ours on the IL wants to travel (a lift; a slower rehab)
  *   standing   tomorrow's home game sold out: standing room (revenue, a louder park)
+ *   r322 §122.221 the four new sets (AroundSets.js): promotion nights (and their steps), road-city media, charity visits,
+ *   sponsor hospitality. And Hardcore's pace (DayPlan.paceOf): every kind's gap divided by it, budget and chance
+ *   multiplied, but the advance scout's (once a series) and a story's own steps.
  *
  *   aroundCandidates(state, context, atMs) → [{ id, kind, key, rank, facts: { values, amountsK }, preset, segment }]
  *     most timely first. `preset` names the player the message is about (the usual role tokens).
@@ -42,6 +45,8 @@ import { dice, diceSeed } from './Dice.js';
 import { partiesWithRecord, standingOf, partyName, kindOf } from './Memory.js';   // r298 §122.185
 import { MEMORY } from '../data/parties.js';
 import { crowdFor } from './FinanceEngine.js';   // r319 §122.217 standing room: tomorrow's expected crowd
+import { paceOf, pacedGap, pacedChance } from './DayPlan.js';   // r322 §122.221 Hardcore's pace
+import { promoCandidate, promoStepCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate } from './AroundSets.js';   // r322 §122.221 the four new sets
 
 const DAY = 86_400_000;
 /**
@@ -170,12 +175,12 @@ export function scoutCandidate(state, context, atMs, log) {   // (r316 exported 
 /** A player of ours on a run. */
 function formCandidate(state, context, atMs, log) {
   const since = (k, days) => gapOk(log.done[k], atMs, days);
-  if (!since('form', AROUND.formTeamGapDays)) return null;
+  if (!since('form', pacedGap(state, AROUND.formTeamGapDays))) return null;
   const starting = new Set((state.userTeam?.lineupSlots || []).map(s => s?.playerId).filter(Boolean));
   let best = null;
   for (const id of state.userTeam?.rosterIds || []) {
     const p = state.players?.[id];
-    if (!p || !ACTIVE.has(p.group) || p.isInjured || !since(`form:${p.id}`, AROUND.formGapDays)) continue;
+    if (!p || !ACTIVE.has(p.group) || p.isInjured || !since(`form:${p.id}`, pacedGap(state, AROUND.formGapDays))) continue;
     if (isP(p)) {
       const r = recent(p, p.pos === 'SP' ? 3 : 7);
       if ((r.ip || 0) < AROUND.minIp) continue;
@@ -201,7 +206,7 @@ function formCandidate(state, context, atMs, log) {
 /** Our crowds: soft, or selling out. */
 function crowdCandidate(state, context, atMs, log) {
   if (state.phase === PHASE.SPRING_TRAINING) return null;
-  if (!gapOk(log.done.crowd, atMs, AROUND.crowdGapDays)) return null;
+  if (!gapOk(log.done.crowd, atMs, pacedGap(state, AROUND.crowdGapDays))) return null;
   const homes = (state.schedule || []).filter(g => g._committed && g.isHome && !g.isSpring && !g.isPlayoff && g.attendance);
   const last = homes.slice(-AROUND.crowdGames);
   if (last.length < AROUND.crowdGames) return null;
@@ -224,7 +229,7 @@ function crowdCandidate(state, context, atMs, log) {
 
 /** Was our last game a big one? */
 function mediaCandidate(state, context, atMs, log) {
-  if (!gapOk(log.done.media, atMs, AROUND.mediaGapDays)) return null;
+  if (!gapOk(log.done.media, atMs, pacedGap(state, AROUND.mediaGapDays))) return null;
   // r319 §122.217 a playoff game too (the postseason is in the day plan now): the press after a big October night
   const played = (state.schedule || []).filter(g => g._committed && g.result && g.result !== 'postponed' && g.score);
   const g = played[played.length - 1];
@@ -258,7 +263,7 @@ function mediaCandidate(state, context, atMs, log) {
  * heard from this way in `MEMORY.partyGapDays`; clubs wait for the rivals release.
  */
 function memoryCandidate(state, context, atMs, log) {
-  if (!gapOk(log.done.memory, atMs, AROUND.memoryGapDays)) return null;
+  if (!gapOk(log.done.memory, atMs, pacedGap(state, AROUND.memoryGapDays))) return null;
   let best = null;
   for (const party of partiesWithRecord(state)) {
     const kind = kindOf(party);
@@ -311,7 +316,7 @@ function rivalSeriesCandidate(state, context, atMs, log) {
   const level = levelWith(state, g.opponentId, atMs);
   if (level === 'neutral') return null;
   const key = `rivalSeries:${g.opponentId}`;
-  if (!gapOk(log.done[key], atMs, RIVAL_SERIES_GAP_DAYS)) return null;
+  if (!gapOk(log.done[key], atMs, pacedGap(state, RIVAL_SERIES_GAP_DAYS))) return null;
   const line = worstLine(state, g.opponentId, atMs);
   if (!line) return null;
   const club = `the ${(state.leagueTeams || []).find(t => t.id === g.opponentId)?.name || g.opponent || 'visitors'}`;
@@ -346,8 +351,8 @@ function visitorsCandidate(state, context, atMs, log) {
   const g = context?.nextGame, V = AROUND.visitors;
   if (!inSeason(state, g) || !g.isHome || !seriesOpener(state, g)) return null;
   const key = `visitors:${g.seriesId || g.gameTime}`;
-  if (log.done[key] != null || !gapOk(log.done.visitors, atMs, V.gapDays)) return null;
-  if (roll(state, key) >= V.chance) return null;
+  if (log.done[key] != null || !gapOk(log.done.visitors, atMs, pacedGap(state, V.gapDays))) return null;
+  if (roll(state, key) >= pacedChance(state, V.chance)) return null;
   const club = clubOf(state, g.opponentId);
   if (!club) return null;
   const costK = costIn(state, V.costK, key);
@@ -363,8 +368,8 @@ function scoutStayCandidate(state, context, atMs, log) {
   const sched = state.schedule || [], after = sched[sched.indexOf(g) + 1];
   if (after && !after.isSpring && sameOpponent(after, g) && !after.isHome) return null;   // (the series' last game)
   const key = `scoutStay:${g.seriesId || g.gameTime}`;
-  if (log.done[key] != null || !gapOk(log.done.scoutStay, atMs, V.gapDays)) return null;
-  if (roll(state, key) >= V.chance) return null;
+  if (log.done[key] != null || !gapOk(log.done.scoutStay, atMs, pacedGap(state, V.gapDays))) return null;
+  if (roll(state, key) >= pacedChance(state, V.chance)) return null;
   const club = clubOf(state, g.opponentId);
   if (!club) return null;
   const starred = new Set(Object.keys(state.starred || {}));
@@ -386,7 +391,7 @@ function ilTravelCandidate(state, context, atMs, log) {
   if (!inSeason(state, g) || g.isHome || !seriesOpener(state, g)) return null;
   const sched = state.schedule || [], i = sched.indexOf(g), prev = i > 0 ? sched[i - 1] : null;
   if (prev && !prev.isHome) return null;   // (the trip's first series: the last game was at home)
-  if (!gapOk(log.done.ilTravel, atMs, V.gapDays)) return null;
+  if (!gapOk(log.done.ilTravel, atMs, pacedGap(state, V.gapDays))) return null;
   const who = (state.userTeam?.rosterIds || []).map(id => state.players?.[id])
     .filter(p => p?.injury?.status === 'il' && Number.isFinite(p.injury.eligibleAt) && p.injury.eligibleAt - atMs >= V.minDays * DAY && p.injury.eligibleAt - atMs <= 45 * DAY)   // (not a season-ender)
     .sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0];
@@ -403,7 +408,7 @@ function standingCandidate(state, context, atMs, log) {
   const g = context?.nextGame, V = AROUND.standing;
   if (!inSeason(state, g) || !g.isHome) return null;
   const key = `standing:${g.gameTime}`;
-  if (log.done[key] != null || !gapOk(log.done.standing, atMs, V.gapDays)) return null;
+  if (log.done[key] != null || !gapOk(log.done.standing, atMs, pacedGap(state, V.gapDays))) return null;
   const capacity = state.userTeam?.finances?.market?.capacity || 0;
   if (!capacity) return null;
   const c = crowdFor(state, 'user', { atMs: g.gameTime, expected: true });
@@ -420,17 +425,29 @@ function standingCandidate(state, context, atMs, log) {
  */
 export const aroundLog = (state) => logOf(state);   // r299 (the winter's city reads it)
 
+/** r322 §122.221 kinds Hardcore doesn't pace: once a series (the advance scout), a story's own steps. */
+const UNPACED = new Set(['scout', 'promoStep']);
+/** r322 §122.221 the four new sets (a promotion night's own steps aren't one of them: the night's story). */
+const NEW_SETS = new Set(['promo', 'roadMedia', 'charity', 'sponsorHost']);
+
 export function aroundCandidates(state, context = {}, atMs) {
   const log = logOf(state);
   const segment = aroundSegment(state, context);
   const out = [];
+  const pace = paceOf(state);   // r322 §122.221 Hardcore: the budgets at its pace (the city's has its own, cityPace)
+  let newN = 0;
   for (const find of [rivalSeriesCandidate, scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate,
-                      visitorsCandidate, scoutStayCandidate, ilTravelCandidate, standingCandidate]) {   // r319 §122.217
+                      visitorsCandidate, scoutStayCandidate, ilTravelCandidate, standingCandidate,   // r319 §122.217
+                      promoStepCandidate, promoCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate]) {   // r322 §122.221
     const c = find(state, context, atMs, log);
     if (!c) continue;
-    const budget = (c.kind === 'city' ? cityPace(state).budget : AROUND.budget[c.kind])?.[segment] ?? 0;   // (r299 the city's by the mode)
+    const budget = c.kind === 'city' ? cityPace(state).budget?.[segment] ?? 0   // (r299 the city's by the mode)
+      : (AROUND.budget[c.kind]?.[segment] ?? 0) * (UNPACED.has(c.kind) ? 1 : pace);
     if ((log.n[c.kind]?.[segment] || 0) >= budget) continue;
     if (waiting(state, c.kind)) continue;
+    // r322 §122.221 the four new sets take at most one a day between them (Hardcore: its pace), so they spread out and
+    // don't crowd out the day's own messages (a fresh season, when all of them are due at once)
+    if (NEW_SETS.has(c.kind) && newN++ >= pace) continue;
     out.push({ ...c, segment });
   }
   return out.sort((a, b) => a.rank - b.rank);

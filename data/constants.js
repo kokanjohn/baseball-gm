@@ -1827,6 +1827,10 @@ export const DAY_PLAN = Object.freeze({
   normal:   Object.freeze({ home: [6, 8], road: [5, 6], off: [3, 4] }),
   hardcore: Object.freeze({ home: [8, 10], road: [7, 9], off: [5, 7] }),
   heavy:    Object.freeze({ chance: 1 / 14, add: [3, 5] }),
+  // r322 §122.221 Hardcore is more of the same messages, more often (the user's choice): its pace on the sets that come
+  // by choice (DayPlan.paceOf) halves their gaps and multiplies their budgets and chances by this. Real events
+  // (injuries, trades, the weather, the roster clock, the deadline, once-a-series messages, the calendar) don't change.
+  hardcorePace: 2,
 });
 
 /**
@@ -1887,6 +1891,12 @@ export const AROUND = Object.freeze({
     scoutStay: Object.freeze({ spring: 0, season: 7, stretch: 2 }),   // the scout stays behind for one of theirs
     ilTravel: Object.freeze({ spring: 0, season: 4, stretch: 1 }),    // an injured player of ours travels
     standing: Object.freeze({ spring: 0, season: 7, stretch: 3 }),    // standing room for a sellout
+    // r322 §122.221 the four new sets, shared by Normal and Hardcore (Hardcore at its pace: DAY_PLAN.hardcorePace)
+    promo:       Object.freeze({ spring: 0, season: 6, stretch: 1 }),   // a promotion night pitched
+    promoStep:   Object.freeze({ spring: 0, season: 99, stretch: 99 }), // its steps (the order, the leftovers): the night's own
+    roadMedia:   Object.freeze({ spring: 0, season: 8, stretch: 3 }),   // the local press in a road city
+    charity:     Object.freeze({ spring: 1, season: 8, stretch: 2 }),   // a charity visit, at home or on the road
+    sponsorHost: Object.freeze({ spring: 1, season: 8, stretch: 3 }),   // a sponsor's hospitality ask
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,
@@ -1902,16 +1912,35 @@ export const AROUND = Object.freeze({
   // standing room: tomorrow's home game sold out (expected crowd at `fill` of capacity); the tickets (`share` of
   // capacity) at `priceUsd` each
   standing: Object.freeze({ gapDays: 7, fill: 0.98, share: 0.03, priceUsd: 22 }),
+  // r322 §122.221 promotion nights: pitched `leadDays` before a home date (a weekend first), `gapDays` apart; each kind's
+  // crowd lift that night (of capacity) and cost ($K); bigger stock `moreShare` of the cost for `moreFill` more; the
+  // order step `orderDays` before; what's left over after (`leftShare` of the cost, sold back in the team store)
+  promo: Object.freeze({
+    leadDays: [10, 20], gapDays: 18, orderDays: [3, 5],
+    kinds: Object.freeze({
+      bobblehead: Object.freeze({ fill: 0.12, costK: [25, 45] }),
+      theme:      Object.freeze({ fill: 0.06, costK: [8, 15] }),
+      fireworks:  Object.freeze({ fill: 0.10, costK: [20, 35], night: true }),
+      kids:       Object.freeze({ fill: 0.08, costK: [10, 20] }),
+    }),
+    moreShare: 0.4, moreFill: 0.03, swapK: [6, 12], goneFill: 0.5, leftShare: 0.3,
+  }),
+  // the local press in a road city: a road series' opener, this often, not within gapDays; the GM asked this share
+  roadMedia: Object.freeze({ chance: 0.35, gapDays: 8, gmShare: 0.25 }),
+  // a charity visit: not within gapDays; the vans and gifts ($K)
+  charity: Object.freeze({ gapDays: 10, costK: [3, 8] }),
+  // a sponsor's hospitality: not within gapDays; what the sponsor pays for the appearance ($K)
+  sponsorHost: Object.freeze({ gapDays: 9, payK: [10, 30] }),
 });
 
 export const MESSAGE_MODE_NAMES = Object.freeze({ important: 'Important only', normal: 'Normal', hardcore: 'Hardcore' });
-/** r296 §122.180 what Settings says of each, and the ones it offers (Hardcore once the day plan is in). */
+/** r296 §122.180 what Settings says of each, and the ones it offers (r322 §122.221 Hardcore too). */
 export const MESSAGE_MODE_ABOUT = Object.freeze({
   important: 'The messages that matter. The staff answer the rest for you.',
   normal:    'Every message the club sends your way.',
-  hardcore:  'A full desk, every day of the season.',
+  hardcore:  'Everything in Normal, more often: about a third more messages a day through spring, the season and the playoffs. The winter runs at Normal\'s pace.',
 });
-export const MESSAGE_MODES_SHOWN = Object.freeze(['important', 'normal']);
+export const MESSAGE_MODES_SHOWN = Object.freeze(['important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered
 
 /**
  * r295 §122.178 the message tiers (engine/MessageTiers.js), decided with the user. Important: what's in importantTags,

@@ -17,7 +17,7 @@
  */
 import { PHASE, CITY, AROUND } from '../data/constants.js';
 import { standingOf, partyName, personOf } from './Memory.js';
-import { planOf } from './DayPlan.js';
+import { paceOf } from './DayPlan.js';
 import { dice, diceSeed } from './Dice.js';
 import { ballDate } from './BallDate.js';   // r300 the baseball calendar's months and weekdays (not the real clock's)
 
@@ -28,12 +28,12 @@ const kFmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(k % 1000 === 0 ? 0 : 1)}
 
 /** How often: { budget (spring/season/stretch), gapDays, winterGapDays } for the mode. */
 export function cityPace(state) {
-  const hard = planOf(state) === 'hardcore';
+  const k = paceOf(state);   // r322 §122.221 the one pace for the mode (2 in Hardcore: the same numbers as before)
   const b = CITY.budget;
   return {
-    budget: hard ? { spring: b.spring * 2, season: b.season * 2, stretch: b.stretch * 2 } : b,
-    gapDays: hard ? CITY.gapDays / 2 : CITY.gapDays,
-    winterGapDays: hard ? CITY.winterGapDays / 2 : CITY.winterGapDays,
+    budget: k === 1 ? b : { spring: b.spring * k, season: b.season * k, stretch: b.stretch * k },
+    gapDays: CITY.gapDays / k,
+    winterGapDays: CITY.winterGapDays / k,
   };
 }
 

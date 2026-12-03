@@ -1,6 +1,7 @@
-// r296 §122.180 the Messages mode in Settings: the row reads Normal; it opens to Important only and Normal (not
-// Hardcore yet); choosing Important only saves it, the row says so, and it holds after a reload. Then an optional
-// message that arrives is the staff's: not in Messages, not in Completed; an important one is in Messages.
+// r296 §122.180 the Messages mode in Settings: the row reads Normal; it opens to Important only, Normal and (r322
+// §122.221) Hardcore; choosing Hardcore saves it with its words; choosing Important only saves it, the row says so,
+// and it holds after a reload. Then an optional message that arrives is the staff's: not in Messages, not in
+// Completed; an important one is in Messages.
 //   node tools/harness/test-message-mode-ui.mjs outDir [theme]
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -33,9 +34,17 @@ check(`Settings: the Messages row reads “${await row()}”`, (await row()) ===
 await page.evaluate(() => document.getElementById('settings-mode-row')?.scrollIntoView({ block: 'center' }));
 await page.tap('#settings-mode-row'); await page.waitForTimeout(250);
 const opts = await page.evaluate(() => [...document.querySelectorAll('#settings-mode-options [data-mode]')].map(b => ({ m: b.dataset.mode, t: b.textContent.trim(), on: b.classList.contains('active') })));
-check(`…it opens to ${opts.map(o => o.t).join(' and ')} (Normal chosen), not Hardcore yet`,
-  opts.length === 2 && opts[0].t === 'Important only' && opts[1].t === 'Normal' && opts[1].on && !opts.some(o => o.m === 'hardcore'));
+check(`…it opens to ${opts.map(o => o.t).join(', ')} (Normal chosen)`,
+  opts.length === 3 && opts[0].t === 'Important only' && opts[1].t === 'Normal' && opts[2].t === 'Hardcore' && opts[1].on);
+const fit = await page.evaluate(() => { const r = document.getElementById('settings-mode-options')?.getBoundingClientRect(); return [...document.querySelectorAll('#settings-mode-options [data-mode]')].every(b => { const x = b.getBoundingClientRect(); return x.right <= r.right + 1 && x.left >= r.left - 1 && b.scrollWidth <= b.clientWidth + 1; }); });
+check('…the three choices fit the row', fit);
 await page.screenshot({ path: `${out}/message-mode-${theme}.png` });
+// r322 §122.221 Hardcore: saved, with its words
+await page.tap('#settings-mode-options [data-mode="hardcore"]'); await page.waitForTimeout(300);
+const hard = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); return SM.get().settings.messageMode; });
+const hardAbout = await page.evaluate(() => document.getElementById('settings-mode-about')?.textContent.trim());
+check(`choosing Hardcore saves it (${hard}); the row says so (“${await row()}”) with its words (“${hardAbout}”)`, hard === 'hardcore' && (await row()) === 'Hardcore' && /more often/.test(hardAbout) && /winter/.test(hardAbout));
+await page.screenshot({ path: `${out}/message-mode-hardcore-${theme}.png` });
 await page.tap('#settings-mode-options [data-mode="important"]'); await page.waitForTimeout(300);
 const saved = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); return SM.get().settings.messageMode; });
 const about = await page.evaluate(() => document.getElementById('settings-mode-about')?.textContent.trim());

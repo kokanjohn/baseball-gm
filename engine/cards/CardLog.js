@@ -20,6 +20,7 @@ import { _cardActionsHandled } from './ScoutingTips.js';
 import { _ROLE_TOKEN, _profileFits } from './Selection.js';
 import { cardSituation, fitsSituation } from './Situation.js';
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
+import { paceOf } from '../DayPlan.js';   // r322 §122.221 Hardcore's pace
 
 // ─────────────────────────────────────────────────────────────
 // ELIGIBILITY FILTERING
@@ -109,8 +110,19 @@ export function cardRepeatRule(cardId) {
 }
 
 
-/** May this card be dealt again now? (`log`: state.cardLog) */
-function _repeatOk(card, poolName, log, season, nowMs) {
+/**
+ * r322 §122.221 A card's repeat rule at the mode's pace: in Hardcore, a card that comes back and is written in versions
+ * (`parts`: the per-save memory keeps two sends from reading alike) may come back `pace`× as often, at most `pace`× a
+ * season. A story (once a season), a card that's settled and requeued, a card in fixed words, and one that read alike
+ * at Hardcore's pace (`_hardcorePace: false`, the user's limit) keep Normal's rule.
+ */
+export function pacedRule(rule, card, pace) {
+  if (pace <= 1 || !rule || rule.once || rule.requeue || !card?.parts || card._hardcorePace === false) return rule;
+  return { ...rule, gapDays: Math.max(1, Math.round((rule.gapDays || 0) / pace)), max: (rule.max || 1) * pace, paced: true };
+}
+
+/** May this card be dealt again now? (`log`: state.cardLog; `pace`: the mode's, DayPlan.paceOf) */
+function _repeatOk(card, poolName, log, season, nowMs, pace = 1) {
   const DAY = 86_400_000;
   const e = log[card.id];
   const n = e?.n?.[season] || 0;
@@ -121,7 +133,7 @@ function _repeatOk(card, poolName, log, season, nowMs) {
     if (st?.lastMs != null && nowMs - st.lastMs < REPEAT.story * DAY) return false;
   }
   if (!n) return true;
-  const rule = _repeatRule(card, poolName);
+  const rule = pacedRule(_repeatRule(card, poolName), card, pace);
   if (rule.once) return false;
   // A card that comes back (`_requeueCooldown`): settled by a yes — or, `_requeueOnNo: false`, by a no.
   if (rule.requeue && e.choiceSeason === season && (card._requeueOnNo === false ? e.choice !== 'yes' : e.choice === 'yes')) return false;
@@ -181,6 +193,7 @@ export function _filterEligible(pool, context, state, poolName = null) {
   const season = state.seasonNum || 1;
   const log = state.cardLog || {};
   const nowMs = clockNow();
+  const pace = paceOf(state);   // r322 §122.221
   const u = state.userTeam || {};
   const stretch = _stretch(state, context.nextGame);
   let prof = null;   // r219 (read once, when a card asks)
@@ -268,7 +281,7 @@ export function _filterEligible(pool, context, state, poolName = null) {
     // Once-per-season deduplication
     if (card._oncePerSeason && deliveredIds.has(card.id)) return false;
     // How often a card may come back (§122.57): stories once a season, the game day's moments now and then.
-    if (!_repeatOk(card, poolName, log, season, nowMs)) return false;
+    if (!_repeatOk(card, poolName, log, season, nowMs, pace)) return false;
     // The record and the clubhouse
     if (card._requiresBelowFifty && !((u.wins || 0) + (u.losses || 0) >= 10 && (u.wins || 0) < (u.losses || 0))) return false;
     if (card._requiresLoseStreak !== undefined && (u.streak || 0) > card._requiresLoseStreak) return false;

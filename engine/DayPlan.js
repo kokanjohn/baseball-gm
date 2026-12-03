@@ -33,6 +33,16 @@ export const planRuns = (state) => IN_PLAN.has(state?.phase);
 export const planOf = (state) => (state?.settings?.messageMode === MESSAGE_MODES.HARDCORE ? 'hardcore' : 'normal');
 
 /**
+ * r322 §122.221 Hardcore's pace: how much more often the messages that come by choice come (1 in Normal and Important
+ * only). Their gaps are divided by it, their budgets and chances multiplied. Real events aren't paced.
+ */
+export const paceOf = (state) => (planOf(state) === 'hardcore' ? DAY_PLAN.hardcorePace : 1);
+/** A gap in days at the mode's pace (whole days, at least one). */
+export const pacedGap = (state, days) => (days > 0 ? Math.max(1, Math.round(days / paceOf(state))) : days);
+/** A chance at the mode's pace (at most 1). */
+export const pacedChance = (state, p) => Math.min(1, p * paceOf(state));
+
+/**
  * The count a day plans: { n, heavy }. `kind`: 'home' | 'road' | 'off'; `key`: the day (dayKey).
  */
 export function dayTarget(state, kind, key) {
