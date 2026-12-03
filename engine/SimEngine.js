@@ -1099,11 +1099,15 @@ function _simulateHalfInning(slots, bench, pitcherObj, gs, players, fieldMod, is
 }
 
 /**
- * leagueNorms(teams, players)
+ * leagueNorms(teams, players, { atMs })
  * The league's current average active hitter (contact / power / speed — the
  * nine in every lineup) and active pitcher (stuff / control — every rotation
  * and bullpen arm), from effective sub-ratings. Pure; GameEngine computes it
  * when a game starts and passes it in as context.norms.
+ * r321 §122.220 the arms' workload is read as of `atMs` (the game's first pitch; none given: no workload dip). It
+ * used to read the module's `_simAt`, which was whatever game the sim ran last, a look-ahead's included: the same
+ * game started with different norms depending on what had been simulated before it, so the look-ahead's final
+ * score and the real one could differ.
  *
  * @param {Object[]} teams   — user team + league teams
  * @param {Object}   players — registry
@@ -1150,7 +1154,7 @@ const NORM_PITCHER_PRIOR_IP = Object.freeze({
   [PLAYER_GROUP.STARTING_PITCHERS]: 30, [PLAYER_GROUP.BULLPEN]: 10, [PLAYER_GROUP.PITCHER_BENCH]: 5,
 });
 
-export function leagueNorms(teams, players) {
+export function leagueNorms(teams, players, { atMs = null } = {}) {
   const sum = { contact: 0, power: 0, speed: 0, stuff: 0, control: 0, defense: 0 };
   let nh = 0, np = 0, nd = 0;
   const dBy = {}, nBy = {};   // r205 §122.83 the glove by position
@@ -1159,13 +1163,13 @@ export function leagueNorms(teams, players) {
     for (const sl of t.lineupSlots || []) {
       const p = players[sl.playerId];
       if (!ok(p)) continue;
-      sum.contact += _effectiveSR(p, 'contact', playingRating(p, 'contact'), { coached: false });
-      sum.power   += _effectiveSR(p, 'power',   playingRating(p, 'power'), { coached: false });
-      sum.speed   += _effectiveSR(p, 'speed',   playingRating(p, 'speed'), { coached: false });
+      sum.contact += _effectiveSR(p, 'contact', playingRating(p, 'contact'), { coached: false, at: atMs });
+      sum.power   += _effectiveSR(p, 'power',   playingRating(p, 'power'), { coached: false, at: atMs });
+      sum.speed   += _effectiveSR(p, 'speed',   playingRating(p, 'speed'), { coached: false, at: atMs });
       nh++;
       // r205 §122.83 the league's glove: its fielders' (not the DHs'), at their own positions
       if (sl.slot !== 'DH' && p.subRatings?.defense != null) {
-        const g = _effectiveSR(p, 'defense', playingRating(p, 'defense'), { coached: false });
+        const g = _effectiveSR(p, 'defense', playingRating(p, 'defense'), { coached: false, at: atMs });
         sum.defense += g; nd++;
         dBy[sl.slot] = (dBy[sl.slot] || 0) + g; nBy[sl.slot] = (nBy[sl.slot] || 0) + 1;
       }
@@ -1179,8 +1183,8 @@ export function leagueNorms(teams, players) {
       const prior = NORM_PITCHER_PRIOR_IP[p?.group];
       if (!ok(p) || prior == null) continue;
       const w = (p.stats?.ip || 0) + prior;
-      sum.stuff   += w * _effectiveSR(p, 'stuff',   playingRating(p, 'stuff'), { coached: false });
-      sum.control += w * _effectiveSR(p, 'control', playingRating(p, 'control'), { coached: false });
+      sum.stuff   += w * _effectiveSR(p, 'stuff',   playingRating(p, 'stuff'), { coached: false, at: atMs });
+      sum.control += w * _effectiveSR(p, 'control', playingRating(p, 'control'), { coached: false, at: atMs });
       np += w;
     }
   }
@@ -3441,7 +3445,9 @@ function _coachPoints(player, key) {
   return (player.pos === 'RP' ? _staff.rp : _staff.sp)?.[key] || 0;
 }
 
-function _effectiveSR(player, subRatingKey, baseValue, { coached = true } = {}) {
+function _effectiveSR(player, subRatingKey, baseValue, { coached = true, at } = {}) {
+  // (r321 §122.220 `at`: a caller outside a game's sim says when, never the module's last sim)
+  const simAt = at !== undefined ? at : _simAt;
   if (baseValue === null || baseValue === undefined) return 55; // neutral fallback
   let v = baseValue;
   if (coached) v += _coachPoints(player, subRatingKey);
@@ -3452,8 +3458,8 @@ function _effectiveSR(player, subRatingKey, baseValue, { coached = true } = {}) 
   if ((subRatingKey === 'contact' || subRatingKey === 'power') && (player?.wear || 0) >= WEAR.tired)
     v -= Math.min(WEAR.dipMax, WEAR.dip + Math.floor((player.wear - WEAR.tired) / WEAR.dipStep));
   // r161 §122.33 a worn arm (every club alike): stuff and control dip the same way.
-  if ((subRatingKey === 'stuff' || subRatingKey === 'control') && player?.load && _simAt) {
-    const load = armLoad(player, _simAt);
+  if ((subRatingKey === 'stuff' || subRatingKey === 'control') && player?.load && simAt) {
+    const load = armLoad(player, simAt);
     if (load >= WEAR.tired) v -= Math.min(WEAR.dipMax, WEAR.dip + Math.floor((load - WEAR.tired) / WEAR.dipStep));
   }
   return Math.max(40, v);

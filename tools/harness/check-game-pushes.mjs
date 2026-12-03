@@ -7,6 +7,8 @@
 // delay, play resuming, postponed, suspended, our player hurt, the final —
 // must have had its push. Then: the Settings toggles, and the reminder for a
 // game already called off.
+// r321 §122.220 strict again: the look-ahead 10 hours out must match the game as played. (r320 had loosened the final to
+// the last look before first pitch; the cause, the norms reading the last sim's clock, is fixed.)
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { startNewGame, tick, commitGame } from '../../engine/GameEngine.js';
@@ -46,11 +48,6 @@ for (let n = 0; n < N; n++) {
   const all0 = getPushSchedule(SM.get(), clock.get(), L);
   // (the game's own pushes — the weather's messages push under the same alerts, §122.58, and are checked below)
   const items = all0.filter(i => GAME_KINDS.has(i.kind) && String(i.id).startsWith('g:'));
-  // r320 the final score is planned again whenever the club changes after this look (a decision answered or expired, a
-  // roster move): the final push that stands is the last one planned before first pitch. (Taken only at T0 − 10h, a
-  // later change to the club read as a wrong final.)
-  let lastFinal = null;
-  const relook = () => { if (clock.get() < T0) { const f = getPushSchedule(SM.get(), clock.get(), lookAhead(clock.get())).find(i => i.kind === 'final' && String(i.id).startsWith('g:')); if (f) lastFinal = f; } };
   // The toggles, once: all off → no game pushes; final off → no final.
   if (!toggled && items.length) {
     const off = structuredClone(SM.get()); off.push.alerts = { weather: false, calledOff: false, injury: false, final: false, start: false };
@@ -81,7 +78,6 @@ for (let n = 0; n < N; n++) {
     if (g.status === GAME_STATUS.LIVE) { const np = g.plays?.[g.livePlayIndex]; clock.set(Math.max(clock.get() + 1000, np?._timestamp ? np._timestamp + 1000 : clock.get() + 60_000)); }
     else clock.set(Math.max(clock.get() + 10 * 60_000, Math.min(T0, clock.get() + 3 * 3600_000)));
     tick(); releaseDueCards();
-    if (g.status !== GAME_STATUS.LIVE) relook();
   }
   games++; if (process.env.DBG) console.log(n, g0.index, new Date(T0).toISOString(), g?.status, g?._committed, (plays||[]).length, items.length, SM.get().currentGameIndex);
   // Real events (ours), each with its moment.
@@ -122,7 +118,7 @@ for (let n = 0; n < N; n++) {
   const future = future0.filter(x => x.kind !== 'weather' && x.kind !== 'calledOff');
   for (const r of future) {
     tally[r.what.split(' ')[0]] = (tally[r.what.split(' ')[0]] || 0) + 1;
-    const it = (r.kind === 'final' && lastFinal?.deliverAt === r.at ? lastFinal : null) || items.find(i => i.kind === r.kind && i.deliverAt === r.at);
+    const it = items.find(i => i.kind === r.kind && i.deliverAt === r.at);
     if (!it) { bad.push(`game ${g0.index}: no push for the real ${r.what} at ${new Date(r.at).toISOString()}`); continue; }
     samples[r.what.split(' ')[0]] ||= `${it.title} — ${it.body}`;
     // r149 the makeup reads relative to the push ("tomorrow at 4:05 PM"), never a calendar date.

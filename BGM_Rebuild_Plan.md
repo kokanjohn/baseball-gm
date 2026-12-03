@@ -17608,3 +17608,24 @@ They are real situations within their budgets, so the day counts move a little. 
 - screen tests 65 of 65.
 
 **App:** `tfo-v2-r320`.
+
+## §122.220 — r321: the wrong final-score pushes, found and fixed (closes the §122.219 open issue)
+
+**The cause:** `SimEngine.leagueNorms` reads each arm's recent workload (the arm-load dip in `_effectiveSR`). It read the time through the module's `_simAt`, which held the moment of whatever game the sim ran *last*: a look-ahead's game, or whichever same-time league game happened to run before. So the same game started from different league norms depending on what the process had simulated before it. The morning's look-ahead foresaw one final and the game as played ended another. It also split the app: the look-ahead runs in a worker, whose "last sim" differs from the page's.
+
+**The fix:**
+- `leagueNorms(teams, players, { atMs })` passes its moment to every `_effectiveSR` call; `_effectiveSR` takes `{ at }` and falls back to `_simAt` only when it's not given.
+- GameEngine gives the game's own time at each caller: the user's game, a resumption, a league game's start, the All-Star game. MarketEngine and LeagueFactory pass none (no workload dip there, the same every time).
+- No GM-visible rule changed. Results differ slightly from r320 because the norms no longer depend on the order of the sims.
+
+**Checks:**
+- **check-game-pushes** strict again (the r320 loosening is gone): the final foreseen 10 hours out must match the game as played. Passes on seeds 1, 2 and 3 (70 games each).
+- **New, check-lookahead-pure:** (1) the norms are the same whatever was simulated before them (fails on r320's code); (2) two runs of 40 games in separate processes, one taking a look-ahead every half hour and one not, end every game the same with the same messages.
+
+**Checks run:**
+- all 116 `check-*.mjs`;
+- the records kept again (the results moved with the norms);
+- the season harness 3,832/3,832;
+- screen tests 65 of 65.
+
+**App:** `tfo-v2-r321`.

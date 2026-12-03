@@ -792,7 +792,7 @@ function _simOurGame(state, game) {
     opponentTeam,
     players,
     { phase: state.phase, isSpring, winProb, scout: _scoutFor(state, game, opponentTeam, isSpring), edges: _edgesFor(state, game, isSpring),
-      norms: leagueNorms([userTeam, ...(state.leagueTeams || [])], players), weather: wx?.sim || null,
+      norms: leagueNorms([userTeam, ...(state.leagueTeams || [])], players, { atMs: game.gameTime }), weather: wx?.sim || null,   // r321 §122.220 as of first pitch
       staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, game, true), injuryYear: baseballYear(state),
       holdIds: _savedForLater(state, game) }
   );
@@ -2566,7 +2566,7 @@ function _resumeGame(ref, atMs) {
     const [first, second] = isUser ? [st.userTeam, club(g.opponentId)] : [club(t.homeId), club(t.awayId)];
     const sim = generateResumption(isUser ? g : { ...g, isHome: true }, first, second, st.players, {
       resumeState: g.resumeState, partOne: g.plays, liveLineups: g.liveLineups || {}, phase: st.phase, isSpring: !!g.isSpring,
-      norms: leagueNorms([st.userTeam, ...(st.leagueTeams || [])], st.players),
+      norms: leagueNorms([st.userTeam, ...(st.leagueTeams || [])], st.players, { atMs: g.gameTime }),   // r321 §122.220
       staff: Coach.staffEffects(st.userTeam?.coachingStaff),
       rand: _gameDice(st, g, isUser, 'resume'), injuryYear: baseballYear(st),
       edges: isUser ? (g._edges || null) : null,   // r316 §122.211 the game's own, from its first pitch
@@ -2689,7 +2689,7 @@ function _startLeagueGame(date, i) {
     { ...cg, isHome: true, weather: null, fieldCondition: null, ...(wx?.record || {}) },
     home, away, state.players,
     { phase: state.phase, isSpring: !!cg.isSpring,
-      norms: leagueNorms([state.userTeam, ...state.leagueTeams], state.players), weather: wx?.sim || null,
+      norms: leagueNorms([state.userTeam, ...state.leagueTeams], state.players, { atMs: cg.gameTime }), weather: wx?.sim || null,   // r321 §122.220
       staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, cg, false), injuryYear: baseballYear(state) }
   );
   StateManager.mutate(s => {
@@ -2995,7 +2995,7 @@ function _startAllStarGame(date, i) {
     { ...cg, isHome: true, weather: null, fieldCondition: null, ...(wx?.record || {}) },
     home, away, state.players,
     { phase: state.phase, isSpring: false, exhibition: true,
-      norms: leagueNorms([state.userTeam, ...state.leagueTeams], state.players), weather: wx?.sim || null,
+      norms: leagueNorms([state.userTeam, ...state.leagueTeams], state.players, { atMs: cg.gameTime }), weather: wx?.sim || null,   // r321 §122.220
       staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, cg, false) }
   );
   StateManager.mutate(s => {
