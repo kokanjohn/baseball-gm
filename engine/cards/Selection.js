@@ -159,11 +159,12 @@ export function _selectCards(eligible, context, state, maxCount) {
  * claim while the veteran is on waivers, a signing once they've cleared and been released.
  */
 const ANGLE_PICKERS = {
+  // (r324 §122.224 the base text is the waivers case: no angle for it. 'waivers' named an angle b2 doesn't have, a warning)
   dfa: (state) => {
     const onWaivers = (state.waiverPool || []).some(id => { const p = state.players?.[id]; return p && p._waivedBy && p._waivedBy !== 'user' && !p._userClaim; });
-    if (onWaivers) return 'waivers';
+    if (onWaivers) return null;
     const released = (state.freeAgentPool || []).some(id => { const p = state.players?.[id]; return p && p._faFrom && p._faFrom !== 'user'; });
-    return released ? 'released' : 'waivers';
+    return released ? 'released' : null;
   },
 };
 

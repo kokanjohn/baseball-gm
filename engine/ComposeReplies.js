@@ -1384,7 +1384,7 @@ W.sc_offer = (f, r, who, arg) => {
   // How they'll take it (the scouts' read), our side's limits in it.
   out.push(scoutRead(offer, st, team.id, ourSideBlocker(st, offer)).join(' '));
   out.push(`On payroll: ${payrollWords(f, offer)}`);
-  out.push(`We can make the offer as it stands — ${team.name} answers on their own clock — adjust it first, or leave it.`);
+  out.push(`We can make the offer as it stands — ${team.name} will answer on their own clock — adjust it first, or leave it.`);   // r324 (a plural name)
   return {
     body: out,
     memo: { playerIds: ids },

@@ -246,10 +246,13 @@ export function compose(def, state, atMs, angle = null) {
     };
     const parts = {};
     for (const [name, list] of Object.entries(def.parts || {})) parts[name] = choose(`@${name}`, list);
+    // r324 §122.224 a version that recalls the party's moment ({party_moment}) is chosen when there is one (h.recall), so
+    // its words come from the same memory here. Before, only around the game passed them in, and a pool message (fr3)
+    // that drew that version went out unfilled and was dropped.
     const join = (text, field) => String(text).replace(PART_REF, (_, name) => {
       if (!(name in parts)) throw new Error(`'${field}' joins in {@${name}}, which isn't a part`);
       return parts[name];
-    });
+    }).replace(/\{party_moment\}/g, (m) => h.moment || m);
     const out = { ...def };
     delete out.parts; delete out.from;
     for (const f of TEXT_FIELDS) {

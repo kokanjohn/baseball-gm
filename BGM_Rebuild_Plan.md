@@ -17748,3 +17748,28 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 **Checks run:** all 117 `check-*.mjs`; the records (hardcore-1 kept again, 1,248 → 1,185 messages: the lower ceiling; the other three match); the season harness 3,834/3,834; screen tests 64 of 65 (test-radar-frames, as above).
 
 **App:** `tfo-v2-r323`.
+
+## §122.224 — r324: the quick fixes from §122.223's list
+
+1. **fr3 (the Booster Club's youth camp) is no longer dropped.**
+   - The cause: a version that recalls the party's moment (`when: { recall: true }`) is chosen whenever the memory has one, but `{party_moment}` was filled only by around the game, which passes it in. A pool message that drew that version (fr3) went out unfilled and was dropped. It was seen in every run since r298.
+   - The fix: `MessageParts.compose` fills `{party_moment}` from the same memory it chose by.
+   - **The recall versions that speak warmly now need a warm standing** (`standing: 'warm'`): fr3's "The kids still talk about…", and the charity visit's and the sponsor's (r322). A cool party's moment is a slight ("the youth camp you passed on"), which those lines can't carry. The memory set's cool lines were written for slights, and fr2 and o3 already had `standing: 'warm'`.
+   - Checked on states built by hand: with warm boosters, fr3's recall version reads "The kids still talk about the youth camp. We'd like to do it again." With cool boosters it's never picked. None is unfilled or dropped.
+2. **Plural club names:** a trade offer read "the Harborview Gulls answers". The three lines (LeagueTradeCards ×2, ComposeReplies) now say "will answer", right for either.
+3. **b2 (the DFA claim):** the angle picker asked for a `waivers` angle the message doesn't have (its base text is the waivers case), a console warning on every send. It now asks for none then, and `released` when they've cleared.
+
+**Records** kept again, changed on purpose: contender-2 1,866 → 1,870 messages (fr3 arriving), ember-1 958, important-1 898, hardcore-1 1,185. The trade offers' closing wording changed, and the charity visits' and sponsors' versions are drawn differently now that their recall lines need a warm standing.
+
+**What's next** (the order to keep to):
+1. **New sets for road and off days, both modes** (earmarked, §122.223): Hardcore plays 6.1 on the road and 3.4 off, Normal 4.8 and 2.9. A survey of what exists first; each a real situation with a GM reason.
+2. **Notices into decisions** (§122.213): still 16–19% of game-day messages and about a third of the postseason's.
+3. **More versions for the roster clock's frequent messages** (roster_need, open_spots, injury_act1, cb_work, rest_ask, manager_fill): they still read alike now and then (about 116 pairs over four seasons).
+4. **Small, from r289:**
+   - Roster advice quotes OVR while deciding on the value at the spot (LineupAdvice).
+   - Five checks start at the real clock (check-diamonds, check-promises, check-injury-decision, check-scouting-director, check-trade-advice).
+5. **Test environment:** test-radar-frames can't run in a cloud session.
+
+**Checks run:** all 117 `check-*.mjs`; the records kept again; the season harness 3,834/3,834; screen tests 64 of 65. test-radar-frames can't run here, as before. test-push-seen-ui hit one aborted reload in the full run and passed on two runs alone.
+
+**App:** `tfo-v2-r324`.

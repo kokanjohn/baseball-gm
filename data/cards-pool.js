@@ -1045,7 +1045,7 @@ export const DECISIONS_POOL = [
        'We\'re proposing a youth baseball camp under the franchise banner.',
        'We\'d like to run a youth baseball camp this summer, free for families who can\'t pay, with the club\'s name on it.',
        'An idea for the kids in town: a youth baseball camp and clinic, run under the franchise banner.',
-       { text: 'The kids still talk about {party_moment}. We\'d like to do it again.', when: { recall: true } },
+       { text: 'The kids still talk about {party_moment}. We\'d like to do it again.', when: { recall: true, standing: 'warm' } },   // r324 a good moment only
      ],
      ask: [
        'We need a {camp_cost} contribution for equipment, field insurance and staffing, and we project {camp_revenue} back in registration fees and sponsorship.',

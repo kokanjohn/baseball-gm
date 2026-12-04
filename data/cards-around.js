@@ -1056,7 +1056,7 @@ export const AROUND_POOL = [
         '{party_name_cap} asked whether a few of our players could visit.',
         'A request from {party_name}: a visit from some of our players.',
         '{party_name_cap} wrote to us about a visit from the club.',
-        { text: '{party_name_cap} still talks about {party_moment}, and they\'ve asked again.', when: { recall: true } },
+        { text: '{party_name_cap} still talks about {party_moment}, and they\'ve asked again.', when: { recall: true, standing: 'warm' } },
       ],
       ask: [
         'Three or four players for a couple of hours: the kids, some photos, a few signed balls.',
@@ -1150,7 +1150,7 @@ export const AROUND_POOL = [
         '{party_name_cap} has clients in their suite for {host_game}.',
         '{party_name_cap} is hosting clients at {host_game} and called us.',
         'A request from {party_name}: they have a suite full of clients for {host_game}.',
-        { text: 'After {party_moment}, {party_name} asked again: clients in the suite for {host_game}.', when: { recall: true } },
+        { text: 'After {party_moment}, {party_name} asked again: clients in the suite for {host_game}.', when: { recall: true, standing: 'warm' } },
       ],
       ask: [
         'They\'d like {host_player} to stop by after the game: handshakes, photos, ten minutes.',

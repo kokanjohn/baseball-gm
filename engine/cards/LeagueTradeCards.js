@@ -71,9 +71,10 @@ export function _deliverIdea(st, { key, teamId, deal, subject, preview, lead, af
     subject, preview,
     // r306/r307 §122.201 the closing in versions, from the message's own dice (every one: as it stands, adjust, or pass)
     body: `${lead} ${what} ${after ? `${after} ` : ''}`
-        + say([`We can make the offer as it stands — ${team.name} answers on their own clock — adjust it first, or pass.`,
+        // (r324 §122.224 "will answer": a club's name is often plural, "the Harborview Gulls answers" read wrong)
+        + say([`We can make the offer as it stands — ${team.name} will answer on their own clock — adjust it first, or pass.`,
                `We can send it as it stands, adjust it first, or pass. ${team.name} will answer on their own clock.`,
-               `Send it as it is, change it first, or pass; ${team.name} answers when they answer.`], 'neutral', wordsFor(st, `lt:${key}`)),
+               `Send it as it is, change it first, or pass; ${team.name} will answer when they're ready.`], 'neutral', wordsFor(st, `lt:${key}`)),
     yesLabel: 'Make the Offer', noLabel: 'Pass',
     autoResolve: 'roster', expiresAtMs: atMs + 2 * 86_400_000,
     _rosterKey: key, _ideaTeamId: teamId, _ideaOffer: offer,
