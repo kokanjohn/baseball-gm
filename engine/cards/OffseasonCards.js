@@ -26,7 +26,8 @@ import { dice, diceSeed, eventRand, withDice } from '../Dice.js';
 import { primaryPos, posLabel, eligibleAt, keepNeed, startsAt } from '../Positions.js';
 import { _cardsWithKey, _day, _deliverAt, _hand, _rosterCard } from './Delivery.js';
 import { _dealRef, _deliverIdea, _deliverWatchCard, _ref, _sameRole } from './LeagueTradeCards.js';
-import { _deliverNotice, _managerName, _ourNews } from './RosterCards.js';
+import { _deliverNotice, _deliverResult, _managerName, _ourNews } from './RosterCards.js';
+import { step, MOVE_ON } from '../Results.js';   // r329 §122.230
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 
 // ─────────────────────────────────────────────────────────────
@@ -704,12 +705,16 @@ export function _deliverTeachReport(ev, atMs) {
     : ev.gained <= 0 ? `We put in ${ev.days} days at ${at} with ${p.name} and it didn't take. Some players just don't settle in at a new spot.`
     : ev.took >= ev.days ? `${p.name} took to ${at}: every day of reps stuck. ${p.name} is steadier there now.`
     : `${p.name} took to some of it: ${ev.took} of ${ev.days} days stuck. Steadier at ${at} than before, not finished.`;
-  return _deliverNotice(`teach:done:${ev.playerId}:${ev.pos}:${ev.atMs}`, {
-    cardId: 'teach_report', sender: _benchCoach(st), avatar: '🧢', tag: 'DEVELOPMENT', _playerIds: [p.id], _targetPlayerId: p.id,
+  // r329 §122.230 the next step: more reps when it didn't fully take (or move on); when it did, Thank You or well done
+  const done = ev.reason === 'eligible' || ev.took >= ev.days;
+  const choices = done ? { yes: step('praise', { name: p.name }), no: { thanks: 'benchCoach' } }
+    : { yes: step('teach', { name: p.name, raw: { pos: ev.pos, odds: ev.odds } }), no: { label: MOVE_ON.teach } };
+  return _deliverResult(`teach:done:${ev.playerId}:${ev.pos}:${ev.atMs}`, {
+    cardId: 'teach_report', sender: _benchCoach(st), avatar: '🧢', tag: 'DEVELOPMENT', _playerIds: [p.id], _targetPlayerId: p.id, _thanksWho: 'benchCoach',
     subject: ev.gained > 0 ? `${p.name} at ${ev.pos}` : `${p.name} at ${ev.pos}: it didn't take`,
     preview: ev.gained > 0 ? `The position work is done: steadier at ${at}.` : 'The position work is done.',
     body: `${how}${ev.reason === 'eligible' ? '' : `\n\n${n ? `${n} of ten starts at ${ev.pos} so far.` : `Ten starts at ${ev.pos} makes it official.`}`}`,
-  }, atMs);
+  }, choices, atMs);
 }
 
 
@@ -878,13 +883,19 @@ export function _deliverSimReport(ev, atMs) {
   const pc = st.userTeam?.coachingStaff?.pitchingCoach;
   const sender = pc?.name && !pc.vacant ? pc.name : 'Pitching Coach';
   const ready = ev.stretch >= 3;
-  return _deliverNotice(`sim:done:${ev.playerId}:${ev.atMs}`, {
-    cardId: 'sim_report', sender, avatar: '⚾', tag: 'DEVELOPMENT', _playerIds: [p.id], _targetPlayerId: p.id,
+  // r329 §122.230 ready: into the rotation now, or the bullpen for now (already in it: Thank You or well done); part of
+  // the way: more sim games, or leave it there
+  const inRot = (st.userTeam?.rotation?.order || []).includes(p.id);
+  const choices = !ready ? { yes: step('sim', { name: p.name }), no: { label: MOVE_ON.sim } }
+    : inRot ? { yes: step('praise', { name: p.name }), no: { thanks: 'pitchingCoach' } }
+    : { yes: step('rotation', { name: p.name }), no: { label: MOVE_ON.ready } };
+  return _deliverResult(`sim:done:${ev.playerId}:${ev.atMs}`, {
+    cardId: 'sim_report', sender, avatar: '⚾', tag: 'DEVELOPMENT', _playerIds: [p.id], _targetPlayerId: p.id, _thanksWho: 'pitchingCoach',
     subject: ready ? `${p.name} is stretched out` : `${p.name}'s sim games`,
     preview: ready ? 'Ready to start.' : `Stretched out ${ev.stretch} of 3.`,
     body: ready ? `${p.name} got through the sim games and has a starter's length now. ${(st.userTeam?.rotation?.order || []).includes(p.id) ? `${p.name} can go deep the next time through the rotation` : `Put ${p.name} in the rotation when you're ready`}; three starts makes it official.`
                 : `${p.name} missed some of the sim games and is only part of the way there: a start would run short.`,
-  }, atMs);
+  }, choices, atMs, { yes: step('praise', { name: p.name }), no: { thanks: 'pitchingCoach' } });
 }
 
 

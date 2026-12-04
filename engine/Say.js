@@ -24,7 +24,7 @@ export function toneOf(rel) {
   return rel >= TONE_WARM ? 'warm' : rel <= TONE_COOL ? 'cool' : 'neutral';
 }
 
-export const REL_FIELD = Object.freeze({ groundskeeper: 'groundskeeperRelationship', ticketOffice: 'ticketOfficeRelationship', travel: 'travelRelationship' });   // (r328 §122.228 the Travel Coordinator)
+export const REL_FIELD = Object.freeze({ groundskeeper: 'groundskeeperRelationship', ticketOffice: 'ticketOfficeRelationship', travel: 'travelRelationship', physician: 'physicianRelationship' });   // (r328 §122.228 the Travel Coordinator; r329 the Team Physician)
 
 export function staffRel(state, who) {
   const u = state?.userTeam;

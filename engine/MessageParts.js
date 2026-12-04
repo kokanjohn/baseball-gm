@@ -367,7 +367,7 @@ export function partsProblems(def) {
   }
   for (const f of TEXT_FIELDS) if (def?.[f] != null) checkList(f, def[f]);
   // r300 §122.189 a notice (no decision: Understood) has its own two: what happened, and what follows
-  for (const name of (def?._toastOnly ? NOTICE_PARTS : CORE_PARTS)) {
+  for (const name of (def?._toastOnly || def?._result ? NOTICE_PARTS : CORE_PARTS)) {   // (r329 a result too: what happened, what follows; its choices are its labels)
     const n = Array.isArray(parts[name]) ? parts[name].length : parts[name] != null ? 1 : 0;
     if (n < MIN_VERSIONS) out.push(`${id}.parts.${name}: ${n} version${n === 1 ? '' : 's'} (at least ${MIN_VERSIONS})`);
   }

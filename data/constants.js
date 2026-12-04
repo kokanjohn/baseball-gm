@@ -1870,6 +1870,8 @@ export const CITY = Object.freeze({
  * `troubleChance` of trouble; a field left uncovered costs `repairShare` of the fee to patch.
  */
 export const CALENDAR = Object.freeze({
+  // r329 §122.230 after an event: a gift for the organizer ($K; a small event's), or making it right after trouble
+  doneGiftK: 3, doneGiftSmallK: 2, doneMendK: 5,
   yearly: 4, fresh: 4, once: 2,
   leadBig: 56, leadSmall: 28,
   parkingHit: -0.06, parkingShuttle: -0.015,

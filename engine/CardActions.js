@@ -36,7 +36,8 @@ import { reportSummary } from './FaWatch.js';   // r204 §122.82
 import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
 import { startPromo, post as postMoney, canSpend } from './FinanceEngine.js';   // r169
 import { PROMOTIONS, PROFILE, AROUND as AROUND_C, HOMESTAND_PREP, DAY_REPORT } from '../data/constants.js';
-import { REL_FIELD } from './Say.js';   // r328 §122.228 (Thank You)   // r169, r219, r319, r320
+import { REL_FIELD } from './Say.js';   // r328 §122.228 (Thank You)
+import { toggleStar } from './Starred.js';   // r329 §122.230   // r169, r219, r319, r320
 import { drainageLevel, startDrainage } from './FieldCare.js';   // r170
 import { homeMorning } from './AwayDays.js';   // r217 §122.96
 import { isRetiring, oneMoreOdds, stayOneMore } from './Retirement.js';   // r222 §122.101
@@ -184,6 +185,25 @@ const reportOption = {
       case 'checkout': pay('A late checkout on getaway day'); morale(R.checkoutMorale); return [];
       default: return [];
     }
+  },
+};
+
+/**
+ * r329 §122.230 a result's next step (Results.step): praise (its morale is the card's yesEffect), shop the player (the
+ * scouting director calls around: a Compose reply), star a player who left (Starred).
+ */
+const resultOption = {
+  feasible(st, c) {
+    const p = st.players[c._targetPlayerId];
+    if (c._resultOpt === 'shop') return !!p && p.teamId === 'user';
+    if (c._resultOpt === 'star') return !!p && p.teamId !== 'user';
+    return true;
+  },
+  apply(d, c, atMs) {
+    const p = d.players[c._targetPlayerId];
+    if (c._resultOpt === 'shop' && p) return [{ type: 'SCHEDULE_COMPOSE', topic: 'sc_shop', channel: 'scouting', label: `What could we get for ${p.name}?`, arg: { playerId: p.id }, atMs }];
+    if (c._resultOpt === 'star' && p && !d.starred?.[p.id]) toggleStar(d, p.id, atMs);
+    return [];
   },
 };
 
@@ -972,6 +992,7 @@ export const CARD_ACTIONS = Object.freeze({
   promo_night:          promoNight,   // r322 §122.221
   report_thanks:        thanks,          // r328 §122.228 the day reports (and, from r329, any message's Thank You)
   report_option:        reportOption,
+  result_option:        resultOption,    // r329 §122.230 a result's next step
   hosts_favor_yes:      hostsFavor(true),    // r327 §122.227 the home club's favor: rapport with them
   hosts_favor_no:       hostsFavor(false),
   promo_more:           promoChange((n) => { n.fill += AROUND_C.promo.moreFill; n.more = true; }),

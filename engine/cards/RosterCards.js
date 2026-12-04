@@ -31,6 +31,7 @@ import { _cardsWithKey, _clock, _day, _deliverAt, _hand, _randBetween, _rosterCa
 import { _uuid } from './Helpers.js';
 import { rehabDue, rehabMoments, rehabReport } from '../Rehab.js';   // r305 §122.198
 import { say, wordsFor, staffTone, STAFF_CLOSE } from '../Say.js';   // r306 §122.200
+import { asResult, step, MOVE_ON } from '../Results.js';   // r329 §122.230
 import { REHAB } from '../../data/constants.js';
 import { _leagueTradeCards } from './LeagueTradeCards.js';
 import { _adviceHeld, _adviceWatch, _f3, _lineNow, _lineupNudges, _nextStarter, _restWatch } from './LineupAdvice.js';
@@ -750,11 +751,12 @@ function _rehabCards(atMs) {
       if (asked) continue;
       const at = Math.min(m.midAt, atMs);
       const lines = rehabReport(p0, at, (t) => _day(t, at), dice(diceSeed(StateManager.get()), 'rehab-mid', key));
-      if (_deliverNotice(`rehab:mid:${key}`, {
-        cardId: 'rehab_mid', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'normal', _targetPlayerId: p0.id,
+      // (r329 §122.230 Thank You, or a word to the player from the GM)
+      if (_deliverResult(`rehab:mid:${key}`, {
+        cardId: 'rehab_mid', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'normal', _targetPlayerId: p0.id, _thanksWho: 'physician',
         subject: say([`${p0.name}: halfway through the rehab`, `How ${p0.name}'s rehab is going`, `${p0.name}'s rehab, so far`], 'neutral', wordsFor(StateManager.get(), `rehab:mid:${key}`)),
         preview: lines[0], body: lines.join(' '),
-      }, at)) delivered++;
+      }, { yes: step('praise', { name: p0.name, label: [`Send ${p0.name} Our Best`, `Tell ${p0.name} We're Waiting on Them`, `A Word to ${p0.name} From Me`] }), no: { thanks: 'physician' } }, at)) delivered++;
       continue;
     }
     // the decision
@@ -801,6 +803,24 @@ export function _deliverNotice(key, fields, atMs) {
     _rosterKey: key, _raw: {},
     ...fields,
   });
+  return _deliverAt(card, atMs);
+}
+
+
+/**
+ * r329 §122.230 _deliverResult(key, fields, choices, atMs, alt) — a result of the GM's decision, as a decision
+ * (Results.asResult): the next step it offers, or Thank You. When the step can't happen now, `alt`'s choices; failing
+ * those, Thank You or tell the player well done. Unanswered, nothing happens (it lapses in a day).
+ */
+export function _deliverResult(key, fields, choices, atMs, alt = null) {
+  const state = StateManager.get();
+  if (_cardsWithKey(state, key).length) return null;
+  const words = wordsFor(state, `result:${key}`);
+  const pick = (xs) => say(xs, 'neutral', words);
+  const make = (c) => _rosterCard(state, asResult({ tag: 'ROSTER', type: 'normal', expiresAtMs: atMs + 24 * 3600_000, _rosterKey: key, _raw: {}, ...fields }, c, pick));
+  let card = make(choices);
+  if (!cardFeasible(state, card) && alt) card = make(alt);
+  if (!cardFeasible(state, card)) card = make({ yes: step('praise', { name: state.players[fields._targetPlayerId]?.name || 'them' }), no: { thanks: fields._thanksWho || null } });
   return _deliverAt(card, atMs);
 }
 
@@ -962,13 +982,13 @@ function _rosterEventCards(ev, atMs) {
     } else if (ev.type === 'REHAB_SETBACK' && ev.teamId === 'user') {
       // r305 §122.198 straight back, and it flared up at the last workout
       const st = StateManager.get(), p = st.players[ev.playerId];
-      if (p && _deliverNotice(`rehab:setback:${p.id}:${p.injury?.injuredAt}`, {
-        cardId: 'rehab_setback', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'urgent', _targetPlayerId: p.id,
+      if (p && _deliverResult(`rehab:setback:${p.id}:${p.injury?.injuredAt}`, {   // (r329 §122.230 Thank You, or a word to the player)
+        cardId: 'rehab_setback', tag: 'INJURY', sender: 'Team Physician', avatar: '🩺', type: 'urgent', _targetPlayerId: p.id, _thanksWho: 'physician',
         subject: say([`${p.name} felt it again`, `A setback for ${p.name}`, `${p.name} isn't ready yet`], 'neutral', wordsFor(st, `rehab:setback:${p.id}:${p.injury?.injuredAt}`)),
         preview: `A setback in the last workout: ${p.name} needs about ${ev.days} more days.`,
         body: `${p.name} felt the ${String(p.injury?.label || 'injury').toLowerCase()} again in the last workout before coming back. `
             + `It isn't a new injury, but we have to back off: about ${ev.days} more days on the injured list. ${p.name} is now eligible ${_day(p.injury.eligibleAt, ev.atMs ?? atMs)}.`,
-      }, ev.atMs ?? atMs)) delivered++;
+      }, { yes: step('praise', { name: p.name, label: [`Tell ${p.name} to Take the Time`, `A Word to ${p.name}: No Rush`, `Send ${p.name} Our Best`] }), no: { thanks: 'physician' } }, ev.atMs ?? atMs)) delivered++;
     } else if (ev.type === 'DEV_DONE' && ev.teamId === 'user') {
       if (_deliverDevelopmentReport(ev, ev.atMs ?? atMs)) delivered++;
     } else if (ev.type === 'SIM_DONE') {

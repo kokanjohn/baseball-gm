@@ -26,7 +26,8 @@ import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
 import { _applyLeagueTradeAction } from './LeagueTradeCards.js';
 import { _applyOffseasonAction, _who } from './OffseasonCards.js';
 import { _addDropChoices, _applyCardAction } from './PlayerCards.js';
-import { _act2Time, _deliverNotice, _managerName, _needFor, _ourNews, _restoreSpot, _sendDownChoices, _whoHasSpot, deliverInjuryAct2 } from './RosterCards.js';
+import { _act2Time, _deliverNotice, _deliverResult, _managerName, _needFor, _ourNews, _restoreSpot, _sendDownChoices, _whoHasSpot, deliverInjuryAct2 } from './RosterCards.js';
+import { step, MOVE_ON } from '../Results.js';   // r329 §122.230
 import { _applyTalkAction } from './TradeOffers.js';
 import { _applyFinanceAction, _applyWeatherAction } from './WeatherCards.js';
 
@@ -153,12 +154,19 @@ function _deliverWorkReport(st, p, ev, atMs) {
     : ev.profile === 'slow' ? `It took a while, but it came: ${list(parts)}.`
     : `It went about the way I expected: ${list(parts)}.`;
   const who = ev.owner === 'program' ? 'The program' : 'The work';
-  return _deliverNotice(`work:${ev.planId}`, {
-    cardId: 'work_report', tag: 'DEVELOPMENT', sender, avatar: '📈', type: moved ? 'good' : 'normal',
+  // r329 §122.230 the next step: it didn't take — another round of the coach's work, or move on; it did (or a program,
+  // the scouting director's) — Thank You, or tell the player well done
+  const thanksWho = ev.owner === 'program' ? 'scoutingDirector' : ev.owner;
+  const flop = ev.profile === 'flop' || ev.realized < ev.planned * 0.4;
+  const choices = flop && ev.owner !== 'program'
+    ? { yes: step('work', { name: p.name, raw: { skill: ev.keys[0], owner: ev.owner, gain: Math.max(0.5, ev.planned || 1), source: 'work_again' } }), no: { label: MOVE_ON.work } }
+    : { yes: step('praise', { name: p.name }), no: { thanks: thanksWho } };
+  return _deliverResult(`work:${ev.planId}`, {
+    cardId: 'work_report', tag: 'DEVELOPMENT', sender, avatar: '📈', type: moved ? 'good' : 'normal', _targetPlayerId: p.id, _thanksWho: thanksWho,
     subject: `${p.name}'s ${list(ev.keys)} — the results`, _playerIds: [p.id],
     preview: how,
     body: `${who} with ${p.name} on ${list(ev.keys)} is done. ${how} ${p.name} is OVR ${p.ovr} now.`,
-  }, atMs);
+  }, choices, atMs);
 }
 
 export function list(xs) { return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`; }

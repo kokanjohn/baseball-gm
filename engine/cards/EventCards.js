@@ -164,8 +164,14 @@ export function deliverEventSteps(context = {}) {
     const after = new Date(days[days.length - 1] + DAY); after.setHours(10, 0, 0, 0);
     if (after.getTime() > horizon) continue;
     const o = Cal.outcome(st, evNow);
-    const card = send(st, evNow, 'done', after.getTime(), { values: { result_line: o.line, result_line_cap: o.lineCap, take: o.takeK ? kFmt(o.takeK) : 'nothing but the goodwill' } }, {
-      party: edef.party || undefined, partyW: o.trouble ? { yes: -1, no: -1, ignored: -1 } : o.good ? { yes: 1.5, no: 1.5, ignored: 1.5 } : { yes: 0.5, no: 0.5, ignored: 0.5 },
+    // r329 §122.230 how it went, as a decision: a gift for the organizer (warmer with them), or Thank You; after trouble,
+    // make it right with them, or leave it there. (Unanswered: as it was, the organizer's memory of how it went.)
+    const giftK = o.trouble ? CALENDAR.doneMendK : o.good ? CALENDAR.doneGiftK : CALENDAR.doneGiftSmallK;
+    const card = send(st, evNow, 'done', after.getTime(), { values: { result_line: o.line, result_line_cap: o.lineCap, take: o.takeK ? kFmt(o.takeK) : 'nothing but the goodwill', gift: kFmt(giftK) }, amountsK: { gift: giftK } }, {
+      autoResolve: 'skip', _toastOnly: false, _result: true, _gmReason: 'relations', _budgetCost: 'gift', _noRec: true,
+      ...(o.trouble ? { yesLabel: ['Make It Right With Them ({gift})', 'Smooth It Over ({gift})', 'Send an Apology and a Gift ({gift})'], noLabel: ['Leave It There', 'Let It Go', 'Move On'] }
+                    : { yesLabel: ['Send {organizer} a Gift ({gift})', 'A Thank-You Gift ({gift})', 'Flowers and a Note ({gift})'], noLabel: 'Thank You' }),
+      party: edef.party || undefined, partyW: o.trouble ? { yes: 0, no: -1, ignored: -1 } : o.good ? { yes: 2.5, no: 1.5, ignored: 1 } : { yes: 1.5, no: 0.5, ignored: 0.5 },
       ...(o.good && edef.size === 'big' ? { partyBig: true } : {}),
       partyMoment: o.good ? { any: `${Cal.eventFacts(st, evNow).values.event} at the ballpark` } : o.trouble ? { any: `the trouble at ${Cal.eventFacts(st, evNow).values.event}` } : undefined,
     });

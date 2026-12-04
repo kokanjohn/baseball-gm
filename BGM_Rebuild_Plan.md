@@ -18037,9 +18037,70 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 - Screen tests: 65 of 66. test-radar-frames can't run here; test-push-seen-ui passed on its second run (flaky under load).
 
 **What's next** (the order to keep to):
-1. **The user's call: road days over the ceiling** (6.1 against 5–6 in Normal). Options: accept it (the report replaced the weather's notices and is a decision); fold getaway day into the road report's option; or make the day plan leave room for the report on road days (fewer other messages).
+1. ~~The user's call: road days over the ceiling~~ **Accepted (the user, Dec 4):** road days stay at 6.1 (Normal) and 7.2 (Hardcore), a little over 5–6 and 6–7. The report replaced the weather's notices and is a decision.
 2. r329: the results of the GM's decisions (cb_work, rehab, teaching, the calendar's events, the owner's orders), with Thank You for players and parties.
 3. r330: flavor and briefings (the rivals' history, milestones, off-day and road color; retire "A quiet day").
 4. r331: consequences.
 
 **App:** `tfo-v2-r328`. `engine/DayReports.js` and `engine/cards/DayReportCards.js` precached.
+
+## §122.230 — r329: the results of the GM's decisions, as decisions (§122.228's choice 2)
+
+**The user (Dec 4):** the road days' overage from r328 is accepted (§122.229's item 1). Go on to the next release.
+
+**The rule** (`engine/Results.js`, pure: `asResult`, `step`, `MOVE_ON`):
+- A result offers its real next step when there is one.
+- The other answer is Thank You (it warms the sender), or a way to move on worded to the situation. The moving-on words come in versions for each situation (the work, the position work, the sim games, the rotation, giving a player time), never the same words every time.
+- A result with no next step offers Thank You, or telling the player well done (morale +1).
+- Unanswered, it lapses with nothing. No recommendation.
+- **The steps:**
+  - Another round of the work (`coach_work`: the same skill and coach, at the price it was approved for).
+  - More position work (`teach_position`), more sim games (`sim_games`), or into the rotation now (`move_bp_to_rotation`).
+  - Shop the player (`result_option` shop: the scouting director's "What could we get for…?" reply).
+  - Star a player who left (Starred), or tell the player well done.
+- **When the step can't happen now** (the coach busy, the player away, not stretched far enough), the result offers Thank You or well done instead. It isn't dropped.
+
+**Made decisions:**
+- **The callbacks** (`Callbacks.js`; every one that was news):
+  - The flight home: tell them it was our pleasure, or Thank You (the manager).
+  - A slump turned around, or the bigger role given: well done, or Thank You.
+  - Since a trade, a re-signing or a signing: going fine, well done or Thank You (the scouting director); not going well, shop them, or give them time.
+  - A player we let go, playing elsewhere: star them, or Thank You.
+  - The work, and winter ball: another round, or Thank You when it took, or move on when it didn't.
+- **The work report** (ScoutingTips): it didn't take, another round or move on; it did (or the complex's program did), well done or Thank You.
+  - The work callback no longer fires for work a coach or the complex did, since the work report covers it. In play, the callbacks were all for card-started work.
+- **The Bench Coach's position report:** more reps, or stop, when it didn't fully take; well done or Thank You when it did.
+- **The pitching coach's sim-game report:** ready, into the rotation now or the bullpen for now; already in the rotation, well done or Thank You; part of the way, more sim games or leave it.
+- **The physician's midway rehab word and a rehab setback:** a word to the player from the GM, or Thank You.
+  - The physician has a relationship now (`physicianRelationship`, in `Say.REL_FIELD`).
+- **An event's wrap-up** (EventCards `done`):
+  - Went well: a gift for the organizer ($3K, or $2K for a small event), or Thank You.
+  - After trouble: make it right ($5K), or leave it there.
+  - The organizer's memory moves by the answer: the gift warms most, and leaving trouble alone stays cold.
+- A result's parts are a notice's (open, more): its choices are its labels (`MessageParts.partsProblems`).
+
+**Measured** (two seasons a mode):
+- **Notices, a season:** Normal 92 → 63 (6% of messages); Hardcore 101 → 68.
+  - Left for r330: the rivals' history 19, off-day and road color 10, milestones 4–7, the retirement plan.
+  - Left for r331: the owner's missed orders 6, the weather calls 6.
+- **Messages a day:**
+
+| Kind of day | Normal | Hardcore | Targets (Normal / Hardcore) |
+|---|---|---|---|
+| Home game | 7.1 | 9.6 | 6–8 / 8–10 |
+| Road game | 6.1 | 7.1 | 5–6 / 6–7 (over, accepted) |
+| Off day | 3.2 | 3.5 | 3–4 / 3–5 |
+
+- Off days rose into their targets: the results now come as decisions, and the off days are where many of them land.
+
+**Checks:**
+- **check-results** (new, 14): the shape; the actions (shop, star, Thank You for the physician); 90 days played, every result a decision with a reason, the other answer Thank You or the situation's words, the words whole, the labels varied.
+- check-callbacks: the slump turned around is a decision now.
+- All 122 `check-*.mjs` pass.
+- The records were kept again, changed on purpose: contender-2 2,248; ember-1 1,028; important-1 1,027; hardcore-1 1,394.
+- The season harness: 560 of 561 (the one failing as at r327).
+- Screen tests: 65 of 66 (test-radar-frames can't run here; test-push-seen-ui on its second run).
+
+**What's next:** r330, flavor and briefings (the rivals' history, milestones, off-day and road color; retire "A quiet day"). Then r331, consequences.
+
+**App:** `tfo-v2-r329`. `engine/Results.js` precached.

@@ -12,6 +12,7 @@ import { PROFILE_POOL } from '../../data/cards-profile.js';
 import * as Winter from '../WinterStory.js';
 import * as Situations from '../Situations.js';
 import * as Retirement from '../Retirement.js';
+import { asResult } from '../Results.js';   // r329 §122.230
 import * as Callbacks from '../Callbacks.js';
 import * as Arcs from '../Arcs.js';
 import { PHASE, PLAYER_GROUP, LEAGUE_TRADES, COMPOSE_REPLY, COMPOSE_OVERLAP, STAFF_QUIET, CALLBACK, ARC, RETIRE_PLAN } from '../../data/constants.js';
@@ -450,9 +451,16 @@ export function deliverCallback(atMs, context = {}) {
   if (!pick) return null;
   const key = Callbacks.useKey(pick.cb, pick.e);
   const spec = pick.cb.build(st, pick.e, pick.ctx, at);
-  const inst = _rosterCard(st, { type: 'normal', ...spec, cardId: `cb_${pick.cb.key}`, _callback: pick.cb.key, _rosterKey: `cb:${key}`,
+  let inst = _rosterCard(st, { type: 'normal', ...spec, cardId: `cb_${pick.cb.key}`, _callback: pick.cb.key, _rosterKey: `cb:${key}`,
     expiresAtMs: at + 24 * 3_600_000, _raw: spec._raw || {} });
+  // r329 §122.230 a result whose next step can't happen now (the coach busy, the player away): its other choices
+  if (!cardFeasible(st, inst) && spec._altChoices) {
+    const { _budgetCost, _altChoices, ...rest } = inst;
+    const pickV = (xs) => xs[Math.floor(r() * xs.length) % xs.length];
+    inst = asResult({ ...rest, _raw: { ...(rest._raw || {}), _workSkill: undefined, _workOwner: undefined } }, _altChoices, pickV);
+  }
   if (!cardFeasible(st, inst)) return null;
+  delete inst._altChoices;
   const card = _deliverAt(inst, at);
   if (!card) return null;
   StateManager.mutate(s => { s.callbacks = { used: { ...(s.callbacks?.used || {}), [key]: at, ...(pick.e.p ? { [Callbacks.playerKey(pick.cb, pick.e)]: at } : {}) } }; });
