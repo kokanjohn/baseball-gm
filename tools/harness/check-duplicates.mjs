@@ -136,6 +136,9 @@ const DISTINCT = {
   [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
   // r327 §122.227 road days' sets
   [key('ag_family_trip', 'sc1')]: 'trips, different ones: the families on a road trip; the scouting director\'s trip abroad',
+  // r330 §122.231 two older pairs at the line once the filler left the corpus (0.50): different situations
+  [key('em_family', 'od1')]: 'a family emergency in the night; the off-day flight home (both: a player\'s family)',
+  [key('gm_hello_manager', 'gm_later_mend')]: 'another GM\'s hello, and mending it with them later (both: that GM\'s words)',
   // r322 §122.221 Hardcore's new sets (shared with Normal): distinct situations that share words
   [key('ag_promo_order', 'fd_mgr_order')]: 'words alike only (the order for a promotion night\'s giveaway; the manager\'s batting order)',
   [key('ag_promo_order@gone', 'mon_pg_giveaway')]: 'bobbleheads, different problems: a planned night\'s bobblehead of a player who has left the club; a pallet from a canceled promotion given away today',
@@ -208,8 +211,9 @@ check('the city: the schools\' seats in a soft, losing year (mon_soft_community)
   seats._from === 'party:schools' && seats.yesEffect.gate.homeGames === 3 && seats._budgetCost == null
   && career._group?.n === 3 && /\{group_players\}/.test(career.body) && career.yesEffect.ovr === -1);
 const night = read('riv_series', 'home'), heads = read('riv_series');
-check('a rival in our park: rivalry night, an ask (mon_pg_rival); otherwise the manager\'s notice',
-  !night._toastOnly && night.sender === 'Marketing' && night._budgetCost === 'misc_cost_xs' && night.yesEffect.gate.fill === 0.06 && heads._toastOnly);
+check('a rival in our park: rivalry night, an ask (mon_pg_rival); otherwise the manager\'s word (r330: a call to their GM, the press, or Thank You)',
+  !night._toastOnly && night.sender === 'Marketing' && night._budgetCost === 'misc_cost_xs' && night.yesEffect.gate.fill === 0.06 && !night.onYes
+  && !heads._toastOnly && heads.onYes === 'rival_word' && heads.noLabel === 'Thank You');
 
 // ── The situations pick the angles ──
 for (const sl of await SM.listSlots()) await SM.deleteSlot(sl.slotId || sl.id);

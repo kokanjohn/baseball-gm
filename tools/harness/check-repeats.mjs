@@ -99,7 +99,8 @@ console.log(`\nLive (Normal, ${DAYS} days, the GM answering)`);
   for (const c of all) {
     const drawn = c._pool && c._around?.kind !== 'promoStep';
     for (const p of partiesNamed(st, c)) {
-      if (drawn && last[p] != null && c.arrivedAtMs - last[p].at < PARTY_SPACING.days * DAY) close.push(`${p}: ${last[p].id} → ${c.cardId} (${((c.arrivedAtMs - last[p].at) / DAY).toFixed(1)} days)`);
+      // (r330 drawn after the other was named: one drawn before another message named the party is the rule's blind spot, not a breach)
+      if (drawn && last[p] != null && c.arrivedAtMs - last[p].at < PARTY_SPACING.days * DAY && !(c._drawnAtMs < last[p].at)) close.push(`${p}: ${last[p].id} → ${c.cardId} (${((c.arrivedAtMs - last[p].at) / DAY).toFixed(1)} days)${process.env.DBGP ? ` drawn ${c._drawnAtMs} first ${last[p].at} party ${c._party} gm ${c._gmTeamId}` : ""}`);
       last[p] = { at: c.arrivedAtMs, id: c.cardId };
     }
   }

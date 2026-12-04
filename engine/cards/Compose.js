@@ -16,6 +16,7 @@ import { asResult } from '../Results.js';   // r329 §122.230
 import * as Callbacks from '../Callbacks.js';
 import * as Arcs from '../Arcs.js';
 import { PHASE, PLAYER_GROUP, LEAGUE_TRADES, COMPOSE_REPLY, COMPOSE_OVERLAP, STAFF_QUIET, CALLBACK, ARC, RETIRE_PLAN } from '../../data/constants.js';
+import { formatK } from '../CardTokens.js';   // r330 §122.231
 import { generateCPUCashSale, tradeWindow, tradeBlockers, busyWithUs, adjustRapport, wouldStart, clubMode } from '../TradeEngine.js';
 import { selectCardVariant } from '../NarrativeEngine.js';
 import { buildTokenMap, applyTokens } from '../CardTokens.js';
@@ -421,11 +422,16 @@ export function deliverRetirePlans(atMs, context = {}) {
       const at = day.getTime() + Math.floor(r() * 90) * 60_000;
       const left = Math.max(0, (p.contractExpiry ?? season + 1) - season - 1);
       const deal = left === 1 ? ' They\'ll walk away from the last year of the deal.' : left > 1 ? ` They'll walk away from the last ${left} years of the deal.` : '';
-      const inst = _rosterCard(st, { type: 'normal', sender: _managerName(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id,
+      // r330 §122.231 a send-off at the ballpark (its price: the crowd and the room), or Thank You (the manager)
+      const sendK = RETIRE_PLAN.sendOffK ?? 10;
+      const pickW = (xs) => xs[Math.floor(r() * xs.length) % xs.length];
+      const inst = _rosterCard(st, asResult({ type: 'normal', sender: _managerName(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id,
         cardId: 'retire_plan', _rosterKey: `retire:${p.id}:${season}`, expiresAtMs: at + 36 * 3_600_000,
         subject: `${p.name} plans to retire`, preview: `${p.name} came to see me after the game…`,
         body: `${p.name} came to see me after the game: this will be their last season. The decision is made, and they wanted the club to hear it first.${deal}`,
-        yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', _news: true, yesEffect: {}, _raw: {} });
+        yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', _news: true, yesEffect: {}, _raw: {} },
+        { yes: { label: [`Plan a Send-Off for ${p.name} (${formatK(sendK)})`, `A Last Home Game to Remember (${formatK(sendK)})`, `Give ${p.name} a Proper Send-Off (${formatK(sendK)})`], onYes: null,
+                 fields: { _budgetCost: sendK, yesEffect: { atmo: 3, morale: 1 } } }, no: { thanks: 'manager' } }, pickW));
       const card = _deliverAt(inst, at);
       if (card) cards.push(card);
     }

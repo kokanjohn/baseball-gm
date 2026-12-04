@@ -55,7 +55,7 @@ console.log('A milestone');
   end = after(roadNext);
   SM.mutate(s => { s.players[p.id].stats.hr = 40; });
   const r = deliver(end);
-  check('on the road: news', r?.cardId === 'sit_milestone' && !r.noLabel && /on the road/.test(r.body));
+  check('on the road: a ceremony when we\'re home (a cost), or a note (r330 §122.231)', r?.cardId === 'sit_milestone' && r.noLabel && r._budgetCost > 0 && /on the road/.test(r.body));
   SM.mutate(s => { s.players[p.id].stats.hr = 47; s.situations = { done: {} }; });
   check('long past a mark: no news', !findSituations(S(), end).some(x => x.kind === 'milestone'));
   SM.mutate(s => { s.players[p.id].stats.hr = 0; });

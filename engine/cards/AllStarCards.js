@@ -12,7 +12,9 @@ import { clockNow } from '../Clock.js';
 import { eventRand } from '../Dice.js';
 import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
 import { _who } from './OffseasonCards.js';
-import { _deliverNotice, _managerName, _ourNews } from './RosterCards.js';
+import { _deliverNotice, _deliverResult, _managerName, _ourNews } from './RosterCards.js';
+/** r330 §122.231 the bonus for each of our All-Stars ($K), if the GM gives one. */
+const AS_BONUS_K = 5;
 import { _offerCanGo, _pick, deliverTradeOffer } from './TradeOffers.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -101,8 +103,10 @@ export function deliverAllStarSelectionCard(selections, atMs) {
     return `${p?.name} (${x.role === 'starter' ? `starting at ${x.slot === 'OF' ? 'outfield' : x.slot}` : x.role === 'pitcher' ? p?.pos : 'reserve'})`;
   };
   const host = state.allStar?.season?.hostId;
-  return _deliverNotice(`allstar:selected:${state.seasonNum}`, {
-    cardId: 'as_selected', tag: 'ROSTER', type: 'good', avatar: '⭐', sender: _managerName(state),
+  // r330 §122.231 a bonus for each All-Star (the room notices), or Thank You (the manager)
+  const bonusK = AS_BONUS_K * selections.length;
+  return _deliverResult(`allstar:selected:${state.seasonNum}`, {
+    cardId: 'as_selected', tag: 'ROSTER', type: 'good', avatar: '⭐', sender: _managerName(state), _thanksWho: 'manager',
     subject: selections.length === 1 ? `${state.players[selections[0].id]?.name} is an All-Star`
                                      : `${selections.length} of ours are All-Stars`,
     preview: `The All-Star rosters are out.`,
@@ -110,7 +114,8 @@ export function deliverAllStarSelectionCard(selections, atMs) {
         + `${selections.length > 1 ? 'Every one of them earned it' : 'Earned, not given'} — the clubhouse is proud. `
         + `The game is the second night of the break${host === 'user' ? ', in our ballpark' : host ? ` in ${_cityOf(state, host)}` : ''}.`,
     expiresAtMs: atMs + 2 * 24 * 3600_000,
-  }, atMs);
+  }, { yes: { label: [`A Bonus for Each of Them (${formatK(bonusK)})`, `Reward the All-Stars (${formatK(bonusK)})`], onYes: null,
+               fields: { _budgetCost: bonusK, yesEffect: { morale: 2 } } }, no: { thanks: 'manager' } }, atMs);
 }
 
 

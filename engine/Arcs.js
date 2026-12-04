@@ -31,6 +31,7 @@ import { trueOVR } from './Diamonds.js';
 import { eligibleSlotsFor } from './RosterEngine.js';
 import { since, doing, good, bad, enough } from './Callbacks.js';
 import { samePerson } from './People.js';   // r281 §122.160
+import { asResult, step } from './Results.js';   // r330 §122.231
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const isP = (p) => p?.pos === 'SP' || p?.pos === 'RP';
@@ -43,6 +44,9 @@ const mgr = (st) => { const m = st.userTeam?.coachingStaff?.manager; return m &&
 const pay = (st, share, min) => Math.max(min, Math.round(((st.userTeam?.finances?.payrollTarget || 0) * share) / 5) * 5);
 const fmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(1).replace(/\.0$/, '')}M` : `$${k}K`);
 const news = (o) => ({ yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', _news: true, yesEffect: {}, ...o });
+/** r330 §122.231 an arc's word with nothing that follows by itself: well done to the player (or a word to them), or Thank You. */
+const _fmtK = (k) => `$${k}K`;
+const word = (o, who, label) => asResult(news(o), { yes: step('praise', { label }), no: { thanks: who } }, (xs) => xs[(String(o.subject).length) % xs.length]);
 const pickOf = (arr, rand) => arr[Math.floor(rand() * arr.length)];
 const ROLE_TITLE = { pitchingCoach: 'Pitching Coach', hittingCoach: 'Hitting Coach', benchCoach: 'Bench Coach' };
 
@@ -74,12 +78,16 @@ export const ARCS = [
         const p = st.players[arc.who.p], x = p.stats || {};
         const lastAway = (st.schedule || []).filter(g => g._committed && !g.isHome && !g.isSpring).at(-1);
         const city = lastAway ? lastAway.opponent.split(' ').slice(0, -1).join(' ') : null;
-        if (arc.picks[0] === 'yes') return news({ sender: 'PR Dept.', avatar: '👏', tag: 'MARKETING', _targetPlayerId: p.id, yesEffect: { atmo: 2 },
+        // r330 §122.231 the tour: a farewell night at home too (its price), or let the tour speak for itself; quietly: a word, or Thank You
+        if (arc.picks[0] === 'yes') return asResult(news({ sender: 'PR Dept.', avatar: '👏', tag: 'MARKETING', _targetPlayerId: p.id, _gmReason: 'fans',
           subject: `The farewell tour`, preview: `${p.name}'s farewell tour has been something…`,
-          body: `${p.name}'s farewell tour has been something.${city ? ` In ${city}, the fans stood for a full minute when they came up the first time.` : ''} The clubs on the road have been generous, and the players love it more than they let on.` });
-        return news({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', _targetPlayerId: p.id,
+          body: `${p.name}'s farewell tour has been something.${city ? ` In ${city}, the fans stood for a full minute when they came up the first time.` : ''} The clubs on the road have been generous, and the players love it more than they let on. We'd like to give them a night at home too: a video, the family on the field, a gift from the club.` }),
+          { yes: { label: [`A Farewell Night at Home (${_fmtK(ARC.farewellK)})`, `Plan ${p.name}'s Night (${_fmtK(ARC.farewellK)})`], onYes: null, fields: { _budgetCost: ARC.farewellK, yesEffect: { atmo: 4, morale: 1 } } },
+            no: { label: ['Let the Tour Speak for Itself', 'The Road Has Done Enough', 'Keep It to the Tour'], effect: { atmo: 2 } } }, (xs) => xs[p.name.length % xs.length]);
+        return word({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', _targetPlayerId: p.id,
           subject: `${p.name}, quietly`, preview: `${p.name} is playing like it isn't the last one…`,
-          body: `Nobody outside the clubhouse knows, and ${p.name} likes it that way.${enough(p, x) ? ` ${p.name} ${doing(p, x)} this season.` : ''} Playing like it isn't the last one.` });
+          body: `Nobody outside the clubhouse knows, and ${p.name} likes it that way.${enough(p, x) ? ` ${p.name} ${doing(p, x)} this season.` : ''} Playing like it isn't the last one.` }, 'manager',
+          [`A Quiet Word to ${p.name} From Me`, `Tell ${p.name} We Appreciate It`]);
       } },
       { after: [7, 7], within: 150, when: (st) => REGULAR_SEASON_GAME_COUNT - played(st) <= ARC.veteranGamesLeft, build(st, arc) {
         const p = st.players[arc.who.p];
@@ -103,9 +111,10 @@ export const ARCS = [
         if (p._oneMore.yes) return news({ sender: mgr(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id, yesEffect: { morale: 2 },
           subject: `${p.name} is staying`, preview: `I asked ${p.name} last night…`,
           body: `I asked ${p.name} last night. They took a long breath and said yes — one more year. The clubhouse heard before I got back to my office.` });
-        return news({ sender: mgr(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id,
+        return word({ sender: mgr(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id,
           subject: `${p.name}'s answer`, preview: `I asked ${p.name} last night…`,
-          body: `I asked ${p.name} last night. They thanked us — meant it, too — but they're done. They'll retire when the season ends.` });
+          body: `I asked ${p.name} last night. They thanked us — meant it, too — but they're done. They'll retire when the season ends.` }, 'manager',
+          [`Tell ${p.name} We Understand`, `Thank ${p.name} for Everything`]);
       } },
     ] },
 
@@ -132,9 +141,10 @@ export const ARCS = [
     steps: [
       { build(st, arc) {
         const p = st.players[arc.who.p];
-        return news({ sender: 'Scouting', avatar: '🔭', tag: 'SCOUTING', _targetPlayerId: p.id,
+        return word({ sender: 'Scouting', avatar: '🔭', tag: 'SCOUTING', _targetPlayerId: p.id,
           subject: `About ${p.name}`, preview: `We think ${p.name} is better than they've shown…`,
-          body: `We think ${p.name} is better than they've shown. The bat speed in batting practice is real, and the at-bats off the bench have been better than the results. It's a small sample. We wanted it on the record.` });
+          body: `We think ${p.name} is better than they've shown. The bat speed in batting practice is real, and the at-bats off the bench have been better than the results. It's a small sample. We wanted it on the record.` }, 'scoutingDirector',
+          [`Tell ${p.name} We've Noticed`, `A Word of Encouragement to ${p.name}`]);
       } },
       { after: [5, 9], build(st, arc) {
         const p = st.players[arc.who.p], s = st.players[arc.who.starter];
@@ -147,9 +157,10 @@ export const ARCS = [
       } },
       { after: [7, 10], build(st, arc) {
         const p = st.players[arc.who.p], s = st.players[arc.who.starter];
-        if (arc.picks[1] !== 'yes') return news({ sender: mgr(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id, _tokenPlayers: { pl_player: p.id },
+        if (arc.picks[1] !== 'yes') return word({ sender: mgr(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id, _tokenPlayers: { pl_player: p.id },
           subject: `${p.name} asked what it takes`, preview: `${p.name} came by to ask what they need to do to play…`,
-          body: `${p.name} came by to ask what they need to do to play. I told them to keep doing what they're doing. They took it like a pro, but they wanted the chance.`, _raw: { _relYes: { pl_nm: -1 } } });
+          body: `${p.name} came by to ask what they need to do to play. I told them to keep doing what they're doing. They took it like a pro, but they wanted the chance.`, _raw: { _relYes: { pl_nm: -1 } } }, 'manager',
+          [`Tell ${p.name} Their Chance Will Come`, `A Word From Me to ${p.name}`]);
         const x = since(p, arc.at[1]);
         if (!enough(p, x) || !bad(p, x)) return news({ sender: mgr(st), avatar: '📋', tag: 'ROSTER', _targetPlayerId: p.id,
           subject: `${p.name}'s week`, preview: `${p.name} made the most of it…`,
@@ -228,15 +239,17 @@ export const ARCS = [
       { after: [10, 18], build(st, arc, rand) {
         const c = st.userTeam.coachingStaff[arc.who.role], club = st.leagueTeams.find(t => t.id === arc.who.club);
         const sender = `${c.name} (${ROLE_TITLE[arc.who.role]})`;
-        if (arc.picks[0] !== 'yes') return news({ sender, avatar: '💬', tag: 'STAFF',
+        if (arc.picks[0] !== 'yes') return word({ sender, avatar: '💬', tag: 'STAFF',
           subject: 'About the interview', preview: 'I told them it would have to wait…',
-          body: `I told the ${club.name} it would have to wait. I understand why. I'll be honest — it stung — but I'm here, and the work hasn't changed.` });
+          body: `I told the ${club.name} it would have to wait. I understand why. I'll be honest — it stung — but I'm here, and the work hasn't changed.` }, arc.who.role,
+          ['Tell the Staff We Value Them', 'A Word to the Whole Staff']);
         if (rand() < ARC.coachGetsJob) return news({ sender, avatar: '💬', tag: 'STAFF', _arcCoachLeaves: true,
           subject: 'The job', preview: `The ${club.name} offered me the job…`,
           body: `The ${club.name} offered me the job, and I've said yes. I'll finish the season with you — every day of it — and I'll leave after the last game. You gave me the chance to try. I won't forget it.` });
-        return news({ sender, avatar: '💬', tag: 'STAFF',
+        return word({ sender, avatar: '💬', tag: 'STAFF',
           subject: 'The job', preview: `The ${club.name} went another way…`,
-          body: `The ${club.name} went another way. Thank you for letting me try; most clubs wouldn't have. I'm all yours.` });
+          body: `The ${club.name} went another way. Thank you for letting me try; most clubs wouldn't have. I'm all yours.` }, arc.who.role,
+          ['Tell the Staff We\'re Glad', 'A Word to the Whole Staff']);
       } },
     ] },
 

@@ -31,21 +31,33 @@ export const RIVAL_POOL = [
     subject: ['The clubs we have history with', 'Old scores around the league', 'A word on our rivals'],
     preview: ['A word on the clubs we have history with…', 'Who has a past with this club…'] }),
 
+  // r330 §122.231 new history: a call to their GM (warmer, or mending it), or Thank You / let it lie (RivalCards sets the
+  // labels by how things stand, `_rivalWord`)
   notice('riv_new', {
-    from: 'rivals:new', _tier: 'important',
+    from: 'rivals:new', _tier: 'important', _toastOnly: false, _result: true, autoResolve: 'skip', _noRec: true, _gmReason: 'relations',
+    yesLabel: ['Call Their GM', 'Pick Up the Phone', 'A Call to Their Front Office'], noLabel: 'Thank You', onYes: 'rival_word', onNo: 'report_thanks', _thanks: { staff: 'manager' },
+    yesMsg: ['The call went well. They\'ll remember it.', 'I called. It was a good conversation.'], noMsg: ['Understood.', 'Noted.'],
     parts: {
       open: [
         '{club_cap} won\'t forget {moment}.',
         'That one will stick with {club}: {moment}.',
         'Add {moment} to our history with {club}.',
+        'Something new between us and {club}: {moment}.',
+        '{moment_cap}: {club} will remember it.',
+        'Their front office took note of {moment}, I\'m told.',
       ],
-      more: ['{after_line}', 'From what I hear, {after_line_lc}', 'For what it\'s worth, {after_line_lc}'],
+      more: ['{after_line}', 'From what I hear, {after_line_lc}', 'For what it\'s worth, {after_line_lc}',
+             'My read: {after_line_lc}', 'The way I see it, {after_line_lc}', 'Where that leaves us: {after_line_lc}'],
     },
     subject: ['{club_cap} won\'t forget this one', 'New history with {club}', 'After this, {club}'],
     preview: ['{club_cap} won\'t forget {moment}…', 'That one will stick with {club}…'] }),
 
+  // r330 §122.231 a series with history: a call to their GM before it (a friendly club), or talking it up with the press
+  // (a rival: the crowd, at a little cost with them), or Thank You (AroundGame sets the labels, `_rivalWord`)
   notice('riv_series', {
-    from: 'rivals:series', _around: 'rivalSeries', tag: 'SCOUTING', _ttl: 1,
+    from: 'rivals:series', _around: 'rivalSeries', tag: 'SCOUTING', _ttl: 1, _toastOnly: false, _result: true, autoResolve: 'skip', _noRec: true, _gmReason: 'relations',
+    yesLabel: ['Call Their GM Before the Series', 'A Call to Their GM', 'Touch Base With Their GM'], noLabel: 'Thank You', onYes: 'rival_word', onNo: 'report_thanks', _thanks: { staff: 'manager' },
+    yesMsg: ['Done.', 'It\'s taken care of.'], noMsg: ['Understood.', 'Noted.'],
     parts: {
       open: [
         '{club_cap} {come_words}, and you know the history.',
@@ -81,7 +93,7 @@ export const RIVAL_POOL = [
         preview: ['{club_cap} again, {where_short}…', 'Another series with {club}…'],
       },
       home: {
-        from: 'dept:marketing', sender: 'Marketing', tag: 'MARKETING', avatar: '⚔️', type: 'good', _toastOnly: false,
+        from: 'dept:marketing', sender: 'Marketing', tag: 'MARKETING', avatar: '⚔️', type: 'good', _toastOnly: false, _result: false, onYes: null, onNo: null, _thanks: null, _gmReason: 'fans', _noRec: false,
         autoResolve: 'skip', yesLabel: ['Make it an event', 'Dress the park', 'Go big'], noLabel: ['Just play the game', 'Keep it simple', 'No extras'],
         body: '{@open} {@ask} {@stakes} {@close}',
         parts: {

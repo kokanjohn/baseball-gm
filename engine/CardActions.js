@@ -160,7 +160,7 @@ export function warmSender(d, t, n, cap = 100) {
   const person = t.staff ? u.coachingStaff?.[t.staff] : null;
   if (person && !person.vacant) person.relationship = up(person.relationship ?? 50);
 }
-const thanks = { feasible: () => true, apply(d, c) { warmSender(d, c._thanks, DAY_REPORT.thanksRel, DAY_REPORT.thanksCap); return []; } };
+const thanks = { feasible: () => true, apply(d, c) { warmSender(d, c._thanks || c._raw?._thanks, DAY_REPORT.thanksRel, DAY_REPORT.thanksCap); return []; } };   // (r330 a data message names it in its definition)
 
 /** r328 §122.228 the day report's second option (DayReports.reportOption): what it pays for, and what it does. */
 const reportOption = {
@@ -203,6 +203,22 @@ const resultOption = {
     const p = d.players[c._targetPlayerId];
     if (c._resultOpt === 'shop' && p) return [{ type: 'SCHEDULE_COMPOSE', topic: 'sc_shop', channel: 'scouting', label: `What could we get for ${p.name}?`, arg: { playerId: p.id }, atMs }];
     if (c._resultOpt === 'star' && p && !d.starred?.[p.id]) toggleStar(d, p.id, atMs);
+    return [];
+  },
+};
+
+/**
+ * r330 §122.231 a word with a club we have history with (riv_new, riv_series): a call to their GM (warmer: rapport),
+ * mending it after something that stung, or talking the series up with the press (the crowd, at a little cost with them).
+ */
+const rivalWord = {
+  feasible: () => true,
+  apply(d, c) {
+    const id = c._aroundClubId, R = AROUND_C.rivalWord;
+    if (!id) return [];
+    const w = c._rivalWord || 'call';
+    if (w === 'press') { d.userTeam.atmosphere = Math.max(0, Math.min(100, (d.userTeam.atmosphere ?? 50) + R.pressAtmo)); adjustRapport(d, id, R.pressRapport); }
+    else adjustRapport(d, id, w === 'mend' ? R.mend : R.call);
     return [];
   },
 };
@@ -992,7 +1008,8 @@ export const CARD_ACTIONS = Object.freeze({
   promo_night:          promoNight,   // r322 §122.221
   report_thanks:        thanks,          // r328 §122.228 the day reports (and, from r329, any message's Thank You)
   report_option:        reportOption,
-  result_option:        resultOption,    // r329 §122.230 a result's next step
+  result_option:        resultOption,
+  rival_word:           rivalWord,       // r330 §122.231    // r329 §122.230 a result's next step
   hosts_favor_yes:      hostsFavor(true),    // r327 §122.227 the home club's favor: rapport with them
   hosts_favor_no:       hostsFavor(false),
   promo_more:           promoChange((n) => { n.fill += AROUND_C.promo.moreFill; n.more = true; }),

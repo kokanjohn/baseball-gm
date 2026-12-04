@@ -330,7 +330,14 @@ function rivalSeriesCandidate(state, context, atMs, log) {
   // (its `again` angle), and the line on the series is one of three
   const so_far = seasonLine(state, g.opponentId);
   const pick = SERIES_LINE[level][Math.floor(dice(diceSeed(state), 'around', 'rivalLine', g.opponentId, String(atMs))() * SERIES_LINE[level].length)];
-  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle: angle || (so_far ? 'again' : null),
+  // r330 §122.231 the GM's word before it: a call to their GM (a friendly club), or the press (a rival or bitter one)
+  const hostile = level === 'rival' || level === 'bitter';
+  const wr = dice(diceSeed(state), 'around', 'rivalWord', g.opponentId, String(atMs));
+  const word = angle === 'home' ? {} : hostile
+    ? { _rivalWord: 'press', yesLabel: ['Talk It Up With the Press', 'Give the Writers Something', 'Let the Press Play It Up'][Math.floor(wr() * 3)],
+        yesMsg: ['The writers have their angle. The crowd will be loud.', 'The press ran with it.'][Math.floor(wr() * 2)] }
+    : { _rivalWord: 'call' };
+  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle: angle || (so_far ? 'again' : null), extra: { _aroundClubId: g.opponentId, ...word },
            facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: pick + raceLine, series_line_lc: (pick + raceLine).charAt(0).toLowerCase() + (pick + raceLine).slice(1), season_line: so_far || '', season_line_lc: so_far ? so_far.charAt(0).toLowerCase() + so_far.slice(1) : '' }, amountsK: {} } };
 }
 

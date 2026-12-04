@@ -101,7 +101,7 @@ export const WINTER_POOL = [
    body:"{series_line} We're watching every game; most of the clubs still playing have players in this winter's free-agent class.",
    yesLabel:'Understood',noLabel:'Understood',yesEffect:{},noEffect:{}},
 
-  {id:'wtn_cleanout',
+  {id:'wtn_cleanout', _retired:true, _retiredWhy:"r330 §122.231 pure filler (clean-out day): nothing to decide",
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:equipment",
    parts:{"open": ["The lockers are empty. Everyone's gone home — a few hugs, a few long goodbyes.", "Clean-out day is done. The lockers are empty, and everyone's gone home after a few long goodbyes.", "Everyone's cleared out: a few hugs, some long goodbyes, empty lockers."], "more": ["We've packed the gear for the winter and sent the bats out to be checked. The room is very quiet.", "The gear is packed for winter and the bats are out to be checked. It's very quiet in here.", "We've boxed the gear and sent the bats to be checked. The room is quiet."]},

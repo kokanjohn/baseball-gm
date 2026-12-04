@@ -18104,3 +18104,65 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 **What's next:** r330, flavor and briefings (the rivals' history, milestones, off-day and road color; retire "A quiet day"). Then r331, consequences.
 
 **App:** `tfo-v2-r329`. `engine/Results.js` precached.
+
+## §122.231 — r330: flavor and briefings, as decisions (§122.228's choice 3)
+
+**The rule:** where a GM choice is natural, the message offers it, with Thank You as an option where someone is owed one. Pure filler is retired.
+
+**Retired** (nothing to decide, nothing that follows):
+- "A quiet day" (odn1).
+- The equipment staff's off-day work (odn3).
+- Clean-out day in the winter (wtn_cleanout).
+
+**Made decisions:**
+- **Letters from a third-grade class** (odn2, the user's example): a player visits the class (the crowd +2, morale −1: an off day given up), or a signed letter back (+1).
+- **Our fans on the road** (rdn1): a meetup or a round for their section (its price, the crowd +2), or the players going over is plenty (+1).
+- **A feature in a road city's paper** (rdn2): framed for the player's locker (morale +1), or shared with the fans (the crowd +1).
+- **New history with a club** (riv_new):
+  - A friendly or neutral club: a call to their GM (rapport +3), or Thank You (the manager).
+  - One we've hurt: mend it with a call (rapport +2), or let it lie.
+- **A series with a club we have history with** (riv_series; RivalCards and AroundGame set the word):
+  - A friendly club: a call to their GM before the series (rapport +3), or Thank You.
+  - A rival or bitter one: talk it up with the press (the crowd +2, rapport −1), or Thank You.
+  - Rivalry night at home is as it was (its own ask).
+  - Action: `rival_word`; the numbers in `AROUND.rivalWord`.
+- **A milestone reached on the road** (sit_milestone): a ceremony when we're home (its price; the crowd +2, morale +1), or a note from the club (morale +1). At home it was already a decision.
+- **Our All-Stars** (as_selected): a bonus for each of them ($5K each, morale +2), or Thank You (the manager).
+- **A player who'll retire** (retire_plan): a send-off at the ballpark ($10K; the crowd +3, morale +1), or Thank You (the manager).
+- **The arcs' plain words** (a veteran saying no to one more year; the scouts on a prospect; a bench player who asked what it takes; a coach who stayed): a word to the player or the staff (morale +1), or Thank You.
+- **The farewell tour:** a farewell night at home too ($10K; the crowd +4, morale +1), or let the tour speak for itself (+2).
+- An arc's word that carries its own effect (the neighbors, a coach leaving) stays news. It's a consequence.
+
+**Found and fixed:**
+- **A drawn message could name a party within the week** when its party is chosen as it's made: the other GM's golf day named the club whose trade offer had come a day before.
+  - Delivery now reads the party as it will be stamped (`partyTags`) before keeping a drawn message.
+  - Drawn messages carry `_drawnAtMs`. check-repeats no longer counts one drawn before another message named the party: the rule can't see the future.
+- riv_new has six versions of each part now. Two about one club a month apart read alike on the facts.
+- check-duplicates declares two old pairs that reached 0.50 once the filler left the corpus (a family emergency and the flight home; another GM's hello and mending it later).
+
+**Measured** (two seasons a mode):
+- **Notices, a season:** Normal 63 → 18 (2% of messages); Hardcore 68 → 22.
+  - What's left: the owner's weather and payroll words, the deadline's and the stretch's story words, the promises kept, a claim won, the merchandise follow-ups, the rivals' briefing (once a save), an event rained out.
+  - Those are r331's consequences, or one-offs.
+- **Messages a day:**
+
+| Kind of day | Normal | Hardcore | Targets (Normal / Hardcore) |
+|---|---|---|---|
+| Home game | 6.6 | 9.2 | 6–8 / 8–10 |
+| Road game | 6.0 | 7.4 | 5–6 / 6–7 (accepted, §122.229) |
+| Off day | 2.7 | 3.2 | 3–4 / 3–5 |
+
+- Off days in Normal are back under 3. The quiet day (odn1, about 4 a season) was most of what came on them. That is §122.227's earmark: off-day sets when there are situations worth a decision.
+
+**Checks:**
+- check-results: 18, with r330's (the filler retired, the new decisions whole in parts, `rival_word`).
+- check-duplicates, check-message-parts and check-situations updated to the new shapes.
+- check-repeats: the party rule's blind spot, above.
+- All 122 `check-*.mjs` pass.
+- The records were kept again, changed on purpose: contender-2 2,198; ember-1 1,079; important-1 1,024; hardcore-1 1,377.
+- The season harness: 560 of 561 (the one failing as at r327).
+- Screen tests: 65 of 66.
+
+**What's next:** r331, consequences (the owner's payroll warning: a plan to cut, or answer the owner; the weather calls; the deadline's and the stretch's last words). Then off days (the earmark).
+
+**App:** `tfo-v2-r330`.

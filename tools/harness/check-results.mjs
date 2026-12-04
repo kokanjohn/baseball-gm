@@ -59,6 +59,28 @@ console.log('\nThe actions');
   check('Thank You warms the Team Physician (a relationship of its own)', d.userTeam.physicianRelationship === 51);
 }
 
+console.log('\nFlavor and briefings (r330 §122.231)');
+{
+  const { OFFDAY_POOL, ROAD_POOL } = await import('../../data/cards-away.js');
+  const { WINTER_POOL } = await import('../../data/cards-winter.js');
+  const { RIVAL_POOL } = await import('../../data/cards-rivals.js');
+  const { partsProblems } = await import('../../engine/MessageParts.js');
+  const all = [...OFFDAY_POOL, ...ROAD_POOL, ...WINTER_POOL, ...RIVAL_POOL];
+  const by = (id) => all.find(d => d.id === id);
+  check('pure filler retired: a quiet day, the off-day clubhouse work, clean-out day', ['odn1', 'odn3', 'wtn_cleanout'].every(id => by(id)?._retired));
+  const made = ['odn2', 'rdn1', 'rdn2', 'riv_new', 'riv_series'].map(by);
+  check('the letters (a visit or a reply), our fans on the road (a meetup), a road feature (framed, or shared), the rivals\' words: decisions',
+    made.every(d => d && !d._toastOnly && d._result && isDecision(d) && gmReason(d).reason && d.autoResolve === 'skip'));
+  check('…each whole in parts (what happened, what follows)', made.every(d => !partsProblems(d).length), made.flatMap(d => partsProblems(d)).slice(0, 3).join('; '));
+  const d = structuredClone(S()), club = d.leagueTeams[0].id;
+  const r0 = d.leagueTeams[0].rapport ?? d.userTeam.gmRelationships?.[club]?.rapport ?? 0;
+  const before = JSON.stringify(d.userTeam.gmRelationships?.[club] || {});
+  CARD_ACTIONS.rival_word.apply(d, { _aroundClubId: club, _rivalWord: 'call' }, 0);
+  const a0 = d.userTeam.atmosphere ?? 50;
+  CARD_ACTIONS.rival_word.apply(d, { _aroundClubId: club, _rivalWord: 'press' }, 0);
+  check('a call to their GM moves rapport; the press lifts the crowd', JSON.stringify(d.userTeam.gmRelationships?.[club] || {}) !== before && (d.userTeam.atmosphere ?? 50) === Math.min(100, a0 + 2));
+}
+
 console.log(`\nPlayed (${DAYS} days, the GM answering some)`);
 {
   const got = new Map();
@@ -72,7 +94,7 @@ console.log(`\nPlayed (${DAYS} days, the GM answering some)`);
     }
   } });
   const all = [...got.values()];
-  const RESULT = /^(cb_|teach_report$|sim_report$|rehab_mid$|rehab_setback$|work_report$|ev_done$)/;
+  const RESULT = /^(cb_|teach_report$|sim_report$|rehab_mid$|rehab_setback$|work_report$|ev_done$|riv_new$|riv_series$|odn2$|rdn[12]$|sit_milestone$|as_selected$|retire_plan$)/;
   const res = all.filter(c => RESULT.test(c.cardId || ''));
   const kinds = [...new Set(res.map(c => c.cardId))];
   const notices = res.filter(c => !isDecision(c));

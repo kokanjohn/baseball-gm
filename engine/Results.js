@@ -57,7 +57,7 @@ export function asResult(card, { yes, no }, pick = (xs) => xs[0]) {
   return {
     ...rest, ...(yes.fields || {}),
     // (telling a player well done lifts the room a little; any other step does what it does, nothing more)
-    yesEffect: yes.fields?._resultOpt === 'praise' ? { ...(card.yesEffect || {}), morale: 1 } : {}, noEffect: {},
+    yesEffect: yes.fields?._resultOpt === 'praise' ? { ...(card.yesEffect || {}), morale: 1 } : (yes.fields?.yesEffect || {}), noEffect: no?.effect || {},
     yesLabel: one(yes.label), noLabel: thanks ? THANK_YOU : one(no.label),
     autoResolve: 'skip', _noRec: true, _result: true, ...(thanks ? { _thanks: typeof no.thanks === 'string' ? { staff: no.thanks } : no.thanks } : {}),
     _raw: { ...(card._raw || {}), ...(yes.raw || {}), onYes: yes.onYes, onNo: thanks ? 'report_thanks' : null },

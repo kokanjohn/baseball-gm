@@ -42,11 +42,21 @@ const clubName = (st, id) => `the ${club(st, id)?.name || 'other club'}`;
  * own seeded stream (by its key), and its moment rounded, so live play and the look-ahead's catch-up (a few seconds
  * apart) make the same message at the same moment, and draw nothing from the world's stream.
  */
-function send(st, id, key, atMs, values) {
+function send(st, id, key, atMs, values, fields = {}) {
   const at = Math.ceil(atMs / QUARTER) * QUARTER + QUARTER;
   const inst = withDice(dice(diceSeed(st), 'rival-msg', key), () => _createInstance(DEF[id], { _facts: { values, amountsK: {} } }, st));
   if (!inst) return null;
-  return _deliverAt({ ...inst, _rosterKey: key, expiresAtMs: at + 2 * DAY }, at);
+  return _deliverAt({ ...inst, ...fields, _rosterKey: key, expiresAtMs: at + 2 * DAY }, at);
+}
+/** r330 §122.231 new history's word with that club: a friendly one, a call (or Thank You); one it stung, mend it (or let it lie). */
+function wordFor(st, teamId, level, key) {
+  const r = dice(diceSeed(st), 'rival-word', key);
+  const pick = (xs) => xs[Math.floor(r() * xs.length) % xs.length];
+  if (level === 'friendly' || level === 'neutral') return { _aroundClubId: teamId, _rivalWord: 'call' };
+  return { _aroundClubId: teamId, _rivalWord: 'mend',
+    yesLabel: pick(['Call Their GM to Smooth It Over', 'Reach Out and Mend It', 'A Call to Clear the Air']),
+    noLabel: pick(['Let It Lie', 'Leave It Alone', 'It\'ll Pass']), _raw: { ...DEF.riv_new, onNo: null, _thanks: null },
+    noMsg: pick(['We\'ll let it lie.', 'Leaving it alone.']) };
 }
 const QUARTER = 15 * 60_000;
 
@@ -67,7 +77,8 @@ function record(teamId, kind, key, atMs, words, { quiet = false } = {}) {
   const level = R.levelWith(st2, teamId, atMs);
   if (quiet && !(level === 'friendly' && before !== 'friendly')) return true;
   const name = clubName(st2, teamId);
-  send(st2, 'riv_new', `rival:new:${key}`, atMs, { club: name, club_cap: cap(name), moment: text, moment_cap: cap(text), after_line: AFTER[level], after_line_lc: AFTER[level].charAt(0).toLowerCase() + AFTER[level].slice(1) });
+  send(st2, 'riv_new', `rival:new:${key}`, atMs, { club: name, club_cap: cap(name), moment: text, moment_cap: cap(text), after_line: AFTER[level], after_line_lc: AFTER[level].charAt(0).toLowerCase() + AFTER[level].slice(1) },
+       wordFor(st2, teamId, level, key));
   return true;
 }
 
@@ -145,7 +156,8 @@ export function recordHistory(atMs = clockNow()) {
     if (m.kind !== 'backout' || st.rivals.done?.[`told:${m.key}`]) continue;
     StateManager.mutate(s => { s.rivals.done = { ...(s.rivals.done || {}), [`told:${m.key}`]: atMs }; });
     const s2 = StateManager.get(), name = clubName(s2, m.teamId), level = R.levelWith(s2, m.teamId, atMs);
-    send(s2, 'riv_new', `rival:new:${m.key}`, atMs, { club: name, club_cap: cap(name), moment: m.text, moment_cap: cap(m.text), after_line: AFTER[level], after_line_lc: AFTER[level].charAt(0).toLowerCase() + AFTER[level].slice(1) });
+    send(s2, 'riv_new', `rival:new:${m.key}`, atMs, { club: name, club_cap: cap(name), moment: m.text, moment_cap: cap(m.text), after_line: AFTER[level], after_line_lc: AFTER[level].charAt(0).toLowerCase() + AFTER[level].slice(1) },
+         wordFor(s2, m.teamId, level, m.key));
   }
 
   // A tense series: three or more hit batters between us, over a series that's over.

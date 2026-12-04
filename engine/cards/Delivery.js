@@ -7,7 +7,7 @@
 import * as StateManager from '../../store/StateManager.js';
 import { offDayWindow } from '../AwayDays.js';
 import { PHASE, PITCHER_HAND_DISPLAY, CARD_DAY, COMPOSE_OVERLAP, STAFF_QUIET, MORNING, STORY_PACE, AWAY_DAY, REGULAR_SEASON_GAME_COUNT, PARTY_SPACING } from '../../data/constants.js';
-import { partyOfDef, partiesNamed, lastNamed } from '../Memory.js';   // r325 §122.225 a party not named again within a week
+import { partyOfDef, partiesNamed, lastNamed, partyTags } from '../Memory.js';   // r325 §122.225 a party not named again within a week
 import * as When from '../When.js';
 import { planDeliveryTimes } from '../CardScheduler.js';
 import { clockNow } from '../Clock.js';
@@ -121,7 +121,7 @@ export function checkAndDeliver(context) {
       const instance = def && _createInstance(def, { ...context, ...(cand.preset ? { _preset: cand.preset } : {}), _facts: cand.facts, _angle: angle }, state);
       if (!instance) { if (cardDebug.onDropped) cardDebug.onDropped(cand.id); continue; }
       noteNamed(instance);
-      delivered.push({ ...instance, _pool: 'AROUND_POOL', _moment: 'plan', _planDay: day.window, _around: { kind: cand.kind, key: cand.key, also: cand.also || [], segment: cand.segment },
+      delivered.push({ ...instance, _pool: 'AROUND_POOL', _moment: 'plan', _drawnAtMs: nowMs, _planDay: day.window, _around: { kind: cand.kind, key: cand.key, also: cand.also || [], segment: cand.segment },
         ...(cand.kind === 'scout' && Number.isFinite(nextT) ? { _byFirstPitch: nextT } : {}),
         ...(cand.scout ? { _scoutTeamId: cand.scout.teamId, _scoutCoversMs: cand.scout.coversMs } : {}),   // r316 §122.211
         ...(cand.extra || {}) });   // r319 §122.217 the club or player a situation is about (_aroundClubId, _aroundPlayerId)
@@ -173,7 +173,9 @@ export function checkAndDeliver(context) {
       if (cardDef._story) takenStories.add(cardDef._story);
       const { _fromPool, ...def } = cardDef;
       const instance = _createInstance(def, context, state);
-      if (instance) { noteNamed(instance); delivered.push({ ...instance, _pool: _fromPool, _moment: moment, ...(moment === 'offday' ? { _offDay: offDay } : {}) }); made++; if (story) pace.credit -= 1; }
+      // (r330 a party the message turns out to name — the other GM's club, chosen as it's made — named within the week)
+      if (instance && [...partiesNamed(state, { ...instance, ...(partyTags(instance) || {}) })].some(partyBusy)) { taken.delete(cardDef.id); continue; }
+      if (instance) { noteNamed(instance); delivered.push({ ...instance, _pool: _fromPool, _moment: moment, _drawnAtMs: nowMs, ...(moment === 'offday' ? { _offDay: offDay } : {}) }); made++; if (story) pace.credit -= 1; }
       else if (cardDebug.onDropped) cardDebug.onDropped(def.id);
     }
     if (cardDebug.onMade) cardDebug.onMade(moment, want[moment], made, eligible.length);

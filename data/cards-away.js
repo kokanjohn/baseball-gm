@@ -186,7 +186,7 @@ export const OFFDAY_POOL = [
    yesEffect:{morale:2},noEffect:{},_budgetCost:'misc_cost_xs'},
 
   // ── the off day's news ──
-  {id:'odn1', _hardcorePace: false,   // r322 §122.221 read alike at Hardcore's pace: stays at Normal's
+  {id:'odn1', _retired:true, _retiredWhy:"r330 §122.231 pure filler (a quiet day): nothing to decide, nothing that follows", _hardcorePace: false,   // r322 §122.221 read alike at Hardcore's pace: stays at Normal's
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["A quiet day. {div_race_line}", "Nothing on the schedule today. {div_race_line}", "An off day, and the players needed it. {div_race_line}"], "more": ["The players scattered — a few went fishing, a few slept, and the cage was empty for once. We go again tomorrow.", "Most of the players' cars were gone by noon. A couple came in to hit; everyone else stayed away. Back at it tomorrow.", "The clubhouse was empty by lunch: golf, family, a long nap. We'll be back at it tomorrow.", {"text": "The clubhouse emptied out early, which is how it should be. Thanks for giving them the room. Back at it tomorrow.", "when": {"tone": "warm"}}, {"text": "The players took the day. We're back at it tomorrow.", "when": {"tone": "cool"}}]},
@@ -202,11 +202,15 @@ export const OFFDAY_POOL = [
    parts:{"open": ["A box of letters came in from a third-grade class across town, most of them for {active_hitter_name}.", "A third-grade class across town sent us a box of letters, mostly for {active_hitter_name}.", "Letters arrived from a third-grade class across town, the most of them for {active_hitter_name}."], "more": ["We've set them out in the clubhouse. A few of the drawings are already taped to lockers.", "They're out in the clubhouse now, and some of the drawings are on lockers already.", "We put them in the clubhouse; a few drawings have made it onto lockers."]},
    body:"{@open} {@more}",
    subject:["Letters from a third-grade class", "A box of letters", "Mail from a third-grade class"],
-   preview:["A box of letters came in from a school across town…", "A third-grade class sent letters…"],autoResolve:'yes',_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'✉️',
-   _repeat:{gapDays:30,max:2},_toastOnly:true,
-   yesLabel:'Understood',noLabel:'Understood',yesEffect:{},noEffect:{}},
+   preview:["A box of letters came in from a school across town…", "A third-grade class sent letters…"],autoResolve:'skip',_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'✉️',
+   _repeat:{gapDays:30,max:2},_result:true,_gmReason:'fans',_noRec:true,   // r330 §122.231 a reply or a visit (the user's example)
+   yesLabel:['Send {active_hitter_name} to the School', 'A Visit From {active_hitter_name}', 'Take {active_hitter_name} to Their Class'],
+   noLabel:['Write Back to the Class', 'A Letter Back, Signed', 'Send Them Signed Cards'],
+   yesMsg:['{active_hitter_name} goes over on the next off day. The class is beside itself.', 'The visit is set. The teacher cried a little.'],
+   noMsg:['A signed letter goes back today.', 'Signed cards for every kid in the class, in the mail.'],
+   yesEffect:{atmo:2,morale:-1},noEffect:{atmo:1}},
 
-  {id:'odn3',
+  {id:'odn3', _retired:true, _retiredWhy:"r330 §122.231 pure filler (the equipment staff's off-day work): nothing to decide",
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:equipment",
    parts:{"open": ["With the building empty, we used the day to {od_clubhouse_job}.", "Nobody was around today, so we got to {od_clubhouse_job}.", "An empty building is a good day for work: we used it to {od_clubhouse_job}."], "more": ["Everything is ready for tomorrow.", "It's all set for tomorrow.", "The clubhouse is ready to go tomorrow."]},
@@ -365,9 +369,13 @@ export const ROAD_POOL = [
    parts:{"open": ["A few hundred of our fans made the trip to {road_city} — you'll see them behind our dugout.", "Our fans traveled: a few hundred of them are in {road_city}, behind our dugout.", "There's a section of our fans in {road_city} tonight, a few hundred, right behind our dugout."], "more": ["The players have noticed; a couple of them plan to toss balls into the section before the game.", "The players noticed, and a couple of them will toss balls into the section before the game.", "The clubhouse knows. A few of the players are going over before the game."]},
    body:"{@open} {@more}",
    subject:["Our fans in {road_city}", "A section of our own in {road_city}", "Fans on the road"],
-   preview:["A few hundred of our fans made the trip…", "Our fans traveled to {road_city}…"],autoResolve:'yes',_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📣',
-   _requiresRoad:true,_oncePerSeries:true,_repeat:{gapDays:20,max:2},_toastOnly:true,
-   yesLabel:'Understood',noLabel:'Understood',yesEffect:{atmo:1},noEffect:{atmo:1}},
+   preview:["A few hundred of our fans made the trip…", "Our fans traveled to {road_city}…"],autoResolve:'skip',_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📣',
+   _requiresRoad:true,_oncePerSeries:true,_repeat:{gapDays:20,max:2},_result:true,_gmReason:'fans',_noRec:true,   // r330 §122.231 a meetup for them
+   yesLabel:['A Meetup After the Game ({misc_cost_xs})', 'Buy Their Section a Round ({misc_cost_xs})', 'Something for Them From the Club ({misc_cost_xs})'],
+   noLabel:['The Players Going Over Is Plenty', 'Just the Wave From the Dugout', 'Leave It to the Players'],
+   yesMsg:['Set: a meetup by the visitors\' gate after the game.', 'Done. Their section gets a round on the club.'],
+   noMsg:['The players will go over before the game.', 'A wave and some baseballs; they\'ll love it.'],
+   yesEffect:{atmo:2},noEffect:{atmo:1},_budgetCost:'misc_cost_xs'},
 
   {id:'rdn2',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -375,9 +383,13 @@ export const ROAD_POOL = [
    parts:{"open": ["The paper in {road_city} ran a long piece on {active_hitter_name} this morning — the swing, the road here, what the other clubs think.", "{active_hitter_name} got the long-feature treatment in the {road_city} paper this morning.", "This morning's paper in {road_city} has a big piece on {active_hitter_name}: the swing, the path, what rivals say."], "more": ["It's a good read, and a flattering one. We've sent it around.", "It's flattering, and well done. We've passed it around.", "A good, kind piece. It's going around the clubhouse."]},
    body:"{@open} {@more}",
    subject:["A profile in the {road_city} paper", "{active_hitter_name} in the {road_city} paper", "A feature on {active_hitter_name}"],
-   preview:["The paper in {road_city} ran a long piece this morning…", "A long piece on {active_hitter_name} this morning…"],autoResolve:'yes',_weight:0.6,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
-   _requiresRoad:true,_oncePerSeries:true,_repeat:{gapDays:30,max:2},_toastOnly:true,
-   yesLabel:'Understood',noLabel:'Understood',yesEffect:{},noEffect:{}},
+   preview:["The paper in {road_city} ran a long piece this morning…", "A long piece on {active_hitter_name} this morning…"],autoResolve:'skip',_weight:0.6,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
+   _requiresRoad:true,_oncePerSeries:true,_repeat:{gapDays:30,max:2},_result:true,_gmReason:'press',_noRec:true,   // r330 §122.231 for the player, or for the fans
+   yesLabel:['Frame It for {active_hitter_name}', 'A Copy for {active_hitter_name}\'s Locker', 'Have It Framed'],
+   noLabel:['Share It With the Fans', 'Post It on Our Channels', 'Put It in the Newsletter'],
+   yesMsg:['It\'ll be framed and hanging by the next homestand.', 'Framed, for the locker. They were touched.'],
+   noMsg:['It\'s on our channels. The fans are sharing it.', 'In the newsletter and online.'],
+   yesEffect:{morale:1},noEffect:{atmo:1}},
 
   // ── the ballpark while we're away (one booking a road trip; how it went comes when we're home) ──
   // rv1: Concert/large event — can recur with cooldown, each resolves different tokens

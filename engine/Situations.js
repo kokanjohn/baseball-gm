@@ -178,7 +178,13 @@ export function buildCard(sit, state, atMs) {
       body: pick([`${p.name} got their ${what} of the season last night, on the road. The clubhouse made a fuss about it after the game; we'll mark it at the ballpark when we're home.`,
                   `${p.name}'s ${what} of the season came on the road last night. The clubhouse celebrated after the game, and we'll do something at home.`,
                   `On the road last night, ${p.name} got their ${what} of the season. The players marked it after the game; the ballpark will when we're back.`]),
-      yesLabel: 'Got It', noLabel: null, yesEffect: { morale: 1 }, autoResolve: 'yes', expiresAtMs: atMs + 12 * HOUR, _news: true };
+      // r330 §122.231 a ceremony when we're home (its price), or a note from the club
+      ...(() => { const k = _k(state, SX.markShare, 10); return { _budgetCost: k, _tokenPlayers: { pl_player: p.id },
+        yesLabel: pick([`A Ceremony When We're Home (${_fmt(k)})`, `Mark It at the Ballpark (${_fmt(k)})`, `A Moment for It at Home (${_fmt(k)})`]),
+        noLabel: pick(['A Note From the Club', 'A Handwritten Note', 'The Clubhouse Celebration Is Enough']),
+        yesEffect: { atmo: 2, morale: 1 }, noEffect: { morale: 1 },
+        yesMsg: pick(['It\'s on the scoreboard the first night home.', 'The first night home, the ballpark marks it.']), noMsg: pick(['A note from the club, on their locker.', 'A note it is.']) }; })(),
+      autoResolve: 'skip', _noRec: true, expiresAtMs: atMs + 24 * HOUR, _raw: { _relYes: { pl_nm: 2 } } };
   }
 
   if (sit.kind === 'rookie') {
