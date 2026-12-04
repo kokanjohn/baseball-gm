@@ -17824,3 +17824,32 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 4. Test environment: test-radar-frames can't run in a cloud session; test-push-seen-ui's reload is flaky under load.
 
 **App:** `tfo-v2-r325`.
+
+## §122.226 — r326: the small fixes (§122.225's item 3)
+
+1. **Roster advice quotes the values it decided on** (open since r289, §122.170).
+   - A hitter's suggestion is decided on the value at that spot (`valueAt`: the bat and the glove as the position weighs them, r206), but the message quoted OVR. "Fajardo is only a little better today (71 to 74)" when Burns is 74.
+   - `RosterAdvice.adviceFor` now carries `inV`/`outV` (rounded) for a hitter's suggestion (bat, prospect), and the message quotes them. An arm's is decided on OVR and quotes it, as before.
+   - check-roster-advice: "a hitter's quoted at that spot, the values it was decided on".
+2. **Five checks start at the real clock** (open since r289): check-diamonds, check-promises, check-injury-decision, check-scouting-director and check-trade-advice now print `START=<ms>` and take `START=` to run that start again, as check-player-work does.
+3. **"City Hall"** (found in r325): the season harness's names check read "Hall" in city_budget_hearing and city_holiday_drive as a player nobody has. Place names in two words (City, Town, Union, Concert, Music and Convention Hall) are dropped before it looks for surnames.
+4. **Spring starters judged over many games** (found in r325).
+   - The rule (r272, r278): a spring game seldom uses three starters, a quarter of sides at most.
+   - The season harness judged it on one club's nine games (18 sides). At exactly a quarter's rate, 6 of 18 comes 28% of the time, so its bound of 5 failed on chance (r325's seed 1).
+   - **check-spring-starters** (new): eight new clubs' springs, 150 sides, judge the quarter. They measure 19 of 150 (13%), with starters averaging 4.7 innings.
+   - The harness's own check now guards with a sampling margin: at most what a quarter's rate gives 95% of the time (8 of 18).
+
+**Records** kept again: only 8 roster-advice texts changed (their numbers); message counts the same.
+
+**Checks run:**
+- All 119 `check-*.mjs`; the five print their start.
+- The records kept again.
+- The season harness 3,829/3,829 (seed 1: the spring guard reads 6 of 18, inside 8) and 3,824/3,824 (seed 3: "City Hall" no longer flagged).
+- Screen tests 64 of 65: test-radar-frames can't run here; test-push-seen-ui passed, run with nothing else on the machine.
+
+**What's next** (the order to keep to):
+1. New sets for road and off days, both modes (earmarked, §122.223).
+2. Notices into decisions (§122.213).
+3. Test environment: test-radar-frames can't run in a cloud session; test-push-seen-ui's reload is flaky under load.
+
+**App:** `tfo-v2-r326`.

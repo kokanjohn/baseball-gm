@@ -57,7 +57,8 @@ export function adviceFor(state, skip = null) {
     const v = (p) => valueAt(p, sl.slot);
     const best = fits.sort((a, b) => v(b) - v(a))[0];
     if (best && v(best) - v(o) >= A.hitterGap && _can(state, best.id, `slot:${j}`)) {
-      out.push({ kind: 'bat', key: `bat:${best.id}:${o.id}`, inId: best.id, outId: o.id, slot: sl.slot, gap: v(best) - v(o),
+      // (r326 §122.226 inV/outV: the values it was decided on, which the message quotes; for a hitter, at that spot)
+      out.push({ kind: 'bat', key: `bat:${best.id}:${o.id}`, inId: best.id, outId: o.id, slot: sl.slot, gap: v(best) - v(o), inV: Math.round(v(best)), outV: Math.round(v(o)),
                  move: { playerId: best.id, key: `slot:${j}` } });
       return;
     }
@@ -65,7 +66,7 @@ export function adviceFor(state, skip = null) {
     const young = fits.filter(b => computeAge(b.dob, year) <= A.prospectAge && v(o) - v(b) <= A.prospectGap && v(o) >= v(b))
       .sort((a, b) => v(b) - v(a))[0];
     if (young && _can(state, o.id, `in:${young.id}`)) {
-      out.push({ kind: 'prospect', key: `prospect:${young.id}:${o.id}`, inId: young.id, outId: o.id, slot: sl.slot, gap: v(young) - v(o),
+      out.push({ kind: 'prospect', key: `prospect:${young.id}:${o.id}`, inId: young.id, outId: o.id, slot: sl.slot, gap: v(young) - v(o), inV: Math.round(v(young)), outV: Math.round(v(o)),
                  move: { playerId: o.id, key: `in:${young.id}` } });
     }
   });

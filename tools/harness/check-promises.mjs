@@ -59,7 +59,8 @@ check(`every promise kind on a card has a writer (${[...kinds].join(', ')})`, [.
 
 // ── 2. Each promise, driven ───────────────────────────────────
 seedRandom(9);
-clock.set(clock.real());
+// r326 §122.226 a real now, so each run is a different start: it's printed, and START=<ms> runs that start again
+clock.set(process.env.START ? +process.env.START : clock.real()); console.log(`START=${clock.get()}`);
 await startNewGame({ archetypeId: 'contender', gmName: 'Test GM', city: 'Testville', nickname: 'Testers',
                      abbr: 'TST', icon: '🧪', bannerColor: '#3366cc', region: 'east' });
 const S = () => SM.get(), U = () => SM.get().userTeam;

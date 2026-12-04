@@ -121,7 +121,9 @@ function namedAudit(st, card, ids, text, where) {
   const people = new Set([...Object.values(st.userTeam?.coachingStaff || {}).map(x => x?.name), st.userTeam?.ownerName, st.userTeam?.gmName]);
   // (§122.60 the league's places — a club's city, a town on the map — aren't people, even when a surname shares the word)
   const places = new Set([st.userTeam?.city, ...(st.leagueTeams || []).flatMap(t => String(t.name || '').split(' ').slice(0, -1)), ...(st.leagueTeams || []).map(t => t.city)].filter(Boolean));
-  for (const w of String(text || '').match(/\b[A-Z][a-zA-Z'-]+\b/g) || []) {
+  // (r326 §122.226 a place's name in two words isn't a surname: "City Hall" read as a player named Hall)
+  const plain = String(text || '').replace(/\b(City|Town|Union|Concert|Music|Convention) Hall\b/g, '');
+  for (const w of plain.match(/\b[A-Z][a-zA-Z'-]+\b/g) || []) {
     if (SURNAMES.has(w) && !names.has(w) && !OUTSIDE.has(w) && !people.has(w) && !places.has(w)) namedStats.bad.push(`${where}: "${w}" reads as a player's name, but nobody in the league has it`);
   }
 }
@@ -2467,8 +2469,11 @@ async function main() {
       const avg = starts.reduce((a, p) => a + (p.ipOuts || 0), 0) / Math.max(1, starts.length) / 3;
       const sps = sp.flatMap(g => ['away', 'home'].map(s => g.boxScore[s].pitchers.filter(p => st.players[p.id]?.pos === 'SP').length));
       const three = sps.filter(n => n >= 3).length;
+      // (r326 §122.226 the quarter is judged over many springs by check-spring-starters; one club's 18 sides only guard
+      // it: at most what a quarter's rate gives 95% of the time. At exactly a quarter, 6 of 18 comes 28% of the time.)
+      const binomCap = (n, p, q = 0.95) => { let c = 0; for (let k = 0; k <= n; k++) { let b = 1; for (let i = 0; i < k; i++) b = b * (n - i) / (i + 1); c += b * p ** k * (1 - p) ** (n - k); if (c >= q) return k; } return n; };
       check(`spring: starters go about 3–5 innings (${avg.toFixed(1)} on average), and a side uses 3+ starters in ${three} of ${sps.length}`,
-        avg >= 3 && avg <= 5.5 && three <= Math.ceil(sps.length * 0.25), `SPs per side: ${sps.join(' ')}`);
+        avg >= 3 && avg <= 5.5 && three <= binomCap(sps.length, 0.25), `SPs per side: ${sps.join(' ')}`);
     }
     // §76: the manager's pitching. Relievers rest (never a third day in a row),
     // starters get four days, relief work is spread over the pen (the best arms

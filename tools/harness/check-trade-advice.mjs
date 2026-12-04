@@ -29,7 +29,8 @@ const setDirector = (q) => SM.mutate(s => { Object.assign(s.userTeam.coachingSta
 const lcg = (seed) => { let x = seed >>> 0 || 1; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); };
 
 seedRandom(8);   // (r205 a world whose first offer has room for a counter)
-clock.set(clock.real());
+// r326 §122.226 a real now, so each run is a different start: it's printed, and START=<ms> runs that start again
+clock.set(process.env.START ? +process.env.START : clock.real()); console.log(`START=${clock.get()}`);
 await startNewGame({ archetypeId: 'contender', gmName: 'Test GM', city: 'Testville', nickname: 'Testers',
                      abbr: 'TST', icon: '🧪', bannerColor: '#3366cc', region: 'east' });
 

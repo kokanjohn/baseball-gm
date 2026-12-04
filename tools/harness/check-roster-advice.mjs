@@ -62,6 +62,12 @@ check('…each from the right person (bats: the hitting coach; arms: the pitchin
 check('…each a decision: make the change, or "I Have a Plan"', got.every(c => c._raw.onYes === 'advice_move' && c.noLabel === 'I Have a Plan'));
 const bad = got.map(c => [c, voiceProblems(c, personOf)]).filter(([c, v]) => v.length || GEN.test(c.body) || GEN.test(c.yesLabel));
 check('…in the sender\'s own voice, gender-neutral', !bad.length, bad.map(([c, v]) => `${c.subject}: ${v}`).join(' | '));
+// r326 §122.226 the numbers quoted are the ones it was decided on: a hitter's value at that spot (not the OVR)
+{
+  const hit = got.filter(c => c._advice?.inV != null && /\(\d+ to \d+\)|\d+ to \d+|\d+ to [A-Z]/.test(c.body));
+  const wrong = hit.filter(c => !(c.body.includes(String(c._advice.inV)) && c.body.includes(String(c._advice.outV))));
+  check(`…a hitter's quoted at that spot, the values it was decided on (${hit.length}: ${hit.map(c => `${c._advice.inV}/${c._advice.outV}`).join(' ')})`, wrong.length === 0, wrong.map(c => c.body.slice(0, 120)).join(' | '));
+}
 
 // ── Make the change ────────────────────────────────────────────
 console.log('Make the change');

@@ -34,7 +34,8 @@ check(`an analytics club starts with a better director (lab ${quality.lab.toFixe
 check('…and a pro scout', Coach.startingDirector('lab', Math.random).specialty === 'pro');
 
 seedRandom(7);
-clock.set(clock.real());
+// r326 §122.226 a real now, so each run is a different start: it's printed, and START=<ms> runs that start again
+clock.set(process.env.START ? +process.env.START : clock.real()); console.log(`START=${clock.get()}`);
 await startNewGame({ archetypeId: 'contender', gmName: 'Test GM', city: 'Testville', nickname: 'Testers',
                      abbr: 'TST', icon: '🧪', bannerColor: '#3366cc', region: 'east' });
 const S = () => SM.get(), staff = () => S().userTeam.coachingStaff;

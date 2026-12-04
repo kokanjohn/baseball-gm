@@ -18,7 +18,8 @@ const check = (name, ok, info = '') => {
 };
 
 seedRandom(4);
-clock.set(clock.real());   // the opening pool is stamped "now": a real now, so its dates sit before the season
+// r326 §122.226 a real now, so each run is a different start: it's printed, and START=<ms> runs that start again
+clock.set(process.env.START ? +process.env.START : clock.real()); console.log(`START=${clock.get()}`);   // the opening pool is stamped "now": a real now, so its dates sit before the season
 await startNewGame({ archetypeId: 'contender', gmName: 'Test GM', city: 'Testville', nickname: 'Testers',
                      abbr: 'TST', icon: '🧪', bannerColor: '#3366cc', region: 'east' });
 const s = SM.get(), year = baseballYear(s), L = s.leagueTalentOffset || 0, now = clock.get();

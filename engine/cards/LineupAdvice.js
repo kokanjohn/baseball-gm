@@ -212,6 +212,10 @@ function _adviceCard(st, a, at) {
   const person = (role) => (staff[role] && !staff[role].vacant ? staff[role].name : null);
   const IN = st.players[a.inId], OUT = a.outId ? st.players[a.outId] : null;
   const X = IN.name, Y = OUT?.name || '';
+  // r326 §122.226 the numbers quoted are the ones the advice was decided on: a hitter's value at that spot (the bat and
+  // the glove as the position weighs them, RosterAdvice inV/outV), an arm's OVR. Before, a hitter's OVR was quoted:
+  // "only a little better today (71 to 74)" when the spot made it otherwise.
+  const iv = a.inV ?? IN.ovr, ov = a.outV ?? OUT?.ovr;
   // r306 §122.200 the words from the message's own dice (not the world's), and the sender's tone with the GM
   const w = wordsFor(st, `advice:${a.key}:${at}`);
   const pickV = (xs) => say(xs, tone, w);
@@ -223,24 +227,24 @@ function _adviceCard(st, a, at) {
   if (a.kind === 'bat') {
     sender = from('hittingCoach', 'manager') || 'Front Office'; avatar = '🏏';
     subject = pickV([`${X} should be playing`, `${X} over ${Y} at ${a.slot}?`, `The better bat is sitting`, `A lineup thought: ${X}`]);
-    preview = pickV([`The better bat is on the bench (${IN.ovr} to ${OUT.ovr}).`, `${X} is ahead of ${Y}, ${IN.ovr} to ${OUT.ovr}.`]);
+    preview = pickV([`The better bat is on the bench (${iv} to ${ov}).`, `${X} is ahead of ${Y}, ${iv} to ${ov}.`]);
     body = pickV([
-      `${X} is the better hitter right now, ${IN.ovr} to ${OUT.ovr}, yet sits on the bench while ${Y} plays ${spot}. I'd start ${X} there.`,
-      `I've watched ${X} and ${Y} in the cage. ${X} is ahead (${IN.ovr} to ${OUT.ovr}) and it isn't close. If it were up to me, ${X} plays ${spot} and ${Y} comes off the bench.`,
-      `We've got the better bat on the bench: ${X} is ${IN.ovr} to ${Y}'s ${OUT.ovr}. I'd put ${X} at ${spot} and let ${Y} come off the bench.`,
-      `${Y} has been playing ${spot}, but ${X} is swinging it better (${IN.ovr} to ${OUT.ovr}). I'd make the switch.`,
+      `${X} is the better hitter right now, ${iv} to ${ov}, yet sits on the bench while ${Y} plays ${spot}. I'd start ${X} there.`,
+      `I've watched ${X} and ${Y} in the cage. ${X} is ahead (${iv} to ${ov}) and it isn't close. If it were up to me, ${X} plays ${spot} and ${Y} comes off the bench.`,
+      `We've got the better bat on the bench: ${X} is ${iv} to ${Y}'s ${ov}. I'd put ${X} at ${spot} and let ${Y} come off the bench.`,
+      `${Y} has been playing ${spot}, but ${X} is swinging it better (${iv} to ${ov}). I'd make the switch.`,
     ]);
     yesLabel = `Start ${X} at ${a.slot}`;
   } else if (a.kind === 'rotation' || a.kind === 'pen') {
     sender = from('pitchingCoach', 'manager') || 'Front Office'; avatar = '⚾';
     const where = a.kind === 'rotation' ? 'the rotation' : 'the bullpen';
     subject = pickV([`${X} belongs in ${where}`, `${X} for ${Y}?`, `A better arm is sitting`, `${where === 'the rotation' ? 'The rotation' : 'The bullpen'}: ${X} for ${Y}`]);
-    preview = pickV([`A better arm is on the pitcher bench (${IN.ovr} to ${OUT.ovr}).`, `${X} has the better stuff, ${IN.ovr} to ${OUT.ovr}.`]);
+    preview = pickV([`A better arm is on the pitcher bench (${iv} to ${ov}).`, `${X} has the better stuff, ${iv} to ${ov}.`]);
     body = pickV([
-      `${X} has better stuff than ${Y} right now (${IN.ovr} to ${OUT.ovr}), yet isn't pitching. I'd put ${X} in ${where} and send ${Y} to the pitcher bench.`,
-      `Watching the bullpen sessions, ${X} is the better arm (${IN.ovr} to ${OUT.ovr}). I'd swap ${X} in for ${Y} in ${where}.`,
-      `${X} is throwing better than ${Y} (${IN.ovr} to ${OUT.ovr}) and isn't getting the ball. I'd make the swap in ${where}.`,
-      `The better arm is sitting: ${X} over ${Y}, ${IN.ovr} to ${OUT.ovr}. ${X} in ${where} is the move I'd make.`,
+      `${X} has better stuff than ${Y} right now (${iv} to ${ov}), yet isn't pitching. I'd put ${X} in ${where} and send ${Y} to the pitcher bench.`,
+      `Watching the bullpen sessions, ${X} is the better arm (${iv} to ${ov}). I'd swap ${X} in for ${Y} in ${where}.`,
+      `${X} is throwing better than ${Y} (${iv} to ${ov}) and isn't getting the ball. I'd make the swap in ${where}.`,
+      `The better arm is sitting: ${X} over ${Y}, ${iv} to ${ov}. ${X} in ${where} is the move I'd make.`,
     ]);
     yesLabel = a.kind === 'rotation' ? `Put ${X} in the Rotation` : `Put ${X} in the Bullpen`;
   } else if (a.kind === 'stretch') {   // r167 §122.35 a reliever with a starter's stamina
@@ -282,11 +286,11 @@ function _adviceCard(st, a, at) {
     sender = from('scoutingDirector') || 'Scouting Director'; avatar = '📈';
     const reps = a.slot === 'rotation' ? 'regular starts' : 'regular at-bats';
     subject = pickV([`${X} needs to play`, `Playing time for ${X}`, `${X}'s development`]);
-    preview = `${age} years old, and ${OUT.ovr - IN.ovr <= 1 ? 'right with' : 'not far behind'} ${Y}.`;
+    preview = `${age} years old, and ${ov - iv <= 1 ? 'right with' : 'not far behind'} ${Y}.`;
     body = pickV([
-      `${X} is ${age} and still growing, and the growing happens in games. ${Y} is only a little better today (${OUT.ovr} to ${IN.ovr}). With ${reps} now, ${X} should come out of the winter a better player than sitting would make ${X}.`,
-      `A thought from the development side: ${X} (${age}) would get more out of this year with ${reps}${a.slot === 'rotation' ? '' : ` at ${spot}`}. ${Y} has the edge today, ${OUT.ovr} to ${IN.ovr}, but young players who sit grow slower.`,
-      `At ${age}, ${X} is still growing and needs ${reps}${a.slot === 'rotation' ? '' : ` at ${spot}`} more than ${Y} does. The gap today is small (${OUT.ovr} to ${IN.ovr}); next year it could be the other way.`,
+      `${X} is ${age} and still growing, and the growing happens in games. ${Y} is only a little better today (${ov} to ${iv}). With ${reps} now, ${X} should come out of the winter a better player than sitting would make ${X}.`,
+      `A thought from the development side: ${X} (${age}) would get more out of this year with ${reps}${a.slot === 'rotation' ? '' : ` at ${spot}`}. ${Y} has the edge today, ${ov} to ${iv}, but young players who sit grow slower.`,
+      `At ${age}, ${X} is still growing and needs ${reps}${a.slot === 'rotation' ? '' : ` at ${spot}`} more than ${Y} does. The gap today is small (${ov} to ${iv}); next year it could be the other way.`,
     ]);
     yesLabel = a.slot === 'rotation' ? `Put ${X} in the Rotation` : `Start ${X} at ${a.slot}`;
   }

@@ -19,7 +19,8 @@ const check = (name, ok, info = '') => {
 const GEN = /\b(he|him|his|she|her|hers|himself|herself)\b/i;
 
 seedRandom(3);
-clock.set(clock.real());
+// r326 §122.226 a real now, so each run is a different start: it's printed, and START=<ms> runs that start again
+clock.set(process.env.START ? +process.env.START : clock.real()); console.log(`START=${clock.get()}`);
 await startNewGame({ archetypeId: 'contender', gmName: 'Test GM', city: 'Testville', nickname: 'Testers',
                      abbr: 'TST', icon: '🧪', bannerColor: '#3366cc', region: 'east' });
 const P = (id) => SM.get().players[id], U = () => SM.get().userTeam;
