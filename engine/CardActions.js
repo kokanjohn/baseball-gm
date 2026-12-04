@@ -144,6 +144,16 @@ const visitorFavor = (yes) => ({
   },
 });
 
+/** r327 §122.227 the home club asked a favor on the road: rapport with them (as the visitors' at our park). */
+const hostsFavor = (yes) => ({
+  feasible: () => true,
+  apply(d, c) {
+    const id = c._aroundClubId;
+    if (id) adjustRapport(d, id, yes ? AROUND_C.hosts.rapportYes : AROUND_C.hosts.rapportNo);
+    return [];
+  },
+});
+
 /** The scout's extra day: the player goes on the list the trade desk works from (scouted, as a report would). */
 const scoutStay = {
   feasible: () => true,   // (the player is the delivery's: _aroundPlayerId is set once the message is made; apply guards)
@@ -918,6 +928,8 @@ export const CARD_ACTIONS = Object.freeze({
   vendor_share:         vendorShare,   // r320
   merch_settled:        merchSettled,
   promo_night:          promoNight,   // r322 §122.221
+  hosts_favor_yes:      hostsFavor(true),    // r327 §122.227 the home club's favor: rapport with them
+  hosts_favor_no:       hostsFavor(false),
   promo_more:           promoChange((n) => { n.fill += AROUND_C.promo.moreFill; n.more = true; }),
   promo_swap:           promoChange((n) => { n.kind = 'kids'; n.playerId = null; n.playerName = null; n.swapped = true; }),
   promo_run_anyway:     promoChange((n) => { n.fill *= AROUND_C.promo.goneFill; n.gone = true; }),

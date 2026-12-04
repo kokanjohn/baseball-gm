@@ -19,6 +19,7 @@
  */
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
+import { AROUND_POOL } from '../../data/cards-around.js';   // r327
 import * as CE from '../../engine/CardEngine.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { _createInstance } from '../../engine/cards/Selection.js';
@@ -34,7 +35,8 @@ const S = () => SM.get();
 const DAY = 86_400_000;
 
 // ── Every message in the pools, untouched ──
-const defs = Object.values(ALL_POOLS).flat().map(e => e?.card || e).filter(d => d?.id);
+// (r327 §122.227 and around the game's: an angle that named some parts left the rest out, and nothing here saw it)
+const defs = [...Object.values(ALL_POOLS).flat(), ...AROUND_POOL].map(e => e?.card || e).filter(d => d?.id);
 // r303 §122.195 the pools' messages in parts were the merged survivors (§122.194); r308 §122.202 the most-seen
 // single-wording messages went into versions too. So: a message not in parts comes through untouched, and every
 // message in parts is put together whole (partsProblems finds nothing).

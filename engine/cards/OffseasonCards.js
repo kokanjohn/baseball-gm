@@ -586,11 +586,19 @@ const _WINTER_SPEND = Object.freeze({ fo_campaign: (o) => 'The season-ticket cam
 export function syncWinterOffers(atMs = clockNow()) {
   const st = StateManager.get();
   const gone = (st.inbox || []).filter(c => !c.resolved && _WINTER_SPEND[c.cardId] && c._foOffer && !Finance.canSpend(st, c._foOffer.cost));
-  if (!gone.length) return 0;
-  const ids = new Set(gone.map(c => c.instanceId));
+  // r327 §122.227 an extension or a release for a player who isn't ours anymore (traded while it waited): the offer
+  // went with them. Before, it stayed, and the GM's yes did nothing (the season harness: an extension that "took").
+  const left = (st.inbox || []).filter(c => !c.resolved && (c.cardId === 'os_extension' || c.cardId === 'os_release')
+    && c._targetPlayerId && st.players?.[c._targetPlayerId] && st.players[c._targetPlayerId].teamId !== 'user');
+  if (!gone.length && !left.length) return 0;
+  const ids = new Set([...gone, ...left].map(c => c.instanceId));
   StateManager.mutate(s => { s.inbox = (s.inbox || []).filter(c => !ids.has(c.instanceId)); });
   for (const c of gone) _ourNews(`${_WINTER_SPEND[c.cardId](c._foOffer)} is off the table this winter: club funds no longer cover ${formatK(c._foOffer.cost)}`, atMs);
-  return gone.length;
+  for (const c of left) {
+    const p = st.players[c._targetPlayerId], club = (st.leagueTeams || []).find(t => t.id === p.teamId)?.name;
+    _ourNews(`${p.name}'s ${c.cardId === 'os_extension' ? 'extension talk' : 'release'} is off the table: ${club ? `${p.name} plays for the ${club} now` : `${p.name} isn't with the club`}`, atMs);
+  }
+  return gone.length + left.length;
 }
 
 

@@ -71,5 +71,24 @@ if (ext.length) {
   check('the terms discount today\'s market and the future price is higher', e.terms.salary <= Offseason.marketTerms(st, e.player).salary && e.future > e.terms.salary);
 } else check('extension candidates exist on a contender', false);
 
+// r327 §122.227 an extension (or a release) waiting in Messages for a player who has since left the club goes with them
+{
+  const { syncWinterOffers } = await import('../../engine/cards/OffseasonCards.js');
+  const st = SM.get();
+  const ours = (st.userTeam.rosterIds || []).map(id => st.players[id]).filter(Boolean);
+  const [a, b] = ours;
+  const other = st.leagueTeams.find(t => t.id !== 'user');
+  SM.mutate(s => {
+    s.inbox = [...(s.inbox || []),
+      { instanceId: 'x-ext-a', cardId: 'os_extension', _targetPlayerId: a.id, resolved: false, subject: 'x', body: 'x' },
+      { instanceId: 'x-rel-b', cardId: 'os_release', _targetPlayerId: b.id, resolved: false, subject: 'x', body: 'x' }];
+    s.players[a.id].teamId = other.id;   // (traded while the offer waited)
+  });
+  const n = syncWinterOffers();
+  const left = (SM.get().inbox || []).map(c => c.instanceId);
+  check(`an extension offer for a player traded away is withdrawn (${a.name} to the ${other.name}); one still ours stays`, n >= 1 && !left.includes('x-ext-a') && left.includes('x-rel-b'));
+  SM.mutate(s => { s.players[a.id].teamId = 'user'; s.inbox = (s.inbox || []).filter(c => !c.instanceId.startsWith('x-')); });
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

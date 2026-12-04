@@ -46,7 +46,8 @@ import { partiesWithRecord, standingOf, partyName, kindOf } from './Memory.js'; 
 import { MEMORY } from '../data/parties.js';
 import { crowdFor } from './FinanceEngine.js';   // r319 §122.217 standing room: tomorrow's expected crowd
 import { paceOf, pacedGap, pacedChance } from './DayPlan.js';   // r322 §122.221 Hardcore's pace
-import { promoCandidate, promoStepCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate } from './AroundSets.js';   // r322 §122.221 the four new sets
+import { promoCandidate, promoStepCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate,
+         getawayCandidate, familyTripCandidate, roadTicketsCandidate, hostsCandidate } from './AroundSets.js';   // r322 §122.221 the four new sets; r327 §122.227 road days' four
 
 const DAY = 86_400_000;
 /**
@@ -426,19 +427,22 @@ function standingCandidate(state, context, atMs, log) {
 export const aroundLog = (state) => logOf(state);   // r299 (the winter's city reads it)
 
 /** r322 §122.221 kinds Hardcore doesn't pace: once a series (the advance scout), a story's own steps. */
-const UNPACED = new Set(['scout', 'promoStep']);
+const UNPACED = new Set(['scout', 'promoStep', 'familyTrip']);   // (r327 the family trip: once a season)
 /** r322 §122.221 the four new sets (a promotion night's own steps aren't one of them: the night's story). */
 const NEW_SETS = new Set(['promo', 'roadMedia', 'charity', 'sponsorHost']);
+/** r327 §122.227 road days' four (the family trip, getaway day, the players' guests, the hosts' favor): one a delivery. */
+const ROAD_SETS = new Set(['familyTrip', 'getaway', 'roadTickets', 'hosts']);
 
 export function aroundCandidates(state, context = {}, atMs) {
   const log = logOf(state);
   const segment = aroundSegment(state, context);
   const out = [];
   const pace = paceOf(state);   // r322 §122.221 Hardcore: the budgets at its pace (the city's has its own, cityPace)
-  let newN = 0;
+  let newN = 0, roadN = 0;
   for (const find of [rivalSeriesCandidate, scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate,
                       visitorsCandidate, scoutStayCandidate, ilTravelCandidate, standingCandidate,   // r319 §122.217
-                      promoStepCandidate, promoCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate]) {   // r322 §122.221
+                      promoStepCandidate, promoCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate,   // r322 §122.221
+                      familyTripCandidate, getawayCandidate, roadTicketsCandidate, hostsCandidate]) {   // r327 §122.227
     const c = find(state, context, atMs, log);
     if (!c) continue;
     const budget = c.kind === 'city' ? cityPace(state).budget?.[segment] ?? 0   // (r299 the city's by the mode)
@@ -448,6 +452,7 @@ export function aroundCandidates(state, context = {}, atMs) {
     // r322 §122.221 the four new sets take at most one a day between them (Hardcore: its pace), so they spread out and
     // don't crowd out the day's own messages (a fresh season, when all of them are due at once)
     if (NEW_SETS.has(c.kind) && newN++ >= pace) continue;
+    if (ROAD_SETS.has(c.kind) && roadN++ >= pace) continue;   // (r327 road days' four: likewise, a group of their own)
     out.push({ ...c, segment });
   }
   return out.sort((a, b) => a.rank - b.rank);

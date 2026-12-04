@@ -134,6 +134,8 @@ const DISTINCT = {
   [key('od_hs_staffing', 'wt_party')]: 'words alike only (extra game-day staff for a big homestand; the owner\'s winter dinner for the staff)',
   [key('ev_terms', 'od_hs_vendor')]: 'the same fee-or-share shape, different deals: an event\'s gate at the park vs. a vendor\'s sales on our concourse during our homestand',
   [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
+  // r327 §122.227 road days' sets
+  [key('ag_family_trip', 'sc1')]: 'trips, different ones: the families on a road trip; the scouting director\'s trip abroad',
   // r322 §122.221 Hardcore's new sets (shared with Normal): distinct situations that share words
   [key('ag_promo_order', 'fd_mgr_order')]: 'words alike only (the order for a promotion night\'s giveaway; the manager\'s batting order)',
   [key('ag_promo_order@gone', 'mon_pg_giveaway')]: 'bobbleheads, different problems: a planned night\'s bobblehead of a player who has left the club; a pallet from a canceled promotion given away today',

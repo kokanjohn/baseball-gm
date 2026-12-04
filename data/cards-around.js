@@ -1219,4 +1219,232 @@ export const AROUND_POOL = [
         yesMsg: ['Dinner at seven. {host_player} is coming.', 'Booked.'],
       },
     } },
+
+  // ── r327 §122.227 road days' own sets (AroundSets.js; the user's choice; shared by Normal and Hardcore) ──
+
+  // Getaway day (Travel): the series ends today and the next game is tomorrow somewhere else.
+  { id: 'ag_getaway', _around: 'getaway', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '✈️', type: 'normal',
+    _gmReason: 'money', _tier: 'optional',
+    parts: {
+      open: [
+        'Getaway day: we fly {getaway_leg} after tonight\'s game.',
+        'Bags are packed. The plan is to fly {getaway_leg} straight from the park tonight.',
+        'Last game of the series today, and the charter {getaway_leg} leaves after it.',
+        'We\'re on the move after today\'s game: the flight {getaway_leg} goes about an hour after the last out.',
+      ],
+      ask: [
+        'We could hold the group here tonight and fly in the morning instead.',
+        'There\'s another option: one more night in the hotel and a morning flight.',
+        'Or the players sleep here tonight and we fly after breakfast.',
+      ],
+      stakes: [
+        'That\'s {getaway_cost} for the rooms and the change to the charter, and the players arrive rested for {getaway_next}.',
+        'The extra night and the new flight time run {getaway_cost}. They\'d get a full night\'s sleep before {getaway_next}.',
+        'It costs {getaway_cost}, and it means a real night\'s sleep ahead of {getaway_next}.',
+      ],
+      close: [
+        'Otherwise we go as booked.',
+        'Or we stick with the plan.',
+        'Your call; the usual is to fly tonight.',
+      ],
+    },
+    subject: ['Getaway day', 'Tonight\'s flight {getaway_leg}', 'Fly tonight or in the morning?', 'The trip {getaway_leg}'],
+    preview: ['Getaway day: we fly {getaway_leg} after tonight\'s game…', 'The flight {getaway_leg} leaves after the game…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Fly in the Morning', 'One More Night', 'Hold Them Here'],
+    noLabel: ['Fly Tonight', 'As Booked', 'Go Tonight'],
+    yesMsg: ['Rooms extended. Wheels up at nine tomorrow.', 'Done: one more night here, and a morning flight.'],
+    noMsg: ['We fly tonight, as booked.', 'Bus to the airport after the game.'],
+    _budgetCost: 'getaway_cost',
+    yesEffect: { morale: 1 }, noEffect: {},
+    autoResolve: 'no', _ttl: 1,
+    _angles: {
+      day: {
+        parts: {   // (an angle's parts replace the message's: all four, the stakes its own)
+          open: [
+            'Getaway day: we fly {getaway_leg} after tonight\'s game.',
+            'Bags are packed. The plan is to fly {getaway_leg} straight from the park tonight.',
+            'Last game of the series today, and the charter {getaway_leg} leaves after it.',
+            'We\'re on the move after today\'s game: the flight {getaway_leg} goes about an hour after the last out.',
+          ],
+          ask: [
+            'We could hold the group here tonight and fly in the morning instead.',
+            'There\'s another option: one more night in the hotel and a morning flight.',
+            'Or the players sleep here tonight and we fly after breakfast.',
+          ],
+          stakes: [
+            'That\'s {getaway_cost} for the rooms and the change to the charter. {getaway_next} is a day game, so flying tonight means landing around two and playing that afternoon.',
+            'The extra night and the new flight time run {getaway_cost}. With {getaway_next} in the afternoon, an overnight flight costs them most of a night\'s sleep.',
+            'It costs {getaway_cost}. Tonight\'s flight lands in the middle of the night, and {getaway_next} starts early.',
+          ],
+          close: [
+            'Otherwise we go as booked.',
+            'Or we stick with the plan.',
+            'Your call; the usual is to fly tonight.',
+          ],
+        },
+        subject: ['Getaway day, then a day game', 'A late flight into a day game', 'Fly tonight, play tomorrow afternoon?'],
+        yesEffect: { morale: 1 }, noEffect: { morale: -1 },
+      },
+    } },
+
+  // The family road trip (Travel): once a season, the players ask to bring their families on a long trip.
+  { id: 'ag_family_trip', _around: 'familyTrip', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '✈️', type: 'good',
+    _gmReason: 'money', _tier: 'optional',
+    parts: {
+      open: [
+        'The players have a request for the next road trip, the {trip_games}-game swing through {trip_cities} that starts with {trip_when}.',
+        'A request from the clubhouse about the long trip coming up: {trip_games} games, {trip_cities}, starting with {trip_when}.',
+        'The player reps came to us about the trip that opens with {trip_when}: {trip_games} games through {trip_cities}.',
+      ],
+      ask: [
+        'They\'d like to bring their families along: spouses, partners and kids on the charter, rooms at the team hotels.',
+        'They want a family trip: the families fly with us and stay at the team hotels for the swing.',
+        'Their ask is a family trip, with the families on the charter and in the hotels for the whole trip.',
+      ],
+      stakes: [
+        'Done properly, with the extra seats, rooms and someone to look after the kids during games, it\'s about {family_cost}. Clubs that do it once a season say the clubhouse remembers it.',
+        'The extra charter seats, the rooms and a family host on each stop come to about {family_cost}. It\'s the kind of thing players remember about a club.',
+        'All in, it\'s about {family_cost}. It\'s a once-a-season thing for the clubs that do it, and players talk about it for years.',
+      ],
+      close: [
+        'Shall we make it happen?',
+        'Can we tell them yes?',
+        'Or we tell them it doesn\'t fit this year.',
+      ],
+    },
+    subject: ['A family trip?', 'Families on the next trip', 'A request from the player reps', 'The family road trip'],
+    preview: ['The players have a request for the next road trip…', 'A family trip for the swing through {trip_cities}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Make It Happen', 'Bring the Families', 'Book the Family Trip'],
+    noLabel: ['Not This Year', 'Doesn\'t Fit', 'Pass'],
+    yesMsg: ['Booked. The families fly with us.', 'Done. The clubhouse is thrilled.'],
+    noMsg: ['We told the reps it doesn\'t fit this year.', 'Not this year; they took it well enough.'],
+    _budgetCost: 'family_cost',
+    yesEffect: { morale: 2 }, noEffect: { morale: -1 },
+    autoResolve: 'no', _ttl: 3 },
+
+  // The players' guests in a road city (Travel): more requests than the visitors' allotment.
+  { id: 'ag_road_tickets', _around: 'roadTickets', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '🎟️', type: 'normal',
+    _gmReason: 'money', _tier: 'optional',
+    parts: {
+      open: [
+        'Ticket requests for {road_city} are piling up: {tickets_asks} for {tickets_game} alone.',
+        'The players want {tickets_asks} seats for friends and family at {tickets_game} in {road_city}.',
+        'We\'ve had {tickets_asks} guest requests for the weekend in {road_city}, most of them for {tickets_game}.',
+      ],
+      ask: [
+        'The visitors\' allotment covers about half of that. We can buy the rest from the home club.',
+        'Our allotment won\'t stretch that far, but the home club will sell us a block behind our dugout.',
+        'That\'s well past what visitors get. The home club has seats it would sell us.',
+      ],
+      stakes: [
+        'It\'s {tickets_cost}, and it means a lot to the players whose people are coming.',
+        'The extra block is {tickets_cost}. Players notice when their families get in.',
+        'That\'s {tickets_cost}. Holding to the allotment means telling some families no.',
+      ],
+      close: [
+        'Shall we buy the block?',
+        'Or we hold to the allotment.',
+        'Your call.',
+      ],
+    },
+    subject: ['Tickets in {road_city}', 'Guest requests for {road_city}', 'More guests than seats', 'Family seats for the weekend'],
+    preview: ['Ticket requests for {road_city} are piling up…', 'The players want {tickets_asks} seats in {road_city}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Buy the Block', 'Get the Seats', 'Cover the Guests'],
+    noLabel: ['Hold to the Allotment', 'Allotment Only', 'Not This Time'],
+    yesMsg: ['The block is ours, behind the dugout.', 'Seats bought. Everyone\'s people get in.'],
+    noMsg: ['We\'re holding to the allotment.', 'Allotment only; first come, first served.'],
+    _budgetCost: 'tickets_cost',
+    yesEffect: { morale: 1 }, noEffect: { morale: -1 },
+    autoResolve: 'no', _ttl: 1 },
+
+  // The home club asks a favor (Community Relations): the reverse of the visitors' favor at our park.
+  { id: 'ag_hosts_favor', _around: 'hosts', from: 'dept:community', sender: 'Community Relations', tag: 'MARKETING', avatar: '🤝', type: 'normal',
+    _gmReason: 'relations', _tier: 'optional',
+    parts: {
+      open: [
+        '{host_club_cap} called ahead of the series with a request.',
+        'A request from {host_club}\'s front office for this series.',
+        'Our hosts in {road_city} have asked us for something.',
+      ],
+      ask: [
+        'It\'s their community night, and they\'d like two of our players on the field before the game with their kids\' league.',
+        'They\'re honoring their youth league before the game and want a couple of our players out there too.',
+        'Their community night is this series, and they\'ve asked for two of our players to join the pregame.',
+      ],
+      stakes: [
+        'It costs us nothing but a little of two players\' afternoon, and it\'s remembered when we call them about a deal.',
+        'A little of two players\' time, and goodwill with a club we may want to trade with.',
+        'Easy to do, and clubs remember who helped, the next time we\'re on the phone with them.',
+      ],
+      close: [
+        'Shall we say yes?',
+        'Your call.',
+        'Or we tell them it doesn\'t work this trip.',
+      ],
+    },
+    subject: ['A request from {host_club}', 'Our hosts in {road_city}', '{host_club_cap} asks a favor'],
+    preview: ['{host_club_cap} called ahead of the series…', 'A request from our hosts in {road_city}…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Say Yes', 'Send Two Players', 'Happy To'],
+    noLabel: ['Not This Trip', 'Decline', 'Pass'],
+    yesMsg: ['Two volunteers already. They were grateful.', 'Done. Their front office sent thanks.'],
+    noMsg: ['We told them it doesn\'t work this trip.', 'Declined, politely.'],
+    onYes: 'hosts_favor_yes', onNo: 'hosts_favor_no',
+    yesEffect: { morale: -1 }, noEffect: {},
+    autoResolve: 'no', _ttl: 1,
+    _angles: {
+      auction: {
+        parts: {   // (all four: an angle's parts replace the message's)
+          open: [
+            '{host_club_cap} called ahead of the series with a request.',
+            'A request from {host_club}\'s front office for this series.',
+            'Our hosts in {road_city} have asked us for something.',
+          ],
+          ask: [
+            'Their foundation\'s auction is this weekend, and they\'d like a dozen signed items from our players.',
+            'They\'re running a charity auction and asked for signed bats and jerseys from our club.',
+            'Their foundation wants a few signed jerseys and bats from our players for its auction.',
+          ],
+          stakes: [
+            'It\'s an hour of signing in the clubhouse, and it\'s remembered when we call them about a deal.',
+            'Some of the players\' time with a marker, and goodwill with a club we may want to trade with.',
+            'Easy enough, and clubs remember who helped, the next time we\'re on the phone with them.',
+          ],
+          close: [
+            'Shall we say yes?',
+            'Your call.',
+            'Or we tell them it doesn\'t work this trip.',
+          ],
+        },
+        subject: ['Signed items for {host_club}', 'An auction ask from {road_city}', '{host_club_cap}\'s charity auction'],
+      },
+      schools: {
+        parts: {   // (all four: an angle's parts replace the message's)
+          open: [
+            '{host_club_cap} called ahead of the series with a request.',
+            'A request from {host_club}\'s front office for this series.',
+            'Our hosts in {road_city} have asked us for something.',
+          ],
+          ask: [
+            'Their high school all-stars play a showcase on {host_club}\'s field the day of game two, and they\'d like two of ours to throw out first pitches and sign.',
+            'The city\'s high school championship is at their ballpark during the series, and they asked for two of our players at the trophy presentation.',
+            'They\'re hosting the local high school final at their park this series, and want two of ours to hand out the medals.',
+          ],
+          stakes: [
+            'An hour at their park on a game day, and it\'s remembered when we call them about a deal.',
+            'An hour of two players\' day, and goodwill with a club we may want to trade with.',
+            'One hour, and clubs remember who helped, the next time we\'re on the phone with them.',
+          ],
+          close: [
+            'Shall we say yes?',
+            'Your call.',
+            'Or we tell them it doesn\'t work this trip.',
+          ],
+        },
+        subject: ['High schoolers at {host_club}\'s park', 'A showcase in {road_city}', '{host_club_cap}\'s high school final'],
+      },
+    } },
 ];

@@ -225,3 +225,94 @@ export function sponsorHostCandidate(state, context, atMs, log) {
       host_game: gameWords(state, g), road_city: road ? cityOf(club, g) : '', ...momentOf(state, party, atMs) }, amountsK: { host_amt: payK } },
     extra: { _aroundPlayerId: p.id } };
 }
+
+// ── r327 §122.227 road days' own sets (the user's choice): getaway day, the family trip, the players' guests, the hosts ──
+
+/** The game after `g` on our schedule (regular season), or null. */
+const after = (state, g) => { const s = state.schedule || []; const n = s[s.indexOf(g) + 1]; return n && !n.isSpring && !n.isPlayoff ? n : null; };
+
+/**
+ * Getaway day: the next game is a series' last, and the one after is tomorrow in another city. The Travel office asks:
+ * the usual flight after the game, or a hotel night and a morning flight (the `day` angle: a day game next).
+ */
+export function getawayCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.getaway;
+  if (!inSeason(state, g)) return null;
+  const n = after(state, g);
+  if (!n || (sameOpponent(n, g) && !!n.isHome === !!g.isHome)) return null;   // (the series goes on)
+  if (g.isHome && n.isHome) return null;                                        // (no trip: home to home)
+  if (daysApart(g.gameTime, n.gameTime) !== 1) return null;                     // (an off day between: no rush)
+  const key = `getaway:${g.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.getaway, atMs, pacedGap(state, V.gapDays))) return null;
+  if (roll(state, key) >= pacedChance(state, V.chance)) return null;
+  const club = clubOf(state, n.opponentId);
+  const dest = cityOf(club, n);
+  const day = ballDate(state, n.gameTime).getHours() < V.dayHour;
+  const costK = costIn(state, V.costK, key);
+  return { id: 'ag_getaway', kind: 'getaway', key, also: ['getaway'], rank: 2.8, preset: null, angle: day ? 'day' : null,
+    facts: { values: { getaway_leg: n.isHome ? 'home' : `to ${dest}`, getaway_city: n.isHome ? 'home' : dest, getaway_cost: kFmt(costK), getaway_next: gameWords(state, n) },
+             amountsK: { getaway_cost: costK } } };
+}
+
+/** The road trip that starts within `lead` days: its games in a row away from home, or null. */
+function roadTripAhead(state, atMs, [lo, hi]) {
+  const s = (state.schedule || []).filter(x => x && !x.isSpring && !x.isPlayoff && !x._committed && !x.cancelled);
+  for (let i = 0; i < s.length; i++) {
+    const d = daysApart(atMs, s[i].gameTime);
+    if (d > hi) break;
+    if (d < lo || s[i].isHome || (i > 0 && !s[i - 1].isHome)) continue;   // (a trip's first game)
+    let j = i; while (j < s.length && !s[j].isHome) j++;
+    return { first: s[i], games: j - i, cities: [...new Set(s.slice(i, j).map(x => x.opponentId))] };
+  }
+  return null;
+}
+
+/** The family road trip: once a season, before a long road trip, the players ask to bring their families. */
+export function familyTripCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.familyTrip;
+  if (!inSeason(state, g)) return null;
+  const season = state.seasonNum || 1, key = `familyTrip:${season}`;
+  if (log.done[key] != null) return null;
+  const played = (state.schedule || []).filter(x => !x.isSpring && !x.isPlayoff && x._committed).length;
+  if (played < V.minPlayed) return null;
+  const trip = roadTripAhead(state, atMs, V.leadDays);
+  if (!trip || trip.games < V.minGames) return null;
+  const costK = Math.min(V.maxK, trip.games * V.perGameK);
+  const cities = trip.cities.map(id => cityOf(clubOf(state, id), null)).filter(Boolean);
+  return { id: 'ag_family_trip', kind: 'familyTrip', key, also: ['familyTrip'], rank: 3.4, preset: null,
+    facts: { values: { trip_games: word(trip.games), trip_cities: cities.length > 1 ? `${cities.slice(0, -1).join(', ')} and ${cities.at(-1)}` : cities[0] || 'the road',
+                       trip_when: gameWords(state, trip.first), family_cost: kFmt(costK) }, amountsK: { family_cost: costK } } };
+}
+
+/** The players' guests: a road series with a weekend game, more requests than the visitors' allotment. */
+export function roadTicketsCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.roadTickets;
+  if (!inSeason(state, g) || g.isHome || !seriesOpener(state, g)) return null;
+  const sched = state.schedule || [], i = sched.indexOf(g);
+  let j = i; while (j < sched.length && sched[j] && sameOpponent(sched[j], g) && !sched[j].isHome) j++;
+  const weekend = sched.slice(i, j).find(x => [0, 6].includes(ballDate(state, x.gameTime).getDay()));
+  if (!weekend || hometownPlayer(state, g.opponentId)) return null;   // (a hometown player's family: rd3's)
+  const key = `roadTickets:${g.seriesId || g.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.roadTickets, atMs, pacedGap(state, V.gapDays))) return null;
+  if (roll(state, key) >= pacedChance(state, V.chance)) return null;
+  const costK = costIn(state, V.costK, key);
+  const asks = 30 + Math.floor(roll(state, key, 'asks') * 30);
+  return { id: 'ag_road_tickets', kind: 'roadTickets', key, also: ['roadTickets'], rank: 3.0, preset: null,
+    facts: { values: { road_city: cityOf(clubOf(state, g.opponentId), g), tickets_game: gameWords(state, weekend), tickets_asks: String(asks),
+                       tickets_cost: kFmt(costK) }, amountsK: { tickets_cost: costK } } };
+}
+
+/** The home club asks a favor: a road series' opener (the reverse of the visitors' favor at our park). */
+export function hostsCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.hosts;
+  if (!inSeason(state, g) || g.isHome || !seriesOpener(state, g)) return null;
+  const key = `hosts:${g.seriesId || g.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.hosts, atMs, pacedGap(state, V.gapDays))) return null;
+  if (roll(state, key) >= pacedChance(state, V.chance)) return null;
+  const club = clubOf(state, g.opponentId);
+  if (!club) return null;
+  const angle = ['auction', 'schools', null][Math.floor(roll(state, key, 'what') * 3)];
+  return { id: 'ag_hosts_favor', kind: 'hosts', key, also: ['hosts'], rank: 2.6, preset: null, angle,
+    facts: { values: { host_club: `the ${club.name}`, host_club_cap: `The ${club.name}`, road_city: cityOf(club, g) }, amountsK: {} },
+    extra: { _aroundClubId: club.id } };
+}

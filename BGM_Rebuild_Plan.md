@@ -17853,3 +17853,62 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 3. Test environment: test-radar-frames can't run in a cloud session; test-push-seen-ui's reload is flaky under load.
 
 **App:** `tfo-v2-r326`.
+
+## §122.227 — r327: road days' own sets (§122.223's earmark; the user's choice, Dec 4)
+
+**The survey** (before writing anything):
+- Road game days had almost no pregame (0.01 a day) and no in-game messages: those pools are about our own ballpark (the gates, the concessions, the field), so they have nothing to say on the road.
+- ROAD_POOL had 7 live messages (13 merged into around the game earlier), and around the game carried road days (1.3 a day).
+- Already covered, so not proposed: a long trip wearing on the club (rd4, the team dinner in it), charter or commercial (sp8), a cancelled flight (an emergency), a hometown player's family (rd3), the traveling fans (rdn1), field work, the travel vendor (fn5).
+- Proposed six. **The user chose the four road sets**, and neither of the two that needed new machinery (meeting the other GM in person; an in-season extension talk).
+
+**Built** (`engine/AroundSets.js`, `data/cards-around.js`, in parts, optional, shared by Normal and Hardcore; one of the four a delivery, two in Hardcore, as r322's group):
+- **Getaway-day travel** (`ag_getaway`, Travel; *money*). A series' last game, with the next one tomorrow in another city (not home to home, not with an off day between; 50%, 5 days apart).
+  - Fly after the game as booked, or a hotel night and a morning flight ($20–40K): morale +1.
+  - The `day` angle, when the next game starts before 4 p.m.: flying tonight means landing in the middle of the night (morale −1).
+- **The family road trip** (`ag_family_trip`, Travel; *money*). Once a season (not paced in Hardcore), 7–14 days before a road trip of six or more games, after the first 30.
+  - The families on the charter and in the team hotels: $10K a game of the trip, at most $120K; morale +2. No: morale −1.
+- **The players' guests** (`ag_road_tickets`, Travel; *money*). A road series with a weekend game (35%, 10 days apart), but not when a hometown player's family is rd3's.
+  - 30–59 requests, past the visitors' allotment: buy a block from the home club ($4–12K, morale +1), or hold to the allotment (morale −1).
+- **The home club asks a favor** (`ag_hosts_favor`, Community Relations; *relations*). A road series' opener (30%, 9 days apart); the reverse of the visitors' favor at our park.
+  - Two of our players for their community night, signed items for their foundation's auction (`auction`), or their high school final at their park (`schools`).
+  - Yes: rapport with that club +3 (`adjustRapport`, as the visitors'), morale −1. No: rapport −2.
+
+**Found and fixed while measuring:**
+- **An angle's `parts` replaces the message's, not merged.** The getaway `day` angle and the hosts' two named only the parts they change, so `{@open}` was missing and the message was dropped (none of the getaway sends in the first measure). Each now has all four parts.
+- **check-message-parts now runs over around the game's messages too** (241 in parts, was 212). It hadn't, so nothing caught that. Shown to catch it: an angle with `open` taken out is named.
+- check-duplicates: the hosts' clinic read 0.71 like the charity visit's youth clinic, so it was rewritten as the high school final (`schools`). `ag_family_trip ~ sc1` declared (trips: the families; the scouting director's abroad).
+- **A winter offer for a player who'd left stayed in Messages** (found by the season harness, as this release's world took a new path).
+  - Cuevas's extension waited while he was traded; the GM's yes then did nothing ("an extension takes effect" failed).
+  - `syncWinterOffers` (run on every roster change) now withdraws an extension or release offer whose player isn't ours anymore, with a line in the news. Re-sign offers are left out: their players are in their final contract year, and the club's own rules govern them.
+  - check-contracts tests it: an offer for a traded player goes, one still ours stays.
+
+**Measured** (four seasons a mode; messages a day):
+
+| Kind of day | Normal before | Normal now | Hardcore before | Hardcore now | Targets (Normal / Hardcore) |
+|---|---|---|---|---|---|
+| Season, road game | 4.9 | 5.0 | 5.8 | 6.1 | 5–6 / 6–7 |
+| Season, home game | 6.0 | 6.1 | 7.9 | 8.1 | 6–8 / 8–10 |
+| Off day | 3.0 | 2.9 | 3.3 | 3.1 | 3–4 / 3–5 |
+
+- Over four seasons, Normal: 29 getaway days, 19 favors for the home club, 12 ticket requests, 4 family trips; Hardcore about twice as many, the family trips the same.
+- Road days now sit inside both targets, at the bottom. The rise is small because the plan's room is a ceiling, and the new sets take room the pools' draws had. Off days are unchanged: no set was chosen for them.
+- Read alike: 2 pairs a mode (ag_form_arm_hot and open_spots; ag_form_bat and rest_ask), as before.
+
+**Checks:**
+- **check-road-sets** (new, 20): the four's definitions, every angle whole, reasons, tiers; each gate on states built by hand (getaway: the series' last game, tomorrow elsewhere, the day angle by the first pitch, not home to home, not with an off day between, not mid-series; the family trip before a six-game trip, after 30 games, once a season; the guests on a weekend road series, not midweek, not at home; the hosts' favor on an opener, rapport +3 and −2); one a delivery in Normal and two in Hardcore; the family trip once a season in Hardcore.
+- check-message-parts over around the game; check-duplicates as above.
+- **Records** kept again, changed on purpose: contender-2 1,870 → 2,031; ember-1 969 → 892 (the world takes a different path: the answers change the club's season); important-1 910 → 902; hardcore-1 1,199 → 1,247.
+
+**Checks run:**
+- All 120 `check-*.mjs`, run again after the winter fix.
+- The records kept again (unchanged by the winter fix).
+- The season harness 3,833/3,833.
+- Screen tests 64 of 65: test-radar-frames can't run here.
+
+**What's next** (the order to keep to):
+1. Notices into decisions (§122.213).
+2. Off days: still under target in Normal (2.9 against 3–4). Sets for them, when there are situations worth a decision (earmarked).
+3. Test environment: test-radar-frames can't run in a cloud session; test-push-seen-ui's reload is flaky under load.
+
+**App:** `tfo-v2-r327`.

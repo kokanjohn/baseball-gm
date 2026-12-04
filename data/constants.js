@@ -1899,6 +1899,11 @@ export const AROUND = Object.freeze({
     roadMedia:   Object.freeze({ spring: 0, season: 8, stretch: 3 }),   // the local press in a road city
     charity:     Object.freeze({ spring: 1, season: 8, stretch: 2 }),   // a charity visit, at home or on the road
     sponsorHost: Object.freeze({ spring: 1, season: 8, stretch: 3 }),   // a sponsor's hospitality ask
+    // r327 §122.227 road days' own sets (the user's choice), shared by Normal and Hardcore
+    getaway:     Object.freeze({ spring: 0, season: 10, stretch: 3 }),  // getaway-day travel
+    familyTrip:  Object.freeze({ spring: 0, season: 1, stretch: 0 }),   // the family road trip (once a season: not paced)
+    roadTickets: Object.freeze({ spring: 0, season: 6, stretch: 2 }),   // the players' guests in a road city
+    hosts:       Object.freeze({ spring: 0, season: 7, stretch: 2 }),   // the home club asks a favor
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,
@@ -1933,6 +1938,16 @@ export const AROUND = Object.freeze({
   charity: Object.freeze({ gapDays: 10, costK: [3, 8] }),
   // a sponsor's hospitality: not within gapDays; what the sponsor pays for the appearance ($K)
   sponsorHost: Object.freeze({ gapDays: 9, payK: [10, 30] }),
+  // r327 §122.227 getaway day: a series' last game with the next one tomorrow in another city (this often, not within
+  // gapDays); a hotel night and a morning flight ($K); a day game next (first pitch before `dayHour`) makes it matter more
+  getaway: Object.freeze({ chance: 0.5, gapDays: 5, costK: [20, 40], dayHour: 16 }),
+  // the family road trip: once a season, `leadDays` before a road trip of `minGames`+ games, after `minPlayed` games;
+  // `perGameK` a game of the trip, at most `maxK`
+  familyTrip: Object.freeze({ leadDays: [7, 14], minGames: 6, minPlayed: 30, perGameK: 10, maxK: 120 }),
+  // the players' guests: a road series with a weekend game (not a hometown player's: rd3's), this often, not within gapDays
+  roadTickets: Object.freeze({ chance: 0.35, gapDays: 10, costK: [4, 12] }),
+  // the home club asks a favor: a road series' opener, this often, not within gapDays; rapport with them (as the visitors')
+  hosts: Object.freeze({ chance: 0.3, gapDays: 9, rapportYes: 3, rapportNo: -2 }),
 });
 
 export const MESSAGE_MODE_NAMES = Object.freeze({ important: 'Important only', normal: 'Normal', hardcore: 'Hardcore' });
