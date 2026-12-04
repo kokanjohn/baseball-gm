@@ -6,7 +6,8 @@
  */
 import * as StateManager from '../../store/StateManager.js';
 import { offDayWindow } from '../AwayDays.js';
-import { PHASE, PITCHER_HAND_DISPLAY, CARD_DAY, COMPOSE_OVERLAP, STAFF_QUIET, MORNING, STORY_PACE, AWAY_DAY, REGULAR_SEASON_GAME_COUNT } from '../../data/constants.js';
+import { PHASE, PITCHER_HAND_DISPLAY, CARD_DAY, COMPOSE_OVERLAP, STAFF_QUIET, MORNING, STORY_PACE, AWAY_DAY, REGULAR_SEASON_GAME_COUNT, PARTY_SPACING } from '../../data/constants.js';
+import { partyOfDef, partiesNamed, lastNamed } from '../Memory.js';   // r325 §122.225 a party not named again within a week
 import * as When from '../When.js';
 import { planDeliveryTimes } from '../CardScheduler.js';
 import { clockNow } from '../Clock.js';
@@ -104,9 +105,14 @@ export function checkAndDeliver(context) {
   // r297 §122.183 the day plan: the next game's day and the off day before it each have a count (everything counted);
   // around the game fills from it first (most timely first), then today's draw up to what's left. A short day sends fewer.
   const plan = _dayPlan(state, context, offDay, nextT);
+  // r325 §122.225 when each party was last named; a new message naming one within PARTY_SPACING.days waits its turn
+  const named = lastNamed(state), nowMs = clockNow();
+  const partyBusy = (p) => !!p && named[p] != null && nowMs - named[p] < PARTY_SPACING.days * 86_400_000;
+  const noteNamed = (inst) => { for (const p of partiesNamed(state, inst)) named[p] = nowMs; };
   if (plan) {
     for (const cand of aroundCandidates(state, context, clockNow())) {
       if (delivered.length >= room) break;
+      if (cand.kind !== 'promoStep' && partyBusy(cand.party || partyOfDef(AROUND_DEFS[cand.id]))) continue;   // (r325 a story's own step isn't held)
       const day = (cand.kind === 'media' || cand.kind === 'form' || cand.kind === 'crowd' || (cand.kind === 'charity' && cand.angle !== 'road')) && plan.off?.room > 0 ? plan.off : plan.game;   // (r322 a charity visit at home: on the off day)
       if (!day || day.room <= 0) continue;
       const def = AROUND_DEFS[cand.id] && cand.party ? { ...AROUND_DEFS[cand.id], party: cand.party } : AROUND_DEFS[cand.id];   // (r298 the party it's about)
@@ -114,6 +120,7 @@ export function checkAndDeliver(context) {
       const angle = day === plan.off && cand.offAngle ? cand.offAngle : (cand.angle || null);
       const instance = def && _createInstance(def, { ...context, ...(cand.preset ? { _preset: cand.preset } : {}), _facts: cand.facts, _angle: angle }, state);
       if (!instance) { if (cardDebug.onDropped) cardDebug.onDropped(cand.id); continue; }
+      noteNamed(instance);
       delivered.push({ ...instance, _pool: 'AROUND_POOL', _moment: 'plan', _planDay: day.window, _around: { kind: cand.kind, key: cand.key, also: cand.also || [], segment: cand.segment },
         ...(cand.kind === 'scout' && Number.isFinite(nextT) ? { _byFirstPitch: nextT } : {}),
         ...(cand.scout ? { _scoutTeamId: cand.scout.teamId, _scoutCoversMs: cand.scout.coversMs } : {}),   // r316 §122.211
@@ -146,6 +153,7 @@ export function checkAndDeliver(context) {
     const extra = moment === 'offday' ? (byMoment.between || []).map(p => [p, (ALL_POOLS[p] || []).filter(c => c._offDayToo)]) : [];
     for (const [poolName, list] of [...pools.map(p => [p, ALL_POOLS[p] || []]), ...extra]) {
       for (const card of _filterEligible(list, context, state, poolName)) {
+        if (partyBusy(partyOfDef(card))) continue;   // r325 §122.225
         if (!taken.has(card.id) && !(card._family && takenFamilies.has(card._family)) && !(card._story && takenStories.has(card._story))) eligible.push({ ...card, _fromPool: poolName });
       }
     }
@@ -157,6 +165,7 @@ export function checkAndDeliver(context) {
     for (const cardDef of _selectCards(eligible, context, state, eligible.length)) {
       if (made >= n) break;
       if (taken.has(cardDef.id) || (cardDef._family && takenFamilies.has(cardDef._family)) || (cardDef._story && takenStories.has(cardDef._story))) continue;
+      if (partyBusy(partyOfDef(cardDef))) continue;   // (r325 named by a message drawn earlier today)
       const story = pace && moment === 'between' && pace.isStory(cardDef);
       if (story && pace.credit < 1) continue;   // (its day comes later in the season)
       taken.add(cardDef.id);
@@ -164,7 +173,7 @@ export function checkAndDeliver(context) {
       if (cardDef._story) takenStories.add(cardDef._story);
       const { _fromPool, ...def } = cardDef;
       const instance = _createInstance(def, context, state);
-      if (instance) { delivered.push({ ...instance, _pool: _fromPool, _moment: moment, ...(moment === 'offday' ? { _offDay: offDay } : {}) }); made++; if (story) pace.credit -= 1; }
+      if (instance) { noteNamed(instance); delivered.push({ ...instance, _pool: _fromPool, _moment: moment, ...(moment === 'offday' ? { _offDay: offDay } : {}) }); made++; if (story) pace.credit -= 1; }
       else if (cardDebug.onDropped) cardDebug.onDropped(def.id);
     }
     if (cardDebug.onMade) cardDebug.onMade(moment, want[moment], made, eligible.length);

@@ -49,6 +49,42 @@ export function castOf(state) {
   return _cast;
 }
 
+// ── r325 §122.225 the same party named again and again (the user's worry: a sponsor, the network) ──
+
+/** The tokens that name a party (CardTokens: one network and one outlet a save, r305). */
+const PARTY_TOKENS = Object.freeze({ tv_network: 'broadcaster', media_outlet: 'outlet' });
+const _defParty = new WeakMap();
+/** The party a message's definition would name: its own `party`, or one its words name by token. */
+export function partyOfDef(def) {
+  if (!def) return null;
+  if (def.party) return def.party;
+  if (_defParty.has(def)) return _defParty.get(def);
+  const text = JSON.stringify(def);
+  const hit = Object.entries(PARTY_TOKENS).find(([tok]) => text.includes(`{${tok}}`));
+  const out = hit ? hit[1] : null;
+  _defParty.set(def, out);
+  return out;
+}
+/** The cast's parties a message names: its `_party` (stamped on arrival), its definition's party or token (`_raw`: one
+ *  scheduled, not yet arrived, or one that names its sponsor by role), or a name in its subject or body. */
+export function partiesNamed(state, card) {
+  const out = new Set([card?._party, card?._raw && partyOfDef(card._raw)].filter(Boolean));
+  const text = `${card?.subject || ''} ${card?.body || ''}`;
+  if (text.trim()) for (const p of Object.values(castOf(state))) if (text.includes(p.name.replace(/^the /i, ''))) out.add(p.id);
+  return out;
+}
+/**
+ * When each party was last named: every message in Messages, answered or not, kept history, and those scheduled to
+ * come ({ party: ms }). A scheduled one counts from its time.
+ */
+export function lastNamed(state) {
+  const at = {};
+  const note = (c, ms) => { if (!Number.isFinite(ms)) return; for (const p of partiesNamed(state, c)) if (!(at[p] >= ms)) at[p] = ms; };
+  for (const c of withHistory(state)) note(c, c.arrivedAtMs);
+  for (const c of state?.scheduledCards || []) note(c, c.deliverAtMs);
+  return at;
+}
+
 /** The party's name now. */
 export function partyName(state, party) {
   if (isClub(party)) {

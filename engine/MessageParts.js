@@ -203,6 +203,16 @@ export function alike(a, b) {
   for (const r of x) if (y.has(r)) n++;
   return n / (a.size + b.size - n);
 }
+/**
+ * r325 §122.225 the user's rule (Dec 3): a roster message (the roster clock's: injuries, open spots, roster need, the
+ * manager's fills, rest asks, the coaches' callbacks) may repeat across seasons, and within one when the two are a few
+ * weeks apart. What matters is that two close together don't read alike. So these sets are kept apart from the sends of
+ * the last `days` only. Other messages are kept apart from every send of the season, as before.
+ */
+export const SPACED = Object.freeze({ days: 21, sets: Object.freeze(['injury_act1', 'open_spots', 'roster_need', 'manager_fill', 'rest_ask', 'cb_work']) });
+/** Is this set of versions (a message's id or a code-written message's `_partsId`) a roster message's, judged by spacing? */
+export const isSpaced = (id) => SPACED.sets.some(s => id === s || String(id || '').startsWith(`${s}:`));
+
 /** How many draws compose tries for one that doesn't read alike an earlier send of the season. */
 const TRIES = 12;
 /** The sends of a season kept for that (a message in parts comes a few times a season). */
@@ -234,7 +244,13 @@ export function compose(def, state, atMs, angle = null) {
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;
-  const before = (memo.season === season ? memo.sends || [] : []).map(p => wordRuns(_words(def, p)));
+  // (r325 a send is { p: picks, at }; older saves kept the picks alone, with no time: counted as recent)
+  const cutoff = isSpaced(def.id) && Number.isFinite(atMs) ? atMs - SPACED.days * DAY : -Infinity;
+  // (r325 and the sends already scheduled, not yet arrived: a batch, such as the winter's camp call with a card for each
+  // open spot, is written in one pass before any of it reaches Messages, and read near-word-for-word alike)
+  const queued = (state?.scheduledCards || []).filter(c => c?._parts && (c._partsId || c.cardId) === def.id).map(c => ({ p: c._parts, at: null }));
+  const before = [...(memo.season === season ? memo.sends || [] : []).map(e => (e && e.p ? e : { p: e, at: null })), ...queued]
+    .filter(e => e.at == null || e.at >= cutoff).map(e => wordRuns(_words(def, e.p)));
   const draw = (k, relax = null) => {
     const picks = {}, fresh = [];
     const choose = (field, list) => {
@@ -304,7 +320,8 @@ export function recordUse(draft, card) {
   // r295 §122.178 this season's sends (their picks), so the next doesn't read alike any of them
   const season = draft.seasonNum || 1;
   if (m.season !== season) { m.season = season; m.sends = []; }
-  m.sends = [...m.sends, card._parts].slice(-SENDS_KEPT);
+  const at = Number.isFinite(card.arrivedAtMs) ? card.arrivedAtMs : Number.isFinite(card.deliverAtMs) ? card.deliverAtMs : null;
+  m.sends = [...m.sends, { p: card._parts, at }].slice(-SENDS_KEPT);   // r325 with its time (SPACED)
   m.n++;
 }
 

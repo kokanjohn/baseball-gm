@@ -1942,6 +1942,13 @@ export const MESSAGE_MODE_ABOUT = Object.freeze({
   normal:    'Every message the club sends your way.',
   hardcore:  'Everything in Normal, more often: about a third more messages a day through spring, the season and the playoffs. The winter runs at Normal\'s pace.',
 });
+/**
+ * r325 §122.225 the same party named again and again (the user's worry: a sponsor, the network): a new message that
+ * names a party (its own, or by token) isn't drawn within `days` of the last one that named it, in any mode. A story's
+ * own steps and the calendar's events aren't drawn, so they aren't held: a follow-up is meant to name its party again.
+ */
+export const PARTY_SPACING = Object.freeze({ days: 7 });
+
 export const MESSAGE_MODES_SHOWN = Object.freeze(['important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered
 
 /**

@@ -199,7 +199,7 @@ function formCandidate(state, context, atMs, log) {
     }
   }
   if (!best) return null;
-  return { id: best.id, kind: 'form', key: `form:${best.p.id}`, also: ['form'], rank: 2, facts: { values: { form_line: best.line }, amountsK: {} }, preset: { [best.role]: best.p.id },
+  return { id: best.id, kind: 'form', key: `form:${best.p.id}`, also: ['form'], rank: 2, facts: { values: { form_line: best.line, form_line_cap: cap(best.line) }, amountsK: {} }, preset: { [best.role]: best.p.id },
            ...(best.id === 'ag_form_arm_cold' ? { offAngle: 'offday' } : {}) };   // (r303 §122.195 on an off day, today's session: od3 merged in)
 }
 

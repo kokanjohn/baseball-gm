@@ -17773,3 +17773,54 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 **Checks run:** all 117 `check-*.mjs`; the records kept again; the season harness 3,834/3,834; screen tests 64 of 65. test-radar-frames can't run here, as before. test-push-seen-ui hit one aborted reload in the full run and passed on two runs alone.
 
 **App:** `tfo-v2-r324`.
+
+## §122.225 — r325: repetition, by the user's rule (Dec 3)
+
+**The user's rule:** a roster message (roster need, open spots and the like) may repeat across seasons, and within one season when the sends are spread out (a few weeks or months apart). The worry is other kinds repeating: the same radio station, the same sponsor.
+
+**1. Roster messages are judged by spacing.**
+- `MessageParts.SPACED` (21 days; the roster clock's sets: injury_act1, open_spots, roster_need, manager_fill, rest_ask, cb_work). A roster message is kept apart from the sends of the last 21 days. Every other message is kept apart from every send of its season, as before.
+- A send is remembered with its time (`partsUsed[id].sends: [{ p, at }]`); an older save's picks alone count as recent.
+- The audit applies the same rule: a roster pair counts only within 21 days in one season. It now also gives each message its season from its time (941 of 2,412 had none and were lumped into one bucket across seasons, which inflated the count).
+
+**2. A batch written in one pass is kept apart.** The winter's camp call sends one card for each open spot (7 at once), and they were the same message but for the position ("I need a C", "I need a 3B"…). Compose now also reads the sends scheduled and not yet arrived, so each card in a batch is kept apart from the ones before it.
+
+**3. A roster need back within four days is a follow-up**, in its own versions (`roster_need:again:…`): "Back to the open spot…" after a pass, "Another one…" for a new spot right after.
+
+**4. The same party isn't named again within a week** (`PARTY_SPACING.days` 7, every mode).
+- **Measured first** (four seasons; the audit's new table, from the save's cast): the presenting sponsor was named about 10 times a season in Normal, 4.5 of them within a week of the last; in Hardcore 22, 14 within a week. The network: 12 a season (4.3 within a week) and 18 (9.8). They were different pool messages (pg30_sponsor_field, ig_sponsor_activation, pg_sponsor_unhappy; pg_media_access, ig_broadcast_feed…) that all name the same party.
+- **Built:**
+  - `Memory.partyOfDef`: the party a definition names (its own, or by token: `{tv_network}` the broadcaster, `{media_outlet}` the outlet).
+  - `partiesNamed`: a message's parties (its stamp, its definition, or a cast name in its words).
+  - `lastNamed`: when each was last named, in Messages, history and scheduled.
+  - Delivery doesn't draw a pool or around-the-game message naming a party named within the week, and notes each as it's drawn so one day doesn't name a party twice.
+  - Not held: the calendar's events and a story's own steps (a promotion night's leftovers to the charity), which name their party again by design.
+- **After:** the sponsor within a week of the last 0.3 a season in Normal (was 4.5), 0.5 in Hardcore (was 14); the network 0 in both (was 4.3 and 9.8). Volume holds: Normal 6.0 / 4.9 / 3.0 a day, Hardcore 7.9 / 5.8 / 3.3.
+
+**5. Two sets read alike at Hardcore's pace and got more versions** (not Normal's pace, so Hardcore keeps its volume): ag_form_arm_hot (open +2, ask +2, stakes +2, close +2, subject +2; `form_line_cap` added) and mem_favor_community (open +2, ask +2, stakes +2, close +1, subject +2).
+
+**Measured** (four seasons a mode): messages in versions reading alike went from 116 pairs (Normal) and 145 (Hardcore) at r324's count to 2 and 2. Both are roster messages under three weeks apart (rest_ask, roster_need). 183 and 166 roster pairs are alike but weeks apart, which the user's rule allows.
+
+**Checks:**
+- **check-repeats** (new, 11): the rule's helpers; compose's window (a roster message may read like one 30 days back, any other message never in its season) and a batch of six kept apart; send times kept, old saves read; and 150 live Normal days, with no drawn message naming a party within a week of the last, and nothing in versions alike but roster messages weeks apart.
+- **The audit:** seasons by time, the spacing rule, and the named-party table.
+- **The records** kept again, changed on purpose: contender-2 1,870, ember-1 958 → 969, important-1 898 → 910, hardcore-1 1,185 → 1,199.
+
+**Checks run:**
+- All 118 `check-*.mjs` and the records kept again.
+- Screen tests 64 of 65: test-radar-frames can't run here; test-push-seen-ui failed one reload under load and passed twice alone.
+- **The season harness: 3,828/3,829.** The miss is "spring: a side uses 3+ starters", 6 of 18 against a bound of 5. Looked into, not loosened:
+  - Seed 1's games are the same as r324's but for our last spring game (2 starters → 3); the CPU clubs' are identical.
+  - Over five seeds: r324 14 of 88 sides (16%), r325 22 of 88 (25%). On seed 4 the CPU clubs' sides differ too, which nothing here touches: the shared dice shifting with the message mix.
+  - So it's noise in a bound judged on 18 sides of one seed.
+
+**What's next** (the order to keep to):
+1. New sets for road and off days, both modes (earmarked, §122.223).
+2. Notices into decisions (§122.213).
+3. Small:
+   - From r289: roster advice quotes OVR while deciding on the value at the spot; five checks start at the real clock.
+   - Found now: city_budget_hearing and city_holiday_drive say "City Hall", which the harness's names check reads as a player named Hall (seed 3; on r324 too).
+   - The spring-starters check judges 18 sides of one seed (above): judge it over more games.
+4. Test environment: test-radar-frames can't run in a cloud session; test-push-seen-ui's reload is flaky under load.
+
+**App:** `tfo-v2-r325`.

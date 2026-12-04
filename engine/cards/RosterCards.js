@@ -5,6 +5,7 @@
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
 import { composeText } from '../MessageParts.js';   // r317 §122.212
+import { withHistory } from '../MessageHistory.js';   // r325 §122.225 the last roster need (a follow-up, not a repeat)
 import * as StateManager from '../../store/StateManager.js';
 import { PHASE, PLAYER_GROUP, INJURY_MRI_COST_K, INJURY_MRI_RESULT_MIN_MS, INJURY_MRI_RESULT_MAX_MS, INJURY_MORNING_EXAM_HOUR } from '../../data/constants.js';
 import { confirmDiagnosis, dayToDayAllowed, ilMinDays } from '../InjuryEngine.js';
@@ -542,6 +543,9 @@ function _deliverOpenSpotsCard(atMs) {
  * signing reports the next day); or the GM picks in League → Players. At the
  * deadline the manager signs the best affordable fit himself.
  */
+/** r325 §122.225 a roster need back within this many days of the last one is written as a follow-up. */
+const NEED_AGAIN_DAYS = 4;
+
 function _deliverNeedCard(state, need, index, needs, atMs) {
   const deadline = needs.deadlineAt;
   const picks    = rankPickups(state, 'user', need).slice(0, 3);
@@ -557,7 +561,48 @@ function _deliverNeedCard(state, need, index, needs, atMs) {
   const ww = wordsFor(state, `need:${deadline}:${index}`), pickV = (xs) => say(xs, staffTone(state, 'manager'), ww);
   const camp = winter ? _day(state.offseason.springAt, atMs) : null, have = 28 - needs.short;
   const dl = deadline ? `${_clock(deadline)} (${_day(deadline, atMs)})` : null;
-  const w = composeText(state, atMs, { id: `roster_need:${winter ? 'camp' : 'season'}:${picks.length ? 'picks' : 'none'}:${dl ? 'dl' : 'open'}`, from: 'staff:manager',
+  // r325 §122.225 the same need back within a few days (passed on, or a new spot right after): a follow-up, in its own
+  // versions, so it doesn't read like the message before it
+  const lastNeed = withHistory(state).filter(c => c?.cardId === 'roster_need' && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs <= atMs)
+    .reduce((m, c) => (!m || c.arrivedAtMs > m.arrivedAtMs ? c : m), null);
+  const again = !winter && !!lastNeed && atMs - lastNeed.arrivedAtMs < NEED_AGAIN_DAYS * 86_400_000;
+  const passed = again && lastNeed.resolved && lastNeed.choice === 'no';
+  const w = again ? composeText(state, atMs, { id: `roster_need:again:${picks.length ? 'picks' : 'none'}:${dl ? 'dl' : 'open'}`, from: 'staff:manager',
+    body: `{@open} {@list} {@pick}${dl ? ' {@close}' : ''}`,
+    subject: needs.short > 1 ? [`Still ${needs.short} spots open`, `${needs.short} spots, still open`, `Still ${needs.short} players short`]
+                             : ['Still a spot open', 'That roster spot, again', 'Still a player short', 'The open spot'],
+    preview: [`Still ${needs.short} short of 28: ${what}.`, `Back to the open spot: ${what}.`, `We still need ${what}.`],
+    parts: {
+      open: passed ? [
+        `Back to the open spot. We're still at ${have} active players, and I still need ${what}.`,
+        `You passed on the names I sent, so here's where it stands: ${have} active players, and I need ${what}.`,
+        `I know you didn't take any of the last list. We're at ${have}, and I still need ${what}.`,
+      ] : [
+        `Another one: we're at ${have} active players again, and I need ${what}.`,
+        `One more spot to fill. We're down to ${have} active players: I need ${what}.`,
+        `It's opened up again. ${have} active players, and I need ${what}.`,
+      ],
+      list: picks.length ? [
+        `The market hasn't moved much. These still fit best, at their asking prices for one year (paid only for the days with us).`,
+        `Here's the latest on who fits, and what they want for a one-year deal, paid only for the days on our roster.`,
+        `Updated list below: the best fits as of today, each on a one-year deal paid only for the days with us.`,
+      ] : [
+        'Still nobody on the free-agent list who fits. The waiver wire or a trade is the way.',
+        'The free-agent list still has no fit for it; a claim or a trade would.',
+        'Nothing new among the free agents. A waiver claim or a trade could do it.',
+      ],
+      pick: picks.length ? [
+        'Anyone we sign reports tomorrow, or choose your own in League → Players.',
+        'A signing would report tomorrow. League → Players has the rest.',
+        'Tomorrow, if we sign today. Or pick from League → Players.',
+      ] : ['Or pick anyone in League → Players.', 'League → Players has everyone, if you see someone.', 'You can also look through League → Players.'],
+      close: dl ? [
+        `Same as before: if it's still open at ${dl}, I'll sign someone.`,
+        `I'll fill it at ${dl} if nothing's done.`,
+        { tone: 'warm', text: `Happy to handle it at ${dl} if you'd rather.` },
+        { tone: 'cool', text: `${dl}, then I sign someone.` },
+      ] : ['(none)', '(none)', '(none)'],
+    } }) : composeText(state, atMs, { id: `roster_need:${winter ? 'camp' : 'season'}:${picks.length ? 'picks' : 'none'}:${dl ? 'dl' : 'open'}`, from: 'staff:manager',
     body: `{@open} {@list} {@pick}${dl ? ' {@close}' : ''}`,
     subject: needs.short > 1 ? [`${needs.short} open roster spots`, `We're ${needs.short} players short`, `${needs.short} spots to fill`, `Short ${needs.short} players`]
                              : ['Open roster spot', 'We\'re a player short', 'A roster spot to fill', 'One spot open', 'We need a player'],

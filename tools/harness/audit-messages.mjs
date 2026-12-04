@@ -14,9 +14,12 @@
  * Entry, MessageTiers), the share that are notices (nothing to decide), what Important only would leave, and the
  * message plan's targets (§122.169) beside today's. And the repeat flag: two messages of one season that read alike
  * (READ_ALIKE or more of their three-word runs the same); for messages written in parts, a failing finding.
+ * r325 §122.225 the user's rule: a roster message (MessageParts.SPACED, or the roster clock's) counts only when the two
+ * are within SPACED.days of each other; each message's season from its time when it carries none. And the named
+ * parties (the save's cast: a station, a sponsor, an outlet): how often each is named a season, and how close together.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { READ_ALIKE, wordRuns, alike } from '../../engine/MessageParts.js';
+import { READ_ALIKE, wordRuns, alike, SPACED, isSpaced } from '../../engine/MessageParts.js';
 
 const args = process.argv.slice(2);
 const mdAt = args.indexOf('--md');
@@ -136,16 +139,25 @@ if (untiered) lines.push(`\n(${untiered} messages without a tier: from a run bef
 // ── r295 §122.178 the repeat flag ──
 const runs = wordRuns;   // (the engine's own measure: MessageParts, r295 §122.178)
 const pairs = [], partsPairs = [];
-let compared = 0;
+let compared = 0, spacedApart = 0;
+/** r325 the season a message belongs to: its own, or by its time (from spring, a month and a half before its first game, to the next). */
+const seasonOf = (A) => {
+  const starts = Object.entries(A.schedules || {}).map(([n, s]) => [Number(n), Math.min(...s.map(g => g.gameTime)) - 45 * DAY]).sort((x, y) => x[1] - y[1]);
+  return (c) => c.season ?? (starts.filter(([, t]) => t <= c.at).pop() || starts[0] || [0])[0];
+};
+/** r325 a roster message, judged by spacing (the user's rule): the sets in SPACED, or one the roster clock wrote. */
+const spaced = (c) => isSpaced(c.partsId || c.cardId) || !!c.roster;
 for (const f of files) {
   const A = JSON.parse(readFileSync(f, 'utf8'));
+  const sOf = seasonOf(A);
   const bySeason = {};
-  for (const c of A.cards) if (c.text != null && !c.seed && !c.compose) (bySeason[c.season || 0] ||= []).push({ ...c, runs: runs(c.text) });
+  for (const c of A.cards) if (c.text != null && !c.seed && !c.compose) (bySeason[sOf(c)] ||= []).push({ ...c, runs: runs(c.text) });
   for (const [season, list] of Object.entries(bySeason)) {
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       compared++;
       const s2 = alike(list[i].runs, list[j].runs);
       if (s2 < READ_ALIKE) continue;
+      if (spaced(list[i]) && spaced(list[j]) && Math.abs(list[i].at - list[j].at) >= SPACED.days * DAY) { spacedApart++; continue; }
       const p = { file: f.split('/').pop(), season, a: list[i], b: list[j], s: s2 };
       (list[i].parts || list[j].parts ? partsPairs : pairs).push(p);
     }
@@ -159,9 +171,42 @@ lines.push(`The repeat flag: two messages of one season reading alike (${Math.ro
 lines.push('');
 lines.push(`- Existing messages (reported): ${pairs.length} pairs; the same message come back: ${pairs.filter(p => cardOf(p.a) === cardOf(p.b)).length}; two different messages: ${pairs.filter(p => cardOf(p.a) !== cardOf(p.b)).length}.`);
 lines.push(`- Messages written in parts (a failing finding): ${partsPairs.length} pairs.`);
+lines.push(`- Roster messages alike but ${SPACED.days} days or more apart (fine, the user's rule): ${spacedApart} pairs.`);
 const top = Object.entries(byCard).sort((a, b) => b[1] - a[1]).slice(0, 12);
 if (top.length) { lines.push(''); lines.push('| Message(s) | Pairs |'); lines.push('|---|---|'); for (const [k, n] of top) lines.push(`| ${k} | ${n} |`); }
 for (const p of partsPairs.slice(0, process.env.ALLPARTS ? 9999 : 8)) lines.push(`  PARTS ${p.file} season ${p.season}: ${cardOf(p.a)} ${Math.round(p.s * 100)}%: “${p.a.text.slice(0, 80)}” / “${p.b.text.slice(0, 80)}”`);
+
+// ── r325 §122.225 the named parties: a station, a sponsor, an outlet, named again and again ──
+const CLOSE_DAYS = 7;
+const named = [];   // { file, season, party, name, kind, n, close, gapMin, ids }
+for (const f of files) {
+  const A = JSON.parse(readFileSync(f, 'utf8'));
+  if (!A.cast) continue;
+  const sOf = seasonOf(A);
+  for (const [party, { name, kind }] of Object.entries(A.cast)) {
+    const re = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^the /i, '')}\\b`, 'i');
+    const hits = A.cards.filter(c => c.text != null && !c.seed && !c.compose && (c.party === party || re.test(c.text))).sort((x, y) => x.at - y.at);
+    const bySeason = {};
+    for (const c of hits) (bySeason[sOf(c)] ||= []).push(c);
+    for (const [season, list] of Object.entries(bySeason)) {
+      const gaps = list.slice(1).map((c, i) => (c.at - list[i].at) / DAY);
+      named.push({ file: f.split('/').pop(), season, party, name, kind, n: list.length, close: gaps.filter(g => g < CLOSE_DAYS).length,
+        gapMin: gaps.length ? Math.min(...gaps) : null, ids: [...new Set(list.map(c => c.cardId))] });
+    }
+  }
+}
+if (named.length) {
+  const seasons = new Set(named.map(x => `${x.file}|${x.season}`)).size;
+  const byParty = {};
+  for (const x of named) { const b = (byParty[x.party] ||= { name: x.name, kind: x.kind, n: 0, close: 0, ids: new Set() }); b.n += x.n; b.close += x.close; x.ids.forEach(i => b.ids.add(i)); }
+  lines.push('');
+  lines.push(`The named parties (the save's cast), over ${seasons} season${seasons === 1 ? '' : 's'}: times named a season, and how often within ${CLOSE_DAYS} days of the last time:`);
+  lines.push('');
+  lines.push('| Party | Kind | Named a season | Within a week of the last | Messages naming it |');
+  lines.push('|---|---|---|---|---|');
+  for (const [id, b] of Object.entries(byParty).sort((x, y) => y[1].n - x[1].n).slice(0, 20))
+    lines.push(`| ${id} (${b.name}) | ${b.kind} | ${(b.n / seasons).toFixed(1)} | ${(b.close / seasons).toFixed(1)} | ${b.ids.size}: ${[...b.ids].slice(0, 6).join(', ')}${b.ids.size > 6 ? '…' : ''} |`);
+}
 
 const out = lines.join('\n');
 console.log(out);
