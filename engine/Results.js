@@ -55,12 +55,14 @@ export function asResult(card, { yes, no }, pick = (xs) => xs[0]) {
   const thanks = !!no?.thanks;
   const { _news, ...rest } = card;
   return {
-    ...rest, ...(yes.fields || {}),
+    ...rest, ...(yes.fields || {}), ...(no?.fields || {}),
     // (telling a player well done lifts the room a little; any other step does what it does, nothing more)
     yesEffect: yes.fields?._resultOpt === 'praise' ? { ...(card.yesEffect || {}), morale: 1 } : (yes.fields?.yesEffect || {}), noEffect: no?.effect || {},
     yesLabel: one(yes.label), noLabel: thanks ? THANK_YOU : one(no.label),
-    autoResolve: 'skip', _noRec: true, _result: true, ...(thanks ? { _thanks: typeof no.thanks === 'string' ? { staff: no.thanks } : no.thanks } : {}),
-    _raw: { ...(card._raw || {}), ...(yes.raw || {}), onYes: yes.onYes, onNo: thanks ? 'report_thanks' : null },
+    // (r331 a word from the GM, or Thank You: the GM's people, unless the message names another reason)
+    autoResolve: 'skip', _noRec: true, _result: true, _gmReason: card._gmReason || yes.fields?._gmReason || 'relations',
+    ...(thanks ? { _thanks: typeof no.thanks === 'string' ? { staff: no.thanks } : no.thanks } : {}),
+    _raw: { ...(card._raw || {}), ...(yes.raw || {}), onYes: yes.onYes, onNo: thanks ? 'report_thanks' : (no?.onNo || null) },
     yesMsg: card.yesMsg || null, noMsg: card.noMsg || null,
   };
 }

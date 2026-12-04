@@ -18166,3 +18166,58 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 **What's next:** r331, consequences (the owner's payroll warning: a plan to cut, or answer the owner; the weather calls; the deadline's and the stretch's last words). Then off days (the earmark).
 
 **App:** `tfo-v2-r330`.
+
+## §122.232 — r331: consequences (§122.228's choice 4), the last of the notices audit
+
+**The rule (the user: "look for a choice in each"):** an honest choice where there is one; otherwise Understood.
+
+**Made decisions:**
+- **The owner on our weather calls** (three poor calls in a month; the trust is lost either way):
+  - Give the crew standing orders: from then on, a weather call we leave unanswered is the crew's, not a poor one of ours (`userTeam.wxStanding`; the crowd still feels it).
+  - Or own it with the owner (trust +1).
+  - Once there are standing orders: own it, or let the record speak.
+- **A missed payroll cut** (the trust and next season's target lost either way): show the owner a plan (+2), or stand by the roster (the record answers: at .500 or better +1, under it −2). `OWNER_ANSWER`.
+- **The weather takes an event's day, or all of it** (wx_off, wx_lost, wx_cancel): make it up to the organizer ($3K, warmer), or leave it to them (a little cooler).
+- **The deadline's morning after:**
+  - The new player's hello: a welcome in person from the GM (morale +1), or Thank You.
+  - The traded player's goodbye: wish them well, publicly (rapport +1 with their new club: `rival_word` 'wish'), or Thank You.
+- **The stretch:**
+  - The last day: a word to the room from the GM (morale +1), or Thank You (the manager).
+  - The physician's "the rest days paid off": tell the players they earned it, or Thank You (the physician).
+- **The manager's winter check-in with the players:** a few calls from the GM too (morale +1), or Thank You.
+- **A promise come due** (kept or not): a word to the room about it (morale +1), or Thank You. What it brings lands either way.
+- A button never names the message's sender (the voice rules): "A Welcome in Person From Me", "Wish Them Well, Publicly".
+- Every result is the GM's for a reason: its own, or relations (a word from the GM, or Thank You). `Results.asResult`.
+
+**Left as Understood, on purpose:**
+- **Briefings the GM needs before acting:** the Bench Coach's position notes; the winter's "decisions due before spring"; deadline day's "the phones are quiet".
+- **Verdicts with their effect already in:** the owner on the deadline and the season, a waiver claim won, other clubs' trade news.
+- **An arc's word that carries its own effect:** the neighbors, a coach leaving.
+- **Once a save:** the rivals' briefing.
+- **The merchandise follow-ups.**
+
+**Fixed while building:** a comment written onto the line that gives Thank You its sender cut that line off, so Thank You warmed nobody. It was caught by check-results and fixed before the release, and the checks that touch results were run again after.
+
+**Measured** (two seasons a mode):
+- **Notices, a season:** Normal 18 → 12.5 (1.1% of messages); Hardcore 22 → 14. Since the audit (§122.228): Normal 166 → 12.5, Hardcore 171 → 14.
+- **Messages a day:**
+
+| Kind of day | Normal | Hardcore | Targets (Normal / Hardcore) |
+|---|---|---|---|
+| Home game | 6.6 | 9.2 | 6–8 / 8–10 |
+| Road game | 6.1 | 7.4 | 5–6 / 6–7 (accepted, §122.229) |
+| Off day | 2.9 | 3.2 | 3–4 / 3–5 |
+
+**Checks:**
+- check-results: 24, with r331's (standing orders, owning it, the plan, standing by the roster, wishing a traded player well, the winter check-in).
+- check-stretch-story: the last day and the physician's word are decisions now. check-deadline-story passes, with the buttons in the voice rules.
+- All 122 `check-*.mjs` pass. The checks that touch results were run again on the fixed code.
+- The records were kept again: contender-2 2,198; ember-1 1,077; important-1 1,024; hardcore-1 1,377.
+- The season harness: 560 of 561 (the one failing as at r327).
+- Screen tests: 65 of 66 (test-radar-frames can't run here).
+
+**What's next:**
+1. Off days (§122.227's earmark): Normal is at 2.9, under 3–4, now that the quiet day is retired. Sets for them, when there are situations worth a decision.
+2. Test environment: test-radar-frames in a cloud session; test-push-seen-ui flaky under load.
+
+**App:** `tfo-v2-r331`.

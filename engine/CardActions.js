@@ -35,7 +35,7 @@ import { completeWatchClaim } from './TransactionEngine.js';   // r204 §122.82
 import { reportSummary } from './FaWatch.js';   // r204 §122.82
 import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
 import { startPromo, post as postMoney, canSpend } from './FinanceEngine.js';   // r169
-import { PROMOTIONS, PROFILE, AROUND as AROUND_C, HOMESTAND_PREP, DAY_REPORT } from '../data/constants.js';
+import { PROMOTIONS, PROFILE, AROUND as AROUND_C, HOMESTAND_PREP, DAY_REPORT, OWNER_ANSWER } from '../data/constants.js';
 import { REL_FIELD } from './Say.js';   // r328 §122.228 (Thank You)
 import { toggleStar } from './Starred.js';   // r329 §122.230   // r169, r219, r319, r320
 import { drainageLevel, startDrainage } from './FieldCare.js';   // r170
@@ -201,6 +201,13 @@ const resultOption = {
   },
   apply(d, c, atMs) {
     const p = d.players[c._targetPlayerId];
+    const u = d.userTeam, trust = (n) => { u.ownerTrust = Math.max(0, Math.min(100, (u.ownerTrust ?? 60) + n)); };
+    // r331 §122.232 the owner's words (the no side names its own: _resultOptNo)
+    const k = c.choice === 'no' ? c._resultOptNo : c._resultOpt;
+    if (k === 'wx_standing') { u.wxStanding = true; return []; }
+    if (k === 'owner_own') { trust(OWNER_ANSWER.own); return []; }
+    if (k === 'owner_plan') { trust(OWNER_ANSWER.plan); return []; }
+    if (k === 'owner_stand') { const w = u.wins || 0, l = u.losses || 0; trust(w >= l ? OWNER_ANSWER.standWin : OWNER_ANSWER.standLose); return []; }
     if (c._resultOpt === 'shop' && p) return [{ type: 'SCHEDULE_COMPOSE', topic: 'sc_shop', channel: 'scouting', label: `What could we get for ${p.name}?`, arg: { playerId: p.id }, atMs }];
     if (c._resultOpt === 'star' && p && !d.starred?.[p.id]) toggleStar(d, p.id, atMs);
     return [];
@@ -218,7 +225,7 @@ const rivalWord = {
     if (!id) return [];
     const w = c._rivalWord || 'call';
     if (w === 'press') { d.userTeam.atmosphere = Math.max(0, Math.min(100, (d.userTeam.atmosphere ?? 50) + R.pressAtmo)); adjustRapport(d, id, R.pressRapport); }
-    else adjustRapport(d, id, w === 'mend' ? R.mend : R.call);
+    else adjustRapport(d, id, w === 'mend' ? R.mend : w === 'wish' ? R.wish : R.call);
     return [];
   },
 };

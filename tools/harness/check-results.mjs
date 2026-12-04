@@ -81,6 +81,27 @@ console.log('\nFlavor and briefings (r330 §122.231)');
   check('a call to their GM moves rapport; the press lifts the crowd', JSON.stringify(d.userTeam.gmRelationships?.[club] || {}) !== before && (d.userTeam.atmosphere ?? 50) === Math.min(100, a0 + 2));
 }
 
+console.log('\nConsequences (r331 §122.232)');
+{
+  const d = structuredClone(S());
+  d.userTeam.ownerTrust = 50;
+  CARD_ACTIONS.result_option.apply(d, { _resultOpt: 'wx_standing', choice: 'yes' }, 0);
+  check('the owner on our weather calls: standing orders for the crew', d.userTeam.wxStanding === true);
+  CARD_ACTIONS.result_option.apply(d, { _resultOptNo: 'owner_own', choice: 'no' }, 0);
+  check('…or own it with the owner (a little trust back)', d.userTeam.ownerTrust === 51);
+  CARD_ACTIONS.result_option.apply(d, { _resultOpt: 'owner_plan', choice: 'yes' }, 0);
+  check('a missed payroll cut: a plan for the owner (+2)', d.userTeam.ownerTrust === 53);
+  d.userTeam.wins = 10; d.userTeam.losses = 20;
+  CARD_ACTIONS.result_option.apply(d, { _resultOptNo: 'owner_stand', choice: 'no' }, 0);
+  check('…or stand by the roster: a losing record costs more (−2)', d.userTeam.ownerTrust === 51);
+  const club = d.leagueTeams[0].id, before = JSON.stringify(d.userTeam.gmRelationships?.[club] || {});
+  CARD_ACTIONS.rival_word.apply(d, { _aroundClubId: club, _rivalWord: 'wish' }, 0);
+  check('wishing a traded player well, publicly: their new club notices', JSON.stringify(d.userTeam.gmRelationships?.[club] || {}) !== before);
+  const { WINTER_POOL } = await import('../../data/cards-winter.js');
+  const w = WINTER_POOL.find(x => x.id === 'wtn_checkin');
+  check('the manager\'s winter check-in: a call from the GM too, or Thank You', w && isDecision(w) && w.noLabel === 'Thank You' && w.onNo === 'report_thanks' && w._thanks?.staff === 'manager');
+}
+
 console.log(`\nPlayed (${DAYS} days, the GM answering some)`);
 {
   const got = new Map();

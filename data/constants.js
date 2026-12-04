@@ -1873,7 +1873,7 @@ export const CITY = Object.freeze({
  */
 export const CALENDAR = Object.freeze({
   // r329 §122.230 after an event: a gift for the organizer ($K; a small event's), or making it right after trouble
-  doneGiftK: 3, doneGiftSmallK: 2, doneMendK: 5,
+  doneGiftK: 3, doneGiftSmallK: 2, doneMendK: 5, wxMendK: 3,   // (r331 the weather took a day: making it up to the organizer)
   yearly: 4, fresh: 4, once: 2,
   leadBig: 56, leadSmall: 28,
   parkingHit: -0.06, parkingShuttle: -0.015,
@@ -1962,7 +1962,7 @@ export const AROUND = Object.freeze({
   tcHome: Object.freeze({ chance: 0.4, gapDays: 12, leadDays: 6, costK: [8, 18] }),
   // r330 §122.231 a word with a club we have history with: rapport from a call, from mending it; talking a rival series
   // up with the press (the crowd; a little rapport lost)
-  rivalWord: Object.freeze({ call: 3, mend: 2, pressAtmo: 2, pressRapport: -1 }),
+  rivalWord: Object.freeze({ call: 3, mend: 2, pressAtmo: 2, pressRapport: -1, wish: 1 }),   // (r331 wish a traded player well: their new club)
 });
 
 export const MESSAGE_MODE_NAMES = Object.freeze({ important: 'Important only', normal: 'Normal', hardcore: 'Hardcore' });
@@ -1978,6 +1978,10 @@ export const MESSAGE_MODE_ABOUT = Object.freeze({
  * own steps and the calendar's events aren't drawn, so they aren't held: a follow-up is meant to name its party again.
  */
 export const PARTY_SPACING = Object.freeze({ days: 7 });
+
+/** r331 §122.232 answering the owner: owning a run of poor weather calls, a plan after a missed payroll cut, standing by
+ *  the roster (the record answers: at .500 or better a little trust back, under it more lost). */
+export const OWNER_ANSWER = Object.freeze({ own: 1, plan: 2, standWin: 1, standLose: -2 });
 
 /**
  * r328 §122.228 the day reports: the groundskeeper's before every home game, the Travel Coordinator's on road game

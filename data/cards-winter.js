@@ -330,6 +330,9 @@ export const WINTER_POOL = [
    parts:{"open": ["I've been calling around to the players.", "I've been checking in with the players by phone.", "I've made the rounds with the players this week."], "more": ["{leader_player_name} is already throwing and hitting again, and most of the others are resting the way they should. Nobody is hurt.", "{leader_player_name} is back to throwing and hitting already; the rest are mostly resting, as they should. No one's hurt.", "{leader_player_name} has started throwing and hitting again. Most of the others are resting properly, and nobody is hurt."]},
    body:"{@open} {@more}",
    subject:["Checking in on the players", "The players this winter", "A winter check-in"],
-   preview:["I've been calling around to the players…", "Checking in with the players…"],_winter:'any',_winterMax:2,autoResolve:'yes',type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',_toastOnly:true,
-   yesLabel:'Understood',noLabel:'Understood',yesEffect:{},noEffect:{}},
+   preview:["I've been calling around to the players…", "Checking in with the players…"],_winter:'any',_winterMax:2,autoResolve:'skip',type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',
+   _result:true,_gmReason:'relations',_noRec:true,   // r331 §122.232 a call from the GM to the players too, or Thank You (the manager)
+   yesLabel:['I\'ll Call a Few of Them Myself', 'A Call From Me to the Players', 'Let Me Call Them Too'],noLabel:'Thank You',onYes:null,onNo:'report_thanks',_thanks:{staff:'manager'},
+   yesMsg:['The players were surprised to hear from you, in a good way.', 'A few calls, and they appreciated every one.'],noMsg:['Glad to help.', 'Anytime.'],
+   yesEffect:{morale:1},noEffect:{}},
 ];

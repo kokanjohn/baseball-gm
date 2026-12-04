@@ -167,7 +167,9 @@ export function buildStep(m, state, ctx, atMs) {
       subject: 'The rest days are paying off',
       preview: 'The regulars\' legs are fresh for this time of year…',
       body: 'For this time of year, the regulars\' legs are as fresh as I\'ve seen them. The rest days are paying off.',
-      yesLabel: 'Got It', noLabel: null, yesEffect: { morale: 1 }, autoResolve: 'yes', expiresAtMs: atMs + 12 * HOUR, _news: true, _raw: {} };
+      // r331 §122.232 tell the players (they earned it: the room), or Thank You (the physician)
+      _gmReason: 'relations', yesLabel: 'Tell the Players They Earned It', noLabel: 'Thank You', yesEffect: { morale: 1 }, noEffect: {}, autoResolve: 'skip', _noRec: true, _result: true,
+      _thanks: { staff: 'physician' }, expiresAtMs: atMs + 12 * HOUR, _raw: { onNo: 'report_thanks' } };
   }
 
   if (key === 'lastweek') {
@@ -199,7 +201,9 @@ export function buildStep(m, state, ctx, atMs) {
     return { ...base(key), sender: mgr, avatar: '📋', type: 'urgent',
       subject: 'The last day', preview: stake,
       body: `Last day of the regular season. ${stake} Whatever happens, October starts right after.`,
-      yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', expiresAtMs: atMs + 10 * HOUR, _news: true, _raw: {} };
+      // r331 §122.232 a word from the GM before the game (the room), or Thank You (the manager)
+      _gmReason: 'relations', yesLabel: 'A Word to the Room From Me', noLabel: 'Thank You', yesEffect: { morale: 1 }, noEffect: {}, autoResolve: 'skip', _noRec: true, _result: true,
+      _thanks: { staff: 'manager' }, expiresAtMs: atMs + 10 * HOUR, _raw: { onNo: 'report_thanks' } };
   }
 
   // ── Our series ──

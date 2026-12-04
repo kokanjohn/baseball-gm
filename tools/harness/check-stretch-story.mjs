@@ -73,7 +73,7 @@ console.log('The stretch');
   const [lw] = step('lastweek');
   check('still moving: the owner\'s bonus pool', /bonus/.test(lw.subject) && lw._budgetCost > 0);
   const [ld] = step('lastday');
-  check('the last day: what\'s at stake (news)', !!ld && !ld.noLabel);
+  check('the last day: what\'s at stake (r331: a word to the room from the GM, or Thank You)', !!ld && ld.noLabel === 'Thank You' && ld._thanks?.staff === 'manager');
 }
 
 console.log('\nThe seed set; rested');
@@ -82,7 +82,7 @@ SM.speculate(() => {
   setRace([[mates[0], 75, 50], ['user', 66, 59], [mates[1], 55, 70], [mates[2], 50, 75], [mates[3], 44, 81]]);
   SM.mutate(s => { let n = 0; for (const g of s.schedule) if (!g.isSpring && !g.isPlayoff) { g._committed = n < REGULAR_SEASON_GAME_COUNT - 6; n++; } });
   const [toll] = step('toll');
-  check('rested: the physician says it paid off', /paying off/.test(toll.subject) && !toll.noLabel);
+  check('rested: the physician says it paid off (r331: tell the players they earned it, or Thank You)', /paying off/.test(toll.subject) && toll.noLabel === 'Thank You' && toll._thanks?.staff === 'physician');
   const [lw] = step('lastweek');
   check('the seed set: rest the regulars?', /Seed 2 is ours/.test(lw.subject));
 });

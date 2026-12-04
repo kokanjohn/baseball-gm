@@ -54,6 +54,16 @@ const costOf = (st, ev, step) => {
   return Math.max(5, Math.round((r[0] + dice(diceSeed(st), 'cal-cost', ev.id, step)() * (r[1] - r[0])) * scale / 5) * 5);
 };
 
+/** r331 §122.232 the weather took a day (or all) of an event: make it up to the organizer (a gift; warmer), or leave it to them. */
+const wxMend = (ev, values = {}) => {
+  const k = CALENDAR.wxMendK;
+  return [{ values: { ...values, gift: kFmt(k) }, amountsK: { gift: k } },
+          { _toastOnly: false, _result: true, autoResolve: 'skip', _noRec: true, _gmReason: 'relations', _budgetCost: 'gift',
+            yesLabel: ['Make It Up to {organizer} ({gift})', 'Something for {organizer} ({gift})', 'Cover Some of Their Loss ({gift})'],
+            noLabel: ['Leave It to Them', 'The Weather\'s Nobody\'s Fault', 'Nothing More From Us'],
+            party: Cal.EVENT_DEFS[ev.defId]?.party || undefined, partyW: { yes: 1, no: -0.5, ignored: -0.5 } }];
+};
+
 /** Make a step's message and park it for `atMs`. */
 function send(st, ev, step, atMs, extra = {}, def = null) {
   const base = STEP[step];
@@ -136,7 +146,7 @@ export function deliverEventSteps(context = {}) {
       if (!v.off) continue;
       if (ev.days > 1) {
         update(ev.id, e => { e.lost = [...(e.lost || []), d]; });
-        send(StateManager.get(), ev, 'wx_lost', v.readAt);
+        send(StateManager.get(), ev, 'wx_lost', v.readAt, ...wxMend(ev));
         continue;
       }
       // a single day: a new date (the organizer may ask for a home game's day), or no date left
@@ -144,14 +154,14 @@ export function deliverEventSteps(context = {}) {
       const twice = (ev.moved?.n || 0) >= 1;
       if (twice || r.to == null) {
         update(ev.id, e => { e.cancelled = true; });
-        send(StateManager.get(), ev, 'wx_cancel', v.readAt);
+        send(StateManager.get(), ev, 'wx_cancel', v.readAt, ...wxMend(ev));
       } else if (r.ask != null) {
         update(ev.id, e => { e.pendingMove = { from: d, ask: r.ask, to: r.to }; });
         const clashG = (st.schedule || []).find(x => x.isHome && !x.cancelled && day0(x.gameTime) === r.ask);
         send(StateManager.get(), ev, 'wx_move', v.readAt, { values: { clash_day: Cal.dayWords(st, r.ask), open_day: Cal.dayWords(st, r.to), clash_game: clashG ? gameWords(st, clashG) : 'our game' }, expiresAtMs: v.readAt + 4 * HOUR });
       } else {
         update(ev.id, e => { e.moved = { from: d, to: r.to, n: (e.moved?.n || 0) + 1 }; e.wx = {}; });
-        send(StateManager.get(), ev, 'wx_off', v.readAt, { values: { open_day: Cal.dayWords(st, r.to) } });
+        send(StateManager.get(), ev, 'wx_off', v.readAt, ...wxMend(ev, { open_day: Cal.dayWords(st, r.to) }));
       }
       break;
     }

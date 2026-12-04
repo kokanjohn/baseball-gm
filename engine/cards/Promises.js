@@ -114,7 +114,11 @@ export function _writePromise(state, c) {
     ...c, ...f, _promiseRec: undefined, _promiseKind: rec.kind,
     preview: f.preview || String(f.body || '').split('. ')[0] + '.',
     type: f.type || 'normal',
-    ...(decision ? { autoResolve: 'no', _raw: {}, expiresAtMs: c.expiresAtMs } : { noLabel: null, yesLabel: 'Understood' }),
+    // r331 §122.232 a promise come due, told: a word to the room about it, kept or not (the room), or Thank You. (What it brought, `land`,
+    // comes either way.)
+    ...(decision ? { autoResolve: 'no', _raw: {}, expiresAtMs: c.expiresAtMs }
+      : { yesLabel: ['A Word to the Room About It', 'Talk to the Club About It', 'Address It With the Players'][(String(rec.id || '').length) % 3], noLabel: 'Thank You',
+          yesEffect: { morale: 1 }, noEffect: {}, autoResolve: 'skip', _noRec: true, _result: true, _gmReason: 'relations', _raw: {} }),
   };
   delete card._decision;
   return { card, land: res.land };

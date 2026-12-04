@@ -319,7 +319,10 @@ export function buildAfter(state, ctx, atMs) {
   if (newbie) out.push({ ...base('hello'), sender: `${newbie.name} (${posLabel(newbie)})`, avatar: '👋', tag: 'CULTURE', _targetPlayerId: newbie.id,
     subject: 'Glad to be here', preview: 'Just wanted to say thanks for bringing me in…',
     body: `Just wanted to say thanks for bringing me in. I know why I'm here, and I'm ready to help this team win now.`,
-    yesLabel: 'Got It', noLabel: null, yesEffect: { morale: 1 }, autoResolve: 'yes', expiresAtMs: atMs + 12 * HOUR, _news: true, _raw: {} });
+    // r331 §122.232 a welcome from the GM in person (the room notices), or a thank-you back
+    _gmReason: 'roster', yesLabel: 'A Welcome in Person From Me',   // (a button never names the sender: the voice rules; the GM's: a player the GM brought in)
+    noLabel: 'Thank You', yesEffect: { morale: 1 }, noEffect: {}, autoResolve: 'skip', _noRec: true, _result: true,
+    expiresAtMs: atMs + 12 * HOUR, _raw: {} });
   const gone = outs.map(P).filter(Boolean).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0];
   if (gone) {
     const club = (state.leagueTeams || []).find(t => t.id === gone.teamId)?.name;
@@ -328,7 +331,9 @@ export function buildAfter(state, ctx, atMs) {
       body: broke && broke.id === gone.id
         ? 'I was told I was staying. I understand the business, but I won\'t pretend that didn\'t sting. Good luck to everyone in that room.'
         : 'Didn\'t want to leave without saying thanks. I gave that club everything I had, and I hope it shows. Good luck the rest of the way.',
-      yesLabel: 'Got It', noLabel: null, autoResolve: 'yes', expiresAtMs: atMs + 12 * HOUR, _news: true, _raw: {} });
+      // r331 §122.232 wish them well in public (their new club notices: rapport), or a thank-you back
+      _gmReason: 'relations', yesLabel: 'Wish Them Well, Publicly', noLabel: 'Thank You', autoResolve: 'skip', _noRec: true, _result: true, _aroundClubId: gone.teamId, _rivalWord: 'wish',
+      expiresAtMs: atMs + 12 * HOUR, _raw: { onYes: 'rival_word', onNo: null } });
   }
 
   // The paper's grade (a decision: answer it, or no comment).

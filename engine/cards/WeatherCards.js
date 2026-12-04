@@ -27,7 +27,7 @@ import { _who } from './OffseasonCards.js';
 import { _voice } from './OwnerCards.js';
 import { ALL_POOLS } from './Pools.js';
 import { expire } from './Promises.js';
-import { _deliverNotice, _managerName } from './RosterCards.js';
+import { _deliverNotice, _deliverResult, _managerName } from './RosterCards.js';
 import { _offerCanGo, deliverTradeOffer } from './TradeOffers.js';
 
 /** What's worrying the owner, in words (payroll over target, red ink, cost per win). */
@@ -294,6 +294,7 @@ function _applyWeatherDecision(kind, choice, instance, atMs) {
     if (kind === 'hands' && g && yes) { pay(instance._wxCostK, 'Extra grounds crew'); g.wxExtraHands = true; g.wxSayAt = atMs; g.wxReplan = true; }
     if (kind === 'rain' && g && yes) { g.wxStartInRain = true; g.wxSayAt = atMs; g.wxReplan = true; }
     if (auto && kind !== 'bp') atmo(WX_CALLS.autoAtmo);
+    if (auto && u.wxStanding) poor = false;   // (r331 §122.232 standing orders: the crew's call, not a poor one of ours)
   });
   _noteWeatherCall({ kind, choice, poor }, atMs);
 }
@@ -321,11 +322,17 @@ function _noteWeatherCall(call, atMs) {
     for (const c of s.userTeam.wxCalls || []) if (c.poor && !c.counted && c.atMs > atMs - WX_CALLS.windowDays * 86_400_000) c.counted = true;
     s.userTeam.ownerTrust = Math.max(0, Math.min(100, (s.userTeam.ownerTrust ?? 60) + WX_CALLS.ownerTrust));
   });
-  _deliverNotice(`wx:owner:${st.seasonNum || 1}:${Math.round(atMs / 60_000)}`, {
-    tag: 'OWNER', sender: owner, avatar: '💼',
+  // r331 §122.232 the GM's answer: standing orders for the crew (a call left unanswered is the crew's, not a poor one,
+  // from now on), or own it with the owner (a little trust back now)
+  const standing = !!st.userTeam.wxStanding;
+  _deliverResult(`wx:owner:${st.seasonNum || 1}:${Math.round(atMs / 60_000)}`, {
+    tag: 'OWNER', sender: owner, avatar: '💼', _gmReason: 'weather',
     subject: 'Our weather calls',
     body: `${poor.length} weather calls at home this month have gone against us: ${_list(words)}. That's money and goodwill we didn't need to lose. I expect better judgment. (Owner Trust ${WX_CALLS.ownerTrust}.)`,
-  }, atMs);
+  }, standing
+    ? { yes: { label: ['Own It With the Owner', 'Tell Them It Won\'t Happen Again'], onYes: 'result_option', fields: { _resultOpt: 'owner_own' } }, no: { label: ['Let the Record Speak', 'Say Nothing More'] } }
+    : { yes: { label: ['Give the Crew Standing Orders', 'Let the Crew Decide When I Can\'t', 'Standing Orders for the Grounds Crew'], onYes: 'result_option', fields: { _resultOpt: 'wx_standing' } },
+        no: { label: ['Own It With the Owner', 'Tell Them It Won\'t Happen Again'], onNo: 'result_option', fields: { _resultOptNo: 'owner_own' } } }, atMs);
 }
 
 
@@ -544,7 +551,12 @@ export function deliverOwnerCutOrder(playerId, amountK, atMs) {
 export function deliverOwnerOrderResult(result, atMs) {
   const state = StateManager.get();
   const owner = state.userTeam.ownerName || 'Ownership';
-  return _deliverNotice(`owner:orderResult:${state.seasonNum}:${result.dueAt}`, {
+  const send = (key, fields, at, choices) => {
+    if (!choices) return _deliverNotice(key, fields, at);
+    const { noLabel, _result, yesLabel, ...rest } = fields;
+    return _deliverResult(key, rest, choices, at);
+  };
+  return send(`owner:orderResult:${state.seasonNum}:${result.dueAt}`, {
     cardId: result.met ? 'owner_order_met' : 'owner_order_missed', tag: 'OWNERSHIP', sender: owner, avatar: '💼',
     type: result.met ? 'good' : 'urgent',
     // r317 §122.212 the owner's words through the season's memory (composeText)
@@ -562,7 +574,11 @@ export function deliverOwnerOrderResult(result, atMs) {
         `I wanted ${formatK(result.amountK)} gone from the payroll. I got ${formatK(Math.max(0, result.cutK))}. My trust in you is down, and next season's payroll target will be smaller.`,
       ] } })) || { subject: result.met ? 'Thank you for the payroll cut' : "The payroll wasn't cut", preview: '', body: result.met ? `Payroll came down ${formatK(result.cutK)}.` : `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}.` }),
     yesLabel: 'Understood', expiresAtMs: atMs + 3 * 86_400_000,
-  }, atMs);
+    // r331 §122.232 missed: show the owner a plan for next season (some trust back), or stand by the roster (the record
+    // answers for it: a winning one earns a little back, a losing one costs more)
+    ...(result.met ? {} : { noLabel: 'x', _result: true }),
+  }, atMs, result.met ? null : { yes: { label: ['Show the Owner a Plan', 'A Plan for Next Season\'s Payroll', 'Put a Plan in Writing'], onYes: 'result_option', fields: { _resultOpt: 'owner_plan' } },
+                                no: { label: ['Stand by the Roster', 'Let the Record Answer', 'Defend the Payroll'], onNo: 'result_option', fields: { _resultOptNo: 'owner_stand' } } });
 }
 
 
