@@ -1447,4 +1447,141 @@ export const AROUND_POOL = [
         subject: ['High schoolers at {host_club}\'s park', 'A showcase in {road_city}', '{host_club_cap}\'s high school final'],
       },
     } },
+  // ── r328 §122.228 each department in the other half of the schedule ──
+
+  // The groundskeeper while we're on the road: the empty park, rented (the field's next home game plays soft).
+  { id: 'ag_gk_rental', _around: 'gkAway', from: 'dept:grounds', sender: 'Head Groundskeeper', tag: 'OPERATIONS', avatar: '🌱', type: 'normal',
+    _gmReason: 'ballpark', _tier: 'optional',
+    parts: {
+      open: [
+        "With the club away, {gk_who} asked to hold a day of its tournament at our park.",
+        "{gk_who_cap} is looking for a big-league park for a day of games while you're on the road.",
+        "The park sits empty while you're away, and {gk_who} would like a day of it.",
+      ],
+      ask: [
+        "They'd pay {gk_rent} for the day, and they'd be out well before we're home.",
+        'The offer is {gk_rent} for one day.',
+        "They're offering {gk_rent}, one day, cleanup on them.",
+      ],
+      stakes: [
+        "Two games a day in spikes tears up the dirt. We'll rebuild what we can, and the rest shows in {gk_home}: a soft infield.",
+        "Their games will dig up the base paths. We can redo most of it before we're back, but expect soft dirt for {gk_home}.",
+        "The catch: tournament games leave the infield torn, and it won't be fully back for {gk_home}.",
+      ],
+      close: [
+        'Or the field stays ours.',
+        'Your call.',
+        { text: "Your call; I'll make it work either way.", when: { tone: 'warm' } },
+        { text: 'Or we keep it.', when: { tone: 'cool' } },
+      ],
+    },
+    subject: ['A tournament on our field?', '{gk_who_cap} wants the park', 'A day of their games at our park'],
+    preview: ['{gk_who_cap} wants a day at our park…', "A tournament, while you're on the road…"],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Host the Tournament', 'Take Their Money', 'Let Them Play'],
+    noLabel: ['Turn Them Down', 'Not on Our Infield', 'Tell Them No'],
+    yesMsg: ["They're booked. We'll rebuild the dirt before you're back.", "Done. A day of their games, then the crew goes to work on the infield."],
+    noMsg: ['I told them no. The infield gets a quiet week.', 'They\'ll look elsewhere; our dirt stays untouched.'],
+    _revenueToken: 'gk_rent', onYes: 'rent_park',
+    yesEffect: {}, noEffect: {},
+    autoResolve: 'no', _ttl: 2 },
+
+  // The groundskeeper while we're on the road: a new logo behind the plate for the homestand.
+  { id: 'ag_gk_logo', _around: 'gkAway', from: 'dept:grounds', sender: 'Head Groundskeeper', tag: 'OPERATIONS', avatar: '🌱', type: 'normal',
+    _gmReason: 'ballpark', _tier: 'optional',
+    parts: {
+      open: [
+        "While you're away, the crew has the field to themselves.",
+        'With the club on the road, we have a few quiet days on the field.',
+        "We've got the field to ourselves until {gk_home}.",
+      ],
+      ask: [
+        "We'd like to paint a new club logo behind home plate for the homestand, the kind the cameras pick up on every pitch.",
+        "I'd like to put a fresh logo in the grass behind the plate before the homestand; the TV shots and the fans love it.",
+        'The idea: a new logo painted behind home plate, ready for {gk_home}.',
+      ],
+      stakes: [
+        "Paint and the crew's hours come to {gk_cost}.",
+        'It runs {gk_cost}, paint and overtime.',
+        "That's {gk_cost} for the paint and the extra hours.",
+      ],
+      close: [
+        'Or we leave the grass as it is.',
+        'Your call.',
+        { text: "The crew would enjoy this one, for what it's worth.", when: { tone: 'warm' } },
+        { text: 'Yes or no.', when: { tone: 'cool' } },
+      ],
+    },
+    subject: ['A new logo behind the plate?', 'Paint for the homestand', 'Something new on the field'],
+    preview: ["While you're away, the crew has the field…", 'A new logo behind home plate…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Paint It', 'Go Ahead', 'Do It'],
+    noLabel: ['Leave the Grass', 'Not Now', 'Skip It'],
+    yesMsg: ["The logo goes in before you're home.", "Paint ordered. It'll be ready for the homestand."],
+    noMsg: ['The grass stays as it is.', 'No paint this time.'],
+    _budgetCost: 'gk_cost',
+    yesEffect: { atmo: 2 }, noEffect: {},
+    autoResolve: 'no', _ttl: 2 },
+
+  // The Travel Coordinator during a homestand: the next road trip (the radio crew on our charter; the `gear` angle: the
+  // equipment truck can't make the jump in time).
+  { id: 'ag_tc_trip', _around: 'tcHome', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '✈️', type: 'normal',
+    _gmReason: 'money', _tier: 'optional',
+    parts: {
+      open: [
+        'Our radio crew asked whether they can fly with us on the trip to {tc_city} that starts {tc_when}.',
+        'The broadcasters would like seats on our charter to {tc_city} for {tc_when}.',
+        'A request for the next trip: the radio crew wants to travel with the team to {tc_city}.',
+      ],
+      ask: [
+        "There's room only on a bigger plane for that leg, which runs {tc_cost} more.",
+        "We'd need the larger charter for that leg: {tc_cost} more.",
+        'It means upsizing the plane to {tc_city}, {tc_cost} over what we pay now.',
+      ],
+      stakes: [
+        'Time around the players shows on the air, and the fans listening at home notice. Otherwise they fly commercial, as always.',
+        'They get better stories riding with the club, and the broadcast is better for it. Or they keep flying commercial.',
+        'A better broadcast for the fans at home, against the money. Commercial is what they do now.',
+      ],
+      close: ['Your call.', 'Shall I upsize the plane?', "Let me know and I'll tell them."],
+    },
+    subject: ['The radio crew on our charter?', 'Seats for the broadcasters', 'The next trip: a request from the booth'],
+    preview: ['Our radio crew asked to fly with us…', 'The broadcasters would like seats on our charter…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Bring Them Along', 'Upsize the Plane', 'Seats for the Booth'],
+    noLabel: ['Commercial, as Usual', 'Not This Trip', 'Save the Money'],
+    yesMsg: ["They're on the manifest. The booth is thrilled.", 'Bigger plane booked; the radio crew flies with us.'],
+    noMsg: ["They'll fly commercial, as usual.", 'Commercial for the booth this time.'],
+    _budgetCost: 'tc_cost',
+    yesEffect: { atmo: 1 }, noEffect: {},
+    autoResolve: 'no', _ttl: 2,
+    _angles: {
+      gear: {
+        parts: {   // (all four: an angle's parts replace the message's)
+          open: [
+            "The jump to {tc_city} for {tc_when} is a long one, and the equipment truck can't make that drive in time.",
+            "Our equipment can't reach {tc_city} by truck before {tc_when}'s game: it's too far, too fast.",
+            "The truck won't get our equipment to {tc_city} in time for {tc_when}.",
+          ],
+          ask: [
+            'A cargo flight would have everything in the clubhouse when we land, for {tc_cost}.',
+            'Shipping it all by air gets it there in time: {tc_cost}.',
+            'For {tc_cost} it goes by air with everything the clubhouse staff packs.',
+          ],
+          stakes: [
+            'Or the players pack light: one bag each, and the extra bats, gloves and the video gear wait for the next stop.',
+            "Otherwise it's carry-on only for the series, and the players will grumble about what they left behind.",
+            'Packing light saves the money, but the players go a series without half their gear.',
+          ],
+          close: ['Your call.', 'Shall I book the flight?', 'Let me know today.'],
+        },
+        subject: ['Getting our equipment to {tc_city}', 'The equipment for the next trip', 'A tight jump to {tc_city}'],
+        preview: ["The equipment truck can't make it to {tc_city} in time…", 'Our equipment and the trip to {tc_city}…'],
+        yesLabel: ['Book the Cargo Flight', 'Fly the Equipment', 'Ship It by Air'],
+        noLabel: ['Pack Light', 'One Bag Each', 'Save the Money'],
+        yesMsg: ["Booked. It'll be in the clubhouse when we land.", "The equipment flies; it'll be waiting."],
+        noMsg: ["One bag each. I've told the clubhouse staff.", 'Packing light for the series.'],
+        yesEffect: {}, noEffect: { morale: -1 },
+      },
+    } },
 ];

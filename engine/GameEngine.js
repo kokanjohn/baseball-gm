@@ -106,7 +106,7 @@ import { opponentOf, sameOpponent } from './Opponents.js';   // r282 §122.161
 import { newWeatherSeed, calendarAnchor, offseasonAnchor, addCalendarEntry, springStartIso, weatherContext } from './WeatherClimate.js';
 import { gameWeatherPlan, gameConditions, gameRecord, resumptionPlan, forecastForGame, PLAN_OUTCOME, fieldKey, planKey } from './GameWeather.js';
 import { gameStory } from './GameWeatherStory.js';
-import { pickTold, crewMessage, postponedMessage, decisionWords, pickToldAway, awayMessage, awayPostponedMessage } from './WeatherMessages.js';
+import { pickTold, crewMessage, postponedMessage, decisionWords, pickToldAway, awayMessage, awayPostponedMessage, mustTell } from './WeatherMessages.js';
 import { fieldFor, drainageLevel, drainageCostK, roadWindow, prepCostK, wetHomeGames, settleDrainage } from './FieldCare.js';   // r170
 import { rainTotal } from './WeatherConditions.js';   // r170
 import { findMakeupSlot, seriesShift, gameTeams, clubFreeAt } from './WeatherSchedule.js';
@@ -1197,6 +1197,8 @@ export function planCardsForNextGame() {
 function _planCardsFor(state, g, key) {
   StateManager.mutate(s => { s.cardPlanKey = key; });
   const ctx = buildCardContext();
+  // r328 §122.228 the groundskeeper's field report (home), the Travel Coordinator's (road): first, so the day plan counts it
+  CardEngine.planDayReport(g);
   CardEngine.checkAndDeliver(ctx);
 
   // §80 First moments: the season's first spring game (and, after the first
@@ -2232,12 +2234,15 @@ function _wxHash(seed, id, k) { let h = 2166136261; for (const ch of `${seed}|${
 function _wxTellOne(st, g, s, e) {
   const info = { gameTime: g.gameTime, opp: g.opponent || '', seed: s.seed, delays: g.wxResult?.delays, ruling: g.wxResult?.ruling };
   const season = st.seasonNum || 1, T = g.gameTime, M = 60_000;
-  // §122.58 on the road: the traveling party's word, nothing to decide.
+  // §122.58 on the road: the traveling party's word, nothing to decide. r328 §122.228 a line in the Travel
+  // Coordinator's report for the day (every one told on the road must be).
   if (!s.home) {
     const m = awayMessage(e, { ...info, city: s.city });
-    if (m) CardEngine.deliverCrewMessage({ key: `wx:story:${season}:${T}:${e.id}`, gameTime: T, ...m, calledOff: e.kind === 'called' }, e.at);
+    if (m) CardEngine.deliverCrewMessage({ key: `wx:story:${season}:${T}:${e.id}`, gameTime: T, ...m, calledOff: e.kind === 'called',
+                                           reportDay: CardEngine.reportDayOf(st, T, false), must: true, home: false, chance: e.chance ?? null }, e.at);
     return;
   }
+  const report = { reportDay: CardEngine.reportDayOf(st, T, true), home: true };
   const decide = (kind, d, expiresAtMs, extra = {}) => {
     const w = decisionWords(kind, d, { ...info, ...extra });
     return CardEngine.deliverWeatherDecision({ key: `wx:dec:${season}:${T}:${kind}`, kind, gameTime: T, ...w, expiresAtMs,
@@ -2245,16 +2250,25 @@ function _wxTellOne(st, g, s, e) {
   };
   // §122.51 (phase 3b) at our park, some moments are the GM's to decide (they stand in for that moment's message).
   if (s.gm) {
+    // r328 §122.228 the groundskeeper's line: batting practice in the rain is the crew's call (the tarp at the first
+    // drop when the rain is likely, the field open when it's a maybe), told in the day's report, not asked.
     if (e.kind === 'outlook' && e.rainAt != null && e.rainAt >= T - 240 * M && e.rainAt <= T - 90 * M
         && e.at <= T - (WX_DECIDE.bpDeadlineLeadMin + WX_DECIDE.bpMinTimeMin) * M) {
-      if (decide('bp', e, T - WX_DECIDE.bpDeadlineLeadMin * M)) return;
+      const i = st.schedule.indexOf(g);
+      if (i >= 0 && !g.wxBp) {
+        const tarp = (e.chance ?? 100) >= 50;
+        StateManager.mutate(x => { const y = x.schedule[i]; if (y) { y.wxBp = tarp ? 'cages' : 'field'; y.wxReplan = true; } });
+        const w = decisionWords('bp', e, info);
+        CardEngine.deliverCrewMessage({ key: `wx:story:${season}:${T}:bp`, gameTime: T, subject: w.callSubject, body: w.call[tarp ? 'yes' : 'no'],
+                                        ...report, must: false, chance: e.chance ?? null }, e.at + 60_000);
+      }
     }
     if (e.kind === 'calloff_ask') {
       const f = (() => { try { return forecastForGame(weatherContext(st), e.at, _wxVenueGame(st, g, true)); } catch { return null; } })();
       decide('calloff', { ...e, chance: f?.chance ?? null }, Math.min(e.at + WX_DECIDE.calloffMin * M, T - WX_DECIDE.calloffLastMin * M), { chance: f?.chance ?? null });
       return;
     }
-    if (e.kind === 'crew_trouble' && !e.inGame && e.estStart != null) {
+    if (e.kind === 'crew_trouble' && !e.inGame && e.estStart != null && !g.wxExtraHands) {   // (r328 not when the report's extra hands are already here)
       if (decide('hands', e, e.at + WX_DECIDE.handsMin * M, { costK: WX_DECIDE.handsK })) return;
     }
     if (e.kind === 'gap') { decide('rain', e, Math.min(e.at + WX_DECIDE.rainMin * M, e.gapStart - 10 * M)); return; }
@@ -2300,7 +2314,9 @@ function _wxTellOne(st, g, s, e) {
   }
   if (e.kind === 'gap' || e.kind === 'calloff_ask') return;   // (decisions only)
   const m = crewMessage(e, info);
-  if (m) CardEngine.deliverCrewMessage({ key: `wx:story:${season}:${T}:${e.id}`, gameTime: T, ...m, calledOff: e.kind === 'called' }, e.at);
+  if (m) CardEngine.deliverCrewMessage({ key: `wx:story:${season}:${T}:${e.id}`, gameTime: T, ...m, calledOff: e.kind === 'called',
+                                         ...report, must: mustTell(e.kind) || e.kind === 'called',
+                                         chance: e.chance ?? (['tarp_on', 'start_delayed', 'start_doubt', 'delay', 'crew_trouble'].includes(e.kind) ? 100 : null) }, e.at);
 }
 
 /**
@@ -2415,7 +2431,8 @@ function _wxTellPostponed(ref, entry, atMs, hostCity = null) {
   const m = hostCity
     ? awayPostponedMessage({ city: hostCity, reason: entry.reason, makeup, spring: !!x.isSpring, cancelled: !!x.cancelled, seed: weatherContext(st).seed, id: entry.gameTime })
     : postponedMessage({ reason: entry.reason, calledBy: entry.calledBy, makeup, spring: !!x.isSpring, cancelled: !!x.cancelled });
-  CardEngine.deliverCrewMessage({ key: `wx:story:${st.seasonNum || 1}:${entry.gameTime}:ppd`, gameTime: entry.gameTime, ...m, preview: m.body, calledOff: true }, atMs);
+  CardEngine.deliverCrewMessage({ key: `wx:story:${st.seasonNum || 1}:${entry.gameTime}:ppd`, gameTime: entry.gameTime, ...m, preview: m.body, calledOff: true,
+                                  reportDay: CardEngine.reportDayOf(st, entry.gameTime, !hostCity), must: true, home: !hostCity }, atMs);   // r328 §122.228 (the day's report)
 }
 
 /**

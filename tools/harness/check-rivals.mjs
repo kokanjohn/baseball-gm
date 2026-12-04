@@ -20,6 +20,7 @@
  */
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
+import { watchEntry } from '../../engine/cards/Entry.js';
 import * as CE from '../../engine/CardEngine.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import * as R from '../../engine/Rivals.js';
@@ -164,11 +165,13 @@ check('never on a screen: no screen reads the history', reads.length === 0, read
 SM.mutate(s => { s.rivals = { moments: [], done: {}, briefed: s.rivals?.briefed }; s.playoffBracket = null; for (const g of s.schedule) if (g.boxScore?.home?.batters?.length === 1) { g._committed = false; g.status = 'scheduled'; g.boxScore = null; } });
 clock.set(d0.getTime());
 const answered = new Set();
+const arrivedSeries = [];
+watchEntry((via, where, cards) => { if (where === 'inbox') for (const c of cards) if (c?.cardId === 'riv_series' && !arrivedSeries.some(x => x.instanceId === c.instanceId)) arrivedSeries.push({ ...c }); });
 const gm = () => { for (const c of CE.getInbox()) { if (answered.has(c.instanceId)) continue; answered.add(c.instanceId); try { CE.resolve(c.instanceId, 'yes', c.choices?.length ? { pick: c.choices[0].key } : {}); } catch { /* */ } } };
 const reg = S().schedule.filter(g => !g.isSpring && !g.isPlayoff);
 await liveUntil(reg[50].gameTime + 6 * HOUR, { onStep: gm });
-const all = [...S().inbox, ...(S().messageHistory || [])];
-const series = all.filter(c => c.cardId === 'riv_series' && !c._note);
+// (r328 as they arrived: with a report a day, the older answered messages are kept as notes sooner)
+const series = arrivedSeries;
 check(`played: the series reminder before a series with a club with history (${series.length}), facts filled`, series.length >= 1 && series.every(c => !/\{[a-z_]+\}/.test(`${c.subject} ${c.body}`) && S().leagueTeams.some(t => c.body.includes(t.name) && R.levelWith(S(), t.id, c.arrivedAtMs) !== 'neutral')), series.map(c => c.body.slice(0, 140)).join(' || '));
 
 console.log(`\n${pass}/${pass + fail} checks passed`);

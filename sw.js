@@ -16,7 +16,7 @@
  *   - If both cache and network fail, serve the offline fallback
  */
 
-const CACHE_VERSION  = 'tfo-v2-r327';
+const CACHE_VERSION  = 'tfo-v2-r328';
 const CACHE_NAME     = `the-front-office-${CACHE_VERSION}`;
 const OFFLINE_URL    = '/baseball-gm/index.html';
 
@@ -69,6 +69,7 @@ const PRECACHE_ASSETS = [
   '/baseball-gm/engine/DayPlan.js',        // r297 §122.183 the day plan
   '/baseball-gm/engine/AroundGame.js',     // r297 §122.183 around the game
   '/baseball-gm/engine/AroundSets.js',     // r322 §122.221 Hardcore's new sets (shared with Normal)
+  '/baseball-gm/engine/DayReports.js',     // r328 §122.228 the day reports
   '/baseball-gm/data/cards-around.js',     // r297 §122.183 its messages
   '/baseball-gm/engine/Memory.js',         // r298 §122.185 memory
   '/baseball-gm/data/parties.js',          // r298 §122.185 the parties
@@ -135,6 +136,7 @@ const PRECACHE_ASSETS = [
   '/baseball-gm/engine/cards/CardLog.js',   // r290 §122.171
   '/baseball-gm/engine/cards/Compose.js',   // r290 §122.171
   '/baseball-gm/engine/cards/Delivery.js',   // r290 §122.171
+  '/baseball-gm/engine/cards/DayReportCards.js',   // r328 §122.228
   '/baseball-gm/engine/cards/Entry.js',   // r291 §122.172 the one way a message comes in
   '/baseball-gm/engine/cards/FirstMoments.js',   // r290 §122.171
   '/baseball-gm/engine/cards/Helpers.js',   // r290 §122.171

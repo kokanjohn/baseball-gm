@@ -79,7 +79,7 @@ export const CONDITIONS = Object.freeze({
  * withAngle(def, angle) → the definition as that angle reads it (`_angle` set; no `_angles`).
  */
 /** r306 §122.200 the tone of a staff sender (`from` 'staff:<key>', or the groundskeeper's and ticket office's departments). */
-const DEPT_STAFF = { 'dept:ticket_office': 'ticketOffice', 'dept:grounds': 'groundskeeper', 'dept:groundskeeper': 'groundskeeper' };
+const DEPT_STAFF = { 'dept:ticket_office': 'ticketOffice', 'dept:grounds': 'groundskeeper', 'dept:groundskeeper': 'groundskeeper', 'dept:travel': 'travel' };   // (r328 the Travel Coordinator)
 export function toneOfFrom(state, from) {
   if (!from) return 'neutral';
   const who = String(from).startsWith('staff:') ? String(from).slice(6) : DEPT_STAFF[from];

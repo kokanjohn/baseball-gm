@@ -398,6 +398,7 @@ if (process.env.AUDIT) {
     // r295 §122.178 the tier (stamped at Entry), the words (for the repeat flag), and whether it was written in parts
     tier: c._tier || null, text: `${c.subject || ''} ${c.body || ''}`, parts: !!c._parts,
     partsId: c._partsId || null, party: c._party || null,   // r325 §122.225 (the spacing rule; who it's from)
+    cardId: c.cardId || null, toast: !!(c._toastOnly || c._raw?._toastOnly), via: c._via || null,   // r328 §122.228 the notices audit
     staff: !!c._staffHandle, staffAnswered: !!c._staffHandled, autoChoice: c.autoChoice || null }));   // r296 §122.180
   // r325 §122.225 the save's names for the parties (the named-party measure: a station, a sponsor, an outlet)
   const { castOf } = await import('../../engine/Memory.js');

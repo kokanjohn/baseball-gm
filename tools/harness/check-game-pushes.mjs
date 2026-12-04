@@ -12,7 +12,10 @@
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { startNewGame, tick, commitGame } from '../../engine/GameEngine.js';
-import { releaseDueCards, getPushSchedule } from '../../engine/CardEngine.js';
+import { releaseDueCards, getPushSchedule, onFold } from '../../engine/CardEngine.js';
+// r328 §122.228 the weather's word is the day report's lines now: each one as told (dropped only when it could be left out)
+const folded = [];
+onFold((m, how) => { if (how !== 'dropped') folded.push({ ...m }); });
 import { lookAhead } from '../../engine/LookAhead.js';
 import { GAME_STATUS } from '../../data/constants.js';
 import { gamePushes } from '../../engine/GamePushes.js';
@@ -101,7 +104,7 @@ for (let n = 0; n < N; n++) {
   // game push for it.
   {
     const st1 = SM.get();
-    const crew = [...(st1.inbox || []), ...(st1.scheduledCards || [])].filter(c => c._wxCrew && (c._wxGameTime === T0 || String(c._rosterKey).includes(`:${T0}:`)));
+    const crew = [...(st1.inbox || []), ...(st1.scheduledCards || []), ...folded].filter(c => c._wxCrew && (c._wxGameTime === T0 || String(c._rosterKey).includes(`:${T0}:`)));
     const at = (c) => c.arrivedAtMs ?? c.deliverAtMs;
     for (const r of future0.filter(x => x.kind === 'weather' || x.kind === 'calledOff')) {
       tally[`crew_${r.what.split(' ')[0]}`] = (tally[`crew_${r.what.split(' ')[0]}`] || 0) + 1;

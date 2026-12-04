@@ -19,7 +19,7 @@ import { startNewGame, tick, commitGame, buildCardContext, advanceClock } from '
 import { getRosterNeeds, auditRosters, rankPickups, signPickup, fillShortRosters } from '../../engine/TransactionEngine.js';
 import { CARD_ACTIONS } from '../../engine/CardActions.js';
 import { watchTrim } from '../../engine/MessageHistory.js';   // r292 §122.174
-import { cardRepeatRule, onRelease, HANDLED_CARD_ACTIONS, releaseDueCards, getPushSchedule, resolve as resolveCard, getHistory, clearHistory, restoreHistory, getInbox } from '../../engine/CardEngine.js';
+import { cardRepeatRule, onRelease, onFold, HANDLED_CARD_ACTIONS, releaseDueCards, getPushSchedule, resolve as resolveCard, getHistory, clearHistory, restoreHistory, getInbox } from '../../engine/CardEngine.js';
 import { snapshotMetrics } from '../../ui/formatters.js';
 import { liveSituation, playRuns } from '../../engine/SimEngine.js';
 import { voiceProblems, RULE_NAMES, namedTwice, dealPlayerIds } from './voice-rules.mjs';
@@ -88,7 +88,7 @@ const COMPOSE_CH = { gk_: 'groundskeeper', mgr_: 'manager', pc_: 'pitching_coach
                      tix_: 'ticket_office', sc_: 'scouting' };
 function composeAudit(st, atMs, where) {
   const G = /\b(he|him|his|himself|he's|he'll|he'd|she|her|hers|herself|guy|guys|fella|fellas|man|men|boys)\b/i;
-  for (const topicId of COMPOSE_TOPICS) {
+  for (const topicId of COMPOSE_TOPICS.filter(t => !/_report$/.test(t))) {   // (r328 the day reports aren't Compose questions: sim-season's report check reads them)
     const channelId = COMPOSE_CH[Object.keys(COMPOSE_CH).find(k => topicId.startsWith(k))];
     const t0 = performance.now();
     const r = writeComposeReply(st, { topicId, channelId, atMs });
@@ -133,6 +133,8 @@ const trimmedMail = [];
 watchTrim((cards) => { for (const c of cards) trimmedMail.push({ ...c }); });
 const allMail = (st) => [...trimmedMail, ...(st?.inbox || [])];
 const mailSeen = new Map();
+const folded = [];   // r328 §122.228 the weather's word as the day reports took it in
+onFold((m, how) => folded.push({ m: { ...m }, how }));
 const noteMail = (list) => { for (const c of list || []) if (c?.instanceId && c.body && !mailSeen.has(c.instanceId)) mailSeen.set(c.instanceId, { ...c }); };
 onRelease((st, due) => {
   noteMail(due);
@@ -1626,7 +1628,9 @@ function checkWeatherSeason(st) {
   // §122.51 (phase 3) the grounds crew's word about our home games, §122.58 (phase 4) the traveling party's about our
   // road games: each moment once, the start's every change told, every postponement; from the right sender.
   {
-    const crew = [...mailSeen.values()].filter(c => c._wxCrew);
+    // (r328 §122.228 the weather's word is the day report's lines now: each one as it was told, from the report's sender —
+    // dropped only when the word could be left out and the report was already answered)
+    const crew = [...folded.filter(x => x.how !== 'dropped').map(x => x.m), ...[...mailSeen.values()].filter(c => c._wxCrew && !c._dayReport)];
     const keys = crew.map(c => c._rosterKey);
     const dupes = keys.filter((k, i) => keys.indexOf(k) !== i);
     const gt = (c) => +String(c._rosterKey).split(':')[3];

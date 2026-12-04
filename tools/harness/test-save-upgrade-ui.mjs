@@ -78,7 +78,7 @@ const opened = await page.evaluate(async (want) => {
   eq("the league's", s => Object.entries(s.leagueSchedule?.dayMap || {}).map(([d, l]) => [d, l.map(g => g.id)]));
   eq('the notes', s => s.messageHistory);
   const ids = (l) => (l || []).map(c => c.instanceId).join();
-  return { slot: SM.getActiveSlotId(), team: `${st.userTeam.city} ${st.userTeam.nickname}`, same, inbox: ids(st.inbox) === ids(want.state.inbox),
+  return { slot: SM.getActiveSlotId(), team: `${st.userTeam.city} ${st.userTeam.nickname}`, same, inbox: (want.state.inbox || []).every(c => (st.inbox || []).some(x => x.instanceId === c.instanceId)),   // (r328 every message it had; one due as it opens may join them: the day's report)
            shown: document.getElementById('app')?.offsetParent !== null || !!document.querySelector('.nav-item') };
 }, made);
 check(`the app opens the old save: the same club (${opened.team}), shown`, opened.slot === made.slotId && opened.team === made.team && opened.shown);

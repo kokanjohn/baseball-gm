@@ -47,7 +47,7 @@ import { MEMORY } from '../data/parties.js';
 import { crowdFor } from './FinanceEngine.js';   // r319 §122.217 standing room: tomorrow's expected crowd
 import { paceOf, pacedGap, pacedChance } from './DayPlan.js';   // r322 §122.221 Hardcore's pace
 import { promoCandidate, promoStepCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate,
-         getawayCandidate, familyTripCandidate, roadTicketsCandidate, hostsCandidate } from './AroundSets.js';   // r322 §122.221 the four new sets; r327 §122.227 road days' four
+         getawayCandidate, familyTripCandidate, roadTicketsCandidate, hostsCandidate, gkAwayCandidate, tcHomeCandidate } from './AroundSets.js';   // r322 §122.221 the four new sets; r327 §122.227 road days' four
 
 const DAY = 86_400_000;
 /**
@@ -429,9 +429,9 @@ export const aroundLog = (state) => logOf(state);   // r299 (the winter's city r
 /** r322 §122.221 kinds Hardcore doesn't pace: once a series (the advance scout), a story's own steps. */
 const UNPACED = new Set(['scout', 'promoStep', 'familyTrip']);   // (r327 the family trip: once a season)
 /** r322 §122.221 the four new sets (a promotion night's own steps aren't one of them: the night's story). */
-const NEW_SETS = new Set(['promo', 'roadMedia', 'charity', 'sponsorHost']);
+const NEW_SETS = new Set(['promo', 'roadMedia', 'charity', 'sponsorHost', 'tcHome']);   // (r328 the Travel Coordinator at home: with them)
 /** r327 §122.227 road days' four (the family trip, getaway day, the players' guests, the hosts' favor): one a delivery. */
-const ROAD_SETS = new Set(['familyTrip', 'getaway', 'roadTickets', 'hosts']);
+const ROAD_SETS = new Set(['familyTrip', 'getaway', 'roadTickets', 'hosts', 'gkAway']);   // (r328 the groundskeeper on the road: with them)
 
 export function aroundCandidates(state, context = {}, atMs) {
   const log = logOf(state);
@@ -442,7 +442,8 @@ export function aroundCandidates(state, context = {}, atMs) {
   for (const find of [rivalSeriesCandidate, scoutCandidate, mediaCandidate, cityCandidate, formCandidate, crowdCandidate, memoryCandidate,
                       visitorsCandidate, scoutStayCandidate, ilTravelCandidate, standingCandidate,   // r319 §122.217
                       promoStepCandidate, promoCandidate, roadMediaCandidate, charityCandidate, sponsorHostCandidate,   // r322 §122.221
-                      familyTripCandidate, getawayCandidate, roadTicketsCandidate, hostsCandidate]) {   // r327 §122.227
+                      familyTripCandidate, getawayCandidate, roadTicketsCandidate, hostsCandidate,   // r327 §122.227
+                      gkAwayCandidate, tcHomeCandidate]) {   // r328 §122.228 each department in the other half of the schedule
     const c = find(state, context, atMs, log);
     if (!c) continue;
     const budget = c.kind === 'city' ? cityPace(state).budget?.[segment] ?? 0   // (r299 the city's by the mode)

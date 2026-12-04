@@ -316,3 +316,55 @@ export function hostsCandidate(state, context, atMs, log) {
     facts: { values: { host_club: `the ${club.name}`, host_club_cap: `The ${club.name}`, road_city: cityOf(club, g) }, amountsK: {} },
     extra: { _aroundClubId: club.id } };
 }
+
+// ── r328 §122.228 each department in the other half of the schedule (the user's ask: don't lose them, add them) ──
+
+/** Our next home game after `atMs` (regular season), or null. */
+const nextHome = (state, atMs) => (state.schedule || []).find(x => x && x.isHome && !x._committed && !x.cancelled && !x.isSpring && !x.isPlayoff && x.gameTime > atMs) || null;
+
+/**
+ * The groundskeeper while we're on the road (once a road trip, `minDays`+ before we're home): someone wants the empty
+ * park (a college or high-school tournament: their rent, and the first home game's infield plays soft, as the off day's
+ * rental; the `rental` way), or a new logo painted behind the plate for the homestand (the crowd likes it; `logo`).
+ */
+export function gkAwayCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.gkAway;
+  if (!inSeason(state, g) || g.isHome) return null;
+  const nh = nextHome(state, atMs);
+  if (!nh || daysApart(atMs, nh.gameTime) < V.minDays) return null;
+  const key = `gkAway:${nh.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.gkAway, atMs, pacedGap(state, V.gapDays))) return null;
+  if (roll(state, key) >= pacedChance(state, V.chance)) return null;
+  const rental = roll(state, key, 'what') < V.rentalShare;
+  const home = gameWords(state, nh);
+  if (rental) {
+    const rentK = costIn(state, V.rentK, key, 'rent');
+    const who = ['the state high-school tournament', 'a college conference tournament', 'an amateur league\'s championship'][Math.floor(roll(state, key, 'who') * 3)];
+    return { id: 'ag_gk_rental', kind: 'gkAway', key, also: ['gkAway'], rank: 3.1, preset: null,
+      facts: { values: { gk_who: who, gk_who_cap: cap(who), gk_rent: kFmt(rentK), gk_home: home }, amountsK: { gk_rent: rentK } } };
+  }
+  const costK = costIn(state, V.logoK, key, 'logo');
+  return { id: 'ag_gk_logo', kind: 'gkAway', key, also: ['gkAway'], rank: 3.1, preset: null,
+    facts: { values: { gk_cost: kFmt(costK), gk_home: home }, amountsK: { gk_cost: costK } } };
+}
+
+/**
+ * The Travel Coordinator during a homestand (a home series' opener, a road trip within `leadDays`): the radio crew asks
+ * to fly on our charter for the next trip (a bigger plane; the broadcast is better for it), or, the `gear` way, the
+ * equipment truck can't make the jump in time (a cargo flight, or the players pack light).
+ */
+export function tcHomeCandidate(state, context, atMs, log) {
+  const g = context?.nextGame, V = AROUND.tcHome;
+  if (!inSeason(state, g) || !g.isHome || !seriesOpener(state, g)) return null;
+  const sched = state.schedule || [];
+  const road = sched.find(x => x && !x.isHome && !x._committed && !x.cancelled && !x.isSpring && !x.isPlayoff && x.gameTime > g.gameTime);
+  if (!road || daysApart(atMs, road.gameTime) > V.leadDays || daysApart(atMs, road.gameTime) < 2) return null;
+  const key = `tcHome:${road.seriesId || road.gameTime}`;
+  if (log.done[key] != null || !gapOk(log.done.tcHome, atMs, pacedGap(state, V.gapDays))) return null;
+  if (roll(state, key) >= pacedChance(state, V.chance)) return null;
+  const club = clubOf(state, road.opponentId);
+  const costK = costIn(state, V.costK, key);
+  const angle = roll(state, key, 'why') < 0.5 ? 'gear' : null;
+  return { id: 'ag_tc_trip', kind: 'tcHome', key, also: ['tcHome'], rank: 3.2, preset: null, angle,
+    facts: { values: { tc_city: cityOf(club, road), tc_cost: kFmt(costK), tc_when: WEEKDAY[ballDate(state, road.gameTime).getDay()] }, amountsK: { tc_cost: costK } } };
+}

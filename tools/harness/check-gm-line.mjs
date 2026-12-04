@@ -19,7 +19,7 @@ import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { resolve as resolveCard, getInbox } from '../../engine/CardEngine.js';
 import { watchEntry } from '../../engine/cards/Entry.js';
-import { gmReason, isDecision, practiceWords, wordsOf, fromStaff, GM_REASONS } from '../../engine/GmLine.js';
+import { gmReason, isDecision, practiceWords, wordsOf, fromStaff, GM_REASONS, groundsCall } from '../../engine/GmLine.js';
 import { strategyOf, managerOrder, recommendOrder, MANAGER_STYLES } from '../../engine/Strategy.js';
 import * as Managers from '../../engine/ManagerEngine.js';
 import { MOMENT_CARDS } from '../../data/cards-moments.js';
@@ -64,6 +64,11 @@ console.log('The data messages');
   check('every named reason is one of the line\'s', badName.length === 0, badName.map(d => `${d.id}: ${d._gmReason}`).join(', '));
   const strat = defs.filter(d => !d._retired && [d.onYes, d.onNo].includes('set_strategy'));
   check('no message sets the strategy', strat.length === 0, strat.map(d => d.id).join(', '));
+  // r328 §122.228 the groundskeeper's line: the crew's own calls are reported, not asked
+  const crew = live.filter(d => groundsCall(d).length);
+  check('no decision asks the GM to make the grounds crew\'s own call (batting practice in the rain, a drag of the infield)', crew.length === 0,
+    crew.map(d => `${d.id}: ${groundsCall(d).join(', ')}`).join('; '));
+  check('ig_grounds_crew (the drag) is retired: the crew\'s call, in the next field report', defs.some(d => d.id === 'ig_grounds_crew' && d._retired));
   const gone = ['rd7', 'bg2', 'bg10', 'coach_bench_mediator', 'x4', 'sp14', 'mo_camp_win_hangover', 'mo_spo_starter_pitch_count'];
   const still = gone.filter(id => defs.some(d => d.id === id && !d._retired));
   check('the messages over the line with no GM angle are retired', still.length === 0, still.join(', '));
@@ -116,6 +121,11 @@ console.log(`\nThe code-written decisions (${DAYS} days, the GM answering)`);
   const talk = coded.filter(c => fromStaff(c) && practiceWords(wordsOf(c)).length && gmReason(c).how !== 'named');
   check('…and a staff one about practice or strategy names its reason', talk.length === 0,
     [...new Set(talk.map(c => `${c.cardId}: ${practiceWords(wordsOf(c)).join(', ')}`))].join('; '));
+  const crewCoded = coded.filter(c => groundsCall(c).length);
+  check('…and none of them asks the GM to make the grounds crew\'s own call', crewCoded.length === 0,
+    [...new Set(crewCoded.map(c => `${c.cardId || c._wxDecision}: ${groundsCall(c).join(', ')}`))].join('; '));
+  const bp = coded.filter(c => c._wxDecision === 'bp');
+  check('batting practice in the rain is never the GM\'s decision (r328)', bp.length === 0, `${bp.length} sent`);
   check(`the club kept the manager\'s order (${S().userTeam.strategy?.order})`, ['classic', 'onbase', 'best'].includes(S().userTeam.strategy?.order || 'classic'));
 }
 

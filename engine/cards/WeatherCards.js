@@ -7,7 +7,7 @@
 import { say, wordsFor, staffTone } from '../Say.js';   // r307 §122.201
 import { composeText } from '../MessageParts.js';   // r317 §122.212
 import * as StateManager from '../../store/StateManager.js';
-import { GAME_WEATHER, FIELD_CARE } from '../../data/constants.js';
+import { GAME_WEATHER, FIELD_CARE, DAY_REPORT } from '../../data/constants.js';
 import * as When from '../When.js';
 import { reconcileRoster, applyRosterMutation } from '../RosterEngine.js';
 import { queueTrade, tradeWindow, wouldStart } from '../TradeEngine.js';
@@ -115,7 +115,15 @@ export function deliverDoubleheaderCard(info, atMs) {
  * the game's weather is settled. It won't stop a storm; if the rain misses us, the money is spent.
  */
 export function deliverFieldPrepCard(info, atMs) {
-  const state = StateManager.get();
+  let state = StateManager.get();
+  // r328 §122.228 the GM walked the field with the crew lately (the day report's option): this crew costs less
+  const walk = state.userTeam?.fieldWalk;
+  const walked = walk && atMs - walk.atMs < DAY_REPORT.walkDays * 86_400_000 && atMs >= walk.atMs;
+  if (walked) {
+    info = { ...info, costK: Math.max(1, info.costK - DAY_REPORT.walkOffK), walked: true };
+    StateManager.mutate(s => { delete s.userTeam.fieldWalk; });
+    state = StateManager.get();
+  }
   const what = info.kind === 'storms' ? 'storms' : info.kind === 'snow' ? 'snow' : 'rain';
   const wet = info.wetIn >= FIELD_CARE.prep.wetIn;
   const inches = (x) => `${(Math.round(x * 10) / 10).toFixed(1)} inch${Math.round(x * 10) === 10 ? '' : 'es'}`;
@@ -127,7 +135,7 @@ export function deliverFieldPrepCard(info, atMs) {
   const head = info.chance >= FIELD_CARE.prep.minChance ? `${what[0].toUpperCase()}${what.slice(1)} in the forecast` : 'A wet field';
   const already = wet ? `, and we've already taken ${inches(info.wetIn)} of rain in the last day` : '';
   const fw = _wordsOf(composeText(state, atMs, { id: 'field_prep', from: 'dept:grounds',
-    body: `{@sky} {@offer} {@limit}${info.drainage ? ' The drainage we put in already helps; this is on top of it.' : ''} {@close}`,
+    body: `{@sky} {@offer}${info.walked ? ` What we caught walking the field together takes ${formatK(DAY_REPORT.walkOffK)} off it.` : ''} {@limit}${info.drainage ? ' The drainage we put in already helps; this is on top of it.' : ''} {@close}`,
     subject: [`${head} for the ${info.opp} game: the extra crew?`, `The extra crew for the ${info.opp} game?`, `${head}: the ${info.opp} game`, `Rain prep for the ${info.opp} game`],
     preview: [`${_wxPct(info.chance)} chance of ${what}${wet ? `, and the field is already wet` : ''}. The extra crew and the full tarp setup: ${cost}.`,
               `${_wxPct(info.chance)} chance of ${what}. The extra crew: ${cost}.`, `The extra crew and the full tarp, ${cost}?`],
@@ -190,6 +198,8 @@ export function deliverDrainageCard(info, atMs) {
  * §122.51 (phase 3) A message from the grounds crew about one of our home games' weather (WeatherMessages):
  * news that needs no answer — "Understood". Each moment once (its key). Near game time it gets past quiet
  * hours (`urgent`). It stays until the day after the game.
+ * r328 §122.228 with `reportDay` (every one now) it's a line in the day's report, not a message of its own: in the
+ * report on its way or waiting, or, after the report is answered, a short report of its own (DayReportCards).
  */
 export function deliverCrewMessage(info, atMs) {
   const state = StateManager.get();
@@ -197,6 +207,8 @@ export function deliverCrewMessage(info, atMs) {
   return _deliverAt(_rosterCard(state, {
     tag: 'WEATHER', sender: info.sender || 'Head Groundskeeper', avatar: '🌧', type: info.urgent ? 'urgent' : 'normal',
     _rosterKey: info.key, _wxGameTime: info.gameTime, _wxCrew: true, ...(info.urgent ? { _urgent: true } : {}), ...(info.calledOff ? { _wxCalledOff: true } : {}),
+    // r328 §122.228 a line in the day's report (DayReportCards.foldDayReports): which report, whether it must be told
+    ...(info.reportDay ? { _reportDay: info.reportDay, _reportMust: !!info.must, _reportHome: !!info.home, _reportChance: info.chance ?? null } : {}),
     subject: info.subject, preview: info.preview || info.body, body: info.body,
     yesLabel: 'Understood', noLabel: null, autoResolve: 'skip', expiresAtMs: info.expiresAtMs ?? info.gameTime + 18 * 3_600_000,
     _raw: {},

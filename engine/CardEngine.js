@@ -58,6 +58,9 @@ export {
   deliverRainStartCard, deliverDoubleheaderCard, deliverFieldPrepCard, deliverDrainageCard, deliverCrewMessage, deliverWeatherDecision, noteWeatherCall, expireGameWeatherDecisions, withdrawNoWeatherHold, withdrawGameDayCards, retimeGameCards, STH_CARD_IDS, withdrawScheduledWeather, withdrawWeatherCards, deliverOwnerFinanceCard, deliverOwnerCutOrder, deliverOwnerOrderResult,
 } from './cards/WeatherCards.js';
 export {
+  planDayReport, hurryDayReport, lateDayReport, reportDayOf, onFold,   // r328 §122.228 the day reports
+} from './cards/DayReportCards.js';
+export {
   priorityNow, deliverMeetingsTargets, runWatches, deliverDeadlineIdea,
 } from './cards/LeagueTradeCards.js';
 export {

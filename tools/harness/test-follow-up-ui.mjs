@@ -51,7 +51,9 @@ const pos = list.rows.findIndex(r => r.id === made.id);
 check(`by its latest word (the follow-up): row ${pos + 1} of ${list.rows.length}, ahead of everything older, unread, the follow-up as its snippet`,
   ordered && list.me?.unread && list.me.snip === made.text && list.rows.slice(pos + 1).every(r => r.t <= list.rows[pos].t));
 const badge = await page.evaluate(() => document.getElementById('inbox-badge')?.textContent.trim());
-check(`the badge counts it unread (${badge})`, badge === '1');
+// (r328 a day report may arrive as the app opens: the badge counts every unread row, this one among them)
+const unreadRows = list.rows.filter(r => r.unread).length;
+check(`the badge counts it unread (${badge} of ${unreadRows} unread rows)`, list.me?.unread && badge === String(unreadRows));
 await page.tap(`.ml-row[data-open="${made.id}"]`); await page.waitForTimeout(500);
 const read = await page.evaluate(() => ({ follow: document.querySelector('.mt-follow .mr-body')?.textContent.trim(), from: document.querySelector('.mt-follow .mr-name')?.textContent.trim(),
   first: document.querySelector('.mr > .mr-sender .mr-name')?.textContent.trim(), after: !!document.querySelector('.mr-body + .mt-follow') }));

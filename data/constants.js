@@ -1904,6 +1904,9 @@ export const AROUND = Object.freeze({
     familyTrip:  Object.freeze({ spring: 0, season: 1, stretch: 0 }),   // the family road trip (once a season: not paced)
     roadTickets: Object.freeze({ spring: 0, season: 6, stretch: 2 }),   // the players' guests in a road city
     hosts:       Object.freeze({ spring: 0, season: 7, stretch: 2 }),   // the home club asks a favor
+    // r328 §122.228 each department in the other half of the schedule
+    gkAway:      Object.freeze({ spring: 0, season: 6, stretch: 2 }),   // the groundskeeper while we're on the road
+    tcHome:      Object.freeze({ spring: 0, season: 6, stretch: 2 }),   // the Travel Coordinator during a homestand
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,
@@ -1948,6 +1951,11 @@ export const AROUND = Object.freeze({
   roadTickets: Object.freeze({ chance: 0.35, gapDays: 10, costK: [4, 12] }),
   // the home club asks a favor: a road series' opener, this often, not within gapDays; rapport with them (as the visitors')
   hosts: Object.freeze({ chance: 0.3, gapDays: 9, rapportYes: 3, rapportNo: -2 }),
+  // r328 §122.228 the groundskeeper on a road trip (`minDays`+ before we're home): the park rented (`rentalShare` of
+  // the time; their rent, $K) or a new logo behind the plate (its cost, $K); the Travel Coordinator during a homestand,
+  // a road trip within `leadDays`: the better hotel's extra cost ($K)
+  gkAway: Object.freeze({ chance: 0.45, gapDays: 12, minDays: 4, rentalShare: 0.5, rentK: [15, 35], logoK: [3, 6] }),
+  tcHome: Object.freeze({ chance: 0.4, gapDays: 12, leadDays: 6, costK: [8, 18] }),
 });
 
 export const MESSAGE_MODE_NAMES = Object.freeze({ important: 'Important only', normal: 'Normal', hardcore: 'Hardcore' });
@@ -1963,6 +1971,26 @@ export const MESSAGE_MODE_ABOUT = Object.freeze({
  * own steps and the calendar's events aren't drawn, so they aren't held: a follow-up is meant to name its party again.
  */
 export const PARTY_SPACING = Object.freeze({ days: 7 });
+
+/**
+ * r328 §122.228 the day reports: the groundskeeper's before every home game, the Travel Coordinator's on road game
+ * days. When (hours before first pitch): `lead` most days; `leadLate` the day after one of our night games or a
+ * doubleheader (the crew's long night); now and then (`lateChance`, at home only) past the `lateMark` (2 hours before:
+ * Compose offers "Where's the field report?", and it comes in `hurryMin` minutes); never before `earliest` that morning.
+ * The rain's first word that must be told brings it sooner (DayReportCards). It lapses `expireH` after first pitch.
+ * Thank You warms the sender (`thanksRel`); the second option's prices ($K) and what they do.
+ */
+export const DAY_REPORT = Object.freeze({
+  home: Object.freeze({ lead: [3, 6], leadLate: [2.2, 3.6], lateChance: 0.08, leadOverdue: [1.1, 1.8], lateMark: 2, earliest: 7.5, hurryMin: [15, 50], expireH: 6 }),
+  road: Object.freeze({ lead: [4, 7], leadLate: [3, 4.5], earliest: 8, expireH: 5 }),
+  thanksRel: 1, thanksCap: 75, treatCap: 88,   // (Thank You warms the sender to warm, no further; the crew's lunch or the breakfast, a little further)
+  // at home: two more hands on the tarp (rain likely: `handsChance`%), the infield after the park was rented out,
+  // the crew's lunch (the relationship), walking the field (the next extra crew `walkOffK` cheaper within `walkDays`)
+  handsK: 5, handsChance: 40, infieldK: 3, lunchK: 1, lunchRel: 3, walkOffK: 3, walkDays: 21,
+  // on the road: the morning flight on a getaway day (a hotel night, by the traveling party), breakfast at the hotel
+  // (the relationship), the per diem for the series (morale)
+  flightK: [6, 10], breakfastK: 1, breakfastRel: 3, perDiemK: 3, perDiemMorale: 1, flightMorale: 1, checkoutK: 2, checkoutMorale: 1,
+});
 
 export const MESSAGE_MODES_SHOWN = Object.freeze(['important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered
 

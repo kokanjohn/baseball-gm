@@ -106,6 +106,28 @@ export function fromStaff(card) {
     || /\((Manager|Pitching Coach|Hitting Coach|Bench Coach)\)|^(Manager|Pitching Coach|Hitting Coach|Bench Coach|Head Trainer|Team Physician)$/.test(name);
 }
 
+/**
+ * r328 §122.228 The line between the groundskeeper and the GM (approved like §122.214's). The crew decides, and
+ * reports: the tarp and the crew's work, how the field is kept day to day, batting practice's place in the rain, field
+ * care during a game (a drag of the infield), a game called once it's under way. The GM decides money, who uses the
+ * field, whether and when a home game starts, and changes that last. So a decision from the grounds crew about the
+ * crew's own calls, with no money in it, is over the line.
+ *   fromGrounds(card)   the Head Groundskeeper's (or dept:grounds')
+ *   groundsCall(card)   the crew's own calls a decision of theirs talks about, with no money in it and no named reason
+ *                       (a named one is the field's use: the visitors' early time on it, bg5); empty: fine
+ */
+const CREW_CALLS = /\b(batting practice|the cages|drag(ging)? (it|the infield)|a drag\b|tarp (it )?at the first drop|keep the field open)/gi;
+export function fromGrounds(card) {
+  return /^dept:grounds/.test(String(card?.from || card?._from || '')) || /Groundskeeper/.test(String(card?.sender || ''));
+}
+export function groundsCall(card) {
+  // (the day's report tells the crew's calls: it isn't asking; a named reason is a conscious call — who uses the field)
+  if (!fromGrounds(card) || !isDecision(card) || card._dayReport || card._gmReason) return [];
+  const words = wordsOf(card);
+  if (card._budgetCost != null || MONEY_TOKEN.test(words) || /\$\d/.test(words)) return [];
+  return [...new Set((words.match(CREW_CALLS) || []).map(w => w.toLowerCase()))];
+}
+
 /** The strategy and practice words in a text (a decision using them must name its reason). */
 const PRACTICE = /\b(quick hook|long leash|pitch count|pitch-count|\d+-pitch cap|steal attempts|stealing bases|run more|bunt(s|ing)?|batting practice|early work|early BP|drills?|two-a-days|curfew|music|video session|film session|side sessions?|bullpen sessions?|run camp|hard camp|light camp)\b/gi;
 export function practiceWords(text) {

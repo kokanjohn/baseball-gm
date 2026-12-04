@@ -61,7 +61,7 @@ export function checkAndDeliver(context) {
   // Capacity counts cards already scheduled to arrive, not just the inbox.
   const currentInbox = [
     ...(state.inbox || []).filter(c => !c.resolved),
-    ...(state.scheduledCards || []).filter(c => !c._eventId),   // (r300 a calendar story's steps, parked ahead on their own days, take no room)
+    ...(state.scheduledCards || []).filter(c => !c._eventId && !c._dayReport && !c._reportDay),   // (r300 a calendar story's steps, parked ahead on their own days, take no room; r328 nor the day's report and its weather)
   ];
   if (currentInbox.length >= MAX_INBOX_SIZE) { if (cardDebug.onFull) cardDebug.onFull(); return; }
 

@@ -94,6 +94,7 @@ const STAFF = {
   ticket_office:   { rel: 'ticketOfficeRelationship',   role: 'Ticket Office' },
   scouting:        { key: 'scoutingDirector', role: 'Scouting Director' },
   physician:       { role: 'Team Physician' },
+  travel:          { rel: 'travelRelationship',  role: 'Travel Coordinator' },   // r328 §122.228 (the road report)
 };
 
 function _who(state, channelId) {
@@ -217,8 +218,9 @@ function fieldNote(f) {
   return best;
 }
 
-W.gk_field = (f, r, who) => {
+W.gk_field = (f, r, who, arg = null) => {
   const out = [];
+  const report = !!arg?.report;   // r328 §122.228 inside the day's field report: the game's forecast is the report's own
   const note = fieldNote(f);   // r256
   const rain24 = f.rainPast(24), rain72 = f.rainPast(72);
   const now = f.nowAt();
@@ -241,7 +243,8 @@ W.gk_field = (f, r, who) => {
   } else if (now.tempF <= 45 && f.season !== 'off') {
     out.push(`It's cold — ${Math.round(now.tempF)}° right now. The mound clay stiffens up in this, so we're working it warm before each game and keeping the bullpen mounds covered overnight.`);
   } else if (!note) {
-    out.push(r() < 0.5 ? `The field is in good shape. Dry, firm, and playing true.` : `No complaints from the field. The surface is dry and the infield is playing true.`);
+    out.push(report ? [`The field is in good shape: dry, firm, and playing true.`, `The surface is dry and the infield is playing true.`, `No complaints from the field today.`, `The grass is cut, the lines are down, and the infield is firm.`, `Everything is where it should be: a dry field and a firm mound.`][Math.floor(r() * 5)]
+      : r() < 0.5 ? `The field is in good shape. Dry, firm, and playing true.` : `No complaints from the field. The surface is dry and the infield is playing true.`);
   }
   if (note) out.push(note.text);   // r256 what we're dealing with, as you answered it
 
@@ -261,7 +264,7 @@ W.gk_field = (f, r, who) => {
   // Who's using it next.
   if (away && nh) out.push(`With the club on the road until ${f.when(nh.gameTime)}, we're using the time to aerate and top-dress the outfield — it'll be ready when you're back.`);
   else if (away && !nh) out.push(`With the club on the road, we're using the time for the maintenance we can't do on game days.`);
-  else if (next && f.atHome(next)) {
+  else if (next && f.atHome(next) && !report) {
     const { fc: nf, text } = forecastWords(f, next);
     if (nf && nf.chance >= 30) out.push(`For ${gameWords(f, next)}, the forecast is ${text}. The tarp crew will be here early.`);
     else if (nf) out.push(`For ${gameWords(f, next)}: ${text}. Should be a clean ${nightOf(f, next)} for the field.`);
@@ -274,13 +277,79 @@ W.gk_field = (f, r, who) => {
   // What the GM did for the crew.
   // (§122.60 not a game day's weather question — batting practice, extra hands: a call for that game, not work done for the crew)
   const mine = f.decisions().filter(d => ['FACILITIES', 'OPERATIONS', 'FINANCE', 'WEATHER'].includes(d.tag) && GROUNDS_WORDS.test(d.subject) && f.atMs - d.at < 120 * MS_DAY
-    && !d.card?._wxDecision && !d.card?._raw?._fieldNote);   // r256 a field message speaks for itself (the note above)
+    && !d.card?._wxDecision && !d.card?._raw?._fieldNote && !d.card?._dayReport && !['field_report', 'road_report'].includes(d.cardId));   // (r328 nor the day's report: Thank You isn't work done)   // r256 a field message speaks for itself (the note above)
   const d = mine[0];   // the latest call the GM made on the crew's work
   if (d?.choice === 'yes') out.push(`${Cap(aboutOf(d.subject))} you signed off on ${f.atMs - d.at < 3 * MS_DAY ? 'is already' : 'has been'} making a difference.`);
   else if (d) out.push(`We're still making do without ${aboutOf(d.subject).replace(/^the /, 'the ')} — no complaints, but it's the first thing I'd ask for when there's room in the budget.`);
   const lt = lastTime(f, 'gk_field');
-  if (lt && lt.days <= 3 && rain24 < 0.1 && !(note && note.at > lt.prev.atMs)) out.unshift(`Not much has changed since I wrote ${f.onWhen(lt.prev.atMs)}.`);
+  if (!report && lt && lt.days <= 3 && rain24 < 0.1 && !(note && note.at > lt.prev.atMs)) out.unshift(`Not much has changed since I wrote ${f.onWhen(lt.prev.atMs)}.`);
   return { body: out, memo: { rain24 } };
+};
+
+/**
+ * r328 §122.228 the groundskeeper's field report before a home game (DayReportCards): the game's forecast, the field as
+ * the crew answers "Field conditions" (the same facts, so the two never disagree), what the crew has already done or
+ * decided today (`arg.lines`: the weather's word before the report came; the crew's own calls), and the crew's offer
+ * (`arg.offer`). No opening of a reply: the crew writes first.
+ */
+W.gk_report = (f, r, who, arg = {}) => {
+  const g = (f.state.schedule || []).find(x => x.gameTime === arg.gameTime) || f.nextGame();
+  if (!g) return { body: [], memo: {} };
+  const out = [];
+  const gw = gameWords(f, g);
+  const warm = who.rel >= 68, cool = who.rel <= 35;
+  const opens = cool ? [`The field for ${gw}.`, `Field report, ${gw}.`]
+    : warm ? [`Good news first, or the forecast? Here's the field for ${gw}.`, `Here's where we stand for ${gw}.`, `The field for ${gw}, and how the day looks.`]
+    : [`Here's the field for ${gw}.`, `The field report for ${gw}.`, `Where things stand for ${gw}.`];
+  out.push(opens[Math.floor(r() * opens.length)]);
+  const { fc, text } = forecastWords(f, g);
+  if (fc) out.push(`The forecast: ${text}. ${_fieldPlan(f, r, g, fc)}`);
+  const field = W.gk_field(f, r, who, { report: true }).body || [];
+  out.push(...field.slice(0, 3));
+  // the crew's own call in the last game here (r328: was ig_grounds_crew, a decision): a drag of the infield
+  const lh = f.lastHomeGame();
+  if (lh && lh.gameTime < g.gameTime && f.atMs - lh.gameTime < 2 * MS_DAY && !lh.cancelled && r() < 0.18) {
+    out.push([`The infield got choppy in the middle innings of the last game, so we went out and dragged it between innings. The umpires were fine with it.`,
+              `We dragged the infield mid-game last time out when it started chewing up; it played true the rest of the way.`,
+              `The dirt got rough late in the last game, and we dragged it between innings. We'll keep an eye on the same spot today.`][Math.floor(r() * 3)]);
+  }
+  for (const l of arg.lines || []) if (l?.text) out.push(l.text);
+  if (arg.offer) out.push(arg.offer);
+  return { body: out.filter(Boolean), memo: { chance: fc?.chance ?? 0, gameTime: g.gameTime }, who: { ...who, noOpen: true } };
+};
+
+/**
+ * r328 §122.228 the Travel Coordinator's report on a road game day: the day's schedule from the hotel, the forecast at
+ * their park (the host club makes the weather calls), where we go after the game, the host club's word so far
+ * (`arg.lines`), and the office's offer (`arg.offer`).
+ */
+W.tc_report = (f, r, who, arg = {}) => {
+  const g = (f.state.schedule || []).find(x => x.gameTime === arg.gameTime) || f.nextGame();
+  if (!g) return { body: [], memo: {} };
+  const out = [];
+  const club = f.oppTeam(g.opponentId);
+  const city = club?.city || (club?.name || g.opponent || '').split(' ').slice(0, -1).join(' ') || 'town';
+  const gw = gameWords(f, g);
+  out.push([`Today in ${city}: ${gw}.`, `The day in ${city}, ${gw}.`, `Here's the day: ${gw}.`, `The schedule for ${gw}.`][Math.floor(r() * 4)]);
+  const bus = g.gameTime - (3.5 + Math.floor(r() * 3) * 0.25) * MS_HOUR;
+  out.push([`The first bus leaves the hotel at ${f.clock(bus)}, the second an hour later.`, `Buses to the park at ${f.clock(bus)} and an hour after.`,
+            `We leave the hotel for the park at ${f.clock(bus)}; a second bus goes an hour later.`][Math.floor(r() * 3)]);
+  const { fc, text } = forecastWords(f, g);
+  if (fc) {
+    const host = club?.name ? `the ${club.name}` : 'the home club';
+    out.push(fc.chance >= 40 ? `The forecast at their park: ${text}. If it comes, whether and when we play is up to ${host}, and I'll pass along what they tell us.`
+      : `The forecast at their park: ${text}.`);
+  }
+  const sched = (f.state.schedule || []).filter(x => Number.isFinite(x.gameTime) && !x.cancelled);
+  const n = sched[sched.indexOf(g) + 1];
+  if (n && (n.opponentId !== g.opponentId || !!n.isHome !== !!g.isHome)) {
+    const nt = f.oppTeam(n.opponentId), nc = nt?.city || (nt?.name || n.opponent || '').split(' ').slice(0, -1).join(' ') || null;
+    out.push(n.isHome ? [`We fly home after the game. Bags in the lobby by ${f.clock(bus - 30 * 60_000)}.`, `After the game, home. Bags down in the lobby by ${f.clock(bus - 30 * 60_000)}, please.`][Math.floor(r() * 2)]
+      : [`After the game we fly to ${nc || 'the next stop'}. Bags in the lobby by ${f.clock(bus - 30 * 60_000)}.`, `We leave for ${nc || 'the next stop'} after the game; bags in the lobby by ${f.clock(bus - 30 * 60_000)}.`][Math.floor(r() * 2)]);
+  }
+  for (const l of arg.lines || []) if (l?.text) out.push(l.text);
+  if (arg.offer) out.push(arg.offer);
+  return { body: out.filter(Boolean), memo: { chance: fc?.chance ?? 0, gameTime: g.gameTime }, who: { ...who, noOpen: true } };
 };
 
 /** r170 the groundskeeper on the next home game: the extra crew and the full tarp, by the forecast. */
@@ -354,6 +423,21 @@ function _betweenGames(f, g) {
   return `${head} The tarp stays on and the field drains well before first pitch. It won't be a problem.`;
 }
 
+/** r328 §122.228 what the crew expects of a game's weather, in a sentence (shared by the weather answer and the report). */
+function _fieldPlan(f, r, g, fc) {
+  const storms = fc.kind === 'storms' && fc.chance >= 30;
+  const snow = (fc.kind === 'snow' || fc.kind === 'mix') && fc.chance >= 30;
+  if (snow) return `Snow at a ballpark is a different problem — if it sticks, there's no playing on it, and the call would come early.`;
+  if (fc.chance >= 60) return storms
+    ? `Storms are the real worry: lightning stops play no matter what the field looks like. Expect at least one hold, and I'd be surprised if we got through without the tarp.`
+    : `I'd expect the tarp to come out at some point. If it's steady rain through first pitch, there's a real chance this one doesn't start on time.`;
+  if (fc.chance >= 30) return storms
+    ? `It's the scattered kind — some games get missed entirely, some get a lightning hold. We'll have the crew on the tarp from first pitch on.`
+    : `It's a maybe. If showers come, the field can take a fair amount before it's unplayable. We'll be watching the radar.`;
+  if (fc.chance >= 10) return `Only a slight chance. If something pops up, it won't be enough to hurt the field.`;
+  return r() < 0.5 ? `Nothing to worry about from the field's side.` : `A good ${nightOf(f, g)} for the field.`;
+}
+
 W.gk_weather = (f, r, who) => {
   const out = [];
   const homeGames = f.upcoming().filter(f.atHome).filter(g => g.gameTime - f.atMs <= 4 * MS_DAY && g.gameTime > f.atMs).slice(0, 3);
@@ -370,18 +454,7 @@ W.gk_weather = (f, r, who) => {
   const worst = homeGames.map(g => ({ g, ...forecastWords(f, g) })).sort((a, b) => (b.fc?.chance || 0) - (a.fc?.chance || 0));
   for (const { g, fc, text } of homeGames.map(g => ({ g, ...forecastWords(f, g) }))) {
     if (!fc) continue;
-    const storms = fc.kind === 'storms' && fc.chance >= 30;
-    const snow = (fc.kind === 'snow' || fc.kind === 'mix') && fc.chance >= 30;
-    let plan;
-    if (snow) plan = `Snow at a ballpark is a different problem — if it sticks, there's no playing on it, and the call would come early.`;
-    else if (fc.chance >= 60) plan = storms
-      ? `Storms are the real worry: lightning stops play no matter what the field looks like. Expect at least one hold, and I'd be surprised if we got through without the tarp.`
-      : `I'd expect the tarp to come out at some point. If it's steady rain through first pitch, there's a real chance this one doesn't start on time.`;
-    else if (fc.chance >= 30) plan = storms
-      ? `It's the scattered kind — some games get missed entirely, some get a lightning hold. We'll have the crew on the tarp from first pitch on.`
-      : `It's a maybe. If showers come, the field can take a fair amount before it's unplayable. We'll be watching the radar.`;
-    else if (fc.chance >= 10) plan = `Only a slight chance. If something pops up, it won't be enough to hurt the field.`;
-    else plan = r() < 0.5 ? `Nothing to worry about from the field's side.` : `A good ${nightOf(f, g)} for the field.`;
+    const plan = _fieldPlan(f, r, g, fc);
     out.push(`${Cap(gameWords(f, g))}: ${text}. ${plan}`);
     const between = _betweenGames(f, g);
     if (between) out.push(between);
@@ -1100,7 +1173,7 @@ W.tix_promo = (f, r, who) => {
 };
 
 const TOPIC_LABELS = {
-  gk_field: 'the field', gk_weather: 'the weather', gk_prep: 'getting the field ready', mgr_lineup: 'the batting order', mgr_morale: 'the clubhouse',
+  gk_field: 'the field', gk_weather: 'the weather', gk_prep: 'getting the field ready', gk_report: 'the field today', tc_report: 'the day on the road', mgr_lineup: 'the batting order', mgr_morale: 'the clubhouse',
   mgr_hook: 'the hook', pc_rotation: 'the rotation',
   pc_prospect: 'our young pitchers', hc_slump: 'the slump', hc_development: 'our young hitters',
   bc_tactics: 'the running game', pc_bullpen: 'the bullpen', pc_roles: 'the bullpen roles', tix_attendance: 'attendance',

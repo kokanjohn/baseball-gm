@@ -30,8 +30,11 @@ let t = SM.get().schedule[0].gameTime - 30 * 3600_000;
 clock.set(t); catchUp(t);
 
 const sig = (m) => `${m.instanceId}|${m.cardId}|${m.sender}|${m.subject}|${m.arrivedAtMs}`;
-const arrivals = (from, to) => (SM.get().inbox || []).filter(c => !c._seed && c.arrivedAtMs > from && c.arrivedAtMs <= to)
-  .map(c => ({ instanceId: c.instanceId, cardId: c.cardId, sender: c.sender || null, subject: c.subject || null, arrivedAtMs: c.arrivedAtMs }));
+const arrivals = (from, to) => [...(SM.get().inbox || []).filter(c => !c._seed && c.arrivedAtMs > from && c.arrivedAtMs <= to)
+  .map(c => ({ instanceId: c.instanceId, cardId: c.cardId, sender: c.sender || null, subject: c.subject || null, arrivedAtMs: c.arrivedAtMs })),
+  // r328 §122.228 the weather's word that landed in a day report already in Messages (pushed like a message of its own)
+  ...(SM.get().inbox || []).flatMap(c => (c._updates || []).map((x, i) => ({ c, x, i }))).filter(({ x }) => x.atMs > from && x.atMs <= to)
+    .map(({ c, x, i }) => ({ instanceId: `${c.instanceId}:u${i}`, cardId: c.cardId, sender: c.sender || null, subject: x.subject || c.subject || null, arrivedAtMs: x.atMs }))];
 const gm = () => {   // answer what's waiting: the first choice (an input, between windows)
   for (const c of (SM.get().inbox || []).filter(c => !c.resolved && !c.isCompose)) {
     try { resolveCard(c.instanceId, 'yes'); } catch { try { resolveCard(c.instanceId, 'no'); } catch { /* not answerable */ } }

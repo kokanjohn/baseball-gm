@@ -490,6 +490,10 @@ function _restCard(st, cand, game, at) {
   const subC = canPlay(sub, 'C');   // r163 Positions
   const where = slot === 'C' ? 'catch' : slot === 'DH' ? 'DH' : `play ${slot === 'OF' ? 'the outfield' : slot}`;
   const cover = catcher && !subC ? `We don't carry another catcher, so ${B} would catch, out of position.` : `${B} can ${where}.`;
+  // r328 the cover in versions too (two asks about one player a week apart read alike on the facts alone)
+  const covers = catcher && !subC
+    ? [cover, `${B} would have to catch, out of position: we don't carry another catcher.`, `Without another catcher on the roster, ${B} catches that day, out of position.`]
+    : [cover, `${B} could ${where} that day.`, `If ${X} sits, ${B} would ${where}.`, `${B} is ready to ${where}.`];
   // r306 §122.200 the words (and who writes, of two who could) from the message's own dice, not the world's
   const ww = wordsFor(st, `rest:${p.id}:${game.index}:${game.gameTime}`);
   const v = ww() < 0.5 ? 0 : 1;
@@ -507,10 +511,10 @@ function _restCard(st, cand, game, at) {
   let sender, avatar, words;
   if (role === 'physician') {
     sender = 'Team Physician'; avatar = '🩺';
-    words = composeText(st, at, { id: 'rest_ask:physician', from: 'dept:physician', body: `{@say} ${cover}${mgrSits}`,
+    words = composeText(st, at, { id: 'rest_ask:physician', from: 'dept:physician', body: `{@say} {@cover}${mgrSits}`,
       subject: [`${X} is worn down`, `A day for ${X}`, `${X}'s workload`, `${X} needs a day`, `Rest for ${X}`],
       preview: [`${n} straight starts without a real day off.`, `${n} starts in a row, and it shows.`, `${n} in a row, and the body is tired.`],
-      parts: { say: [
+      parts: { cover: covers, say: [
         `${X} is worn down: ${n} straight starts without a real day off. This is when hamstrings and obliques go. I'd sit ${X} ${when}.`,
         `I've been watching ${X}'s workload: ${n} starts in a row, and the body is showing it. Worn-down players get hurt. My advice is a day off ${when}.`,
         `${n} straight starts, and ${X} is running on fumes. That's when the soft-tissue injuries come. I'd give ${X} the day ${when}.`,
@@ -519,10 +523,10 @@ function _restCard(st, cand, game, at) {
       ] } });
   } else if (role === 'pitchingCoach') {
     sender = pc; avatar = '⚾';
-    words = composeText(st, at, { id: 'rest_ask:pitchingCoach', from: 'staff:pitchingCoach', body: `{@say} ${cover}${mgrSits} {@close}`,
+    words = composeText(st, at, { id: 'rest_ask:pitchingCoach', from: 'staff:pitchingCoach', body: `{@say} {@cover}${mgrSits} {@close}`,
       subject: [`${X} needs a day`, `${X} behind the plate`, `A fresh catcher for the staff`, `A day for our catcher`, `${X}'s legs`],
       preview: [`${n} straight behind the plate.`, `${n} in a row behind the plate.`, `${X} has caught ${n} straight.`],
-      parts: { say: [
+      parts: { cover: covers, say: [
         `${X} has caught ${n} straight. My pitchers notice when a catcher's legs go: the low strikes stop getting framed and the blocks get slow. Give ${X} a day off ${when} and the pitchers get a fresh catcher back.`,
         `That's ${n} in a row behind the plate for ${X}. I'd like ${X} fresh for the next turn through our rotation, so I'm asking for a day off ${when}.`,
         `${n} straight behind the plate is a lot. The framing is slipping, and my pitchers feel it. A day for ${X} ${when} would help all of us.`,
@@ -531,10 +535,10 @@ function _restCard(st, cand, game, at) {
       ], close: STAFF_CLOSE } });
   } else if (role === 'hittingCoach') {
     sender = hc; avatar = '🏏';
-    words = composeText(st, at, { id: 'rest_ask:hittingCoach', from: 'staff:hittingCoach', body: `{@say} ${cover}${mgrSits} {@close}`,
+    words = composeText(st, at, { id: 'rest_ask:hittingCoach', from: 'staff:hittingCoach', body: `{@say} {@cover}${mgrSits} {@close}`,
       subject: [`${X}'s bat has slowed`, `A day for ${X}?`, `${X} is a step late`, `${X}'s timing`, `${X} needs a reset`],
       preview: [`${n} straight starts. The swing is a step late.`, `${n} in a row, and the bat is slower.`, `${X} is late on fastballs.`],
-      parts: { say: [
+      parts: { cover: covers, say: [
         `${X} has started ${n} straight and the bat has slowed down. The swing is fine; it's legs and hands. A day off ${when} clears it.`,
         `I'm seeing late swings from ${X}. ${n} starts in a row will do that. One day out of the lineup ${when} and the timing comes back.`,
         `${X} is fouling off pitches that used to be line drives. That's ${n} straight starts talking. A day off ${when} and the bat speed comes back.`,
@@ -543,12 +547,12 @@ function _restCard(st, cand, game, at) {
       ], close: STAFF_CLOSE } });
   } else {
     sender = mgr || 'Front Office'; avatar = '📋';
-    words = composeText(st, at, { id: catcher ? 'rest_ask:manager:catcher' : 'rest_ask:manager', from: 'staff:manager', body: `{@say} ${cover} {@close}${mgrSits}`,
+    words = composeText(st, at, { id: catcher ? 'rest_ask:manager:catcher' : 'rest_ask:manager', from: 'staff:manager', body: `{@say} {@cover} {@close}${mgrSits}`,
       subject: catcher ? [`A day for ${X}?`, `${X} could use a day`, `Resting ${X}`, `${X} behind the plate`, `Our catcher needs a day`]
                        : [`${X} could use a day`, `A day off for ${X}?`, `Resting ${X}`, `${X} is tired`, `A breather for ${X}`],
       preview: catcher ? [`${n} straight behind the plate.`, `${n} in a row catching.`, `${X} has caught ${n} straight.`]
                        : [`${n} straight starts.`, `${n} in a row for ${X}.`, `${X} hasn't had a day in a while.`],
-      parts: { say: catcher ? [
+      parts: { cover: covers, say: catcher ? [
         `${X} has caught ${n} straight and it's starting to show: slower out of the crouch, a step late on the blocks. I'd like to give ${X} a full day ${when}.`,
         `That's ${n} games in a row behind the plate for ${X}. I'd rather give ${X} a day now than lose the bat for a week later. I'd sit ${X} ${when}.`,
         `${n} straight behind the plate. ${X} won't ask for a day, so I'm asking for ${X}: ${when}.`,

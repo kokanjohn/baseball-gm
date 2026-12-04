@@ -158,6 +158,12 @@ export function lookAheadMessages(nowMs = clockNow(), untilMs = nowMs + 24 * 360
                    ...(c._senderRole ? { _senderRole: c._senderRole } : {}),   // r212 §122.90 who it's from, shown
                    ...(c._wxCrew ? { _wxCrew: true } : {}), ...(c._wxCalledOff ? { _wxCalledOff: true } : {}), ...(c._urgent ? { _urgent: true } : {}) }))
       .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
+    // r328 §122.228 the weather's word that lands in a day report already in Messages: pushed like a message of its own
+    const updates = (StateManager.get().inbox || []).flatMap(c => (c._updates || []).map((x, i) => ({ c, x, i })))
+      .filter(({ x }) => x.atMs > nowMs && x.atMs <= untilMs)
+      .map(({ c, x, i }) => ({ instanceId: `${c.instanceId}:u${i}`, cardId: c.cardId, sender: c.sender || null, subject: x.subject || c.subject || null,
+                               arrivedAtMs: x.atMs, expiresAtMs: null, targetId: null, _wxCrew: true, ...(x.calledOff ? { _wxCalledOff: true } : {}), _urgent: true }));
+    if (updates.length) messages.push(...updates), messages.sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
     return { untilMs, messages };
   }));
 }

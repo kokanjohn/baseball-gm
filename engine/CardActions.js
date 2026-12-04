@@ -35,7 +35,8 @@ import { completeWatchClaim } from './TransactionEngine.js';   // r204 §122.82
 import { reportSummary } from './FaWatch.js';   // r204 §122.82
 import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
 import { startPromo, post as postMoney, canSpend } from './FinanceEngine.js';   // r169
-import { PROMOTIONS, PROFILE, AROUND as AROUND_C, HOMESTAND_PREP } from '../data/constants.js';   // r169, r219, r319, r320
+import { PROMOTIONS, PROFILE, AROUND as AROUND_C, HOMESTAND_PREP, DAY_REPORT } from '../data/constants.js';
+import { REL_FIELD } from './Say.js';   // r328 §122.228 (Thank You)   // r169, r219, r319, r320
 import { drainageLevel, startDrainage } from './FieldCare.js';   // r170
 import { homeMorning } from './AwayDays.js';   // r217 §122.96
 import { isRetiring, oneMoreOdds, stayOneMore } from './Retirement.js';   // r222 §122.101
@@ -145,6 +146,47 @@ const visitorFavor = (yes) => ({
 });
 
 /** r327 §122.227 the home club asked a favor on the road: rapport with them (as the visitors' at our park). */
+/**
+ * r328 §122.228 Thank You: the message's sender, a little warmer (a staff member's or a department's relationship; the
+ * day reports' groundskeeper and Travel Coordinator). Letting it lapse costs nothing.
+ */
+const _relClamp = (v) => Math.max(0, Math.min(100, v));
+export function warmSender(d, t, n, cap = 100) {
+  if (!t || !n) return;
+  const u = d.userTeam;
+  const up = (v) => (v >= cap ? v : Math.min(cap, _relClamp(v + n)));   // (a thank-you warms; it doesn't make a friend by itself)
+  if (t.staff && REL_FIELD[t.staff]) { u[REL_FIELD[t.staff]] = up(u[REL_FIELD[t.staff]] ?? 50); return; }
+  const person = t.staff ? u.coachingStaff?.[t.staff] : null;
+  if (person && !person.vacant) person.relationship = up(person.relationship ?? 50);
+}
+const thanks = { feasible: () => true, apply(d, c) { warmSender(d, c._thanks, DAY_REPORT.thanksRel, DAY_REPORT.thanksCap); return []; } };
+
+/** r328 §122.228 the day report's second option (DayReports.reportOption): what it pays for, and what it does. */
+const reportOption = {
+  feasible: () => true,
+  apply(d, c, atMs) {
+    const u = d.userTeam, R = DAY_REPORT, gt = c._dayReport?.gameTime;
+    const g = (d.schedule || []).find(x => x.gameTime === gt && !x._committed && !x.cancelled);
+    const pay = (label) => { if (c._reportCostK) postMoney(u.finances, -c._reportCostK, c._dayReport?.home ? 'facilities' : 'travel', label, atMs); };
+    const morale = (n) => { u.morale = Math.max(0, Math.min(100, (u.morale ?? 50) + n)); };
+    switch (c._reportOpt) {
+      case 'hands':   // (before first pitch: the game's weather plays again with them, as the crew's own extra hands)
+        if (!g || (g.plays?.length && (g.livePlayIndex || 0) > 0) || g.wxExtraHands) return [];
+        pay('Extra hands on the tarp'); g.wxExtraHands = true; g.wxSayAt = atMs; g.wxReplan = true; return [];
+      case 'infield':
+        if (u.fieldWear?.gameTime !== gt) return [];
+        pay('Extra work on the infield'); delete u.fieldWear; return [];
+      case 'lunch': pay('Lunch for the grounds crew'); warmSender(d, { staff: 'groundskeeper' }, R.lunchRel, R.treatCap); return [];
+      case 'walk': u.fieldWalk = { atMs }; return [];   // (the next extra crew costs less: WeatherCards.deliverFieldPrepCard)
+      case 'flight': pay('A hotel night and a morning flight'); morale(R.flightMorale); return [];
+      case 'breakfast': pay('Team breakfast on the road'); warmSender(d, { staff: 'travel' }, R.breakfastRel, R.treatCap); return [];
+      case 'perdiem': pay('A bigger per diem for the series'); morale(R.perDiemMorale); return [];
+      case 'checkout': pay('A late checkout on getaway day'); morale(R.checkoutMorale); return [];
+      default: return [];
+    }
+  },
+};
+
 const hostsFavor = (yes) => ({
   feasible: () => true,
   apply(d, c) {
@@ -928,6 +970,8 @@ export const CARD_ACTIONS = Object.freeze({
   vendor_share:         vendorShare,   // r320
   merch_settled:        merchSettled,
   promo_night:          promoNight,   // r322 §122.221
+  report_thanks:        thanks,          // r328 §122.228 the day reports (and, from r329, any message's Thank You)
+  report_option:        reportOption,
   hosts_favor_yes:      hostsFavor(true),    // r327 §122.227 the home club's favor: rapport with them
   hosts_favor_no:       hostsFavor(false),
   promo_more:           promoChange((n) => { n.fill += AROUND_C.promo.moreFill; n.more = true; }),

@@ -24,7 +24,7 @@
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
 import * as StateManager from '../../store/StateManager.js';
-import { getInbox, getHistory, clearHistory, restoreHistory, markRead, inboxCounts } from '../../engine/CardEngine.js';
+import { getInbox, getHistory, clearHistory, restoreHistory, markRead, inboxCounts, lateDayReport } from '../../engine/CardEngine.js';
 import { snapshotMetrics, formatMoney } from '../formatters.js';
 import * as When from '../../engine/When.js';
 import { dealsFor, shoppable, SHOP_AGAIN_MS, scoutingAsked, scoutingDeal } from '../../engine/TradeAdvice.js';
@@ -131,6 +131,8 @@ const COMPOSE_CHANNELS = [
       { id: 'gk_field',      label: 'Field conditions',         desc: 'Check on playing surface status' },
       { id: 'gk_weather',    label: 'Weather impact',           desc: 'Assess upcoming weather on field conditions' },
       { id: 'gk_prep',       label: 'Get the field ready',      desc: 'The next home game: the extra crew and the full tarp, by the forecast' },
+      // r328 §122.228 today's field report hasn't come, two hours before first pitch (shown only then)
+      { id: 'gk_late',       label: 'Where\'s the field report?', desc: 'Today\'s report hasn\'t come: ask for it, and it comes within the hour', late: true },
     ],
   },
   // Medium priority
@@ -324,7 +326,7 @@ function _renderTabBody(state, inbox) {
 /** The inbox newest first. r252 §122.131 one list: no "Important" / "Everything else" — the GM reads each one. */
 function _inboxOrder(inbox) {
   // (r279 §122.158 a follow-up brings a message back to the top: its latest word)
-  const latest = (c) => Math.max(c.arrivedAtMs || c.deliveredAt || 0, c._followUp?.atMs || 0);
+  const latest = (c) => Math.max(c.arrivedAtMs || c.deliveredAt || 0, c._followUp?.atMs || 0, c._updates?.[c._updates.length - 1]?.atMs || 0);   // (r328 a day report's newest word)
   const newest = (a, b) => latest(b) - latest(a);
   return [...inbox].sort(newest);
 }
@@ -398,7 +400,7 @@ function _dueText(card) {
 
 function _renderRow(card) {
   const unread = !card._readAt;
-  const at = card._followUp?.atMs ?? card.arrivedAtMs;   // r279 §122.158 the latest word
+  const at = card._followUp?.atMs ?? card._updates?.[card._updates.length - 1]?.atMs ?? card.arrivedAtMs;   // r279 §122.158 the latest word (r328 a report's update)
   const when = Number.isFinite(at) ? _shortWhen(at) : '';
   const labels = _labels(card);
   return `
@@ -510,6 +512,7 @@ function _renderReading(card, inbox, state) {
         </div>
       </div>
       <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state))}</div>
+      ${_updatesHtml(card)}
       ${_followUpHtml(card)}
       ${dealOfCard(state, card) ? `<button class="btn-revise btn-deal" data-deal-sheet="${card.instanceId}">See the Deal</button>` : ''}
       ${card.resolved || fromScouting(card, state) ? '' : askScoutingButton(state, { instanceId: card.instanceId })}
@@ -606,6 +609,7 @@ function _renderThread(card, state) {
         </div>
         <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state))}</div>
       </div>
+      ${_updatesHtml(card)}
       ${_followUpHtml(card)}
       ${d.read ? '' : `
       <div class="mt-msg mt-reply${d.auto ? ' auto' : ''}">
@@ -620,6 +624,21 @@ function _renderThread(card, state) {
       </div>`}
       ${d.read ? '' : _impactHtml(card)}
     </div>`;
+}
+
+/** r328 §122.228 a day report's later words (the weather as the day goes on), in the same thread, oldest first. */
+function _updatesHtml(card) {
+  return (card._updates || []).map(u => `
+      <div class="mt-msg mt-follow">
+        <div class="mr-sender">
+          ${_avatar(_from(card), 'mr-av')}
+          <div class="mr-who">
+            <div class="mr-name">${_escape(_from(card))}</div>
+            <div class="mr-to">to me · ${_longWhen(u.atMs)}</div>
+          </div>
+        </div>
+        <div class="mr-body">${u.subject ? `<p><strong>${_escape(u.subject)}</strong></p>` : ''}<p>${_escape(u.text)}</p></div>
+      </div>`).join('');
 }
 
 /** r279 §122.158 the sender's follow-up, in the same thread: from the sender, to me, when. */
@@ -714,6 +733,12 @@ function _faRowsHtml(card, state) {
 
 function _topicState(t, state) {
   if (t.opens) return {};
+  // r328 §122.228 the late field report: there only while it's late (asked: on its way)
+  if (t.late) {
+    const asked = (state.scheduledCards || []).find(c => c._dayReport?.home && c._dayReport.asked);
+    if (asked) return { waiting: { _sentAtMs: asked._dayReport.asked } };
+    return lateDayReport(state, Date.now()) ? {} : { hidden: true, none: 'The field report isn\'t late' };
+  }
   // r212 §122.90 the new GMs this season we haven't reached out to (or answered) yet.
   if (t.deal === 'gms') {
     const fresh = newGms(state);
@@ -797,7 +822,7 @@ function _composeRecipients(state) {
     let sub;
     if (ch.id === 'other_gms') { const n = gmsToWelcome(state).length; sub = n ? `${n} new GM${n === 1 ? '' : 's'} to welcome` : 'Trade talks with the other clubs'; }
     else {
-      const st = ch.topics.map(t => _topicState(t, state));
+      const st = ch.topics.map(t => _topicState(t, state)).filter(x => !x.hidden);
       const open = st.filter(x => !x.waiting && !x.backAt && !x.none).length;
       const wait = st.filter(x => x.waiting).length;
       const back = Math.min(...st.filter(x => x.backAt).map(x => x.backAt));   // r264 the soonest a topic opens again
@@ -817,7 +842,7 @@ function _composeRecipients(state) {
 }
 
 function _composeTopics(state, ch) {
-  const rows = ch.topics.map(t => {
+  const rows = ch.topics.filter(t => !_topicState(t, state).hidden).map(t => {
     const st = _topicState(t, state);
     const isSel = _composeTopic === t.id;
     const note = st.waiting ? `Sent ${_shortWhen(st.waiting._sentAtMs)} · awaiting reply`
@@ -1050,7 +1075,7 @@ function _attachTabListeners(state) {
       if (!ch) return;
       _composeChannel = ch.id;
       // One open topic: picked already.
-      const open = ch.topics.filter(t => { if (t.opens) return false; const st = _topicState(t, StateManager.get()); return !st.waiting && !st.backAt && !st.none; });
+      const open = ch.topics.filter(t => { if (t.opens) return false; const st = _topicState(t, StateManager.get()); return !st.hidden && !st.waiting && !st.backAt && !st.none; });
       _composeTopic = open.length === 1 ? open[0].id : null;
       _composeDeal = _onlyDeal(ch, _composeTopic);
       _composeSkill = null; _composeRank = null; _composeWhere = null;
@@ -1185,6 +1210,16 @@ async function _sendCompose(topicId, channelId, state) {
   // r150 a trade topic asks about one deal (no cooldown: one question per deal).
   const deal = topic?.deal ? (_topicState(topic, state).deals || []).find(d => d.key === _composeDeal) : null;
   if (topic?.deal && !deal) { App.showToast('That deal is no longer waiting on us.', 'neutral', 2500); refresh(); return; }
+  // r328 §122.228 the late field report: the groundskeeper sends it within the hour
+  if (topic?.late) {
+    const { hurryDayReport } = await import('../../engine/CardEngine.js');
+    const ok = hurryDayReport(Date.now());
+    import('../PushClient.js').then(P => P.syncPushSchedule()).catch(() => {});
+    _composeChannel = null; _composeTopic = null;
+    App.showToast(ok ? 'Message sent. The field report is on its way.' : 'The field report already came.', ok ? 'positive' : 'neutral', 2500);
+    refresh(); _composeToTop();
+    return;
+  }
   const player = topic?.player ? (_topicState(topic, state).players || []).find(p => p.id === _composeDeal) : null;
   if (topic?.player && !player) { App.showToast(topic.player === true ? 'That player can\'t be traded right now.' : 'That player isn\'t available to ask about.', 'neutral', 2500); refresh(); return; }
   // r251 §122.130 who should we work on: the skill, how to rank, where (no cooldown: ask about each skill)

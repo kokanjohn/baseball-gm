@@ -17912,3 +17912,134 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 3. Test environment: test-radar-frames can't run in a cloud session; test-push-seen-ui's reload is flaky under load.
 
 **App:** `tfo-v2-r327`.
+
+## §122.228 — Notices into decisions: the audit and the user's choices (Dec 4; built over r328–r331)
+
+**The ask (the user):** every message in the game with nothing to decide, not just the recent sets. Keep the ones with no decision to a minimum.
+
+**The audit:**
+- **Covered:** all 12 data files (74 notice definitions) and the 33 places in code that write a notice, plus what four Normal seasons sent.
+- **Normal sends about 166 notices a season (17% of messages), Hardcore 171.** By family, a season:
+  - weather updates at home, 45 (56 kinds of the groundskeeper's play-by-play)
+  - weather on the road, 25 (64 kinds relaying the host club's calls)
+  - results of the GM's earlier decisions, about 45 (cb_work 18; the cb_* callbacks; rehab, position teaching and stretching progress; how a calendar event went; store follow-ups; promises)
+  - flavor and briefings, about 33 (rival history 15; off-day and road color 12; milestones; the manager before a rival game; winter check-ins)
+  - the deadline and the stretch, about 6
+  - consequences kept by the Nov 7 rule (§9226), about 10
+- **Not counted:** the staff's replies to the GM's own Compose questions answer the GM's question, and stay as they are.
+
+**The user's choices:**
+1. **"Thank You"** can be one of a message's two options: it confirms receipt to the sender and warms them a little (a staff member's or a department's relationship, a party's memory, a player's rapport). Letting it lapse costs nothing.
+2. **Results of the GM's decisions:** a decision where a real next step exists (another round of work or stop; into the rotation now or more stretching; rehab on schedule or slower). One option may be the "nothing more needed" kind, worded to the situation, never the same words every time. Pure results get Thank You and a fitting second option.
+3. **Flavor and briefings:** a decision where a GM choice is natural (a milestone gets a ceremony or a giveaway; a class's letters get a reply or a visit; fans on the road get a meetup), with Thank You as an option. Pure filler ("A quiet day") is retired.
+4. **Consequences:** look for an honest choice in each (the owner's payroll warning: a plan to cut, or answer the owner); the rest keep Understood.
+5. **Weather at home: the groundskeeper's report before every home game.**
+   - **Its time varies with the crew's day:** usually 3–6 hours before first pitch; later after a night game or a doubleheader; earlier when rain is coming.
+   - **If it isn't in 2 hours before first pitch,** Compose offers "Where's the field report?", and it comes within the hour.
+   - **It updates in place** as the day's weather moves (the play-by-play becomes the report's lines).
+   - **The real calls stay decisions:** extra crew, calling off, starting in light rain, extra hands, the crowd.
+   - **Its body is the groundskeeper's own field report** (ComposeReplies `gk_field`/`gk_weather`), so the report and a Compose answer never disagree.
+   - **Its choices:** Thank You, and a field call when a real situation exists. Otherwise a second option suited to the day: a closer look at something it mentions, with a real effect (the next field call sooner, or cheaper).
+6. **Weather on the road: the Travel Coordinator's report on road game days**, updated in place the same way. Thank You, plus a travel call when the weather touches our travel; the host club's calls are theirs.
+7. **The groundskeeper still reaches out while we're on the road, and the Travel Coordinator during homestands.** Don't lose those messages, and add them where they're missing.
+
+**The line between the groundskeeper and the GM** (approved; like §122.214's):
+- **The groundskeeper decides, and reports:** the tarp and the crew's work, how the field is kept day to day, batting practice location in the rain, field care during a game, and calling a game once it's under way (as umpires would).
+- **The GM decides:** anything that costs money (extra crew, overtime, repairs, equipment, upgrades); who uses the field (rentals, events, the visitors' early time); whether and when a home game starts or is postponed; and choices that leave the field different afterward (resod or paint).
+- **So:** the three batting-practice-in-rain decisions (`wx_bp`, "Rain due during batting practice", "the cages or the field?") and `ig_grounds_crew`'s three (dragging the infield mid-game) stop being the GM's and become lines in the report.
+
+**Releases:**
+- **r328:** the groundskeeper line, the daily reports at home and on the road, Thank You, and the groundskeeper's and Travel Coordinator's reach in the other half of the schedule.
+- **r329:** the results of the GM's decisions.
+- **r330:** flavor and briefings.
+- **r331:** consequences.
+- Each is measured: notices a season, decisions, and messages a day against the plan.
+
+## §122.229 — r328: the day reports, the groundskeeper's line, Thank You (§122.228's first release)
+
+**The groundskeeper's line** (approved in §122.228), enforced:
+- **Batting practice in the rain is the crew's call.** The `bp` weather decision (three versions) is gone.
+  - The groundskeeper tarps at the first drop when the rain is likely (50%+), and keeps the field open when it's a maybe.
+  - The call is a line in the day's report (WeatherMessages `call`, `callSubject`).
+- **`ig_grounds_crew` is retired.** A drag of the infield mid-game is the crew's call; now and then the next field report mentions it.
+- **`GmLine.groundsCall`** names the crew's own calls in a decision from the grounds crew that has no money in it (batting practice, the cages, a drag, tarping at the first drop, keeping the field open).
+  - A day report is exempt: it tells, it doesn't ask.
+  - A named reason is a conscious call. bg5 (the visitors' early time on the field: who uses the field, the GM's) now names `ballpark`.
+  - check-gm-line holds the data messages and the code-written ones to it, and checks that no `bp` decision is sent.
+- The extra-hands decision isn't asked when the report's extra hands are already there.
+
+**The day reports** (`engine/DayReports.js`, pure; `engine/cards/DayReportCards.js`; the words in ComposeReplies `gk_report` and `tc_report`):
+- **One a day per side.** The groundskeeper's field report on every home game day, the Travel Coordinator's on every road game day (spring and the postseason too). A doubleheader shares one.
+  - It's planned when the game becomes our next one, before the day's draw, so the day plan counts it.
+  - Its body is written when it arrives, from the club as it is then.
+- **When it comes** (DAY_REPORT; its own dice, so the look-ahead and the clock agree):
+  - Home: 3–6 hours before first pitch; 2.2–3.6 the day after our night game or a doubleheader; never before 7:30 that morning.
+  - About 8% of home days it's late: 1.1–1.8 hours before first pitch. Two hours before first pitch, Compose's groundskeeper shows **"Where's the field report?"** (only then). Asked, it comes in 15–50 minutes.
+  - Road: 4–7 hours before first pitch (3–4.5 after a night game), not before 8.
+  - The rain's first word that must be told brings it sooner.
+- **What it says:**
+  - Home: the game's forecast and what the crew expects, the field as "Field conditions" answers it (the same facts, so the two never disagree), the crew's calls and the weather's word so far, and the crew's offer.
+  - Road: the buses from the hotel, the forecast at their park (the host club's call), where we go after the game, and the host club's word so far.
+- **The weather's word as the day goes on** (the crew's play-by-play at home, the host club's relayed on the road) isn't a notice any more:
+  - Before the report: a line in it. A word that must be told (the outlook, a delayed start, a delay, a call, a postponement…) brings the report then.
+  - The report waiting in Messages: a new word in the same message. It's back on top and unread, shown in the thread, and pushed like a message (LookAhead).
+  - The report answered: a short report of its own (Thank You, or the day's option). A word that could be left out is left out.
+  - When the clock catches up several at once, each lands as it would have one moment at a time (check-message-lookahead caught the difference).
+- **The choices:** Thank You (yes; no recommendation), or a second option with a real effect. Letting it lapse costs nothing.
+  - **A real situation first.** At home: rain likely and no extra crew booked: two more hands on the tarp ($5K; the game's weather plays again with them). The park rented the day before: extra work on the infield ($3K; the soft infield is gone). On the road: rain likely on a getaway day, with no getaway message for it: a hotel night and a morning flight ($6–10K, morale +1).
+  - **Otherwise one suited to the day,** not the one offered last time. At home: lunch for the crew ($1K, the groundskeeper +3, to 88 at most), or walking the field (the next extra crew $3K cheaper, within 21 days). On the road: breakfast at the hotel ($1K, the Travel Coordinator +3), a bigger per diem for the series ($3K, morale +1, once a series), or a late checkout on getaway day ($2K, morale +1).
+  - Labels and the sender's lines in versions.
+
+**Thank You** (`report_thanks`; `CardActions.warmSender`): the sender +1, up to 75 (warm, no further). It works for a department's relationship (`Say.REL_FIELD`, now with `travel`: the Travel Coordinator's new `travelRelationship`) or a coach's. r329–r331 use it for players and parties too.
+
+**Each department in the other half of the schedule** (the user's ask; `AroundSets`, `data/cards-around.js`, in parts, optional):
+- **The groundskeeper on a road trip** (`gkAway`, once a trip, 4+ days before we're home, 45%, 12 days apart; with the road days' sets, one a delivery):
+  - A tournament wants the empty park (`ag_gk_rental`, $15–35K rent). The first home game's infield plays soft (`rent_park`, as the off day's rental).
+  - Or a new logo behind the plate for the homestand (`ag_gk_logo`, $3–6K, the crowd +2).
+- **The Travel Coordinator during a homestand** (`tcHome`, a home series' opener with a road trip 2–6 days out, 40%, 12 days apart; with r322's group):
+  - The radio crew asks to fly on our charter (`ag_tc_trip`, a bigger plane $8–18K, the crowd +1).
+  - Or (`gear`) the equipment truck can't make the jump: a cargo flight, or the players pack light (morale −1).
+- Already there, kept: the groundskeeper's drainage work and the off-day rental; the Travel Coordinator's visitors' hotel (op3), getaway day and the family trip.
+
+**Found and fixed along the way:**
+- The rest ask's cover sentence ("B can play SS") was the same every time. Two asks about one player a week apart read alike on it, so it's in versions now (check-repeats).
+- The report counts in the day plan but not in the inbox's capacity, as the calendar's steps.
+- check-rivals read the series reminders from Messages after the older answered ones had become notes (sooner now, with a report a day). It reads them as they arrive.
+- The road rental first read like the off-day rental (0.50), and the first Travel Coordinator set (a full hotel) like rd5's hotel trouble (0.76). Both were rewritten.
+
+**Measured** (two seasons a mode; messages a day):
+
+| Kind of day | Normal r327 | Normal r328 | Hardcore r327 | Hardcore r328 | Targets (Normal / Hardcore) |
+|---|---|---|---|---|---|
+| Season, home game | 6.1 | 6.8 | 8.1 | 9.4 | 6–8 / 8–10 |
+| Season, road game | 5.0 | 6.1 | 6.1 | 7.2 | 5–6 / 6–7 |
+| Off day | 2.9 | 2.7 | 3.1 | 3.0 | 3–4 / 3–5 |
+
+- **Notices, a season:** Normal 166 → 92 (17% of messages → 8%); Hardcore 171 → 101. The weather's notices are gone.
+  - Left for r329–r331: cb_work 16, the rivals' history 13, sit_milestone 7, rehab 7, the owner's missed orders 5, the calendar's events 5, off-day and road color 12, teaching 4.
+- **The reports:** over two Normal seasons, 188 from the groundskeeper and 177 from the Travel Coordinator, counting the short ones after a report was answered (about one road game day in four brings one: the host club's word).
+- **Over the ceiling on road days** (6.1 against 5–6; 7.2 against 6–7). The road report is a new message every road game day, and road days had sat at the bottom of the target. Not trimmed in this release: it's the user's call (see what's next).
+- Read alike: the field and road reports 2 pairs each over two seasons; the rest as before.
+
+**Checks:**
+- **check-day-reports** (new, 33): when they come; the options and their effects; Thank You; the two new sets; 45 days played (one a day each side, the weather never a notice, every report a decision with a reason, the words whole); a late report brought by Compose.
+- check-gm-line: the groundskeeper's line, above.
+- check-game-pushes, check-message-lookahead, sim-season: read the weather's word in the reports (`onFold`, the harness's hook; report updates as arrivals).
+- check-rivals as above.
+- **test-day-report-ui** (new): the report in Messages with the tarp's word in its thread, Thank You warming the groundskeeper, the road report.
+- **Records** kept again, changed on purpose (a report a day, the weather in it): contender-2 2,031 → 2,186; ember-1 892 → 1,023; important-1 902 → 1,004; hardcore-1 1,247 → 1,349.
+
+- Screen tests that assumed nothing new arrives as the app opens (a report can): test-follow-up-ui's badge counts every unread row; test-save-upgrade-ui checks that every message the save had is there.
+
+**Checks run:**
+- All 121 `check-*.mjs`. The records were kept again after.
+- The season harness: 560 of 561. The one failing (the game-day moments' counts) fails the same at r327.
+- Screen tests: 65 of 66. test-radar-frames can't run here; test-push-seen-ui passed on its second run (flaky under load).
+
+**What's next** (the order to keep to):
+1. **The user's call: road days over the ceiling** (6.1 against 5–6 in Normal). Options: accept it (the report replaced the weather's notices and is a decision); fold getaway day into the road report's option; or make the day plan leave room for the report on road days (fewer other messages).
+2. r329: the results of the GM's decisions (cb_work, rehab, teaching, the calendar's events, the owner's orders), with Thank You for players and parties.
+3. r330: flavor and briefings (the rivals' history, milestones, off-day and road color; retire "A quiet day").
+4. r331: consequences.
+
+**App:** `tfo-v2-r328`. `engine/DayReports.js` and `engine/cards/DayReportCards.js` precached.

@@ -23,6 +23,7 @@ import { toInbox, VIA } from './Entry.js';   // r291 §122.172
 import { trimDue, trimAnswered } from '../MessageHistory.js';   // r292 §122.174
 import { staffHandles, staffWillHandle } from '../MessageTiers.js';   // r296 §122.180
 import { expire } from './Promises.js';
+import { foldDayReports, writeDayReport } from './DayReportCards.js';   // r328 §122.228 the day reports
 
 // ─────────────────────────────────────────────────────────────
 // FIRST MOMENTS (§80)
@@ -207,7 +208,14 @@ function _releaseDue(nowMs) {
     due = due.filter(c => !gone.has(c.instanceId));
     if (!due.length) return [];
   }
-  const ids = new Set(due.map(c => c.instanceId));
+  // r328 §122.228 the weather's word becomes the day's report (a line in it, or a report of its own), and the report
+  // is written as it arrives
+  const was = due.map(c => c.instanceId);
+  const folded = foldDayReports(state, due);
+  due = folded.due.map(c => (c._dayReport && !c._dayReport.written && !c._dayReport.update ? writeDayReport(StateManager.get(), c) : c));
+  if (folded.updated.length && !StateManager.isSpeculating()) _released.push(...folded.updated.map(c => ({ ...c, subject: `Update: ${c.subject}` })));
+  const ids = new Set([...was, ...due.map(c => c.instanceId)]);
+  if (!due.length) { StateManager.mutate(s => { s.scheduledCards = (s.scheduledCards || []).filter(c => !ids.has(c.instanceId)); }); return []; }
   // §106 a staff reply is written now, as of the moment it was sent back.
   const log = [];
   // r147 a promise lands: written now, from the world as it is (or nothing to say).

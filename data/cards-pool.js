@@ -3140,7 +3140,7 @@ export const INGAME_POOL = [
    yesEffect:{atmo:1},noEffect:{atmo:-2},
    },
 
-  {id:'ig_grounds_crew',
+  {id:'ig_grounds_crew',_retired:true,_retiredWhy:"r328 §122.228 the groundskeeper's line: a drag of the infield is the crew's call, told in the next field report",
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:grounds",
    parts:{"open": ["The infield is getting choppy and inconsistent.", "The infield is chewing up, and the hops are getting unpredictable.", "The dirt is getting rough out there, and the infield is playing inconsistent."], "ask": ["The umpires haven't called for a drag between innings, and it's not standard. Do we go out and drag it anyway?", "Nobody has asked for a drag between innings, and it isn't standard. Should we go out and do it anyway?", "The umpires haven't called for it, and a drag between innings isn't standard. Do we send the crew out anyway?"], "stakes": ["It slows the game briefly, and the umpires may object.", "It holds the game up a minute, and the umpires might not like it.", "It costs a minute between innings, and it's the umpires' call to object."], "close": ["Or we wait to be called.", "Or we wait for the umpires to ask.", {"text": "Or we wait to be called; I'll keep an eye on it either way.", "when": {"tone": "warm"}}, {"text": "Or we wait, and I'll keep watching it.", "when": {"tone": "warm"}}, {"text": "Or we wait.", "when": {"tone": "cool"}}, {"text": "Or we sit tight.", "when": {"tone": "cool"}}]},
@@ -3256,7 +3256,7 @@ export const BETWEEN_GAMES_POOL = [
 
   {id:'bg5',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
-   from:"dept:grounds",
+   from:"dept:grounds", _gmReason:'ballpark',   // (r328 §122.228 who uses the field — the visitors' early time — is the GM's)
    parts:{"open": ["The field is in the best shape we've had it this season. Mound is firm, infield is clean, track is solid.", "Best the field has looked all season: firm mound, clean infield, solid track.", "The field is as good as it's been all year. The mound's firm, the infield's clean, the track is solid."], "ask": ["One question before gates open — the visiting team asked about early batting practice on the field.", "Before the gates open: the visitors asked to take early batting practice on the field.", "One thing before the gates: the visiting club wants early BP on the field."], "stakes": ["Granting it is the professional standard, and our players would rather we be known for that. Saying no is within our rights and changes nothing for us.", "Saying yes is the professional thing, and our players like us to be known for it. A no is within our rights and costs us nothing.", "It's the professional courtesy, and our players would want us to offer it; refusing is allowed and changes nothing for us."], "close": ["Your call.", "Let us know.", {"text": "Either way, the field's ready.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let us know.", "when": {"tone": "cool"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["Homestand opener — the field, and early BP", "Early BP for the visitors?", "The field, before the opener"],

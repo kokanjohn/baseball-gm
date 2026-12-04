@@ -21,6 +21,8 @@ import { hash01 } from './WeatherNoise.js';
 const MUST = new Set(['outlook', 'start_delayed', 'start_estimate', 'start_on_time', 'start_doubt', 'crew_trouble',
                       'delay', 'resume_estimate', 'resumed', 'called', 'clearing',
                       'gap', 'calloff_ask']);   // (phase 3b: moments that are decisions at home)
+/** r328 §122.228 a home moment that must be told: it brings the day's report, or comes on its own once that's answered. */
+export const mustTell = (kind) => MUST.has(kind);
 const OPTIONAL_KEEP = 0.7;   // an optional moment is told this often
 const URGENT_BEFORE_MIN = 120;   // from this long before first pitch, a message gets past quiet hours
 
@@ -222,7 +224,13 @@ export function decisionWords(kind, e, game) {
         body: `${o.body} ` + pick([`The rain is due during batting practice, and the coaches have it on the field. I can tarp the field at the first drop and send them to the cages, or keep it open until they're done, and any rain it takes is more work before first pitch.`,
                                    `It should hit during batting practice, which the coaches have on the field. Either I tarp it at the first drop and they finish in the cages, or the field stays open until they're done and takes the rain, and that's more work before first pitch.`]),
         yesLabel: 'Tarp It at the First Drop', noLabel: 'Keep the Field Open',
-        yesMsg: 'The tarp goes on at the first drop; batting practice finishes in the cages.', noMsg: 'The field stays open for batting practice.' };
+        yesMsg: 'The tarp goes on at the first drop; batting practice finishes in the cages.', noMsg: 'The field stays open for batting practice.',
+        // r328 §122.228 the groundskeeper's line: the crew's own call, told in the day's report
+        callSubject: pick(['Batting practice and the rain', 'Rain due during batting practice', 'The tarp and batting practice']),
+        call: { yes: pick([`It should hit during batting practice, so the tarp goes on at the first drop and the coaches finish in the cages. That keeps the field dry for first pitch.`,
+                                         `The rain is due during batting practice. We'll tarp at the first drop and send them to the cages; better that than a wet field at first pitch.`]),
+                no: pick([`It may brush us during batting practice, but it looks light. We'll keep the field open until they're done and handle what it takes.`,
+                                        `If it comes during batting practice, it should be light, so the field stays open for the coaches. Anything it takes, we'll have dried out by first pitch.`]) } };
     }
     case 'calloff':
       return { subject: 'Call off today\'s game?',
