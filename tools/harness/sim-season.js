@@ -85,7 +85,7 @@ const summarize = () => {
 // ── §106 compose replies: every topic, written from the live state ─
 const composeStats = { n: 0, bad: [], slow: 0, maxMs: 0 };
 const COMPOSE_CH = { gk_: 'groundskeeper', mgr_: 'manager', pc_: 'pitching_coach', hc_: 'hitting_coach', bc_: 'bench_coach',
-                     tix_: 'ticket_office', sc_: 'scouting' };
+                     tix_: 'ticket_office', sc_: 'scouting', tc_: 'travel', doc_: 'physician' };   // (r336 tc_: the Travel Coordinator)
 function composeAudit(st, atMs, where) {
   const G = /\b(he|him|his|himself|he's|he'll|he'd|she|her|hers|herself|guy|guys|fella|fellas|man|men|boys)\b/i;
   for (const topicId of COMPOSE_TOPICS.filter(t => !/_report$/.test(t))) {   // (r328 the day reports aren't Compose questions: sim-season's report check reads them)

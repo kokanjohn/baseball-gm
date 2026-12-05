@@ -43,7 +43,7 @@ console.log('Who it\'s from');
     ['Morello (Gulfport Mullets GM)', 'Morello, Gulfport Mullets GM'],
     // r235 §122.114 Scouting (by any of its old names) reads as the director
     ['Scouting', `${cs.scoutingDirector.name}, Scouting Director`], ['Pro Scouting', `${cs.scoutingDirector.name}, Scouting Director`],
-    ['Scouting Dept.', `${cs.scoutingDirector.name}, Scouting Director`], ['Ticket Office', 'Ticket Office'], ['Team Physician', 'Team Physician'],
+    ['Scouting Dept.', `${cs.scoutingDirector.name}, Scouting Director`], ['Ticket Office', `${st.userTeam.supportStaff.ticketOffice.name}, Ticket Office`], ['Team Physician', `${st.userTeam.supportStaff.physician.name}, Team Physician`],   // (r336 §122.237 their people, by name)
     ["Spencer (L)'s agent", "Spencer (L)'s agent"],
   ];
   const bad = cases.filter(([s, want]) => L(s) !== want).map(([s, want]) => `${s} → ${L(s)} (want ${want})`);

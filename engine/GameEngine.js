@@ -102,6 +102,7 @@ import * as Development from './DevelopmentEngine.js';
 import * as PlayEdges from './PlayEdges.js';   // r316 §122.211 decisions that change play
 import * as Coach from './CoachEngine.js';
 import * as People from './People.js';   // r281 §122.160
+import { ensureSupportStaff } from './SupportStaff.js';   // r336 §122.237
 import { opponentOf, sameOpponent } from './Opponents.js';   // r282 §122.161
 import { newWeatherSeed, calendarAnchor, offseasonAnchor, addCalendarEntry, springStartIso, weatherContext } from './WeatherClimate.js';
 import { gameWeatherPlan, gameConditions, gameRecord, resumptionPlan, forecastForGame, PLAN_OUTCOME, fieldKey, planKey } from './GameWeather.js';
@@ -439,6 +440,7 @@ export async function startNewGame(config) {
       if (!t.gm?.name) t.gm = { name: cpuGmName(s, t.id), since: s.seasonNum || 1 };
       People.enroll(s, t.gm, { role: 'gm', clubId: t.id, season: t.gm.since ?? s.seasonNum ?? 1 });
     }
+    ensureSupportStaff(s);   // r336 §122.237 the other offices' people (names no one in the league goes by)
 
     // Schedule
     s.schedule       = schedule;
@@ -3362,6 +3364,8 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
   if (state.rosterStepAt == null) StateManager.mutate(s => { s.rosterStepAt = clockMs; });
   if (state.faLookAt == null) StateManager.mutate(s => { s.faLookAt = clockMs; });   // §122 daily looks count from here
   if (state.staffLookAt == null) StateManager.mutate(s => { s.staffLookAt = clockMs; });   // r196 the staff's looks count from here
+  // r336 §122.237 the other offices' people (a new game, or a save from before r336): named once the league is staffed
+  if (!state.userTeam.supportStaff?.ticketOffice?.id) StateManager.mutate(s => { ensureSupportStaff(s); });
   // r213 §122.91 a save from before r213: this season's emergency nights, from here on
   if (state.emergencies?.season == null && state.userTeam) _planEmergencies(clockMs);
   // r222 §122.101 every player's plan for after the season (a new season, a new team, or a save from before r222)

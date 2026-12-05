@@ -18336,3 +18336,47 @@ The user said the app was stuck at r288. It wasn't: the live `sw.js` served r334
 - A display string only. The engine and the records are untouched. `node --check`, check-version and the two Settings screen tests pass.
 
 **App:** `tfo-v2-r335`.
+
+---
+
+## §122.237 — r336: a name for every Compose contact; the Travel Coordinator in Compose (the user's ask, Dec 5)
+
+**The ask:**
+- The Travel Coordinator writes often now (the road reports), so it should be a Compose option.
+- Every Compose contact has a last name, shown in place of "Field Staff" / "Front Office", and the user can rename them all from the Staff tab.
+- The Bench Coach goes above the Head Groundskeeper.
+
+**The people (engine/SupportStaff.js, pure):**
+- The Head Groundskeeper, the Travel Coordinator, the Team Physician and the Ticket Office (its head) each have a person: `userTeam.supportStaff[key] = { id, name }`.
+- Each is in People's record (role `groundskeeper` / `travel` / `physician` / `ticketOffice`), with a staff last name no one in the league goes by. The name comes from a hash, with no draw on any random stream.
+- They're named at a new game, and for a save from before r336 on its first tick (`advanceClock`).
+- **No salary or contract (decided):** they're club employees, not hires on a market. A contract would add renewals and hiring flows with nothing for the GM to weigh. The Staff tab shows their relationship instead.
+
+**Shown by name:**
+- Their messages keep the office as the sender, as written. `senderLabel` shows "Name, Role" by today's name (so a rename reads on old messages too), and `senderIdOf` is the person.
+- Compose replies sign with the name.
+- `renamePerson` updates `supportStaff` too.
+
+**Compose:**
+- The order is now Other GMs, Manager, Pitching Coach, Hitting Coach, **Bench Coach**, Head Groundskeeper, **Travel Coordinator**, Ticket Office, Scouting Director, Team Physician.
+- Each contact's line shows the person's name in place of the department ("Okafor · 3 topics"), and the To line reads the name above the job. Other GMs keep "Around the League".
+- **Travel Coordinator topics:**
+  - **The next road trip** (`tc_trip`): the stops in order, when we fly, the off days on the way, when we're home. Information only; the trip's choices stay in the road reports.
+  - **Where's the road report?** (`tc_late`): like the field report's. The road report can now be late: `DAY_REPORT.road` has `lateChance` 0.06, `leadOverdue` [1.4, 2.2], `lateMark` 2.5 and `hurryMin` [15, 45].
+  - `isLate`, `lateDayReport` and `hurryDayReport` now take the side.
+- The physician channel reads its relationship (`physicianRelationship`) for the reply's tone.
+
+**The Staff tab:** the four after the coaches, each with the relationship. Tap opens their job, how long they've been with the club, "Not on the payroll or a contract", the relationship, and Rename (NameRules, as for the coaches and the owner).
+
+**Checks:**
+- **check-support-staff** (new, 12).
+- check-day-reports: the road timing check allows the late ones (4 of 71).
+- sim-season and compose-replies map `tc_` and `doc_` to their channels.
+- check-gm-connections: the Ticket Office and the Team Physician now read "Name, Role".
+- test-compose-ui: a reply is signed by name.
+- `sw.js` precaches `engine/SupportStaff.js` (sim-season caught it).
+- All 125 `check-*.mjs` pass. The records were kept again (the road report can be late now).
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 66 of 66. test-push-seen hit a navigation race when run alongside another test; it passes on its own.
+
+**App:** `tfo-v2-r336`.

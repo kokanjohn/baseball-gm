@@ -39,7 +39,8 @@ import * as FreeAgency from '../../engine/FreeAgency.js';
 import { formatK } from '../../engine/CardTokens.js';
 import { FA_WATCH, PHASE } from '../../data/constants.js';
 import { askScoutingButton, askScouting } from '../components/AskScouting.js';   // r208 §122.86
-import { senderLabel, fromScouting, viewOf } from '../../engine/Senders.js';   // r212 §122.90, r235 §122.114, r283 §122.162
+import { senderLabel, fromScouting, viewOf } from '../../engine/Senders.js';
+import { supportPerson } from '../../engine/SupportStaff.js';   // r336 §122.237   // r212 §122.90, r235 §122.114, r283 §122.162
 import { newGms, gmsToWelcome } from '../../engine/FirstDay.js';
 import { askable as retireAskable } from '../../engine/Retirement.js';   // r223 §122.102
 import { computeAge, baseballYear } from '../../engine/PlayerFactory.js';
@@ -121,21 +122,7 @@ const COMPOSE_CHANNELS = [
       // (r251 §122.130 "Work with a hitter on…" is the Bench Coach's now)
     ],
   },
-  {
-    id:       'groundskeeper',
-    label:    'Head Groundskeeper',
-    icon:     '🌱',
-    role:     'Field Staff',
-    priority: 'high',
-    topics: [
-      { id: 'gk_field',      label: 'Field conditions',         desc: 'Check on playing surface status' },
-      { id: 'gk_weather',    label: 'Weather impact',           desc: 'Assess upcoming weather on field conditions' },
-      { id: 'gk_prep',       label: 'Get the field ready',      desc: 'The next home game: the extra crew and the full tarp, by the forecast' },
-      // r328 §122.228 today's field report hasn't come, two hours before first pitch (shown only then)
-      { id: 'gk_late',       label: 'Where\'s the field report?', desc: 'Today\'s report hasn\'t come: ask for it, and it comes within the hour', late: true },
-    ],
-  },
-  // Medium priority
+  // r336 §122.237 the Bench Coach above the Head Groundskeeper (the user's order)
   {
     id:       'bench_coach',
     label:    'Bench Coach',
@@ -150,6 +137,32 @@ const COMPOSE_CHANNELS = [
       { id: 'bc_who',        label: 'Who should we work on…?',  desc: 'Pick a skill: the three players it would do the most for', who: true },
       { id: 'sc_program',    label: 'A development program',    desc: 'A week at our complex: focused work on one skill', player: 'any', skill: true },
       { id: 'bc_teach',      label: 'Teach a player a position', desc: 'Pick a hitter and a position: extra reps there in practice', player: 'hitters', skill: true, choices: 'positions' },
+    ],
+  },
+  {
+    id:       'groundskeeper',
+    label:    'Head Groundskeeper',
+    icon:     '🌱',
+    role:     'Field Staff',
+    priority: 'high',
+    topics: [
+      { id: 'gk_field',      label: 'Field conditions',         desc: 'Check on playing surface status' },
+      { id: 'gk_weather',    label: 'Weather impact',           desc: 'Assess upcoming weather on field conditions' },
+      { id: 'gk_prep',       label: 'Get the field ready',      desc: 'The next home game: the extra crew and the full tarp, by the forecast' },
+      // r328 §122.228 today's field report hasn't come, two hours before first pitch (shown only then)
+      { id: 'gk_late',       label: 'Where\'s the field report?', desc: 'Today\'s report hasn\'t come: ask for it, and it comes within the hour', late: 'home' },
+    ],
+  },
+  // r336 §122.237 the Travel Coordinator: the trips, and the road report when it's late
+  {
+    id:       'travel',
+    label:    'Travel Coordinator',
+    icon:     '✈️',
+    role:     'Front Office',
+    priority: 'medium',
+    topics: [
+      { id: 'tc_trip',       label: 'The next road trip',       desc: 'The stops, the flights, the off days, and when we\'re home' },
+      { id: 'tc_late',       label: 'Where\'s the road report?', desc: 'Today\'s report hasn\'t come: ask for it, and it comes within the hour', late: 'road' },
     ],
   },
   {
@@ -734,10 +747,11 @@ function _faRowsHtml(card, state) {
 function _topicState(t, state) {
   if (t.opens) return {};
   // r328 §122.228 the late field report: there only while it's late (asked: on its way)
-  if (t.late) {
-    const asked = (state.scheduledCards || []).find(c => c._dayReport?.home && c._dayReport.asked);
+  if (t.late) {   // (r336 §122.237 'home': the field report; 'road': the Travel Coordinator's)
+    const home = t.late !== 'road';
+    const asked = (state.scheduledCards || []).find(c => c._dayReport && !!c._dayReport.home === home && c._dayReport.asked);
     if (asked) return { waiting: { _sentAtMs: asked._dayReport.asked } };
-    return lateDayReport(state, Date.now()) ? {} : { hidden: true, none: 'The field report isn\'t late' };
+    return lateDayReport(state, Date.now(), home) ? {} : { hidden: true, none: home ? 'The field report isn\'t late' : 'The road report isn\'t late' };
   }
   // r212 §122.90 the new GMs this season we haven't reached out to (or answered) yet.
   if (t.deal === 'gms') {
@@ -802,6 +816,14 @@ function _topicState(t, state) {
   return back && back > Date.now() ? { backAt: back } : {};
 }
 
+/** r336 §122.237 the person a Compose channel writes to, by name (null: the other GMs, or an empty chair). */
+const _CH_STAFF = { manager: 'manager', pitching_coach: 'pitchingCoach', hitting_coach: 'hittingCoach', bench_coach: 'benchCoach', scouting: 'scoutingDirector' };
+function _channelPerson(state, ch) {
+  const k = _CH_STAFF[ch.id];
+  if (k) { const c = state.userTeam?.coachingStaff?.[k]; return c && !c.vacant && c.name ? c.name : null; }
+  return supportPerson(state, ch.id)?.name || null;
+}
+
 function _composeRecipients(state) {
   const waiting = (state.scheduledCards || []).filter(c => c.isCompose).sort((a, b) => (a._sentAtMs || 0) - (b._sentAtMs || 0));
   const waitingHtml = waiting.length ? `
@@ -832,7 +854,7 @@ function _composeRecipients(state) {
           : 'Nothing to ask right now';
     }
     return `<button type="button" class="compose-person" data-channel="${ch.id}">
-      <span class="cp-main"><span class="cp-name">${_escape(ch.label)}</span><span class="cp-sub">${_escape(ch.role)} · ${_escape(sub)}</span></span>
+      <span class="cp-main"><span class="cp-name">${_escape(ch.label)}</span><span class="cp-sub">${_escape(_channelPerson(state, ch) || ch.role)} · ${_escape(sub)}</span></span>
       <span class="cp-go">›</span></button>`;
   }).join('');
 
@@ -897,7 +919,7 @@ function _composeTopics(state, ch) {
   }).join('');
   return `
     <button type="button" class="compose-back" id="compose-back">‹ All recipients</button>
-    <div class="compose-to"><span class="compose-to-label">To</span> ${_escape(ch.label)}<span class="compose-to-role">${_escape(ch.role)}</span></div>
+    <div class="compose-to"><span class="compose-to-label">To</span> ${_escape(_channelPerson(state, ch) || ch.label)}<span class="compose-to-role">${_escape(_channelPerson(state, ch) ? ch.label : ch.role)}</span></div>
     <div class="compose-h">What about?</div>
     <div class="compose-topic-list">${rows}</div>`;
 }
@@ -1213,10 +1235,11 @@ async function _sendCompose(topicId, channelId, state) {
   // r328 §122.228 the late field report: the groundskeeper sends it within the hour
   if (topic?.late) {
     const { hurryDayReport } = await import('../../engine/CardEngine.js');
-    const ok = hurryDayReport(Date.now());
+    const home = topic.late !== 'road', what = home ? 'field report' : 'road report';
+    const ok = hurryDayReport(Date.now(), home);
     import('../PushClient.js').then(P => P.syncPushSchedule()).catch(() => {});
     _composeChannel = null; _composeTopic = null;
-    App.showToast(ok ? 'Message sent. The field report is on its way.' : 'The field report already came.', ok ? 'positive' : 'neutral', 2500);
+    App.showToast(ok ? `Message sent. The ${what} is on its way.` : `The ${what} already came.`, ok ? 'positive' : 'neutral', 2500);
     refresh(); _composeToTop();
     return;
   }

@@ -176,15 +176,15 @@ export function foldDayReports(state, due) {
   return { due: out.sort((a, b) => a.deliverAtMs - b.deliverAtMs), updated };
 }
 
-export function lateDayReport(state, nowMs) {
-  return (state.scheduledCards || []).find(c => isLate(state, c, nowMs)) || null;
+export function lateDayReport(state, nowMs, home = null) {   // (r336 §122.237 home: true/false for one side)
+  return (state.scheduledCards || []).find(c => isLate(state, c, nowMs) && (home == null || !!c._dayReport?.home === home)) || null;
 }
 
-export function hurryDayReport(nowMs) {
+export function hurryDayReport(nowMs, home = null) {
   const state = StateManager.get();
-  const c = lateDayReport(state, nowMs);
+  const c = lateDayReport(state, nowMs, home);
   if (!c) return false;
-  const [lo, hi] = R.home.hurryMin;
+  const [lo, hi] = (c._dayReport?.home ? R.home : R.road).hurryMin;
   const at = nowMs + Math.round((lo + roll(state, c._rosterKey, 'hurry') * (hi - lo)) * 60_000);
   StateManager.mutate(s => {
     s.scheduledCards = (s.scheduledCards || []).map(x => x.instanceId === c.instanceId

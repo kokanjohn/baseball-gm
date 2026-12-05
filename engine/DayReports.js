@@ -53,14 +53,14 @@ export function reportAt(state, g) {
   const night = prev && T - prev.gameTime < 20 * H && new Date(prev.gameTime).getHours() >= 17;
   const dh = prev && ours(state).filter(x => x.date === prev.date).length > 1 && T - prev.gameTime < 30 * H;
   let lead = between(rand(state, key, 'lead'), night || dh ? V.leadLate : V.lead);
-  if (g.isHome && rand(state, key, 'late') < V.lateChance) lead = between(rand(state, key, 'overdue'), V.leadOverdue);
+  if (V.lateChance && rand(state, key, 'late') < V.lateChance) lead = between(rand(state, key, 'overdue'), V.leadOverdue);   // (r336 §122.237 on the road too)
   const morning = new Date(T); morning.setHours(Math.floor(V.earliest), Math.round((V.earliest % 1) * 60), 0, 0);
   return Math.round(Math.max(T - lead * H, Math.min(morning.getTime(), T - 30 * 60_000)) / 60_000) * 60_000;
 }
 
 export function isLate(state, card, nowMs) {
-  const d = card?._dayReport;
-  return !!(d?.home && !d.update && !d.asked && card.deliverAtMs > nowMs && nowMs >= d.gameTime - R.home.lateMark * H && nowMs < d.gameTime);
+  const d = card?._dayReport, V = d?.home ? R.home : R.road;   // r336 §122.237 the Travel Coordinator's can be late too
+  return !!(d && V.lateMark && !d.update && !d.asked && card.deliverAtMs > nowMs && nowMs >= d.gameTime - V.lateMark * H && nowMs < d.gameTime);
 }
 
 /** Tomorrow's game is in another city (a getaway day). */

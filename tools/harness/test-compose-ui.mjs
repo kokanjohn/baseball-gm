@@ -126,7 +126,7 @@ const arrived = await page.evaluate(async (at) => {
 }, after.at);
 check(`a second early it isn't there; at its time it arrives (“${arrived.subject}” from ${arrived.sender})`, !arrived.early && arrived.subject === 'Re: Field conditions' && arrived.arrivedAtMs === after.at);
 check(`…written by the groundskeeper from the club as it stands, and remembered (${arrived.logged} in the log)`,
-      /— Head Groundskeeper$/.test(arrived.body || '') && /field/i.test(arrived.body || '') && arrived.logged === 1, arrived.body);
+      /— [A-Z][a-z'-]+$/.test(arrived.body || '') && !/— Head Groundskeeper$/.test(arrived.body || '') && /field/i.test(arrived.body || '') && arrived.logged === 1, arrived.body);   // (r336 §122.237 signed by name)
 console.log('\n' + arrived.body + '\n');
 // The inbox shows it.
 await page.click('#itab-todo'); await page.waitForTimeout(300);

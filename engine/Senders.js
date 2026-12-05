@@ -14,8 +14,12 @@
  * scouting director, "Ferreira, Scouting Director" — the director when it arrived (stamped), or the current one for a
  * message from before r235 — and as "Scouting" while the job is vacant.
  *
+ * r336 §122.237 the other offices (Head Groundskeeper, Travel Coordinator, Team Physician, Ticket Office) have a person
+ * each (SupportStaff.js): their messages show "Name, Role" by the name they go by now.
+ *
  * PURE: no StateManager.
  */
+import { supportOfSender, supportPerson } from './SupportStaff.js';
 
 const STAFF_ROLES = Object.freeze([
   ['manager', 'Manager'], ['pitchingCoach', 'Pitching Coach'], ['hittingCoach', 'Hitting Coach'],
@@ -136,6 +140,8 @@ export function senderLabel(card, state) {
     const who = card._senderName !== undefined ? card._senderName : _director(state);
     return who ? `${who}, Scouting Director` : 'Scouting';
   }
+  const office = supportOfSender(s);   // r336 §122.237 the office's person, by today's name
+  if (office) { const p = supportPerson(state, office.key); return p ? `${p.name}, ${office.role}` : s; }
   if (s.includes(',')) return s;
   const m = s.match(PAREN);
   if (m) return `${m[1]}, ${m[2]}`;
@@ -157,6 +163,8 @@ export function senderIdOf(card, state) {
   const s = String(card?.sender || '').trim();
   if (!s) return null;
   if (SCOUTING.has(s)) { const d = state?.userTeam?.coachingStaff?.scoutingDirector; return d && !d.vacant ? d.id || null : null; }
+  const office = supportOfSender(s);   // r336 §122.237
+  if (office) return supportPerson(state, office.key)?.id || null;
   const name = (s.match(PAREN)?.[1] || s.split(', ')[0]).trim();
   const ut = state?.userTeam;
   for (const c of Object.values(ut?.coachingStaff || {})) if (c && !c.vacant && c.name === name) return c.id || null;

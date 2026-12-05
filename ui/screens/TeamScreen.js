@@ -42,6 +42,7 @@ import * as Coach from '../../engine/CoachEngine.js';
 import * as Managers from '../../engine/ManagerEngine.js';   // §122.64
 import * as When from '../../engine/When.js';
 import { renamePerson, nameOf, liveText } from '../../engine/People.js';   // r284 §122.163
+import { SUPPORT_STAFF, supportPerson, supportRelationship } from '../../engine/SupportStaff.js';   // r336 §122.237
 import { nameProblem, cleanName } from '../../engine/NameRules.js';
 import { posLabel, eligibleAt, pitchRoles } from '../../engine/Positions.js';   // r163 §122.35
 
@@ -748,7 +749,48 @@ function _renderStaff(state) {
           <div class="staff-card-role">Owner</div>
         </div>
       </button>` : '';
-  return `<div style="padding:8px 16px 16px;">${cards}${owner}</div>`;
+  // r336 §122.237 the other offices' people: no salary or contract (club employees), the relationship instead; tap to rename
+  const office = SUPPORT_STAFF.map(o => {
+    const p = supportPerson(state, o.key);
+    if (!p) return '';
+    const rel = supportRelationship(state, o.key);
+    return `
+      <button class="staff-card staff-card-tap" data-staff="support:${o.key}" aria-label="${_escape(p.name)}, ${o.role}">
+        <div class="staff-card-left">
+          <div class="staff-card-name">${_escape(p.name)}</div>
+          <div class="staff-card-role">${o.role}</div>
+        </div>
+        <div class="staff-card-meta"><span style="font-size:10px;color:var(--muted);background:var(--surface2);padding:2px 6px;border-radius:4px;">${_relWord(rel)}</span></div>
+      </button>`;
+  }).join('');
+  return `<div style="padding:8px 16px 16px;">${cards}${office}${owner}</div>`;
+}
+
+/** The relationship, in a word (the staff sheet's). */
+const _relWord = (rel) => rel >= 70 ? 'Strong' : rel >= 55 ? 'Good' : rel > 30 ? 'Neutral' : 'Strained';
+
+/** r336 §122.237 an office's person: their job, how long they've been here, the relationship — and Rename. */
+function _openSupportSheet(state, key) {
+  const o = SUPPORT_STAFF.find(x => x.key === key), p = supportPerson(state, key);
+  if (!o || !p) return;
+  const rec = state.people?.[p.id];
+  const row = (label, value, sub = '') => `
+    <div class="staff-sheet-row"><div class="staff-sheet-label">${label}</div>
+      <div class="staff-sheet-value">${value}${sub ? `<div class="staff-sheet-sub">${sub}</div>` : ''}</div></div>`;
+  const JOB = { groundskeeper: 'The field: the surface, the tarp, and the report before every home game',
+                travel: 'The road: flights, hotels, buses, and the report each game day away',
+                physician: 'Injuries, the rehab, and how worn down the players are',
+                ticketOffice: 'Tickets: the crowds, renewals, and the promotions' };
+  const rows = [
+    row('Job', _escape(JOB[key] || o.role)),
+    rec?.since ? row('With the club', `Since season ${rec.since}`) : '',
+    row('Pay', 'On the club\'s staff', 'Not on the payroll or a contract'),
+    row('Relationship with you', _relWord(supportRelationship(state, key))),
+  ].join('');
+  const rename = p.id ? `<div class="staff-sheet-acts"><button type="button" class="staff-rename-btn" id="staff-rename">Rename</button></div>` : '';
+  _showSwapSheet(_escape(p.name), o.role, `<div class="staff-sheet">${rows}</div>${rename}`, (ov) => {
+    ov.querySelector('#staff-rename')?.addEventListener('click', () => { ov.remove(); _openRename(StateManager.get(), p.id, o.role); });
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1130,6 +1172,7 @@ function _openPayrollSheet(state) {
 /** r145 a staff member's sheet: rating and specialty (coaches and the scouting director), background, pay, contract, the relationship. */
 function _openStaffSheet(state, key) {
   if (key === 'owner') { _openOwnerSheet(state); return; }   // r285 §122.164 the owner's card first
+  if (key.startsWith('support:')) { _openSupportSheet(state, key.slice(8)); return; }   // r336 §122.237
   const d = state.userTeam?.coachingStaff?.[key];
   if (!d || d.vacant) return;
   const season = state.seasonNum || 1;

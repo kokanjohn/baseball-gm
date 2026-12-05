@@ -11,6 +11,7 @@
  *   → { sender, subject, body, memo }   (memo: what to remember of this reply)
  */
 
+import { supportPerson } from './SupportStaff.js';   // r336 §122.237
 import { composeFacts, avgOf, fmtAvg, eraOf } from './ComposeFacts.js';
 import { MS_HOUR, MS_DAY } from './WeatherClimate.js';
 import { crowdFor, seasonTarget } from './FinanceEngine.js';
@@ -93,7 +94,7 @@ const STAFF = {
   groundskeeper:   { rel: 'groundskeeperRelationship',  role: 'Head Groundskeeper' },
   ticket_office:   { rel: 'ticketOfficeRelationship',   role: 'Ticket Office' },
   scouting:        { key: 'scoutingDirector', role: 'Scouting Director' },
-  physician:       { role: 'Team Physician' },
+  physician:       { rel: 'physicianRelationship', role: 'Team Physician' },   // (r336 §122.237 the relationship the Say rules keep)
   travel:          { rel: 'travelRelationship',  role: 'Travel Coordinator' },   // r328 §122.228 (the road report)
 };
 
@@ -101,7 +102,9 @@ function _who(state, channelId) {
   const s = STAFF[channelId] || { role: 'Staff' };
   const person = s.key ? state.userTeam?.coachingStaff?.[s.key] : null;
   const rel = person?.relationship ?? (s.rel ? state.userTeam?.[s.rel] : null) ?? 50;
-  return { name: person?.name || null, role: s.role, rel, sender: person?.name ? `${person.name}, ${s.role}` : s.role };
+  // r336 §122.237 the other offices' people sign by name (the sender stays the office: it's shown as "Name, Role")
+  const office = !s.key ? supportPerson(state, channelId) : null;
+  return { name: person?.name || office?.name || null, role: s.role, rel, sender: person?.name ? `${person.name}, ${s.role}` : s.role };
 }
 
 /** The opening, in the writer's manner with this GM (warm, plain, or short). */
@@ -350,6 +353,49 @@ W.tc_report = (f, r, who, arg = {}) => {
   for (const l of arg.lines || []) if (l?.text) out.push(l.text);
   if (arg.offer) out.push(arg.offer);
   return { body: out.filter(Boolean), memo: { chance: fc?.chance ?? 0, gameTime: g.gameTime }, who: { ...who, noOpen: true } };
+};
+
+/**
+ * r336 §122.237 the Travel Coordinator on the next road trip (or the rest of this one): the stops in order, when we
+ * fly, the off days on the way, and when we're home. Nothing to decide here: the trip's own choices come in the road
+ * reports (the morning flight, breakfast, the per diem).
+ */
+W.tc_trip = (f, r, who) => {
+  const off = offseasonNote(f);
+  const up = f.upcoming().filter(g => !g.isSpring);
+  if (!up.length) return { body: [off || `There's no trip on the books right now. I'll have the next one ready well before we go.`], memo: {} };
+  const onTrip = !f.atHome(up[0]);
+  const start = onTrip ? 0 : up.findIndex(g => !f.atHome(g));
+  if (start < 0) return { body: [`We're home for everything left on the schedule. Nothing to book.`], memo: {} };
+  const trip = [];
+  for (const g of up.slice(start)) { if (f.atHome(g)) break; trip.push(g); }
+  const home = up.slice(start + trip.length).find(g => f.atHome(g)) || null;
+  // the stops: a run of games against one club
+  const stops = [];
+  for (const g of trip) { const last = stops[stops.length - 1]; if (last && last.opp === g.opponentId) last.games.push(g); else stops.push({ opp: g.opponentId, games: [g] }); }
+  const cityOf = (id, g) => { const t = f.oppTeam(id); return t?.city || (t?.name || g?.opponent || '').split(' ').slice(0, -1).join(' ') || 'the road'; };
+  const out = [];
+  const n = trip.length;
+  if (stops.length === 1) out.push(onTrip ? [`One stop left on this trip.`, `Just the one stop left.`][Math.floor(r() * 2)]
+    : [`The next trip is a single stop, starting ${f.when(trip[0].gameTime)}.`, `Next on the road: one stop, starting ${f.when(trip[0].gameTime)}.`][Math.floor(r() * 2)]);
+  else out.push(onTrip
+    ? [`Here's the rest of the trip: ${n} game${n === 1 ? '' : 's'}, ${stops.length} stop${stops.length === 1 ? '' : 's'}.`, `What's left of this trip: ${n} game${n === 1 ? '' : 's'} in ${stops.length} cit${stops.length === 1 ? 'y' : 'ies'}.`][Math.floor(r() * 2)]
+    : [`The next trip leaves after ${gameWords(f, up[start - 1]) || 'the homestand'}: ${n} game${n === 1 ? '' : 's'}, ${stops.length} stop${stops.length === 1 ? '' : 's'}.`,
+       `Next on the road: ${n} game${n === 1 ? '' : 's'} in ${stops.length} cit${stops.length === 1 ? 'y' : 'ies'}, starting ${f.when(trip[0].gameTime)}.`][Math.floor(r() * 2)]);
+  stops.forEach((st, i) => {
+    const g0 = st.games[0], gN = st.games[st.games.length - 1];
+    const city = cityOf(st.opp, g0), k = st.games.length;
+    const span = k === 1 ? `one game ${f.when(g0.gameTime)}` : `${k} games, ${f.when(g0.gameTime)} through ${f.when(gN.gameTime)}`;
+    const nextStop = stops[i + 1];
+    const fly = nextStop ? ` We fly to ${cityOf(nextStop.opp, nextStop.games[0])} after the last one.` : '';
+    out.push(`${city}: ${span}.${fly}`);
+  });
+  const offs = f.offDays(21).filter(t => t > trip[0].gameTime && t < trip[n - 1].gameTime);
+  if (offs.length) out.push(offs.length === 1 ? `There's an off day on the way, ${f.when(offs[0])}. The hotel's booked through it.` : `There are ${offs.length} off days on the way; the hotels are booked through them.`);
+  out.push(home ? [`We're home after that, ${gameWords(f, home)}.`, `Then home: ${gameWords(f, home)}.`][Math.floor(r() * 2)]
+    : `That's the last trip of the season.`);
+  out.push([`I'll send the day's plan each game day on the road, as always.`, `You'll get the day's report from me each game day out there.`, `Each game day on the road, the report comes from me that morning.`][Math.floor(r() * 3)]);
+  return { body: out, memo: { trip: trip.map(g => g.gameTime) } };
 };
 
 /** r170 the groundskeeper on the next home game: the extra crew and the full tarp, by the forecast. */
@@ -1173,7 +1219,7 @@ W.tix_promo = (f, r, who) => {
 };
 
 const TOPIC_LABELS = {
-  gk_field: 'the field', gk_weather: 'the weather', gk_prep: 'getting the field ready', gk_report: 'the field today', tc_report: 'the day on the road', mgr_lineup: 'the batting order', mgr_morale: 'the clubhouse',
+  gk_field: 'the field', gk_weather: 'the weather', gk_prep: 'getting the field ready', gk_report: 'the field today', tc_report: 'the day on the road', tc_trip: 'the trip', mgr_lineup: 'the batting order', mgr_morale: 'the clubhouse',
   mgr_hook: 'the hook', pc_rotation: 'the rotation',
   pc_prospect: 'our young pitchers', hc_slump: 'the slump', hc_development: 'our young hitters',
   bc_tactics: 'the running game', pc_bullpen: 'the bullpen', pc_roles: 'the bullpen roles', tix_attendance: 'attendance',

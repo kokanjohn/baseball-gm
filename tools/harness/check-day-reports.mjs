@@ -51,7 +51,10 @@ console.log('When a report comes');
   check(`now and then, a home report is past the 2-hour mark (${late.length} of ${home.length}; ${Math.round(R.home.lateChance * 100)}% asked)`, late.length >= 1 && late.length <= home.length * 0.2);
   const spread = new Set(home.map(x => Math.round(x.lead * 2)));
   check('the time varies (not the same hour every day)', spread.size >= 5, [...spread].join(','));
-  check('the road reports come in the morning or early afternoon (by 3h before first pitch)', road.every(x => x.lead >= 2.9 || !morning(x)));
+  // (r336 §122.237 now and then one is late, past the road's mark: Compose → Travel Coordinator asks for it)
+  const roadLate = road.filter(x => x.lead < R.road.lateMark);
+  check(`the road reports come in the morning or early afternoon (by 3h before first pitch), but for the late ones (${roadLate.length} of ${road.length})`,
+        road.every(x => x.lead >= 2.9 || !morning(x) || x.lead >= R.road.leadOverdue[0] - 0.01) && roadLate.length <= road.length * 0.2);
   check('the same each time it is asked (its own dice)', games.slice(0, 30).every(g => reportAt(st, g) === reportAt(S(), g)));
 }
 

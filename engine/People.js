@@ -7,6 +7,7 @@
  *   state.people = { [id]: { id, name, aka, role, clubId, since, left } }
  *     aka: the names they went by before (r283 §122.162: a message that says one of them shows the name now)
  *     role: 'manager' | 'pitchingCoach' | 'hittingCoach' | 'benchCoach' | 'scoutingDirector' | 'owner' | 'gm'
+ *       | (r336 §122.237 the other offices) 'groundskeeper' | 'travel' | 'physician' | 'ticketOffice'
  *     clubId: 'user' | a club's id | null (on the market); since / left: seasons (left: null while there)
  *   state._personSeq — the last id handed out (ids are 'pp1', 'pp2', … : no draw on any random stream)
  *
@@ -74,6 +75,7 @@ export function renamePerson(draft, id, name) {
   p.name = next;
   const u = draft.userTeam || {};
   for (const c of Object.values(u.coachingStaff || {})) if (c?.id === id) c.name = next;
+  for (const c of Object.values(u.supportStaff || {})) if (c?.id === id) c.name = next;   // r336 §122.237
   if (u.ownerId === id) u.ownerName = next;
   for (const t of draft.leagueTeams || []) { if (t.manager?.id === id) t.manager.name = next; if (t.gm?.id === id) t.gm.name = next; }
   for (const m of draft.managerPool || []) if (m?.id === id) m.name = next;

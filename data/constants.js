@@ -1986,14 +1986,15 @@ export const OWNER_ANSWER = Object.freeze({ own: 1, plan: 2, standWin: 1, standL
 /**
  * r328 §122.228 the day reports: the groundskeeper's before every home game, the Travel Coordinator's on road game
  * days. When (hours before first pitch): `lead` most days; `leadLate` the day after one of our night games or a
- * doubleheader (the crew's long night); now and then (`lateChance`, at home only) past the `lateMark` (2 hours before:
- * Compose offers "Where's the field report?", and it comes in `hurryMin` minutes); never before `earliest` that morning.
+ * doubleheader (the crew's long night); now and then (`lateChance`; r336 on the road too) past the `lateMark` (Compose
+ * offers "Where's the field report?" or "Where's the road report?", and it comes in `hurryMin` minutes); never before `earliest` that morning.
  * The rain's first word that must be told brings it sooner (DayReportCards). It lapses `expireH` after first pitch.
  * Thank You warms the sender (`thanksRel`); the second option's prices ($K) and what they do.
  */
 export const DAY_REPORT = Object.freeze({
   home: Object.freeze({ lead: [3, 6], leadLate: [2.2, 3.6], lateChance: 0.08, leadOverdue: [1.1, 1.8], lateMark: 2, earliest: 7.5, hurryMin: [15, 50], expireH: 6 }),
-  road: Object.freeze({ lead: [4, 7], leadLate: [3, 4.5], earliest: 8, expireH: 5 }),
+  // r336 §122.237 the road report can be late too (Compose → Travel Coordinator: "Where's the road report?")
+  road: Object.freeze({ lead: [4, 7], leadLate: [3, 4.5], lateChance: 0.06, leadOverdue: [1.4, 2.2], lateMark: 2.5, earliest: 8, hurryMin: [15, 45], expireH: 5 }),
   thanksRel: 1, thanksCap: 75, treatCap: 88,   // (Thank You warms the sender to warm, no further; the crew's lunch or the breakfast, a little further)
   // at home: two more hands on the tarp (rain likely: `handsChance`%), the infield after the park was rented out,
   // the crew's lunch (the relationship), walking the field (the next extra crew `walkOffK` cheaper within `walkDays`)
