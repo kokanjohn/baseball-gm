@@ -36,4 +36,4 @@ Read this before writing or changing any message.
 - ES modules only.
 - Use the `wire()` listener pattern in screens.
 - The game is live-only: no advance button.
-- Release steps: `node --check` every changed file, then all `check-*.mjs` (`tools/harness/ci-checks.sh`), the records, `sim-season.js`, and the screen tests. Bump `sw.js` `CACHE_VERSION` (`tfo-v2-rNNN`), commit, push, and update the plan doc.
+- Release steps: `node --check` every changed file, then all `check-*.mjs` (`tools/harness/ci-checks.sh`), the records, `sim-season.js`, and the screen tests. Bump `sw.js` `CACHE_VERSION` and `ui/App.js` `APP_VERSION` together (`tfo-v2-rNNN`), commit, push, and update the plan doc.

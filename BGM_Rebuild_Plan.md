@@ -18324,3 +18324,15 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 - Screen tests: 66 of 66.
 
 **App:** `tfo-v2-r334`.
+
+---
+
+## §122.236 — r335: the app shows the version it runs (Dec 5)
+
+The user said the app was stuck at r288. It wasn't: the live `sw.js` served r334. The label in Settings and Debug (`ui/App.js` `APP_VERSION`) hadn't been bumped since r288, so every release since still read "r288". `backup/r288` is only a backup branch; Pages deploys from `main`.
+- `APP_VERSION` is now `tfo-v2-r335`, the same as `CACHE_VERSION`.
+- **check-version** (new): fails when the two differ. Picked up by `ci-checks.sh` with the other `check-*.mjs`.
+- **Release step:** bump both together.
+- A display string only. The engine and the records are untouched. `node --check`, check-version and the two Settings screen tests pass.
+
+**App:** `tfo-v2-r335`.
