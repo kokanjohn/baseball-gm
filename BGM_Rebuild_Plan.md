@@ -18380,3 +18380,17 @@ The user said the app was stuck at r288. It wasn't: the live `sw.js` served r334
 - Screen tests: 66 of 66. test-push-seen hit a navigation race when run alongside another test; it passes on its own.
 
 **App:** `tfo-v2-r336`.
+
+---
+
+## §122.238 — r337: notifications on by default for a new team (the user's ask, Dec 5)
+
+A browser shows its notification prompt only from a tap, and iOS has push only in the installed app. So "on by default" means asking on the tap that starts the club:
+- **"Take the Job"** (`SetupScreen._handleStart`) asks first, before anything is awaited (`_askNotifications`).
+- Once the club is running, if allowed, `enablePush` registers the device and sends its schedule, with a toast: "Notifications are on… Settings can turn them off."
+- **Already allowed on this device:** no prompt; turned back on (a pause left from another club doesn't carry over).
+- **Blocked, or no push:** no prompt, nothing changed. The Settings switch is as before.
+- **test-setup-notify-ui** (new, 12): a stand-in prompt for each of default → allowed, default → blocked, already allowed and blocked. It checks the ask happens on the tap and the pref that follows.
+- UI only, so the engine and records are untouched. Ran: `node --check`, check-version, check-push-client, check-push-arrived, check-game-pushes, and the setup, Settings and push screen tests.
+
+**App:** `tfo-v2-r337`.

@@ -494,7 +494,34 @@ function _closeSheet() {
 // GAME CREATION
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * r337 §122.238 notifications on by default for a new team. A browser shows its permission prompt only from a tap, so
+ * it's asked here, on "Take the Job", before anything is awaited (iOS: only in the installed app). Already allowed on
+ * this device: they're turned back on (a pause from another club doesn't carry over). Blocked, or a browser
+ * without push: nothing, and Settings → Notifications still has the switch.
+ * @returns {Promise<string>|null} the permission, once answered
+ */
+function _askNotifications() {
+  try {
+    if (!('Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window)) return null;
+    if (Notification.permission === 'denied') return null;
+    if (Notification.permission === 'granted') return Promise.resolve('granted');
+    return Promise.resolve(Notification.requestPermission()).catch(() => 'default');
+  } catch { return null; }
+}
+
+/** r337 §122.238 once the club is running: register this device and send its schedule (enablePush). */
+function _turnOnNotifications(asked) {
+  asked?.then(async perm => {
+    if (perm !== 'granted') return;
+    const { enablePush } = await import('../PushClient.js');
+    const r = await enablePush();
+    if (r === 'granted') App.showToast('Notifications are on: new messages reach this device. Settings can turn them off.', 'positive', 4000);
+  }).catch(err => console.warn('[Setup] notifications:', err?.message));
+}
+
 async function _handleStart() {
+  const asked = _askNotifications();   // r337 §122.238 first, while it's still the tap
   const btn = document.getElementById('start-btn');
   if (btn) { btn.disabled = true; btn.textContent = 'Building franchise…'; }
 
@@ -518,6 +545,7 @@ async function _handleStart() {
     });
 
     await App.init();
+    _turnOnNotifications(asked);
 
   } catch (err) {
     console.error('SetupScreen._handleStart:', err);
