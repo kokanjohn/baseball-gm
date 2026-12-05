@@ -2852,6 +2852,8 @@ function _payday(i, atMs) {
   if (review.orderResult) CardEngine.deliverOwnerOrderResult(review.orderResult, atMs + _rng(30, 90) * 60_000);
   if (review.stage === 'cuts' && playerId) {
     CardEngine.deliverOwnerCutOrder(playerId, amountK, atMs + _rng(30, 120) * 60_000);
+  } else if (review.lateCut) {   // r334 §122.235 too late for a cut: next season's target instead
+    CardEngine.deliverOwnerLateCut(review.strain, atMs + _rng(30, 120) * 60_000);
   } else if (rank(review.stage) > rank(review.prev) && review.stage !== 'content') {
     CardEngine.deliverOwnerFinanceCard(review.stage, review.strain, atMs + _rng(30, 120) * 60_000);
   }

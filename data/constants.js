@@ -2134,12 +2134,13 @@ export const FIN_ATTENDANCE = Object.freeze({
 export const OWNER_PROFILE = Object.freeze({
   // cushionUse: how much of the money the club itself is projected to have
   // he'll let cover payroll over the target ("you've earned it — spend it").
-  ember:       { patienceBase: 55, redWeight: 2.0, startFunds: 0.10, cushionUse: 0.3 },
-  contender:   { patienceBase: 50, redWeight: 1.2, startFunds: 0.15, cushionUse: 0.6 },
-  empire:      { patienceBase: 45, redWeight: 0.8, startFunds: 0.20, cushionUse: 1.0 },
-  gambler:     { patienceBase: 50, redWeight: 1.0, startFunds: [0.05, 0.25], moodStep: 8, moodMax: 20, cushionUse: 0.8 },
-  lab:         { patienceBase: 60, redWeight: 1.2, startFunds: 0.12, costPerWin: true, cushionUse: 0.5 },
-  institution: { patienceBase: 50, redWeight: 1.8, startFunds: 0.18, cushionUse: 0.4 },
+  // r334 §122.235 cutCapPct: the most he'll order off the payroll at once (a share of it; the user's numbers)
+  ember:       { patienceBase: 55, redWeight: 2.0, startFunds: 0.10, cushionUse: 0.3, cutCapPct: 0.15 },
+  contender:   { patienceBase: 50, redWeight: 1.2, startFunds: 0.15, cushionUse: 0.6, cutCapPct: 0.10 },
+  empire:      { patienceBase: 45, redWeight: 0.8, startFunds: 0.20, cushionUse: 1.0, cutCapPct: 0.05 },
+  gambler:     { patienceBase: 50, redWeight: 1.0, startFunds: [0.05, 0.25], moodStep: 8, moodMax: 20, cushionUse: 0.8, cutCapPct: 0.08 },
+  lab:         { patienceBase: 60, redWeight: 1.2, startFunds: 0.12, costPerWin: true, cushionUse: 0.5, cutCapPct: 0.10 },
+  institution: { patienceBase: 50, redWeight: 1.8, startFunds: 0.18, cushionUse: 0.4, cutCapPct: 0.15 },
 });
 export const OWNER_PATIENCE = Object.freeze({
   pacePerWin: 1.5, paceMax: 30, paceAfterGames: 15,   // projected wins above/below target
@@ -2153,6 +2154,9 @@ export const OWNER_TRUST_FX = Object.freeze({
   concernedPerPayday: -2, cutsPerPayday: -3, orderMet: 3, orderMissed: -10,
   redInkPerPct: -0.5, redInkMax: -15,          // season-end red ink the owner covers
 });
+// r334 §122.235 no cut ordered with less than this share of the season left (moving a contract then saves little):
+// a loss that late comes off next season's payroll target instead, once a season (OWNER_ORDER_TARGET_PENALTY).
+export const OWNER_CUT_LATE_SHARE = 0.25;
 export const OWNER_ORDER_TARGET_PENALTY = 0.05;  // next season's payroll target, per missed order
 export const FIN_TOLERANCE_MAX        = 0.15;    // most he'll let payroll run over target when happy
 export const FIN_OVERDRAFT_SHARE      = 0.5;     // of that tolerance, as red ink he'll allow for a bonus

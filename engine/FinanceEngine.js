@@ -44,7 +44,7 @@ import {
   FIN_MEDIA_SHARE_K, FIN_BREAK_EVEN_MARGIN, FIN_CARDS_ALLOWANCE, FIN_LOCAL_SHARE, FIN_LOCAL_PER_TIER,
   FIN_PAYDAYS, FIN_PAYDAY_HOUR, FIN_PLAYOFF_GATE_MULT, FIN_START_FUNDS_SHARE,
   FIN_CAPACITY_BASE, FIN_CAPACITY_PER_M, FIN_ATTENDANCE, FIN_WEATHER,
-  OWNER_PROFILE, OWNER_PATIENCE, OWNER_STAGE, OWNER_TRUST_FX, OWNER_ORDER_TARGET_PENALTY,
+  OWNER_PROFILE, OWNER_PATIENCE, OWNER_STAGE, OWNER_TRUST_FX, OWNER_ORDER_TARGET_PENALTY, OWNER_CUT_LATE_SHARE,
   FIN_TOLERANCE_MAX, FIN_OVERDRAFT_SHARE, FIN_BOOKS_OFFER, FIN_CPU, FIN_MIN_MOVE_K, FIN_PRICE_ELASTICITY,
 } from '../data/constants.js';
 import { knownRetiring } from './Retirement.js';   // r224 §122.103
@@ -663,11 +663,26 @@ export function ownerReview(draft, atMs, teamId = 'user') {
   const stage = ownerStage(draft, teamId);
   o.stage = stage;
   o.lastReviewAt = atMs;
-  if (!isUser) return { stage, prev, strain: s, order: o.order, orderResult };
+  // r334 §122.235 too late in the season to order a cut: next season's payroll target comes down instead (once a season)
+  let lateCut = false;
+  if (stage === 'cuts' && !o.order && cutOrderLate(draft, teamId) && o.lateCutSeason !== (draft.seasonNum || 1)) {
+    o.lateCutSeason = draft.seasonNum || 1;
+    o.targetPenalty = (o.targetPenalty || 0) + OWNER_ORDER_TARGET_PENALTY;
+    lateCut = true;
+  }
+  if (!isUser) return { stage, prev, strain: s, order: o.order, orderResult, lateCut };
   if (stage === 'concerned') u.ownerTrust = clamp((u.ownerTrust ?? 60) + OWNER_TRUST_FX.concernedPerPayday, 0, 100);
   if (stage === 'cuts')      u.ownerTrust = clamp((u.ownerTrust ?? 60) + OWNER_TRUST_FX.cutsPerPayday, 0, 100);
-  return { stage, prev, strain: s, order: o.order, orderResult };
+  return { stage, prev, strain: s, order: o.order, orderResult, lateCut };
 }
+
+/** r334 §122.235 the share of the season still to be paid (1 before the books open). */
+function _remShare(state, teamId) {
+  const cal = _club(state, teamId)?.finances?.cal;
+  return cal ? Math.max(0, (cal.endDay - cal.accruedThrough) / cal.days) : 1;
+}
+/** r334 §122.235 too late in the season for the owner to order a cut. */
+export function cutOrderLate(state, teamId = 'user') { return _remShare(state, teamId) < OWNER_CUT_LATE_SHARE; }
 
 /**
  * cutOrderAmount(state) — the payroll reduction (annual $K) the owner asks for:
@@ -678,10 +693,13 @@ export function cutOrderAmount(state, teamId = 'user') {
   const s = strain(state, teamId);
   const allowPct = allowance(state, teamId);
   const overBy = s.payroll - s.target * (1 + allowPct / 100);
-  const cal = _club(state, teamId)?.finances?.cal;
-  const remShare = cal ? Math.max(0.15, (cal.endDay - cal.accruedThrough) / cal.days) : 1;
+  // r334 §122.235 never late in the season, and never more than his archetype's share of the payroll at once
+  // (the loss's share of the season left once made an order of $103M off a $24M payroll)
+  const remShare = _remShare(state, teamId);
+  if (remShare < OWNER_CUT_LATE_SHARE) return 0;
   const redBy = Math.max(0, -s.projected) / remShare;
-  return Math.max(0, round(Math.max(overBy, redBy) / 50) * 50);
+  const cap = (s.payroll || 0) * (_profile(state, teamId).cutCapPct ?? 0.10);
+  return Math.max(0, Math.floor(Math.min(Math.max(overBy, redBy), cap) / 50) * 50);
 }
 
 /** The contract the owner wants moved: the smallest salary that covers the cut (not a core player). */

@@ -7,7 +7,7 @@
 import { say, wordsFor, staffTone } from '../Say.js';   // r307 §122.201
 import { composeText } from '../MessageParts.js';   // r317 §122.212
 import * as StateManager from '../../store/StateManager.js';
-import { GAME_WEATHER, FIELD_CARE, DAY_REPORT } from '../../data/constants.js';
+import { GAME_WEATHER, FIELD_CARE, DAY_REPORT, OWNER_ORDER_TARGET_PENALTY } from '../../data/constants.js';
 import * as When from '../When.js';
 import { reconcileRoster, applyRosterMutation } from '../RosterEngine.js';
 import { queueTrade, tradeWindow, wouldStart } from '../TradeEngine.js';
@@ -583,6 +583,31 @@ export function deliverOwnerOrderResult(result, atMs) {
     ...(result.met ? {} : { noLabel: 'x', _result: true }),
   }, atMs, result.met ? null : { yes: { label: ['Show the Owner a Plan', 'A Plan for Next Season\'s Payroll', 'Put a Plan in Writing'], onYes: 'result_option', fields: { _resultOpt: 'owner_plan' } },
                                 no: { label: ['Stand by the Roster', 'Let the Record Answer', 'Defend the Payroll'], onNo: 'result_option', fields: { _resultOptNo: 'owner_stand' } } });
+}
+
+
+/**
+ * r334 §122.235 too late in the season for a cut (OWNER_CUT_LATE_SHARE): no contract to move, the owner takes it out of
+ * next season's payroll target instead (once a season). The same answer as a missed order: a plan, or stand by the roster.
+ */
+export function deliverOwnerLateCut(strain, atMs) {
+  const state = StateManager.get();
+  const owner = state.userTeam.ownerName || 'Ownership';
+  const pct = Math.round(OWNER_ORDER_TARGET_PENALTY * 100);
+  const where = _strainWords(strain);
+  return _deliverResult(`owner:lateCut:${state.seasonNum}`, {
+    cardId: 'owner_late_cut', tag: 'OWNERSHIP', sender: owner, avatar: '💼', type: 'urgent',
+    ...(_wordsOf(composeText(state, atMs, { id: 'owner_late_cut', from: 'owner', body: '{@where} {@late} {@cost}',
+      subject: ['Next season\'s payroll target', 'The payroll, next season', 'Too late to cut this year'],
+      preview: ['It\'s too late to cut this season…', 'Next season\'s target comes down…', 'The books, and next season…'],
+      parts: {
+        where: [`Right now ${where}.`, `Look at the books: ${where}.`, `Where we stand: ${where}.`],
+        late: ['It\'s too late in the season for moving a contract to save much.', 'Moving a contract this late wouldn\'t save enough to matter.', 'There isn\'t enough season left for a cut to help.'],
+        cost: [`So it comes out of next season instead: the payroll target will be ${pct}% smaller.`, `Next season's payroll target will be ${pct}% smaller for it.`, `I'm taking ${pct}% off next season's payroll target.`],
+      } })) || { subject: 'Next season\'s payroll target', preview: '', body: `Right now ${where}. Next season's payroll target will be ${pct}% smaller.` }),
+    expiresAtMs: atMs + 3 * 86_400_000, _gmReason: 'money',
+  }, { yes: { label: ['Show the Owner a Plan', 'A Plan for Next Season\'s Payroll', 'Put a Plan in Writing'], onYes: 'result_option', fields: { _resultOpt: 'owner_plan' } },
+       no: { label: ['Stand by the Roster', 'Let the Record Answer', 'Defend the Payroll'], onNo: 'result_option', fields: { _resultOptNo: 'owner_stand' } } }, atMs);
 }
 
 

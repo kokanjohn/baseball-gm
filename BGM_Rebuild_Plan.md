@@ -18304,3 +18304,23 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 - Screen tests: 66 of 66.
 
 **App:** `tfo-v2-r333`.
+
+---
+
+## §122.235 — r334: the owner's payroll cut, never drastic, by archetype (§122.234's noticed issue; the user's choice, Dec 4)
+
+**The problem:** the order covered the payroll over target or the season's projected loss, divided by the share of the season left (floor 0.15). Late in the season that multiplied a loss by up to 6.7: orders of $78.1M and $103.3M against a payroll near $24M. The archetype didn't shape the order at all.
+
+**The user's choice (option 3, both):**
+- **A cap by archetype** (`OWNER_PROFILE.cutCapPct`, a share of the payroll): Ember and Institution 15%, Contender and Lab 10%, Gambler 8%, Empire 5%. `cutOrderAmount` takes the smaller of the need and the cap, rounded down to $50K.
+- **No orders in the last quarter of the season** (`OWNER_CUT_LATE_SHARE` 0.25): moving a contract then saves little.
+  - Instead, an owner at the cuts stage takes `OWNER_ORDER_TARGET_PENALTY` (5%) off next season's payroll target, once a season (`ownerReview` → `lateCut`, `owner.lateCutSeason`). The same rule applies to CPU clubs.
+  - The user hears it from the owner: `owner_late_cut` (`deliverOwnerLateCut`; *money*). The answers are the missed order's: show a plan (some trust back) or stand by the roster (the record answers).
+
+**Checks:**
+- **check-owner-cut** (new, 17): the caps; each archetype's mid-season order within its cap; no order with a fifth of the season left; the late penalty once a season; the owner's message, its reason and its words.
+- All 124 `check-*.mjs` pass. The records were kept again (ember-1 changed: its owner no longer orders a late cut).
+- The season harness, full season: 3,832 of 3,832. One run alongside CI had a compose reply at 1,011 ms, just over the 1-second limit. Run on its own, it passed.
+- Screen tests: 66 of 66.
+
+**App:** `tfo-v2-r334`.
