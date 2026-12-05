@@ -2535,7 +2535,7 @@ export const FOLLOWUP_POOL = [
     _budgetCost:25,
   }},
 
-  {type:'fn5', subtype:'B', card:{id:'fn5_followup',
+  {type:'fn5', subtype:'B', card:{id:'fn5_followup_b',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:player_rep",
    parts:{"open": ["Three veterans have asked me to formally raise the commercial travel switch.", "I've been asked by three veterans to formally raise the switch to commercial travel.", "Three veterans want me to raise the commercial travel change formally."], "ask": ["They aren't threatening anything yet, but the message is clear — charter travel was an expectation, and cutting it mid-season felt like a broken promise. Reinstating charters for the remaining trips costs {misc_cost_xs} but restores goodwill.", "No threats yet, but they're clear: charters were expected, and cutting them mid-season felt like a broken promise. Charters for the rest of the trips cost {misc_cost_xs} and restore goodwill.", "Nothing's threatened, but they felt the mid-season cut broke a promise. {misc_cost_xs} puts charters back for the remaining trips and wins back goodwill."], "stakes": ["Holding the line risks a deeper morale fracture.", "Holding firm could deepen the rift.", "If we hold, the morale problem gets deeper."], "close": ["What should I tell them?", "Your call.", "Let me know."]},
@@ -2563,7 +2563,7 @@ export const FOLLOWUP_POOL = [
     yesEffect:{morale:5, atmo:-4}, noEffect:{morale:-5, atmo:3},
   }},
 
-  {type:'m2', subtype:'B', card:{id:'m2_followup',
+  {type:'m2', subtype:'B', card:{id:'m2_followup_b',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
    parts:{"open": ["The documentary is generating real buzz mid-season.", "There's real buzz around the documentary, mid-season.", "The documentary is getting attention."], "ask": ["{tv_network} wants to film a one-on-one segment with you for a 'tough decisions' feature — the rebuild story is landing well, and your involvement would elevate the profile.", "{tv_network} wants a one-on-one with you for a 'tough decisions' feature; the rebuild story is landing, and you'd raise its profile.", "For a 'tough decisions' feature, {tv_network} wants you one-on-one; the rebuild story is working, and you'd lift it."], "stakes": ["Anything you say on camera could be edited, but the exposure is significant.", "What you say could be edited, though the exposure is big.", "On camera, things get edited; the exposure is real."], "close": ["Interested?", "Your call.", "Shall we?"]},
@@ -2621,7 +2621,7 @@ export const FOLLOWUP_POOL = [
     _revenueToken:'rev_amount',
   }},
 
-  {type:'ms_8', subtype:'B', card:{id:'ms_8_followup',
+  {type:'ms_8', subtype:'B', card:{id:'ms_8_followup_b',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["The throwback line did not sell through as projected.", "The throwback line fell short of what we projected.", "Sales of the throwback line came in under projections."], "ask": ["Fan interest did not match the pre-order signals, and the remaining inventory will need to be cleared or donated. Production costs were not recovered.", "Interest didn't match the pre-orders; what's left will be cleared or donated, and we didn't recover production costs.", "The pre-orders promised more than the fans bought. The rest gets cleared or donated, and the production cost stands."], "stakes": ["The vendor flagged that timing and market conditions were factors — the concept was sound, but the execution window was off.", "The vendor points to timing and the market: a sound idea, the wrong window.", "According to the vendor, the idea was good and the timing wasn't."], "close": ["Lesson learned.", "We'll know better next time.", "Noted for next time."]},

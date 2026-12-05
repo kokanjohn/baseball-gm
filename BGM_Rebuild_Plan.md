@@ -18273,3 +18273,34 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 **What's next:** off days sit at the bottom of the Normal target. More off-day sets when there are situations worth a decision; the owner's visit was offered and not chosen.
 
 **App:** `tfo-v2-r332`.
+
+---
+
+## §122.234 — r333: the open items closed (the card-moments check, the read-alike pairs, the duplicate id; the user's go, Dec 4)
+
+**The duplicate id:** four follow-ups had a subtype B that shared its id with subtype A (`m2_followup` and others). Memory and the chain matched the first definition, so **the B side was never sent**. The B ids are now `m2_followup_b`, `ms_8_followup_b` and `fn5_followup_b`. Promises' `_maybeChainFollowup` and check-memory's comment say why.
+
+**The read-alike pairs** (the audit's failing finding, messages written in parts). More versions of each part, so compose can keep two sends apart:
+- `roster_need:again`: three more versions of each part.
+- `open_spots`: three more ways to say the next game's opening, plus subjects in versions (one spot, or several).
+- `ag_media_win`: two more openings, asks and stakes, and two more closes.
+- `riv_series`' home angle (rivalry night): two more openings, asks and stakes (every ask still names the towels from storage, check-message-timing), and two more closes.
+- Measuring again turned up one more pair: `owner_order_missed`, two missed payroll orders in one season (62% alike). It now has two more versions, and `owner_order_met` has one more.
+- After the fixes, two seasons show no failing pair from these messages. The only one left was the owner's order, fixed above.
+
+**The card-moments check:** its thresholds are for a full season. Over 142 games it passes (pregame 37, in-game 16, between 126). **The release step runs `sim-season.js 142`**; a 20-game run will always fail it.
+
+**Found by the full season:** one held start was never told (2399-09-22, at home). The start was held 5 minutes with no `start_delayed`: the tarp came off, then first pitch was late. The late first pitch was the only word of the hold. It wasn't a must-tell word, so with the day's report already answered it was dropped (and at home the picker could leave it out 30% of the time).
+- `mustTell(kind, e)`: a first pitch 5 minutes or more late must now be told, at home as on the road. `pickTold` and the home tell use it.
+- check-day-reports: 2 new checks (35).
+- sim-season's `WX_DUMP` now also prints each untold held start, with its folded words and the day's mail.
+
+**Noticed, not changed:** the owner's cut order can ask for more than the whole payroll. The audit run had $78.1M and $103.3M ordered off a payroll near $24M. `cutOrderAmount` divides the projected loss by the season's remaining share, with a floor of 0.15, so a late-season loss is multiplied by up to 6.7. Left for a decision on what the cap should be.
+
+**Checks:**
+- All 123 `check-*.mjs` pass. check-message-timing was caught once (a new rivalry ask without "storage") and fixed.
+- The records were kept again: contender-2 2,180; ember-1 1,043; important-1 1,096; hardcore-1 1,319.
+- The season harness, full season: 3,832 of 3,832.
+- Screen tests: 66 of 66.
+
+**App:** `tfo-v2-r333`.

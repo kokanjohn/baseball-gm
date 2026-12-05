@@ -496,6 +496,10 @@ function _deliverOpenSpotsCard(atMs) {
       `We have ${L} open for the game ${when}. If nothing changes by ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go}.`,
       `${Lc} ${are} open for ${when}. Come ${_clock(fillAt)}, an hour before first pitch, I'll go with ${go} unless you set it first.`,
       `${Lc} ${are} still open for the game ${when}. My plan at ${_clock(fillAt)}, an hour before first pitch: ${go}.`,
+      // r333 §122.234 more ways to say it (two a week apart read 67% alike on the facts)
+      `Heads up for ${when}: nobody's in ${L}. At ${_clock(fillAt)}, an hour out, I'll go with ${go}.`,
+      `I need ${L} covered for ${when}. Unless you set it first, ${go} at ${_clock(fillAt)}, an hour before first pitch.`,
+      `There's a hole at ${L} ${when}. If it's still there at ${_clock(fillAt)}, an hour before the game, ${go}.`,
     ];
   }
   // later: by slot, its games in order ("SS is open Tuesday at 7:05 PM and Wednesday at 1:10 PM")
@@ -515,15 +519,19 @@ function _deliverOpenSpotsCard(atMs) {
             { tone: 'warm', text: 'Or set it however you like in Team; I\'m happy either way.' }, { tone: 'warm', text: 'Or set it yourself in Team, and I\'ll go with that.' },
             { tone: 'cool', text: 'Or set it in Team.' }, { tone: 'cool', text: 'Team, if you want it different.' }];
   const n = nextOpen.length + later.length;
+  const one = nextOpen.length === 1 ? `${nextOpen[0][0].toUpperCase()}${nextOpen[0].slice(1)}` : null;
+  const subjects = !later.length ? (nextOpen.length > 1 ? ['Open spots before the next game', 'Spots to fill before the next game', 'A few holes in the lineup']
+                                                        : [`${one} is open`, `An open spot: ${one}`, `${one} needs filling`])
+    : null;
   const subject = !later.length ? (nextOpen.length > 1 ? 'Open spots before the next game' : `${nextOpen[0][0].toUpperCase()}${nextOpen[0].slice(1)} is open`)
     : !nextOpen.length && bySlot.size === 1 ? `${[...bySlot.keys()][0]} is open in the lineups ahead`
     : 'Open spots in the lineups ahead';
-  const ow = composeText(st, at, { id: `open_spots:${P.next ? 'next' : ''}${P.later ? 'later' : ''}`, from: 'staff:manager', parts: P,
+  const ow = composeText(st, at, { id: `open_spots:${P.next ? 'next' : ''}${P.later ? 'later' : ''}`, from: 'staff:manager', parts: P, ...(subjects ? { subject: subjects } : {}),
     body: [P.next ? '{@next}' : null, P.later ? '{@later}' : null].filter(Boolean).join(' ') + comingLine + ' {@team}' });
   const card = _rosterCard(st, {
     cardId: 'open_spots', tag: 'LINEUP', sender: _managerName(st), avatar: '📋', type: 'normal',
     _rosterKey: `${base}:${sig.join(',')}`, _rosterKind: 'openspots', _openSig: sig,
-    subject,
+    subject: (subjects && ow?.subject) || subject,
     preview: nextOpen.length ? `Open: ${_list(nextOpen)}. I'll fill ${nextOpen.length > 1 ? 'them' : 'it'} at ${_clock(fillAt)} if you don't.`
       : `${_list(laterWords)}.`,
     ...(ow ? { body: ow.body, _parts: ow._parts, _partsId: ow._partsId, _from: ow._from, ...(ow._partsRound ? { _partsRound: ow._partsRound } : {}) }
@@ -578,19 +586,32 @@ function _deliverNeedCard(state, need, index, needs, atMs) {
         `Back to the open spot. We're still at ${have} active players, and I still need ${what}.`,
         `You passed on the names I sent, so here's where it stands: ${have} active players, and I need ${what}.`,
         `I know you didn't take any of the last list. We're at ${have}, and I still need ${what}.`,
+        // r333 §122.234 more ways to say it: a re-ask within the week read 91% like the last
+        `The spot's still empty: ${have} active players, and ${what} still needed.`,
+        `Coming back to it, since nothing's changed: ${have} on the active roster, short ${what}.`,
+        `We're still at ${have}. Without a move, I'm short ${what}.`,
       ] : [
         `Another one: we're at ${have} active players again, and I need ${what}.`,
         `One more spot to fill. We're down to ${have} active players: I need ${what}.`,
         `It's opened up again. ${have} active players, and I need ${what}.`,
+        `We've lost another body: ${have} active now, and ${what} needed.`,
+        `Here we go again. The active roster is at ${have}, and I'm short ${what}.`,
+        `${have} active players after today's move. I need ${what}.`,
       ],
       list: picks.length ? [
         `The market hasn't moved much. These still fit best, at their asking prices for one year (paid only for the days with us).`,
         `Here's the latest on who fits, and what they want for a one-year deal, paid only for the days on our roster.`,
         `Updated list below: the best fits as of today, each on a one-year deal paid only for the days with us.`,
+        `Same market, a fresh look: the fits below, one-year deals, paid only for the days they're ours.`,
+        `I went through the free agents again. These are the fits, each on a one-year deal paid only for the days with us.`,
+        `Today's best fits are below, priced for one year and paid only for the days on our roster.`,
       ] : [
         'Still nobody on the free-agent list who fits. The waiver wire or a trade is the way.',
         'The free-agent list still has no fit for it; a claim or a trade would.',
         'Nothing new among the free agents. A waiver claim or a trade could do it.',
+        'The free agents still don\'t have one who fits. It\'ll take a claim or a trade.',
+        'No fit has turned up on the free-agent list. Waivers or a trade, then.',
+        'Still no free agent who fits. Our options are the waiver wire and the phones.',
       ],
       pick: picks.length ? [
         'Anyone we sign reports tomorrow, or choose your own in League → Players.',

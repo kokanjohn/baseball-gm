@@ -22,7 +22,8 @@ const MUST = new Set(['outlook', 'start_delayed', 'start_estimate', 'start_on_ti
                       'delay', 'resume_estimate', 'resumed', 'called', 'clearing',
                       'gap', 'calloff_ask']);   // (phase 3b: moments that are decisions at home)
 /** r328 §122.228 a home moment that must be told: it brings the day's report, or comes on its own once that's answered. */
-export const mustTell = (kind) => MUST.has(kind);
+// (r333 §122.234 and a first pitch that came five minutes or more late: when no hold was told, it's the only word of it)
+export const mustTell = (kind, e = null) => MUST.has(kind) || (kind === 'first_pitch' && (e?.lateMin ?? 0) >= 5);
 const OPTIONAL_KEEP = 0.7;   // an optional moment is told this often
 const URGENT_BEFORE_MIN = 120;   // from this long before first pitch, a message gets past quiet hours
 
@@ -42,7 +43,7 @@ export function pickTold(events, seed) {
   let tarps = 0;
   return events.filter(e => {
     if (e.kind === 'postponed') return false;
-    if (MUST.has(e.kind)) return true;
+    if (mustTell(e.kind, e)) return true;
     if ((e.kind === 'tarp_on' || e.kind === 'tarp_off') && !e.inGame) {
       if (e.estStart != null) return true;   // (the start rides on it)
       if (e.kind === 'tarp_on' && ++tarps > 2) return false;

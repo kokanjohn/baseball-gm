@@ -1665,6 +1665,12 @@ function checkWeatherSeason(st) {
     check(`weather: the grounds crew's word about our home games — ${crew.length - roadCounts.reduce((a, b) => a + b, 0)} messages over ${counts.length} game days (median ${counts[counts.length >> 1] ?? 0}, most ${counts[counts.length - 1] ?? 0}); on the road, the Travel Coordinator's — ${roadCounts.reduce((a, b) => a + b, 0)} over ${roadCounts.length} (median ${roadCounts[roadCounts.length >> 1] ?? 0}, most ${roadCounts[roadCounts.length - 1] ?? 0}); each moment once, each from its sender`,
           dupes.length === 0 && stray.length === 0 && wrongVoice.length === 0 && (counts[counts.length - 1] ?? 0) <= 15 && (roadCounts[roadCounts.length - 1] ?? 0) <= 10,
           `dupes ${dupes.length}, stray ${stray.length}, wrong sender ${wrongVoice.map(c => `${c.sender}: ${c.subject}`).slice(0, 3).join(' | ')}`);
+    if (process.env.WX_DUMP) for (const g of [...untold(held), ...untold(heldRoad)]) {
+      console.log('WXU', g.date, new Date(g.gameTime).toISOString(), 'home', ourPark(g), 'start', new Date(g.wxResult.startAt).toISOString(), JSON.stringify({ heldFrom: g.heldFrom, ppd: g.postponements, moved: g.movedFrom, susp: g.suspension, bp: g.wxBp, replan: g.wxReplan }));
+      for (const f of folded.filter(x => Math.abs(gt(x.m) - g.gameTime) < 86_400_000 || x.m._reportDay?.includes(g.date))) console.log('WXU fold', f.how, f.m._rosterKey, f.m._reportDay, f.m._reportMust, new Date(f.m.deliverAtMs).toISOString(), f.m.subject);
+      for (const c of [...mailSeen.values()].filter(c => (c._wxCrew || c._dayReport || c._wxDecision) && Math.abs((c._wxGameTime ?? c._dayReport?.gameTime ?? gt(c)) - g.gameTime) < 86_400_000))
+        console.log('WXU mail', c._rosterKey, c.cardId, c.subject, JSON.stringify((c._dayReport?.lines || []).map(l => l.key)), JSON.stringify((c._updates || []).map(u => u.key)), c.resolved, c._wxDecision);
+    }
     check(`weather: every held start was told — at home (${held.length}), on the road (${heldRoad.length}); and every postponement (home ${ppdHome.length}, road ${ppdRoad.length})`,
           untold(held).length === 0 && untold(heldRoad).length === 0 && ppdUntold(ppdHome).length === 0 && ppdUntold(ppdRoad).length === 0,
           `held untold ${[...untold(held), ...untold(heldRoad)].map(g => g.date).join(',')}; ppd untold ${ppdUntold(ppdHome).length + ppdUntold(ppdRoad).length}`);

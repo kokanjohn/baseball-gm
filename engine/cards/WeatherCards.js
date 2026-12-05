@@ -568,10 +568,14 @@ export function deliverOwnerOrderResult(result, atMs) {
         `Payroll came down ${formatK(result.cutK)}, as I asked. I appreciate it — and I remember who delivered.`,
         `You took ${formatK(result.cutK)} off the payroll, as I asked. That's noted, and appreciated.`,
         `${formatK(result.cutK)} off the payroll. Thank you; I won't forget who made it happen.`,
+        `The books look better: ${formatK(result.cutK)} lighter on the payroll. Well done.`,
       ] : [
         `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}. You've lost a good deal of my trust, and next season's payroll target will be smaller for it.`,
         `${formatK(result.amountK)} was the order; ${formatK(Math.max(0, result.cutK))} came off. That costs you my trust, and next season's payroll target shrinks because of it.`,
         `I wanted ${formatK(result.amountK)} gone from the payroll. I got ${formatK(Math.max(0, result.cutK))}. My trust in you is down, and next season's payroll target will be smaller.`,
+        // r333 §122.234 more ways to say it (two missed orders in one season read 62% alike)
+        `The deadline came and went: ${formatK(Math.max(0, result.cutK))} cut against the ${formatK(result.amountK)} I ordered. Expect a smaller payroll target next season, and less trust from me.`,
+        `When I order a cut, I expect it made. ${formatK(result.amountK)} ordered, ${formatK(Math.max(0, result.cutK))} done. Next season's target comes down, and so does my faith in this front office.`,
       ] } })) || { subject: result.met ? 'Thank you for the payroll cut' : "The payroll wasn't cut", preview: '', body: result.met ? `Payroll came down ${formatK(result.cutK)}.` : `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}.` }),
     yesLabel: 'Understood', expiresAtMs: atMs + 3 * 86_400_000,
     // r331 §122.232 missed: show the owner a plan for next season (some trust back), or stand by the roster (the record

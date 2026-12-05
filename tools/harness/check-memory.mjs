@@ -147,7 +147,7 @@ const reg = S().schedule.filter(g => !g.isSpring);
 await liveUntil(reg[40].gameTime + 6 * 3_600_000, { onStep: gm });
 const msgs = [...S().inbox, ...(S().messageHistory || [])];
 const taggedIds = new Set(tagged.map(d => d.id));
-// (r332 one id can be two definitions, a follow-up's subtypes: m2_followup's untagged one is the manager's)
+// (r332 one id was two definitions, a follow-up's subtypes; r333 each has its own now, and this still holds)
 const arrivedTagged = msgs.filter(c => taggedIds.has(c.cardId) && (!c._from || tagged.some(d => d.id === c.cardId && d.from === c._from)));
 const gmMsgs = msgs.filter(c => c._gmTeamId || c._proposingTeamId);
 check(`played: the tagged messages arrive with their party (${arrivedTagged.length}), and a club's GM's with the club (${gmMsgs.length})`,

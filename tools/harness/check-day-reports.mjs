@@ -28,6 +28,7 @@ import { gkAwayCandidate, tcHomeCandidate } from '../../engine/AroundSets.js';
 import { AROUND_POOL } from '../../data/cards-around.js';
 import { DAY_REPORT as R, AROUND } from '../../data/constants.js';
 import { liveUntil } from './drive.mjs';
+import { mustTell, pickTold } from '../../engine/WeatherMessages.js';
 
 const DAYS = parseInt(process.argv[2] || '45', 10);
 let pass = 0, fail = 0;
@@ -172,6 +173,14 @@ console.log(`\nThe reports over ${DAYS} days (nothing answered: the weather land
   });
   const bp = all.filter(c => c._wxDecision === 'bp' || c.cardId === 'ig_grounds_crew');
   check('batting practice in the rain and a drag of the infield are never the GM\'s decisions', bp.length === 0, `${bp.length}`);
+}
+
+// r333 §122.234 a first pitch five minutes or more late is the only word of a short hold (no start_delayed came): it must be
+// told, at home as on the road, so it's never left out of an answered report (the full season found one, 2399-09-22)
+{
+  const late = { kind: 'first_pitch', id: 'fp', lateMin: 5 }, onTime = { kind: 'first_pitch', id: 'fp', lateMin: 0 };
+  check('a late first pitch must be told; an on-time one need not', mustTell('first_pitch', late) && !mustTell('first_pitch', onTime) && mustTell('start_delayed'));
+  check('the home picker always keeps a late first pitch', [1, 2, 3, 4, 5, 6, 7, 8].every(seed => pickTold([late], seed).length === 1));
 }
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);

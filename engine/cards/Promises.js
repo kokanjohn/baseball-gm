@@ -156,6 +156,7 @@ export function _maybeChainFollowup(instance, choice, atMs) {
   if (!f || (f.on && f.on !== choice) || eventRand() >= (f.chance ?? 1)) return;
   const options = FOLLOWUP_POOL.filter(e => e?.type === instance.cardId && e.card && !e.card._retired);
   if (!options.length) return;
+  // (each subtype its own id: r333, the B side was looked up by a shared id and never sent)
   const pick = options[Math.floor(eventRand() * options.length)].card;
   const days = (f.delayMin ?? 2) + eventRand() * Math.max(0, (f.delayMax ?? f.delayMin ?? 4) - (f.delayMin ?? 2));
   const preset = Object.fromEntries(Object.entries(instance._tokenPlayers || {}).filter(([, id]) => id));

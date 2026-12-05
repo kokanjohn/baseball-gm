@@ -2315,7 +2315,7 @@ function _wxTellOne(st, g, s, e) {
   if (e.kind === 'gap' || e.kind === 'calloff_ask') return;   // (decisions only)
   const m = crewMessage(e, info);
   if (m) CardEngine.deliverCrewMessage({ key: `wx:story:${season}:${T}:${e.id}`, gameTime: T, ...m, calledOff: e.kind === 'called',
-                                         ...report, must: mustTell(e.kind) || e.kind === 'called',
+                                         ...report, must: mustTell(e.kind, e) || e.kind === 'called',
                                          chance: e.chance ?? (['tarp_on', 'start_delayed', 'start_doubt', 'delay', 'crew_trouble'].includes(e.kind) ? 100 : null) }, e.at);
 }
 
