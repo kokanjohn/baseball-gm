@@ -52,7 +52,7 @@ export function castOf(state) {
 // ── r325 §122.225 the same party named again and again (the user's worry: a sponsor, the network) ──
 
 /** The tokens that name a party (CardTokens: one network and one outlet a save, r305). */
-const PARTY_TOKENS = Object.freeze({ tv_network: 'broadcaster', media_outlet: 'outlet' });
+const PARTY_TOKENS = Object.freeze({ tv_network: 'broadcaster', media_outlet: 'outlet', golf_sponsor: 'bank' });   // (r332 the charity golf day's host)
 const _defParty = new WeakMap();
 /** The party a message's definition would name: its own `party`, or one its words name by token. */
 export function partyOfDef(def) {

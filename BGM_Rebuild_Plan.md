@@ -18221,3 +18221,55 @@ All four are written in parts, gender-neutral and under the voice rules, with th
 2. Test environment: test-radar-frames in a cloud session; test-push-seen-ui flaky under load.
 
 **App:** `tfo-v2-r331`.
+
+## §122.233 — r332: off days' three new sets (§122.227's earmark; the user's choice, Dec 4)
+
+**The ask:** off days in Normal were at 2.9 a day (target 3–4) once "A quiet day" was retired.
+
+**Proposed four** (each a real GM decision; off days already carry 13 sets). **The user chose three:** the season-ticket town hall, the field project, the charity golf day. Not the owner's visit.
+
+**Built** (`data/cards-away.js` OFFDAY_POOL, in parts, at home on an off day, shared by Normal and Hardcore):
+- **The town hall** (`od_sth_town_hall`, Ticket Office; *fans*):
+  - The full-season accounts' advisory group wants an evening of questions with the GM.
+  - Go: the crowd +2, and the next three home games' crowd a little fuller (renewals).
+  - Or mail them a note: +1.
+- **The groundskeeper's off-day project** (`od_field_project`; *ballpark*):
+  - The job: resod the worn patch, rebuild the bullpen mounds, level the infield dirt, or redo the drainage cuts (`od_field_job`).
+  - Do it today (its price): the next extra crew costs less (the walk's discount), a worn infield is fixed, and the crew is warmer (`field_project`).
+  - Or hold it for when we're away.
+- **A sponsor's charity golf day** (`od_charity_golf`, Partnerships; *relations*):
+  - The save's bank sponsor, by name (`{golf_sponsor}`, a party token: Memory's spacing and standing apply).
+  - The GM and two players go: the sponsor warmer, the crowd +1, morale −1 (a day off spent).
+  - Or a signed item for the auction.
+
+**The off day's draws:**
+- The second and third off-day draws come more often (`AWAY_DAY.offdayExtra` 0.5 → 0.7, `offdayThird` 0.3 → 0.5).
+- With three more sets they draw from, and the quiet day gone, an off day otherwise drew too seldom for them to come: none of the three in a season at the old rates.
+- The plan's room still caps them.
+
+**Found:**
+- **check-memory:** one id is two definitions (m2_followup's subtypes), and only one of them is tagged. A message is now matched by its own sender key.
+- **check-rivals:** in this world's season the rival clubs made no calls at all, with or without the history, because selling clubs don't call. The rivals' share can't be measured then. The friend and the bitter one carry the check, and the friend now needs calls of its own.
+- **test-trade-advice-ui:** this run's only deal on the table was one Scouting relayed, which carries no Ask Scouting by design. The test shows it as the club's own call.
+- check-duplicates: the first wording of the town hall read like the open house and the spring early gates, and the field project like the off-day rental and the winter field. Both were rewritten. One stale declared pair was removed.
+- **The season harness's "card chains"** needs one follow-up card in 20 games. This seed's 20 games had none, and another seed's do. Luck in a short sample: over two seasons the decisions pool is unchanged (0.82 a home day against 0.79).
+
+**Measured** (two seasons a mode):
+- Over two Normal seasons: 3 field projects, 2 golf days, 1 town hall.
+
+| Kind of day | Normal | Hardcore | Targets (Normal / Hardcore) |
+|---|---|---|---|
+| Home game | 6.4 | 9.2 | 6–8 / 8–10 |
+| Road game | 6.1 | 6.9 | 5–6 / 6–7 (accepted, §122.229) |
+| Off day | 3.0 | 3.4 | 3–4 / 3–5 |
+
+**Checks:**
+- **check-offday-sets** (new, 8): the definitions, the field project's effects, the golf day's sponsor, 150 days played.
+- check-memory, check-rivals and check-duplicates as above. All 123 `check-*.mjs` pass.
+- The records were kept again: contender-2 2,155; ember-1 1,039; important-1 1,047; hardcore-1 1,317.
+- The season harness: 561 of 563 (the game-day moments as at r327; the card chains, luck, above).
+- Screen tests: 65 of 66 (test-radar-frames can't run here).
+
+**What's next:** off days sit at the bottom of the Normal target. More off-day sets when there are situations worth a decision; the owner's visit was offered and not chosen.
+
+**App:** `tfo-v2-r332`.

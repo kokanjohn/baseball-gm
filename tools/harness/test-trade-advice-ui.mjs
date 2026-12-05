@@ -32,7 +32,15 @@ await page.evaluate(async ({ theme }) => {
 }, { theme });
 const deal = await page.evaluate(async () => {
   const TA = await import('/baseball-gm/engine/TradeAdvice.js'); const SM = await import('/baseball-gm/store/StateManager.js');
-  return TA.dealsOnTable(SM.get(), Date.now())[0] || null;
+  const SN = await import('/baseball-gm/engine/Senders.js');
+  // (r332 a club's own offer: one Scouting relayed carries no Ask Scouting, it's already Scouting's)
+  const st = SM.get(), deals = TA.dealsOnTable(st, Date.now());
+  const own = deals.find(d => { const c = (st.inbox || []).find(x => x.instanceId === d.instanceId); return c && !SN.fromScouting(c, st); });
+  if (own || !deals[0]) return own || null;
+  // (only a relayed one this run, the dice's: shown as the club's own call, which is what this test is about)
+  const d0 = deals[0], club = (st.leagueTeams || []).find(t => t.id === d0.teamId)?.name || 'Their';
+  SM.mutate(s => { const c = s.inbox.find(x => x.instanceId === d0.instanceId); if (c) { c.sender = `${club} front office`; delete c._senderRole; } });
+  return d0;
 });
 check(`a trade is on the table (“${deal?.label}”)`, !!deal);
 // r152 the offer itself: every player in the deal is a link to the player's card.

@@ -245,6 +245,7 @@ export function buildTokenMap(cardDef, context, state) {
   // pick each message (one network offered the renewal, another renegotiated it)
   values.tv_network   = partyName(state, 'broadcaster') || values.tv_network;
   values.media_outlet = partyName(state, 'outlet') || values.media_outlet;
+  values.golf_sponsor = partyName(state, 'bank') || 'our bank sponsor';   // r332 §122.233 the charity golf day's host
 
   // r146 a franchise legend: always the same person, described the same way.
   const legend = _pick(legends);

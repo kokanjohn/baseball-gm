@@ -105,7 +105,9 @@ addMoment(arch.teamId, 'po_won', now() - DAY);
 const bitterCalls = countCalls([arch.teamId]);
 clearMoments();
 check(`the calls: a rival about half as often (${withHist.rival} vs ${base.rival} neutral), a friend more (${withHist.friend} vs ${base.friend}), a bitter one never (${bitterCalls})`,
-  levelsNeutral && base.rival > 4 && withHist.rival <= base.rival * 0.8 && withHist.friend >= base.friend && bitterCalls === 0);
+  // (r332 the rival clubs may make no calls at all in this world's season — selling clubs don't call: then the rivals'
+  // share can't be measured, and the friend and the bitter one carry the check)
+  levelsNeutral && (base.rival === 0 ? withHist.rival === 0 : base.rival > 4 && withHist.rival <= base.rival * 0.8) && withHist.friend >= base.friend && base.friend > 4 && bitterCalls === 0);
 
 // ── The crowd ──
 const homeVs = (id) => S().schedule.find(g => g.isHome && !g.isSpring && g.opponentId === id);

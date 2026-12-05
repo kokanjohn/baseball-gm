@@ -109,7 +109,6 @@ const DISTINCT = {
   [key('ms_1', 'sp6')]: 'alternate jerseys: the vendor\'s contract, and a late shipment',
   [key('pg30_sp_media_backlog', 'sp9')]: 'spring media: too many at the gate, and a media day for fans',
   // r312 §122.206
-  [key('ag_crowd_hot', 'ag_crowd_soft@owner')]: 'the crowd: a hot streak, and soft crowds (the owner\'s angle)',
   [key('gm_later_golf', 'od6')]: 'golf with another GM: in camp, a club we\'ve never traded with; and an off day in the season',
   [key('gm_hello_golf', 'gm_later_golf')]: 'a GM\'s golf: when we\'re new, and later, a club we\'ve never traded with',
   [key('gm_hello_notes', 'gm_new_scouts')]: 'a GM\'s notes swap: when we\'re new, and when they are',

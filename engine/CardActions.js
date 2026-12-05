@@ -261,6 +261,18 @@ const ilTravel = {
   },
 };
 
+/** r332 §122.233 the groundskeeper's off-day project: the field ready for rain for less (the walk's discount, WeatherCards),
+ *  a worn infield fixed, and the crew warmer. */
+const fieldProject = {
+  feasible: () => true,
+  apply(d, c, atMs) {
+    d.userTeam.fieldWalk = { atMs };
+    delete d.userTeam.fieldWear;
+    warmSender(d, { staff: 'groundskeeper' }, 2, DAY_REPORT.treatCap);
+    return [];
+  },
+};
+
 /** The empty park rented out on an off day: the next home game's infield takes the wear (FieldCare.fieldFor). */
 const rentPark = {
   feasible: () => true,
@@ -1016,7 +1028,8 @@ export const CARD_ACTIONS = Object.freeze({
   report_thanks:        thanks,          // r328 §122.228 the day reports (and, from r329, any message's Thank You)
   report_option:        reportOption,
   result_option:        resultOption,
-  rival_word:           rivalWord,       // r330 §122.231    // r329 §122.230 a result's next step
+  rival_word:           rivalWord,       // r330 §122.231
+  field_project:        fieldProject,    // r332 §122.233    // r329 §122.230 a result's next step
   hosts_favor_yes:      hostsFavor(true),    // r327 §122.227 the home club's favor: rapport with them
   hosts_favor_no:       hostsFavor(false),
   promo_more:           promoChange((n) => { n.fill += AROUND_C.promo.moreFill; n.more = true; }),

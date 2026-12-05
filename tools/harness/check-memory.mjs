@@ -147,11 +147,14 @@ const reg = S().schedule.filter(g => !g.isSpring);
 await liveUntil(reg[40].gameTime + 6 * 3_600_000, { onStep: gm });
 const msgs = [...S().inbox, ...(S().messageHistory || [])];
 const taggedIds = new Set(tagged.map(d => d.id));
-const arrivedTagged = msgs.filter(c => taggedIds.has(c.cardId));
+// (r332 one id can be two definitions, a follow-up's subtypes: m2_followup's untagged one is the manager's)
+const arrivedTagged = msgs.filter(c => taggedIds.has(c.cardId) && (!c._from || tagged.some(d => d.id === c.cardId && d.from === c._from)));
 const gmMsgs = msgs.filter(c => c._gmTeamId || c._proposingTeamId);
 check(`played: the tagged messages arrive with their party (${arrivedTagged.length}), and a club's GM's with the club (${gmMsgs.length})`,
-  arrivedTagged.length > 0 && arrivedTagged.every(c => c._party === tagged.find(d => d.id === c.cardId).party && c._partyW)
-  && gmMsgs.every(c => c._party === `club:${c._gmTeamId || c._proposingTeamId}`));
+  arrivedTagged.length > 0 && arrivedTagged.every(c => c._party === (tagged.find(d => d.id === c.cardId && (!c._from || d.from === c._from)) || tagged.find(d => d.id === c.cardId)).party && c._partyW)
+  && gmMsgs.every(c => c._party === `club:${c._gmTeamId || c._proposingTeamId}`),
+  [...arrivedTagged.filter(c => !(c._party === tagged.find(d => d.id === c.cardId).party && c._partyW)).map(c => `${c.cardId}: ${c._party}`),
+   ...gmMsgs.filter(c => c._party !== `club:${c._gmTeamId || c._proposingTeamId}`).map(c => `${c.cardId}: ${c._party} (club ${c._gmTeamId || c._proposingTeamId})`)].slice(0, 4).join('; '));
 const parties = new Set(msgs.map(c => c._party).filter(Boolean));
 check(`…a record builds (${parties.size} parties: ${[...parties].map(p => `${p.startsWith('club:') ? 'club' : p} ${standingOf(S(), p, now()).standing}`).slice(0, 8).join(', ')})`, parties.size >= 2 && [...parties].every(p => STANDINGS.includes(standingOf(S(), p, now()).standing)));
 

@@ -219,6 +219,62 @@ export const OFFDAY_POOL = [
    preview:["With the building empty, we got some work done…", "Nobody was around, so we got some work done…"],autoResolve:'yes',_weight:0.7,type:'normal',tag:'OPERATIONS',sender:'Equipment Mgr.',avatar:'🧢',
    _repeat:{gapDays:20,max:2},_toastOnly:true,
    yesLabel:'Understood',noLabel:'Understood',yesEffect:{},noEffect:{}},
+
+  // ── r332 §122.233 off days: three more sets (the user's choice) ──
+  // The season-ticket holders' town hall: the GM answers their questions (renewals and the crowd), or a letter.
+  {id:'od_sth_town_hall', from:"dept:ticket_office", _gmReason:'fans',
+   parts:{
+     open:["Our full-season fans' advisory group asked for an evening with you, here tonight, since we're off.", "The advisory group for our full-season accounts wants a town hall tonight, with you at the microphone.", "Our longest-standing subscribers asked whether you'd sit for a question-and-answer night this evening."],
+     ask:["Thirty or forty of them, the ones who've had seats for decades. They'll ask about the roster, the prices, the bullpen.", "It's the long-time accounts, a few dozen. Expect questions about the trades, the prices and the parking.", "A room of the most loyal accounts and a microphone. Nothing is off-limits."],
+     stakes:["Renewals move when the GM shows up in person, and some of the questions will be hard.", "Fans who get an hour with the GM come back next year. They'll also say what they think, to your face.", "Nights like this do more for renewals than any mailing, even when the room gets tough."],
+     close:["Or we mail them a note from you instead.", "If tonight doesn't work, a note from you is the fallback.", {"text":"We'd love to have you there.","when":{"tone":"warm"}}, {"text":"Your call.","when":{"tone":"cool"}}]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["A town hall with our longest-standing fans?", "The advisory group wants an evening", "A Q&A night with our full-season accounts"],
+   preview:["Our full-season fans' advisory group asked for an evening with you…", "A town hall tonight, with you…"],
+   yesLabel:["I'll Be There", "Hold the Town Hall", "Take Their Questions"],
+   noLabel:["Mail Them a Note", "A Note From Me Instead", "Not Tonight: a Note"],
+   yesMsg:["It ran long, and they left happy. Renewal calls start Monday.", "Tough questions, honest answers. The room liked it."],
+   noMsg:["The note goes out tomorrow.", "A note from you, in every account's mailbox."],
+   autoResolve:'no',_weight:0.9,type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
+   _offDayAtHome:true,_minGames:20,_repeat:{gapDays:40,max:1},_offDayBy:13,
+   yesEffect:{atmo:2,gate:{price:0,fill:0.02,homeGames:3}},noEffect:{atmo:1}},
+
+  // The groundskeeper's off-day project: a fix done today (paid; the next rain costs less to get ready for), or wait.
+  {id:'od_field_project', from:"dept:grounds", _gmReason:'ballpark',
+   parts:{
+     open:["A day with no game is the chance I've been waiting for.", "No game, no batting practice: I finally have a day to work.", "Today's open, and I have a project that needs a full day."],
+     ask:["What I have in mind: {od_field_job}, start to finish by dark.", "The job: {od_field_job}. Twelve hours and it's done.", "I want to {od_field_job} while nobody needs the grass."],
+     stakes:["It's {misc_cost_xs}. Once it's done, getting ready for the next storm costs less; put off, the problem grows.", "{misc_cost_xs} in labor and materials, and the next rain is cheaper to prepare for.", "It runs {misc_cost_xs}, and it pays back the next time a storm is on the radar."],
+     close:["Or I hold it for when we're away.", "Or it waits until the club is out of town.", {"text":"I'd really like to get it done.","when":{"tone":"warm"}}, {"text":"Yes or no.","when":{"tone":"cool"}}]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["A project for the empty day", "One day of real work?", "Today: a job on the grass"],
+   preview:["A day with no game is the chance I've been waiting for…", "I finally have a day to work…"],
+   yesLabel:["Do It Today ({misc_cost_xs})", "Get It Done ({misc_cost_xs})", "Go Ahead ({misc_cost_xs})"],
+   noLabel:["Hold It for Later", "Not Today", "It Can Wait"],
+   yesMsg:["We start at seven. Done by dark.", "Finished by sundown. You'll see the difference."],
+   noMsg:["It'll wait until we're away.", "Later, then."],
+   autoResolve:'no',_weight:0.8,type:'normal',tag:'OPERATIONS',sender:'Head Groundskeeper',avatar:'🌱',
+   _offDayAtHome:true,_minGames:15,_repeat:{gapDays:35,max:2},_offDayBy:10,
+   onYes:'field_project',_budgetCost:'misc_cost_xs',yesEffect:{},noEffect:{}},
+
+  // A sponsor's charity golf day: the GM and two players (the sponsor warmer; the players' day off spent), or a signed item.
+  {id:'od_charity_golf', from:"dept:partnerships", _gmReason:'relations', party:'bank', partyAsk:'request', partyMoment:{ yes:'the charity golf day' },
+   partyW:{ yes:1.5, no:0.5, ignored:-0.5 },
+   parts:{
+     open:["{golf_sponsor} is holding its charity golf day this afternoon, and they called.", "{golf_sponsor}'s charity outing is today, and we have an invitation.", "Today is {golf_sponsor}'s charity golf tournament, for the children's hospital."],
+     ask:["They'd like you in a foursome, and two of our players to hit with donors on the first tee.", "The ask: you, plus two players for an hour at the first tee with the donors.", "They want you to play, and a couple of our players to sign and hit a few with the donors."],
+     stakes:["The sponsor will remember it, and the two players give up part of their day off.", "It's goodwill with a sponsor we'd like to keep, at the cost of two players' afternoon.", "Sponsors notice who shows up. The players would rather rest."],
+     close:["Or we send a signed bat for the auction.", "Otherwise, a signed jersey for their auction.", "If not, a signed item for the raffle."]},
+   body:"{@open} {@ask} {@stakes} {@close}",
+   subject:["{golf_sponsor}'s charity golf day", "A golf invitation from {golf_sponsor}", "Charity golf this afternoon"],
+   preview:["{golf_sponsor} is holding its charity golf day…", "An invitation to the charity outing…"],
+   yesLabel:["We'll Be There", "Tee It Up", "Send Two Players and Me"],
+   noLabel:["Send a Signed Bat", "A Signed Jersey Instead", "Something for the Auction"],
+   yesMsg:["A long afternoon and a happy sponsor. The players were good sports.", "We played, they raised a lot, and the sponsor noticed."],
+   noMsg:["The bat is signed and on its way.", "A signed jersey went over this morning."],
+   autoResolve:'no',_weight:0.8,type:'normal',tag:'MARKETING',sender:'Partnerships',avatar:'⛳',
+   _offDayAtHome:true,_minGames:15,_repeat:{gapDays:45,max:1},_offDayBy:12,
+   yesEffect:{morale:-1,atmo:1},noEffect:{}},
 ];
 
 export const ROAD_POOL = [

@@ -230,6 +230,10 @@ export const CARD_TOKEN_POOLS = Object.freeze({
     'a visit to the children\u2019s hospital', 'a youth clinic at a city park', 'a reading morning at an elementary school',
     'a meal service at the food bank',
   ],
+  // r332 §122.233 the groundskeeper's off-day project
+  od_field_job: [
+    'resod the worn patch in front of second base', 'rebuild the bullpen mounds', 'laser-level the infield dirt', 'redo the drainage cuts along the warning track',
+  ],
   od_clubhouse_job: [
     'regrip every bat in the rack', 'deep-clean the weight room', 'restock the training room', 'reorganize the video room',
   ],
