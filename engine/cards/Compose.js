@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { managerRead, leagueRead } from '../GmMeetings.js';   // r338 §122.239
 import * as StateManager from '../../store/StateManager.js';
 import { PERSONAL_LEAVE_POOL, DECISIONS_POOL, FOLLOWUP_POOL, PREGAME_POOL, PREGAME30_POOL, INGAME_POOL, BETWEEN_GAMES_POOL, COMPOSE_RESPONSE_POOL } from '../../data/cards-pool.js';
 import { OFFDAY_POOL, ROAD_POOL, AWAY_FOLLOWUPS } from '../../data/cards-away.js';
@@ -567,9 +568,14 @@ function _deepFill(f) {
 }
 
 /** A GM's hello, written for one club: its GM's name and the club's, the answer moving our standing with them. */
-function _gmHelloDef(st, t, def) {
+export function _gmHelloDef(st, t, def) {   // (exported for check-gm-meetings)
   const gm = cpuGmName(st, t.id);
-  const fill = _deepFill((s) => s.replaceAll('{gm}', gm).replaceAll('{club}', t.name));   // r311 §122.205 every version too
+  // r338 §122.239 what the lunch and the dinner tell us, in the result itself (the manager and the league as they are)
+  const meet = dice(diceSeed(st), 'gm-meet', t.id, def.id, st.seasonNum || 1);
+  const reads = { '{manager_read}': () => managerRead(st, meet) || 'A long lunch, and a few good stories.', '{league_read}': () => leagueRead(st, meet, t.id) };
+  const told = {};
+  const fillRead = (s) => s.replace(/\{(manager|league)_read\}/g, (k) => (told[k] ??= reads[k]()));
+  const fill = _deepFill((s) => fillRead(s.replaceAll('{gm}', gm).replaceAll('{club}', t.name)));   // r311 §122.205 every version too
   const d = Object.fromEntries(Object.entries(def).map(([k, v]) => [k, fill(v)]));
   // (in versions, whose history it is: this club's GM, §122.185)
   return { ...d, ...(def.from ? { from: `gm:${t.id}` } : {}), onYes: 'gm_rapport_yes', onNo: 'gm_rapport_no', _gmTeamId: t.id };

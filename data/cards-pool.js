@@ -3564,7 +3564,7 @@ export const COMPOSE_RESPONSE_POOL = {
     id:'compose_sc_trade', autoResolve:'yes', type:'normal', tag:'TRADE',
     sender:'Scouting', avatar:'🔭',
     subject:'The trade on the table',
-    body:"We're looking over the deal and will report back.",
+    body:"Here's our read on the deal.",   // (r338 §122.239 the fallback; the reply is written from the deal, ComposeReplies sc_trade)
     yesLabel:'Noted', yesEffect:{}, yesMsg:'Noted.',
   },
 
@@ -3582,7 +3582,7 @@ export const COMPOSE_RESPONSE_POOL = {
     id:'compose_sc_offer', autoResolve:'yes', type:'normal', tag:'TRADE',
     sender:'Scouting', avatar:'🔭',
     subject:'The offer we\'re putting together',
-    body:"We're looking over the offer and will report back.",
+    body:"Here's our read on the offer.",   // (r338 §122.239 the fallback; ComposeReplies sc_offer)
     yesLabel:'Noted', yesEffect:{}, yesMsg:'Noted.',
   },
 

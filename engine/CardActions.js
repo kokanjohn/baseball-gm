@@ -17,6 +17,7 @@
  * Pure: never imports StateManager. CardEngine applies inside mutate().
  */
 
+import { recordGmPromise } from './GmMeetings.js';   // r338 §122.239
 import { PLAYER_GROUP, PHASE, ROSTER_LIMITS } from '../data/constants.js';
 import { isAvailable } from './PlayerFactory.js';
 import { setUnavailable, setCondition, startPlan } from './DevelopmentEngine.js';
@@ -27,6 +28,7 @@ import { marketTerms, contractIsUp } from './OffseasonEngine.js';
 import { signToClub, signingTerms } from './MarketEngine.js';
 import { queueTrade, adjustRapport } from './TradeEngine.js';
 import { eventRand, dice, diceSeed } from './Dice.js';
+import { clockNow } from './Clock.js';
 import { startWork, workable, isPitcher as pitcherPos, startTeaching, activeTeaching, teachablePositions, startSimGames, activeSimGames, stretchRead } from './PlayerWork.js';
 import { activeWork, giveDayOff, givePitcherRest } from './DevelopmentEngine.js';
 import { setPitchRole } from './Positions.js';   // r163
@@ -853,9 +855,13 @@ const scoutingQuiet = (days, refund = false) => ({
 /** r211 §122.89 another club's GM said hello: our answer moves our standing with that front office. */
 const gmRapport = (choice) => ({
   feasible: (st, c) => { const id = c._gmTeamId || c._raw?._gmTeamId; return !!id && (st.leagueTeams || []).some(t => t.id === id); },
-  apply(d, c) {
+  apply(d, c, atMs) {
     const delta = c._raw?._rapport?.[choice] || 0;
-    adjustRapport(d, c._gmTeamId || c._raw?._gmTeamId, delta);
+    const teamId = c._gmTeamId || c._raw?._gmTeamId;
+    adjustRapport(d, teamId, delta);
+    // r338 §122.239 a yes that promises something keeps it: the notes shared, or the club's call to come
+    const kind = choice === 'yes' ? c._raw?._gmPromise : null;
+    if (kind) recordGmPromise(d, teamId, kind, atMs ?? clockNow(), dice(diceSeed(d), 'gm-promise', teamId, kind, d.seasonNum || 1));
     return [];
   },
 });

@@ -12,6 +12,7 @@
  */
 
 import { supportPerson } from './SupportStaff.js';   // r336 §122.237
+import { notesBonus, notesCover } from './GmMeetings.js';   // r338 §122.239
 import { composeFacts, avgOf, fmtAvg, eraOf } from './ComposeFacts.js';
 import { MS_HOUR, MS_DAY } from './WeatherClimate.js';
 import { crowdFor, seasonTarget } from './FinanceEngine.js';
@@ -664,7 +665,8 @@ const ORIGIN_WORDS = {
 };
 const gauss = (r) => { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 /** §122.15 how sharp our read on this player is: the scouting director's quality and specialty. */
-const scoutEye = (f, p) => directorEye(f.state.userTeam?.coachingStaff, p);
+// (r338 §122.239 another club's shared notes sharpen the read on other clubs' players)
+const scoutEye = (f, p) => directorEye(f.state.userTeam?.coachingStaff, p, notesCover(p) ? notesBonus(f.state) : 0);
 
 /** A coach's or scout's read of an untested player against the ratings: +1 better, −1 worse, 0 about right. */
 function readOfUntested(p, r, sigma) {
@@ -1895,7 +1897,7 @@ W.gm_welcome = (f, r, who, arg) => {
   const gm = t.gm?.name || arg.gm || 'the GM';
   const lines = [
     [`Your note was the first one I got from another club, and I won't forget it.`, `I've been calling around all week, and yours is the first note that came to me. That means something.`, `I hadn't gotten to your name on my list yet, and here you are first. Thank you.`],
-    [`I'm still learning where everything is in this building, but my door is open to you.`, `I don't know yet what the ${t.name} need most, but when I do, you'll hear it from me first.`, `When we do get to talking business, I'd like it to be straight with each other from the start.`],
+    [`I'm still learning where everything is in this building, but my door is open to you.`, `I'm still working out what the ${t.name} need, and I'd like you to be one of the first GMs I talk it over with.`, `When we do get to talking business, I'd like it to be straight with each other from the start.`],
   ].map(xs => xs[Math.floor(r() * xs.length)]);
   return { body: lines, memo: {}, topic: 'your note',
            who: { name: gm, role: `${t.name} GM`, rel: 70, sender: `${gm}, ${t.name} GM`, noOpen: true } };

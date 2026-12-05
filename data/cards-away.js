@@ -60,7 +60,7 @@ export const OFFDAY_POOL = [
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A few players for {od_community_event}?", "An invitation: {od_community_event}", "{od_community_event} today"],
    preview:["We've been asked to bring a few players to {od_community_event}…", "An invitation for today…"],
-   yesMsg:["{leader_player_name} has the group together. We'll send pictures.", "The group is going, with {leader_player_name} in front. Pictures to follow."],
+   yesMsg:["{leader_player_name} has the group together, and they're on their way.", "The group is going, with {leader_player_name} in front."],   // (r338 §122.239 no pictures promised)
    noMsg:["We passed this time. They'll ask again.", "Not this time. They said they'd ask again."],autoResolve:'no',_weight:0.9,type:'good',tag:'MARKETING',sender:'Community Relations',avatar:'🤝',
    _repeat:{gapDays:15,max:3},_offDayBy:11,
    yesLabel:'Send a Group',noLabel:'Give Them the Day',
@@ -411,7 +411,7 @@ export const ROAD_POOL = [
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A hospital visit in {road_city}", "The children's hospital in {road_city}", "A visit in {road_city}?"],
    preview:["The children's hospital in {road_city} asked whether a few players could visit…", "A request from the children's hospital…"],
-   yesMsg:["Four players signed up. We'll send pictures.", "Four volunteers already. Pictures to follow."],
+   yesMsg:["Four players signed up, and the visit is set.", "Four volunteers already."],   // (r338 §122.239 no pictures promised)
    noMsg:["We passed this time.", "Not this trip."],autoResolve:'no',_weight:0.8,type:'good',tag:'MARKETING',sender:'Community Relations',avatar:'🤝',
    _requiresRoad:true,_minConsecutiveRoadGames:1,_repeat:{gapDays:20,max:2},
    yesLabel:'Send a Few Players',noLabel:'Not This Trip',

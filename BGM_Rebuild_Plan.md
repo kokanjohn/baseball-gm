@@ -18394,3 +18394,46 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - UI only, so the engine and records are untouched. Ran: `node --check`, check-version, check-push-client, check-push-arrived, check-game-pushes, and the setup, Settings and push screen tests.
 
 **App:** `tfo-v2-r337`.
+
+---
+
+## §122.239 — r338: no message promises what never comes (the user's audit, Dec 5)
+
+**The audit:** every message, result line and Compose reply was scanned for wording that promises something later (information, a call, notes, a report, pictures), and checked for whether the game delivers it. Every yes and no already had a real effect (mostly rapport, which sets a club's trade bar). What was missing was the thing the words promised. The user's answers: write what you learn into the result; a real scouting benefit; a real trade offer; reword the small ones; delete the unused replies.
+
+**1. The lunch and the dinner** (engine/GmMeetings.js, pure; filled in `Compose._gmHelloDef`). The result *is* the meal; nothing comes days later.
+- `gm_hello_manager` (`{manager_read}`): the manager as the game plays them:
+  - their style and what it costs (runner, station to station, quick hook, rides the starters);
+  - the batting order the club keeps;
+  - how they hold a clubhouse, by quality, honestly. Gender-neutral.
+- `gm_hello_dinner` (`{league_read}`): the league as it stands:
+  - the two clubs with the biggest holes (`clubNeeds`), never the host's own;
+  - a club whose owner is cutting;
+  - two rules the game really plays by: rapport sets the next price, and the deadline closes trading until winter.
+
+**2. Shared scouting notes are real** (`gm_hello_notes`, `gm_later_notes`, `gm_new_scouts`; `_gmPromise: 'notes'`).
+- A yes adds the club to `userTeam.sharedNotes` for the season.
+- `notesBonus` (`SHARED_NOTES`: +15% a club, at most +30%) sharpens the director's eye, `scoutEye(staff, p, notes)`, on other clubs' players. That covers the read on a club's room in trade talks (`readError` in `suggestCounter` and `shopPlayer`) and the Compose reads on untested players. Free agents and our own players aren't covered.
+- The results now say so: "your scouts will read the league's players better for them this season."
+
+**3. A promised call is a real offer** (engine/cards/PromisedTalks.js, run at the trade desk).
+- `gm_hello_heads_up` ("you'll get the first call"; `_gmPromise: 'veterans'`): 4–12 days later, the club offers us its best veteran (30+) who'd start for us, at its asking price.
+- `gm_later_needs` (pitching for a bat; `'pitching'`): 10–30 days later, the club calls for one of our pitchers (not a key piece), with one of its bats in the package when it can.
+- The promise is kept in `state.gmPromises`, recorded by the `gm_rapport_yes` action. The call waits while that club is already talking to us or the window is closed, and tries daily until `tryDays` runs out (21 / 30), then lets go.
+- It's an ordinary trade offer: take it, turn it down, or counter. Its opening names the promise ("As promised, you're the first call").
+
+**4. Reworded:**
+- "We'll send pictures" / "Pictures to follow" on the community visits (`od4`, `ag_charity_visit`, the retired `rd8`).
+- The new GM's "when I do, you'll hear it from me first" (Compose `gm_welcome`).
+
+**5. Not deleted after all:** the "will report back" scouting replies (`COMPOSE_RESPONSE_POOL.sc_trade`, `sc_offer`) turned out to be the frame the scouting replies are written into, not dead text. Their fallback line now reads "Here's our read on the deal/offer."
+
+**Checks:**
+- **check-gm-meetings** (new, 20): the lunch and the dinner text (named, real, gender-neutral); the notes bonus and its limits; both promised calls arriving as offers from that club and being kept once; an expired promise let go; no hanging promise left in the text.
+- `scoutEye` and `readError` take the notes bonus as an optional last argument; every other caller is unchanged.
+- `sw.js` precaches GmMeetings.js and PromisedTalks.js.
+- All 126 `check-*.mjs` pass. The records were kept again; in them, the promised "first call" arrives in two of the four runs.
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 66 of 67. test-radar-frames crashes in the test browser (`Emulation.setCPUThrottlingRate: Invalid parameters`), the same with this release's changes set aside. That's the environment's browser, not the radar; it passed at r336.
+
+**App:** `tfo-v2-r338`.

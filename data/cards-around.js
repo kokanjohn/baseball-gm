@@ -1102,7 +1102,7 @@ export const AROUND_POOL = [
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Send a Few Players', 'Ask for Volunteers', 'Say Yes'],
     noLabel: ['Send Our Regrets', 'Not This Time', 'Pass'],
-    yesMsg: ['Four players signed up. We\'ll send pictures.', 'Volunteers already. Pictures to follow.'],
+    yesMsg: ['Four players signed up, and the visit is set.', 'Volunteers already; the hospital has the list.'],   // (r338 §122.239 no pictures promised)
     noMsg: ['We sent our regrets.', 'Not this time.'],
     _budgetCost: 'charity_cost',
     yesEffect: { atmo: 2, morale: 1 }, noEffect: { atmo: -1 },

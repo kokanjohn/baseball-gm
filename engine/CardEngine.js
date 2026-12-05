@@ -21,6 +21,7 @@
 export {
   deliverTradeCall, deliverTradeOffer, withdrawTalkCards, deliverTalkReply,
 } from './cards/TradeOffers.js';
+export { deliverPromisedTalks } from './cards/PromisedTalks.js';   // r338 §122.239
 export {
   checkAndDeliver, _testDeliverAt, askedInCompose, processFollowupQueue,
 } from './cards/Delivery.js';

@@ -29,6 +29,7 @@
  * Pure: never imports StateManager.
  */
 
+import { notesBonus } from './GmMeetings.js';   // r338 §122.239
 import { PLAYER_GROUP, PLAYER_ORIGIN, TRADE } from '../data/constants.js';
 import {
   evaluateForClub, evaluateForUser, clubBar, tradeBlockers, ourSideBlocker, talkWith,
@@ -205,8 +206,8 @@ export function fieldRead(state, deal) {
 // ─────────────────────────────────────────────────────────────
 
 /** How far off the director's read of a club's room can be (trade value, 1 sd): ~13 at 40, ~6 at 70, ~4 at 90 (a pro scout). */
-export function readError(staff) {
-  return 8 / scoutEye(staff, { origin: PLAYER_ORIGIN.LEAGUE });
+export function readError(staff, notes = 0) {   // (r338 §122.239 sharper with another club's shared notes)
+  return 8 / scoutEye(staff, { origin: PLAYER_ORIGIN.LEAGUE }, notes);
 }
 /** The room the director wants left for the club in a counter (trade value): a good director is right about it most of the time, a weak one often isn't. */
 export const COUNTER_MARGIN = 5;
@@ -241,7 +242,7 @@ export function suggestCounter(state, deal, rand, atMs) {
   const { teamId, offer } = deal;
   const staff = state.userTeam?.coachingStaff;
   const bar = clubBar(state, teamId);
-  const sd = readError(staff);
+  const sd = readError(staff, notesBonus(state));
   const err = gauss(rand) * sd;
   const ourNet = evaluateForUser(offer, state).net;
   const slack = evaluateForClub(offer, state, teamId).net - bar;
@@ -343,7 +344,7 @@ export function shopPlayer(state, playerId, rand, atMs) {
   const out = { player: p, interested: 0, called: 0, bids: [], best: null };
   if (!p || p.teamId !== 'user' || !movable(p, atMs, state) || !tradeWindow(state).open) return out;
   const norms = leagueNorms(state);
-  const sd = readError(staff);
+  const sd = readError(staff, notesBonus(state));
   const worth = valueToClub(p, state, 'user', false);   // what the player is worth to us (a regular: with the hole he'd leave)
   out.key = isKeyPiece(p, state, 'user');
   const clubs = [];

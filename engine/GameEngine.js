@@ -3758,6 +3758,7 @@ function _runTradeDesk(atMs, { extra = false } = {}) {
   const found = LeagueTrades.findLeagueTrades(StateManager.get(), atMs, dice(diceSeed(StateManager.get()), 'desk', atMs));
   const deals = found.filter(d => !d.call);
   for (const d of found.filter(x => x.call)) CardEngine.deliverTradeCall(d, atMs);
+  CardEngine.deliverPromisedTalks(atMs);   // r338 §122.239 a GM's spring promise: the club calls
   CardEngine.runWatches(atMs);   // §99 searches Pro Scouting is keeping an eye on
   StateManager.mutate(s => {
     const last = { ...(s.tradeDesk?.lastTradeMs || {}) };

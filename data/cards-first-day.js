@@ -243,7 +243,8 @@ export const GM_HELLOS = Object.freeze([
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["Dinner, on me", "Dinner this week?", "Welcome to the league"],
    preview:["Welcome to the league. The {club} would like to buy you dinner…", "Dinner, on me…"],
-   yesMsg:["Dinner it is. Long, friendly, and yes, the bullpen came up.", "Dinner: long, friendly, and the bullpen came up."],
+   // r338 §122.239 the result is the dinner: the league as it stands (GmMeetings.leagueRead)
+   yesMsg:["{league_read}"],
    noMsg:["Another time, then.", "Next time, then."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'🍽️',
    yesLabel:'Accept the Invitation',noLabel:'Decline Politely',
    _rapport:{yes:7,no:-3},_ttl:4},
@@ -269,6 +270,7 @@ export const GM_HELLOS = Object.freeze([
    subject:["Introducing myself — and a heads-up", "A heads-up from the {club}", "Hello from the {club}"],
    preview:["I like to start on the right foot with a new GM…", "A heads-up from the {club}…"],
    yesMsg:["You'll get the first call.", "The first call is yours."],
+   _gmPromise:'veterans',   // r338 §122.239 the first call comes: an offer of one of their veterans (PromisedTalks)
    noMsg:["Glad to. Good luck this spring.", "Anytime. Good luck this spring."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
    yesLabel:'Call Me First',noLabel:'Thanks for the Heads-Up',
    _rapport:{yes:5,no:1},_ttl:4},
@@ -293,7 +295,9 @@ export const GM_HELLOS = Object.freeze([
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A swap of spring notes?", "Sharing spring notes", "A proposal from the {club}"],
    preview:["A proposal between friends we haven't made yet…", "Share spring notes?…"],
-   yesMsg:["Deal. Our scouts are thorough, and yours will see.", "Deal. Ours are thorough; you'll see."],
+   // r338 §122.239 the notes are real: our scouts' read on the league's players is sharper this season (GmMeetings.notesBonus)
+   yesMsg:["Deal. Our notes go out tonight, and your scouts will read the league's players better for them this season.", "Deal. Ours are thorough: your scouts will have a sharper read on the rest of the league this season."],
+   _gmPromise:'notes',
    noMsg:["Understood. Plenty of GMs keep theirs.", "Understood; many GMs keep theirs."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📋',
    yesLabel:'Share Notes',noLabel:'Keep Ours',
    _rapport:{yes:6,no:-1},_ttl:4},
@@ -305,7 +309,8 @@ export const GM_HELLOS = Object.freeze([
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["I worked with your manager", "About {manager_name}", "Lunch, and your manager"],
    preview:["Your manager and I go back a long way…", "I know {manager_name} well…"],
-   yesMsg:["Lunch it is. I'll tell you the good stories first.", "Lunch, then. The good stories first."],
+   // r338 §122.239 the result is the lunch: what the GM told us about our manager (GmMeetings.managerRead)
+   yesMsg:["{manager_read}"],
    noMsg:["Another time, then.", "Another time."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
    yesLabel:'Lunch',noLabel:'Another Time',
    yesEffect:{manConf:1},noEffect:{},
@@ -370,7 +375,9 @@ export const NEW_GM_HELLOS = Object.freeze([
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["New GM, new scouts, an offer", "A notes swap with the {club}?", "New scouts at the {club}"],
    preview:["I just took over the {club} and I'm rebuilding the scouting staff…", "A new GM with new scouts…"],
-   yesMsg:["Thank you. I won't forget it.", "Thanks. I won't forget."],
+   // r338 §122.239 a swap: their notes come to us too (GmMeetings.notesBonus)
+   yesMsg:["Thank you. I won't forget it, and our notes come your way too: a sharper read on the league's players this season.", "Thanks. Ours are yours as well; your scouts will see the league better this season."],
+   _gmPromise:'notes',
    noMsg:["Understood. Plenty of GMs keep theirs.", "Understood; many keep theirs."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📋',
    yesLabel:'Share Notes',noLabel:'Keep Ours',
    _rapport:{yes:7,no:-1},_ttl:4},
@@ -411,6 +418,7 @@ export const LATER_HELLOS = Object.freeze([
    subject:["Telling you what we need", "What the {club} need", "Pitching for a bat"],
    preview:["We haven't done business, so let me start by being open…", "What we need…"],
    yesMsg:["Good. We'll talk again soon.", "Good; soon."],
+   _gmPromise:'pitching',   // r338 §122.239 the talk comes: a bat for one of our pitchers (PromisedTalks)
    noMsg:["Understood. The offer to talk stands.", "Understood; the line's open."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📞',
    yesLabel:'Keep Talking',noLabel:'Thanks, Not Now',
    _rapport:{yes:5,no:0},_ttl:4},
@@ -434,7 +442,9 @@ export const LATER_HELLOS = Object.freeze([
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A swap of spring notes", "Spring notes, shared?", "A notes swap with the {club}"],
    preview:["We've never traded, but our scouts sit at the same games…", "Share spring notes?…"],
-   yesMsg:["Deal. Our scouts are thorough, and yours will see.", "Deal. You'll see how thorough ours are."],
+   // r338 §122.239 the notes are real (GmMeetings.notesBonus)
+   yesMsg:["Deal. Our notes go out tonight, and your scouts will read the league's players better for them this season.", "Deal. You'll see how thorough ours are: a sharper read on the rest of the league, all season."],
+   _gmPromise:'notes',
    noMsg:["Understood. Plenty of GMs keep theirs.", "Understood; many keep theirs."],autoResolve:'no',type:'normal',tag:'TRADE',sender:'{gm} ({club} GM)',avatar:'📋',
    yesLabel:'Share Notes',noLabel:'Keep Ours',
    _rapport:{yes:6,no:-1},_ttl:4},

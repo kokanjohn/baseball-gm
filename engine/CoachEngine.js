@@ -197,8 +197,8 @@ const _fits = (staff, p) => _spec(_scout(staff), scoutSpecFor(p)) === 1;
  * scouts' read is 4 / eye rating points): 0.6 at 40, 1.0 at 60, 1.6 at 90;
  * ×1.25 on the director's specialty. An empty chair reads like a 45.
  */
-export function scoutEye(staff, p) {
-  const e = 0.6 + _t(qualityOf(_scout(staff))) * 1.0;
+export function scoutEye(staff, p, notes = 0) {   // (r338 §122.239 notes: another club's shared notes, GmMeetings.notesBonus)
+  const e = (0.6 + _t(qualityOf(_scout(staff))) * 1.0) * (1 + (notes || 0));
   return _fits(staff, p) ? e * 1.25 : e;
 }
 
