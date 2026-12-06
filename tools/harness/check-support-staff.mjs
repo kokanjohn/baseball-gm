@@ -75,6 +75,9 @@ console.log('Compose');
 console.log('The Staff tab');
 {
   const src = readFileSync(new URL('../../ui/screens/TeamScreen.js', import.meta.url), 'utf8');
+  // r341 §122.242 the relationship word only in the sheet (a tap), not on the card
+  const block = src.slice(src.indexOf('const office = SUPPORT_STAFF.map'), src.indexOf("}).join('');", src.indexOf('const office = SUPPORT_STAFF.map')));
+  check('the card shows the name and job only; the relationship is in the sheet', !/_relWord|supportRelationship/.test(block) && /row\('Relationship with you', _relWord\(supportRelationship\(state, key\)\)\)/.test(src));
   check('the offices on the Staff tab, tap to rename, no salary or contract', /data-staff="support:\$\{o\.key\}"/.test(src) && /_openSupportSheet/.test(src) && /Not on the payroll or a contract/.test(src));
 }
 

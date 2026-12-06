@@ -18505,3 +18505,14 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 69 of 69 (test-radar-frames ran again).
 
 **App:** `tfo-v2-r340`.
+
+---
+
+## §122.242 — r341: the offices' relationship only in the sheet (the user's ask, Dec 5)
+
+- The Staff tab's cards for the Head Groundskeeper, Travel Coordinator, Team Physician and Ticket Office show the name and the job only.
+- The relationship word ("Neutral", "Good", …) shows when the card is tapped: the sheet's "Relationship with you" row, with the job, the years with the club, the pay line and Rename.
+- check-support-staff (13): the card carries no relationship; the sheet does.
+- A display change only, so the engine and records are untouched. Ran: `node --check`, check-version, check-support-staff, check-gm-connections, and test-rename-everywhere-ui, test-team-roster-ui and test-settings-newteam-ui.
+
+**App:** `tfo-v2-r341`.

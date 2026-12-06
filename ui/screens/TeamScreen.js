@@ -750,19 +750,18 @@ function _renderStaff(state) {
           <div class="staff-card-role">Owner</div>
         </div>
       </button>` : '';
-  // r336 §122.237 the other offices' people: no salary or contract (club employees), the relationship instead; tap to rename
+  // r336 §122.237 the other offices' people: no salary or contract (club employees); tap for the relationship and to rename
+  // (r341 §122.242 the relationship word is in the sheet only, not on the card)
   const office = SUPPORT_STAFF.map(o => {
     const p = supportPerson(state, o.key);
     if (!p) return '';
-    const rel = supportRelationship(state, o.key);
     return `
       <button class="staff-card staff-card-tap" data-staff="support:${o.key}" aria-label="${_escape(p.name)}, ${o.role}">
         <div class="staff-card-left">
           <div class="staff-card-name">${_escape(p.name)}</div>
           <div class="staff-card-role">${o.role}</div>
         </div>
-        <div class="staff-card-meta"><span style="font-size:10px;color:var(--muted);background:var(--surface2);padding:2px 6px;border-radius:4px;">${_relWord(rel)}</span></div>
-      </button>`;
+      </button>`;   // (r341 §122.242 the relationship only in the sheet, on a tap)
   }).join('');
   return `<div style="padding:8px 16px 16px;">${cards}${office}${owner}</div>`;
 }
