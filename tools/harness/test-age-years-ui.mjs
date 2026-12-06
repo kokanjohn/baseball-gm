@@ -33,7 +33,8 @@ const facts = await page.evaluate(async () => {
   SM.mutate(s => { s.players[rid].seasonLog = []; });
   const App = await import('/baseball-gm/ui/App.js'); await App.init();
   const PF = await import('/baseball-gm/engine/PlayerFactory.js');
-  return { rookie: SM.get().players[rid].name, year: PF.baseballYear(SM.get()) };
+  const X = await import('/baseball-gm/engine/Seasons.js');
+  return { rookie: SM.get().players[rid].name, year: PF.baseballYear(SM.get()), season: X.leagueSeason(SM.get().seasonNum) };
 });
 await page.waitForTimeout(800);
 
@@ -64,15 +65,13 @@ const lg = await page.evaluate(() => {
            rookies: document.querySelectorAll('.lp-row .rookie-mark').length, first: subs[0] };
 });
 check(`League: the season picker in the Batters / Pitchers row, at the right (${lg.label})`, lg.inRow && lg.right);
-check(`before the first spring day is over: last season (${lg.label}; ${lg.opts.slice(0, 4).join(', ')}…)`, lg.label === String(facts.year - 1) && !lg.opts.some(o => /Spring/.test(o)));
+// r342 §122.243 the league's count, and only the season before the GM's first
+check(`before the first spring day is over: last season, the only one (${lg.label}; ${lg.opts.join(', ')})`, lg.label === `Season ${facts.season - 1}` && lg.opts.length === 1 && !lg.opts.some(o => /Spring|\b2\d{3}\b/.test(o)));
 check(`no "'25 stats" in the grey line; the age instead ("${lg.first}", ${lg.aged} of ${lg.n})`, !lg.stats && lg.n > 20 && lg.aged === lg.n);
 check(`rookies marked "R" (${lg.rookies})`, lg.rookies > 0);
 const firstCell = async () => page.$eval('.lp-row .lp-td:not(.lp-td-add):not(.lp-td-mkt)', e => e.textContent.trim());
 const before = await firstCell();
-await page.selectOption('#lp-year-select', lg.opts.length > 1 ? `y:${facts.year - 2}` : `y:${facts.year - 1}`); await page.waitForTimeout(400);
-const after = await firstCell();
-const held = await page.$eval('#lp-year-select', e => e.selectedOptions[0].textContent);
-check(`picking another season switches the numbers (${before} → ${after}, ${held})`, held === String(facts.year - 2));
+// (one season to pick: compare the numbers with this spring's further down)
 // the first spring day over: this spring
 await page.evaluate(async () => {
   const SM = await import('/baseball-gm/store/StateManager.js');
@@ -84,7 +83,12 @@ await page.evaluate(async () => {
 });
 await page.tap('#lp-reset-btn'); await page.waitForTimeout(400);
 const spring = await page.$eval('#lp-year-select', e => ({ label: e.selectedOptions[0].textContent, green: e.classList.contains('lp-year-spring') }));
-check(`the first spring day over: this spring, marked (${spring.label})`, spring.label === `${facts.year} Spring` && spring.green);
+check(`the first spring day over: this spring, marked (${spring.label})`, spring.label === `Season ${facts.season} Spring` && spring.green);
+await page.selectOption('#lp-year-select', `y:${facts.year - 1}`); await page.waitForTimeout(400);
+const after = await firstCell();
+const held = await page.$eval('#lp-year-select', e => e.selectedOptions[0].textContent);
+check(`picking last season holds it (${held})`, held === `Season ${facts.season - 1}`);
+void before; void after;
 await page.screenshot({ path: `${out}/age-league.png` });
 
 // ── Schedule → Scores ──

@@ -13,6 +13,7 @@
  *
  * Every message comes through _deliverAt (the one way in).
  */
+import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from '../Seasons.js';   // r342 §122.243 the league's count
 import * as StateManager from '../../store/StateManager.js';
 import { MADE, RIVAL } from '../../data/rivals.js';
 import { RIVAL_POOL } from '../../data/cards-rivals.js';
@@ -111,7 +112,7 @@ export function recordHistory(atMs = clockNow()) {
   brief(atMs);
   st = StateManager.get();
   const season = st.seasonNum || 1;
-  const year = String(Number((st.schedule || []).find(g => g.date)?.date?.slice(0, 4)) || '');
+  const year = seasonName(season);   // r342 §122.243 "the Season 21 division series", the league's count
 
   // A playoff series between us.
   for (const s of allSeries(st.playoffBracket)) {

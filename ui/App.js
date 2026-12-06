@@ -23,6 +23,7 @@
  *   schedule  → #tab-schedule
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../engine/Seasons.js';   // r342 §122.243 the league's count
 import { senderLabel, viewOf } from '../engine/Senders.js';   // r212 §122.90, r283 §122.162
 import * as EventBus  from './EventBus.js';
 import * as StateManager from '../store/StateManager.js';
@@ -36,7 +37,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r341';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r342';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -266,7 +267,7 @@ export function updateHeader(state) {
     const sched = state.schedule || [], g = sched[gameIdx];
     const kind = (x) => (x?.isPlayoff ? 'p' : x?.isSpring ? 's' : 'r');
     const n = g && kind(g) !== 'p' ? sched.slice(0, gameIdx).filter(x => kind(x) === kind(g)).length + 1 : null;
-    seasonEl.textContent = `S${state.seasonNum || 1} · ${phase}${n ? ` · G${n}` : ''}`;
+    seasonEl.textContent = `${seasonShort(state.seasonNum || 1)} · ${phase}${n ? ` · G${n}` : ''}`;
   }
 
   if (tierEl) {
@@ -1261,7 +1262,7 @@ function _refreshSettingsSwatches() {
     teamNameEl.textContent = `${city} ${nick}`.trim() || '—';
   }
   const seasonEl = document.getElementById('settings-season-val');
-  if (seasonEl) seasonEl.textContent = `Season ${state.seasonNum || 1}`;
+  if (seasonEl) seasonEl.textContent = seasonName(state.seasonNum || 1);
 
   // Close edit panel on open (stale state)
   const editPanel = document.getElementById('settings-team-edit-panel');

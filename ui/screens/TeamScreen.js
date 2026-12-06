@@ -19,6 +19,7 @@
  * Screen label is "Team" not "Roster" (Section 1.14 — LOCKED).
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import { drainageAt, drainageLevel } from '../../engine/FieldCare.js';   // r170
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
@@ -480,7 +481,7 @@ function _statsShown(p) {
   const s = p.stats || {};
   if ((s.ab || 0) > 0 || (s.ip || 0) > 0 || (s.outs || 0) > 0) return { s, year: null };
   const last = (p.seasonLog || []).filter(e => e?.stats).at(-1);
-  return last ? { s: last.stats, year: last.year } : { s, year: null };
+  return last ? { s: last.stats, year: seasonOfEntry(null, last) } : { s, year: null };   // (r342 §122.243 year: the league's season)
 }
 
 const _f3 = (x) => x.toFixed(3).replace(/^0(?=\.)/, '');
@@ -577,7 +578,7 @@ function _row(state, p, slot, imp, { first = false, il = false, coming = null, o
     if (next) subBits.push('<span class="tr-next" title="Starts the next game">Next</span>');
     const cn = _contractNote(p);
     if (cn) subBits.push(cn.replace(/^ · /, ''));
-    if (shown.year && _rowMarksYear(state, p)) subBits.push(`<span class="tr-ly">'${String(shown.year).slice(-2)}</span>`);
+    if (shown.year && _rowMarksYear(state, p)) subBits.push(`<span class="tr-ly">S${shown.year}</span>`);
   }
   return `
     <div class="tr-row${first ? ' tr-first' : ''}${coming ? ' tr-coming' : ''}" data-player="${p.id}">
@@ -640,14 +641,14 @@ function _ilText(p) {
 
 /**
  * The table's season, beside its title: "This season" once anyone on that side
- * has played this season (a row still on last season's line is marked '25),
- * else last season's year ("'25 season") with no mark on every row.
+ * has played this season (a row still on last season's line is marked S20),
+ * else last season ("Season 20", the league's count, r342) with no mark on every row.
  */
 function _seasonLabel(state, list) {
   const any = list.some(p => _statsShown(p).year == null && _hasLine(p));
   if (any) return 'This season';
   const yr = list.map(p => _statsShown(p).year).find(Boolean);
-  return yr ? `'${String(yr).slice(-2)} season` : '';
+  return yr ? `Season ${yr}` : '';
 }
 const _hasLine = (p) => { const s = p.stats || {}; return (s.ab || 0) > 0 || (s.ip || 0) > 0 || (s.outs || 0) > 0; };
 /** A row marks its year only when its table is on this season. */
@@ -783,7 +784,7 @@ function _openSupportSheet(state, key) {
                 ticketOffice: 'Tickets: the crowds, renewals, and the promotions' };
   const rows = [
     row('Job', _escape(JOB[key] || o.role)),
-    rec?.since ? row('With the club', `Since season ${rec.since}`) : '',
+    rec?.since ? row('With the club', `Since ${seasonName(rec.since)}`) : '',
     row('Pay', 'On the club\'s staff', 'Not on the payroll or a contract'),
     row('Relationship with you', _relWord(supportRelationship(state, key))),
   ].join('');
@@ -857,7 +858,7 @@ function _renderFinances(state) {
     </div>`).join('');
 
   const history = (fin.history || []).slice().reverse().map(h => `
-    <div class="fin-line"><span>Season ${h.seasonNum}${h.covered ? ' · owner covered ' + formatMoney(h.covered) : ''}</span>
+    <div class="fin-line"><span>${seasonName(h.seasonNum)}${h.covered ? ' · owner covered ' + formatMoney(h.covered) : ''}</span>
       <span class="${h.net < 0 ? 'fin-neg' : 'fin-pos'}">${h.net < 0 ? '−' : '+'}${formatMoney(Math.abs(h.net))}</span></div>`).join('');
 
   return `
@@ -1191,7 +1192,7 @@ function _openStaffSheet(state, key) {
     d.specialty ? row('Specialty', _escape(cap(Coach.specialtyShort(d.specialty))), words ? _escape(cap(words.replace(/^an? [^:]+: /, ''))) : '') : '',
     d.background ? row('Background', _escape(cap(d.background))) : '',
     row('Salary', `${formatSalary(d.salary || 0)} a year`),
-    row('Contract', left <= 0 ? 'Final year' : `${left} year${left === 1 ? '' : 's'} left`, `Through season ${d.contractExpiry || season}`),
+    row('Contract', left <= 0 ? 'Final year' : `${left} year${left === 1 ? '' : 's'} left`, `Through ${seasonName(d.contractExpiry || season)}`),
     row('Relationship with you', relWord),
   ].join('');
   // r284 §122.163 rename (the person: everywhere they're named, past and future)

@@ -23,6 +23,7 @@
  *   openPlayerCard(playerId, state);
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import { knownRetiring } from '../../engine/Retirement.js';   // r222 §122.101
 import { statusOf } from '../../engine/PlayerStatus.js';   // r253 §122.132
 import { historyOf } from '../../engine/PlayerLog.js';
@@ -293,7 +294,7 @@ function _renderCareer(player, isPitcher) {
   const ipText = (ip) => `${Math.floor(ip + 1e-6)}.${Math.round(((ip + 1e-6) % 1) * 3)}`;
   const tot = {};
   for (const e of log) for (const [k, v] of Object.entries(e.stats)) if (typeof v === 'number') tot[k] = (tot[k] || 0) + v;
-  const head = isPitcher ? ['Year', 'G', 'IP', 'W-L', 'ERA', 'K', 'SV'] : ['Year', 'G', 'AB', 'AVG', 'HR', 'RBI', 'SB', 'OPS'];
+  const head = isPitcher ? ['Season', 'G', 'IP', 'W-L', 'ERA', 'K', 'SV'] : ['Season', 'G', 'AB', 'AVG', 'HR', 'RBI', 'SB', 'OPS'];   // (r342 §122.243 the league's count)
   const row = (label, st) => {
     if (isPitcher) {
       const era = st.ip ? (9 * (st.er || 0) / st.ip).toFixed(2) : '—';
@@ -303,7 +304,7 @@ function _renderCareer(player, isPitcher) {
     const ops = st.ab ? f3(((st.h || 0) + (st.bb || 0) + (st.hbp || 0)) / Math.max(1, pa) + (st.tb || 0) / st.ab) : '—';
     return [label, st.g || 0, st.ab || 0, st.ab ? f3((st.h || 0) / st.ab) : '—', st.hr || 0, st.rbi || 0, st.sb || 0, ops];
   };
-  const rows = [...log].reverse().map(e => row(String(e.year ?? e.season), e.stats));
+  const rows = [...log].reverse().map(e => row(`S${seasonOfEntry(StateManager.get(), e) ?? '—'}`, e.stats));
   const cells = (xs, cls = '') => `<tr class="${cls}">${xs.map(x => `<td>${_escape(String(x))}</td>`).join('')}</tr>`;
   return `
     <div class="pc-section">

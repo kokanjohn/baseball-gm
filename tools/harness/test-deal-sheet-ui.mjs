@@ -52,9 +52,9 @@ const SM = async () => page.evaluate(async () => { const S = await import('/base
 const st = await SM();
 check(`the table: We Get ${sheet.get.join(', ')} | We Send ${sheet.send.join(', ') || '—'}`,
       sheet.heads.join() === 'We Get,We Send' && deal.offer.incomingIds.every(id => sheet.get.includes(st.players[id].name)) && deal.offer.outgoingIds.every(id => sheet.send.includes(st.players[id].name)));
-// r237 §122.116 the years as the deal's last season by year
-{ const yr = (await page.evaluate(async () => { const P = await import('/baseball-gm/engine/PlayerFactory.js'); const S = await import('/baseball-gm/store/StateManager.js'); return P.baseballYear(S.get()); }));
-  check(`each player's deal by year: ${sheet.pay.join(' | ')}`, sheet.pay.length > 0 && sheet.pay.every(t => { const m = t.match(/Signed through (\d{4})$/); return m && +m[1] >= yr; }) && !sheet.pay.some(t => /season/.test(t))); }
+// r237 §122.116 the deal's last season; r342 §122.243 by the league's count ("Signed through Season 23"), never a year
+{ const now = (await page.evaluate(async () => { const X = await import('/baseball-gm/engine/Seasons.js'); const S = await import('/baseball-gm/store/StateManager.js'); return X.leagueSeason(S.get().seasonNum); }));
+  check(`each player's deal by season: ${sheet.pay.join(' | ')}`, sheet.pay.length > 0 && sheet.pay.every(t => { const m = t.match(/Signed through Season (\d+)$/); return m && +m[1] >= now; }) && !sheet.pay.some(t => /\b2\d{3}\b/.test(t))); }
 check(`the money: ${sheet.money.join(' · ')}`, sheet.money.some(r => /^Salary a year/.test(r)) && sheet.money.some(r => /^Later seasons/.test(r)));
 check(`the totals: ${sheet.rows.join(' · ')}`, sheet.rows.some(r => /^This season, net/.test(r)) && sheet.rows.some(r => /^Payroll after the deal .*target/.test(r)) && sheet.rows.some(r => /^Later seasons, net/.test(r)));
 // r287 §122.166 the age says it's the age

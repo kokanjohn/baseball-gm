@@ -16,6 +16,7 @@
  * Reads only: OffseasonEngine (calendar, gates). Decisions happen in the inbox.
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import { offseasonDay, hardGates, DAY_FOCUS, freeAgents } from '../../engine/OffseasonEngine.js';
 import { OFFSEASON_DAYS } from '../../data/constants.js';
 
@@ -57,7 +58,7 @@ export function renderOffseasonCard(state, nowMs = Date.now()) {
       <div class="os-sub">${focus.sub}</div>
       ${gateRow}
       <div class="os-foot">
-        <span>Season ${os.seasonNum} · ${record}${result ? ` · ${result}` : ''}</span>
+        <span>${seasonName(os.seasonNum)} · ${record}${result ? ` · ${result}` : ''}</span>
         ${fa ? `<span>${fa} free agent${fa === 1 ? '' : 's'} on the market</span>` : ''}
       </div>
     </div>`;

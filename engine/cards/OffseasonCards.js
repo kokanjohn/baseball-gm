@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from '../Seasons.js';   // r342 §122.243 the league's count
 import * as StateManager from '../../store/StateManager.js';
 import { PHASE, AGENT_ASK, POSITION_RULES, PLAYER_GROUP, FA_CARD_TTL_DAYS, FA_CARDS_PER_ROUND, OFFSEASON_CARD_HOUR, LEAGUE_POSITIONS } from '../../data/constants.js';
 import * as When from '../When.js';
@@ -208,7 +209,7 @@ export function deliverExtensionCard(cand, atMs, expiresAtMs) {
     _rosterKey: `os:extend:${p.id}:${state.seasonNum}`, _targetPlayerId: p.id, _extTerms: terms,
     subject: `Extend ${p.name}?`,
     preview: `${_years(terms.years)} at ${formatK(terms.salary)} a year, before ${p.name} gets expensive.`,
-    body: `${_who(p)}, ${X.age} next season, is signed through season ${through} at ${formatK(p.contractSalary || 0)} a year${left > 0 ? ` (${_years(left)} after next season)` : ''}. `
+    body: `${_who(p)}, ${X.age} next season, is signed through ${seasonName(through)} at ${formatK(p.contractSalary || 0)} a year${left > 0 ? ` (${_years(left)} after next season)` : ''}. `
         + `${X.line ? `Last season: ${X.line}. ` : ''}`
         + `${p.name}'s agent is open to an extension now: ${_years(terms.years)} at ${formatK(terms.salary)} a year, starting next season, replacing the current deal. `
         + `If ${p.name} keeps growing, the next deal could cost about ${formatK(future)} a year. `
@@ -249,7 +250,7 @@ export function deliverAgentAsk(cand, atMs, moment = 'break') {
     subject: `${p.name} — a new deal`,
     preview: `My client has outplayed the contract, and I'd like to fix that now.`,
     body: `${_who(p)} has outplayed the contract${moment === 'break' ? ' in the first half' : ' this season'}${line ? `: ${line}` : ''}. `
-        + `The current deal runs through season ${through} at ${formatK(cur)} a year, well short of what that's worth. `
+        + `The current deal runs through ${seasonName(through)} at ${formatK(cur)} a year, well short of what that's worth. `
         + `I'd like a new one in place now: ${_years(terms.years)} at ${formatK(terms.salary)} a year, starting next season and replacing it. `
         + (again ? `This is the second time I've asked. Put it off again and my client plays out the deal and tests free agency. `
                  : `Put it off, and it won't be forgotten, by my client or by me at the next negotiation. `)
@@ -299,8 +300,8 @@ export function deliverReleaseCard(cand, atMs, expiresAtMs) {
     cardId: 'os_release', tag: 'CONTRACT', sender: 'Front Office', avatar: '✂️', type: 'normal',
     _rosterKey: `os:release:${p.id}:${state.seasonNum}`, _targetPlayerId: p.id,
     subject: `${p.name}'s contract: keep, or release?`,
-    preview: `${formatK(p.contractSalary || 0)} a year through season ${through}; the market says ${formatK(cand.market)}.`,
-    body: `${_who(p)}, ${X.age} next season, is owed ${formatK(p.contractSalary || 0)} a year through season ${through}, ${formatK(cand.owed)} in all. `
+    preview: `${formatK(p.contractSalary || 0)} a year through ${seasonName(through)}; the market says ${formatK(cand.market)}.`,
+    body: `${_who(p)}, ${X.age} next season, is owed ${formatK(p.contractSalary || 0)} a year through ${seasonName(through)}, ${formatK(cand.owed)} in all. `
         + `${why.join(' ')} `
         + `Today the market would pay ${p.name} about ${formatK(cand.market)} a year. `
         + `Releasing opens the roster spot, but the money is still owed and still counts against the payroll, less whatever another club pays if ${p.name} signs elsewhere. `
@@ -428,7 +429,7 @@ export function deliverCoachReviewCard(role, kind, atMs, expiresAtMs) {
     _rosterKey: `os:coach:${role}:${state.seasonNum}`, _coachRole: role,
     subject: `${c.name}, ${info.title}: a hard look`,
     preview: `${Cap(_UNIT[role])} struggled. Keep ${c.name}, or make a change (${formatK(owed)} still owed)?`,
-    body: `${how} ${read} ${c.name} is signed through season ${through}. `
+    body: `${how} ${read} ${c.name} is signed through ${seasonName(through)}. `
         + `A change now means paying out the rest of the deal, ${formatK(owed)} from club funds, and bringing in someone new. `
         + `With no answer by the time free agency opens, ${c.name} stays.`,
     yesLabel: `Keep ${c.name}`, noLabel: `Make a change (${formatK(owed)})`,

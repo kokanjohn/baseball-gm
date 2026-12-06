@@ -15,6 +15,7 @@
  * are one height: rows across both sides, each as tall as the tallest card.
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import * as StateManager from '../../store/StateManager.js';
 import { dealSheet } from '../../engine/TradeEngine.js';
 import { formatK } from '../../engine/CardTokens.js';
@@ -56,7 +57,7 @@ export function openDealSheet({ offer, teamName = 'They', title = 'The Deal', ve
 
 /** r237 §122.116 "Signed through 2028": the deal's last season by year ("final season" / "2 more seasons" read as
  *  retiring). `n` is seasons after this one (TradeEngine.yearsAfterThis). */
-const _years = (state, n) => `Signed through ${baseballYear(state) + Math.max(0, n)}`;
+const _years = (state, n) => `Signed through ${seasonName((state.seasonNum || 1) + Math.max(0, n))}`;   // (r342 §122.243 the league's count)
 /** A sum that costs us (+) or saves us (−). */
 const _net = (k) => (Math.round(k) > 0 ? `Costs us ${formatK(Math.round(k))}` : Math.round(k) < 0 ? `Saves us ${formatK(-Math.round(k))}` : 'No change');
 

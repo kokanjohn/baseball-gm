@@ -20,6 +20,7 @@
  *
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
 import * as StateManager from '../../store/StateManager.js';
@@ -648,7 +649,7 @@ function _statsShown(p) {
   const s = p.stats || {};
   if ((s.ab || 0) > 0 || (s.ip || 0) > 0 || (s.outs || 0) > 0) return { p, year: null };
   const last = (p.seasonLog || []).filter(e => e?.stats).at(-1);
-  return last ? { p: { ...p, stats: last.stats }, year: last.year } : { p, year: null };
+  return last ? { p: { ...p, stats: last.stats }, year: seasonOfEntry(null, last) } : { p, year: null };   // (r342 §122.243)
 }
 
 /** r339 §122.240 a player with the chosen season's line (StatYears key). */
@@ -992,7 +993,7 @@ function _openLeagueTeamModal(team, state) {
   const bench = roster.filter(p => !used.has(p.id)).sort((a, b) => b.ovr - a.ovr).map(take).filter(Boolean);
 
   const line = (p) => {
-    const sh = _statsShown(p), x = sh.p.stats || {}, ly = sh.year ? ` <span class="ltm-ly">'${String(sh.year).slice(-2)}</span>` : '';
+    const sh = _statsShown(p), x = sh.p.stats || {}, ly = sh.year ? ` <span class="ltm-ly">S${sh.year}</span>` : '';
     if (['SP', 'RP'].includes(p.pos)) {
       const ip = x.outs ? x.outs / 3 : (x.ip || 0);
       return ip ? `${formatERA(x.er || 0, ip)} ERA · ${Math.floor(ip)} IP${ly}` : 'No innings yet';

@@ -25,6 +25,7 @@
  *     game's plan (GameWeather), postponements, suspensions and resumptions.
  */
 
+import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from './Seasons.js';   // r342 §122.243 the league's count
 import * as Retirement from './Retirement.js';   // r222 §122.101
 import * as StateManager from '../store/StateManager.js';
 
@@ -507,7 +508,7 @@ export async function startNewGame(config) {
       const at = clockNow();
       s.activityFeed = pruneActivityFeed([...(s.activityFeed || []),
         buildActivityFeedEntry('milestone', s.userTeam.abbr, `${s.userTeam.gmName || 'A new GM'} takes over the ${s.userTeam.city} ${s.userTeam.nickname}`.trim(), at),
-        buildActivityFeedEntry('milestone', s.userTeam.abbr, `Spring training opens — Season ${s.seasonNum || 1}`, at + 1)]);
+        buildActivityFeedEntry('milestone', s.userTeam.abbr, `Spring training opens — ${seasonName(s.seasonNum || 1)}`, at + 1)]);
     });
     // §80: the day the GM takes over is a moment of its own; then the first
     // game day's inbox is planned now — there is no game before it to plan it.
@@ -1333,7 +1334,7 @@ function _applyPhase(newPhase) {
           type:     'record',
           season:   s.seasonNum || 1,
           gameIdx:  s.currentGameIndex || 0,
-          headline: `Season ${s.seasonNum || 1} final: ${wins}–${losses}`,
+          headline: `${seasonName(s.seasonNum || 1)} final: ${wins}–${losses}`,
           detail:   `Finished ${wins}–${losses} (${aboveBelow}). Win target was ${winTarget} wins.`,
           playerId: null,
           icon:     '📊',
@@ -1347,8 +1348,8 @@ function _applyPhase(newPhase) {
             type:     'championship',
             season:   s.seasonNum || 1,
             gameIdx:  s.currentGameIndex || 0,
-            headline: `World Series Champions — Season ${s.seasonNum || 1}`,
-            detail:   `The ${s.userTeam.city} ${s.userTeam.nickname} won the World Series in Season ${s.seasonNum || 1} with a ${wins}–${losses} record.`,
+            headline: `World Series Champions — ${seasonName(s.seasonNum || 1)}`,
+            detail:   `The ${s.userTeam.city} ${s.userTeam.nickname} won the World Series in ${seasonName(s.seasonNum || 1)} with a ${wins}–${losses} record.`,
             playerId: null,
             icon:     '🏆',
             userNote: '',
@@ -1380,7 +1381,7 @@ function _applyPhase(newPhase) {
                 season:   s.seasonNum || 1,
                 gameIdx:  s.currentGameIndex || 0,
                 headline: `Reached ${event.toName} — Tier ${event.toTier}`,
-                detail:   `Franchise advanced from ${event.fromName} (Tier ${event.fromTier}) to ${event.toName} (Tier ${event.toTier}) after Season ${s.seasonNum || 1}.`,
+                detail:   `Franchise advanced from ${event.fromName} (Tier ${event.fromTier}) to ${event.toName} (Tier ${event.toTier}) after ${seasonName(s.seasonNum || 1)}.`,
                 playerId: null,
                 icon:     '⭐',
                 userNote: '',
@@ -1401,7 +1402,7 @@ function _applyPhase(newPhase) {
                 season:   s.seasonNum || 1,
                 gameIdx:  s.currentGameIndex || 0,
                 headline: 'Franchise Legend achieved',
-                detail:   `The franchise reached Dynasty status and won the championship in Season ${s.seasonNum || 1}. A legacy complete.`,
+                detail:   `The franchise reached Dynasty status and won the championship in ${seasonName(s.seasonNum || 1)}. A legacy complete.`,
                 playerId: null,
                 icon:     '🌟',
                 userNote: '',
@@ -3559,7 +3560,7 @@ function _runOffseasonStep(step, atMs) {
       } else if (ev.facts.length) {
         StateManager.mutate(s => {
           s.activityFeed = pruneActivityFeed([...(s.activityFeed || []), buildActivityFeedEntry('coaching', s.userTeam.abbr,
-            `Staff review — ${c.name}, ${Coach.ROLE_INFO[role].title}: ${ev.facts[0]}. Signed through season ${(c.contractExpiry || 2) - 1}.`, atMs)]);
+            `Staff review — ${c.name}, ${Coach.ROLE_INFO[role].title}: ${ev.facts[0]}. Signed through ${seasonName((c.contractExpiry || 2) - 1)}.`, atMs)]);
         });
       }
     }
@@ -3659,7 +3660,7 @@ function _runOffseasonStep(step, atMs) {
     events.push({ type: 'PHASE', to: PHASE.SPRING_TRAINING });
     StateManager.mutate(s => {
       s.activityFeed = pruneActivityFeed([...(s.activityFeed || []),
-        buildActivityFeedEntry('milestone', s.userTeam.abbr, `Spring training opens — Season ${s.seasonNum}`, atMs)]);
+        buildActivityFeedEntry('milestone', s.userTeam.abbr, `Spring training opens — ${seasonName(s.seasonNum)}`, atMs)]);
     });
     // r147 promises for "next spring": the staff remembers, the boosters come back.
     CardEngine.keepPromises('spring', atMs + 10 * 3600_000);

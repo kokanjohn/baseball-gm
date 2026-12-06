@@ -10,6 +10,7 @@
  * line is drawn as steps: flat until the moment it changed.
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import { teamRating } from '../../engine/RosterEngine.js';
 
 const W = 340, H = 190;                       // viewBox; scales to the sheet width
@@ -67,7 +68,7 @@ function _chart(pts) {
     if (pts[i].s !== pts[i - 1].s) {
       const sx = x(pts[i].t);
       seasons += `<line x1="${sx}" x2="${sx}" y1="${PAD.t - 6}" y2="${H - PAD.b}" class="rh-season"/>`
-              +  `<text x="${sx + 4}" y="${PAD.t - 9}" class="rh-axis">Season ${pts[i].s}</text>`;
+              +  `<text x="${sx + 4}" y="${PAD.t - 9}" class="rh-axis">${seasonName(pts[i].s)}</text>`;
     }
   }
 
@@ -171,7 +172,7 @@ function _wireCrosshair(pts, c) {
     line.setAttribute('x1', cx); line.setAttribute('x2', cx);
     dot.setAttribute('cx', cx); dot.setAttribute('cy', cy);
     tip.style.display = '';
-    tip.innerHTML = `<div class="rh-tip-v">${p.r}</div><div class="rh-tip-d">${_dayYear(t)} · Season ${p.s}</div>`;
+    tip.innerHTML = `<div class="rh-tip-v">${p.r}</div><div class="rh-tip-d">${_dayYear(t)} · ${seasonName(p.s)}</div>`;
     const px = (cx / W) * box.width;
     tip.style.left = `${Math.max(0, Math.min(box.width - tip.offsetWidth, px - tip.offsetWidth / 2))}px`;
   };

@@ -14,6 +14,7 @@
  */
 import { PHASE, GAME_STATUS } from '../data/constants.js';
 import { baseballYear } from './PlayerFactory.js';
+import { seasonOfYear } from './Seasons.js';   // r342 §122.243 the league's count
 
 const _played = (s) => (s?.g || 0) > 0 || (s?.ab || 0) > 0 || (s?.outs || 0) > 0 || (s?.ip || 0) > 0;
 
@@ -22,10 +23,14 @@ function _everyone(state) {
   return Object.values(state?.players || {});
 }
 
-/** The seasons on the record, latest first. */
+/**
+ * The seasons on the record the picker offers, latest first: from the one before the GM's first on (r342 §122.243:
+ * one more each time a season ends; never back through the league's history, which reached 15 seasons).
+ */
 export function pastYears(state) {
+  const first = (Number.isFinite(state?.baseYear) ? state.baseYear : baseballYear(state)) - 1;
   const ys = new Set();
-  for (const p of _everyone(state)) for (const e of p?.seasonLog || []) if (e?.stats && Number.isFinite(e.year)) ys.add(e.year);
+  for (const p of _everyone(state)) for (const e of p?.seasonLog || []) if (e?.stats && Number.isFinite(e.year) && e.year >= first) ys.add(e.year);
   return [...ys].sort((a, b) => b - a);
 }
 
@@ -51,18 +56,19 @@ export function statSources(state) {
   const inSeason = !!phase && ![PHASE.SETUP, PHASE.SPRING_TRAINING, PHASE.OFFSEASON].includes(phase);
   const past = pastYears(state).filter(y => !inSeason || y < year);
   const options = [];
-  if (inSeason) options.push({ key: 'season', label: String(year) });
-  if (inSeason || (spring && firstSpringDayDone(state))) options.push({ key: 'spring', label: `${year} Spring` });
-  for (const y of past) if (!(inSeason && y === year)) options.push({ key: `y:${y}`, label: String(y) });
+  const name = (y) => `Season ${seasonOfYear(state, y)}`;   // r342 §122.243 "Season 21", never a calendar year
+  if (inSeason) options.push({ key: 'season', label: name(year) });
+  if (inSeason || (spring && firstSpringDayDone(state))) options.push({ key: 'spring', label: `${name(year)} Spring` });
+  for (const y of past) if (!(inSeason && y === year)) options.push({ key: `y:${y}`, label: name(y) });
   let auto;
   if (inSeason) auto = 'season';
   else if (spring) auto = firstSpringDayDone(state) ? 'spring' : (past[0] != null ? `y:${past[0]}` : null);
   else {   // the winter: this season's line until it's on the record, then the record
     const live = _everyone(state).some(p => _played(p?.stats));
-    if (live && !options.some(o => o.key === 'season')) options.unshift({ key: 'season', label: String(year) });
+    if (live && !options.some(o => o.key === 'season')) options.unshift({ key: 'season', label: name(year) });
     auto = live ? 'season' : (past[0] != null ? `y:${past[0]}` : null);
   }
-  if (!options.length && auto == null) { options.push({ key: 'season', label: String(year) }); auto = 'season'; }
+  if (!options.length && auto == null) { options.push({ key: 'season', label: name(year) }); auto = 'season'; }
   return { options, auto: auto ?? options[0].key };
 }
 

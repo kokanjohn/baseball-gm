@@ -174,6 +174,7 @@ function _groupGames(schedule, gameIdx, phase, state) {
   }
 
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const FULL_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
   // Current month key — used to default open state
   const currentGame    = schedule[gameIdx];
@@ -181,7 +182,7 @@ function _groupGames(schedule, gameIdx, phase, state) {
 
   for (const [mo, games] of Object.entries(byMonth).sort()) {
     const [year, month] = mo.split('-');
-    const label         = `${MONTHS[parseInt(month) - 1]} ${year}`;
+    const label         = FULL_MONTHS[parseInt(month) - 1];   // r342 §122.243 no calendar year: the month alone
     const hasCurrent    = games.some(g => schedule.indexOf(g) === gameIdx);
     const wins          = games.filter(g => g._committed && g.result === 'win').length;
     const losses        = games.filter(g => g._committed && g.result === 'loss').length;

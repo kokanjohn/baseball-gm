@@ -15,7 +15,8 @@ import { statSources, statsFor, firstSpringDayDone, pastYears } from '../../engi
 import { baseballYear } from '../../engine/PlayerFactory.js';
 import { impOfStats } from '../../engine/IMPEngine.js';
 import { isRookie } from '../../ui/formatters.js';
-import { PHASE } from '../../data/constants.js';
+import { PHASE, LEAGUE_SEASONS_BEFORE } from '../../data/constants.js';
+import { leagueSeason, seasonName, seasonOfEntry } from '../../engine/Seasons.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? `\n        ${info}` : ''}`); };
@@ -40,6 +41,27 @@ console.log('Spring');
   const b = statSources(SM.get());
   check(`every game of the first spring day final: this spring, marked (${b.options.find(o => o.key === b.auto)?.label})`, firstSpringDayDone(SM.get()) && b.auto === 'spring' && /Spring/.test(b.options.find(o => o.key === 'spring')?.label || ''));
   check('the seasons on the record are choices too', past.every(y => b.options.some(o => o.key === `y:${y}`)));
+}
+
+console.log('The league\'s count (r342 §122.243)');
+{
+  const st1 = SM.get();
+  const b = statSources(st1);
+  check(`the picker names seasons by the league's count, never a year (${b.options.map(o => o.label).join(', ')})`,
+        b.options.every(o => /^Season \d+( Spring)?$/.test(o.label)) && b.options.some(o => o.label === `Season ${leagueSeason(1)} Spring`));
+  check(`it starts with the season before the GM's first, and only that (${past.join(', ')})`, past.length === 1 && past[0] === year - 1
+        && b.options.filter(o => o.key.startsWith('y:')).length === 1 && b.options.some(o => o.label === `Season ${leagueSeason(0)}`));
+  check(`the GM's first season is Season ${LEAGUE_SEASONS_BEFORE + 1}`, leagueSeason(1) === LEAGUE_SEASONS_BEFORE + 1 && seasonName(1) === `Season ${LEAGUE_SEASONS_BEFORE + 1}`);
+  // a season played: one more on the list
+  const pid = Object.keys(st1.players)[0];
+  SM.mutate(s => { s.seasonNum = 2; s.players[pid].seasonLog = [...(s.players[pid].seasonLog || []), { season: 1, year, stats: { g: 10, ab: 30, h: 9 } }]; });
+  const yrs2 = pastYears(SM.get());
+  check(`a season later, it adds that season, one a year (${yrs2.join(', ')})`, yrs2.length === 2 && yrs2[0] === year && yrs2[1] === year - 1);
+  SM.mutate(s => { s.seasonNum = 1; s.players[pid].seasonLog = s.players[pid].seasonLog.slice(0, -1); });
+  // the oldest career on the record still falls in Season 1 or later
+  let oldest = Infinity;
+  for (const p of Object.values(SM.get().players)) for (const e of p.seasonLog || []) oldest = Math.min(oldest, seasonOfEntry(SM.get(), e) ?? Infinity);
+  check(`every career on the record falls in Season 1 or later (the oldest: Season ${oldest})`, oldest >= 1);
 }
 
 console.log('The regular season');

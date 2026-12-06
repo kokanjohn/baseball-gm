@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from '../Seasons.js';   // r342 §122.243 the league's count
 import { composeText } from '../MessageParts.js';   // r317 §122.212
 import { withHistory } from '../MessageHistory.js';   // r325 §122.225 the last roster need (a follow-up, not a repeat)
 import * as StateManager from '../../store/StateManager.js';
@@ -741,9 +742,9 @@ function _lastLine(p) {
   const e = (p?.seasonLog || []).filter(x => x?.stats).at(-1);
   if (!e) return p?.origin === 'overseas' ? 'played overseas' : p?.origin === 'independent' ? 'independent ball' : p?.origin === 'rookie' ? 'rookie' : null;
   const s = e.stats;
-  if (['SP', 'RP'].includes(p.pos)) return s.ip >= 5 ? `${e.year}: ${(9 * (s.er || 0) / s.ip).toFixed(2)} ERA in ${Math.round(s.ip)} innings` : null;
+  if (['SP', 'RP'].includes(p.pos)) return s.ip >= 5 ? `Season ${seasonOfEntry(null, e)}: ${(9 * (s.er || 0) / s.ip).toFixed(2)} ERA in ${Math.round(s.ip)} innings` : null;
   if (!(s.ab >= 20)) return null;
-  return `${e.year}: ${_f3((s.h || 0) / s.ab)}, ${s.hr || 0} HR in ${s.ab} AB`;
+  return `Season ${seasonOfEntry(null, e)}: ${_f3((s.h || 0) / s.ab)}, ${s.hr || 0} HR in ${s.ab} AB`;
 }
 
 

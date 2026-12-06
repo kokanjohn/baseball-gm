@@ -2222,6 +2222,13 @@ export const FA_TRIM_SCOUTED_KEEP_MS = 60 * 86_400_000; // §122.14 a player the
 // (engine/LeagueHistory.js). Ratings are relative to the league level (rel).
 // The run/RBI/steal/earned-run rates were fit to a full simulated season.
 // ─────────────────────────────────────────────────────────────
+/**
+ * r342 §122.243 the league's seasons before the GM arrives: the GM's first season is Season (this + 1), and every
+ * season is shown by the league's count (engine/Seasons.js), never by a calendar year. 20 covers the deepest record
+ * a player can carry (HISTORY.firstAge 20 to RETIREMENT_AGE_HARD 38), so nobody's career starts before Season 1.
+ */
+export const LEAGUE_SEASONS_BEFORE = 20;
+
 export const HISTORY = Object.freeze({
   firstAge:     20,      // nobody played in the league younger
   walkMod:      1.1,     // the game walks a little more than the bare model (tired arms, nerves): measured

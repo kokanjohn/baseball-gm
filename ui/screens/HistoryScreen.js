@@ -22,6 +22,7 @@
  *   closeHistory();  // dismisses
  */
 
+import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import * as StateManager from '../../store/StateManager.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -175,7 +176,7 @@ function _renderSeasons(history, state) {
   return seasons.map(seasonNum => {
     const entries   = bySeason[seasonNum];
     const teamName  = `${state.userTeam?.city || ''} ${state.userTeam?.nickname || ''}`.trim();
-    const label     = `Season ${seasonNum}`;
+    const label     = seasonName(seasonNum);
     const subLabel  = _getSeasonSubLabel(entries);
 
     return `

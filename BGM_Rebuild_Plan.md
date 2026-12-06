@@ -18516,3 +18516,32 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - A display change only, so the engine and records are untouched. Ran: `node --check`, check-version, check-support-staff, check-gm-connections, and test-rename-everywhere-ui, test-team-roster-ui and test-settings-newteam-ui.
 
 **App:** `tfo-v2-r341`.
+
+---
+
+## §122.243 — r342: the league counts its seasons; no calendar years anywhere (the user's choice, Dec 6)
+
+**Why:** a team can start on any day of a real year, so naming a season "2026" didn't fit. The user chose (A) one season number for the whole league, counted the league's way, everywhere, with every season of a career kept.
+
+**The count** (engine/Seasons.js, pure; `LEAGUE_SEASONS_BEFORE` 20):
+- The league has 20 seasons behind it when the GM arrives, so the GM's first season is **Season 21**. The deepest record a player carries (LeagueHistory: from age 20, nobody past 38) always falls in Season 1 or later; a new game's oldest is around Season 6.
+- Inside, nothing changes: `seasonNum` counts the GM's seasons from 1, and the baseball calendar keeps its years for dates and ages. Only what's shown goes through `leagueSeason`, `seasonName` ("Season 21"), `seasonShort` ("S21") and `seasonOfEntry` / `seasonOfYear` (a record line, or a year, to the league's number).
+
+**Shown by the league's count now:**
+- The header ("S21 · Spring Training"), Settings' season, Franchise History, the save-slot cards, the offseason card, Finances history, the rating history chart, and a staff sheet's "Since" and "Through".
+- The player card's career table ("Season" column: S20, S19, …).
+- The Team table's last-season header ("Season 20") and row mark ("S20"), and League's team sheet mark.
+- League → Players' picker ("Season 21 Spring", "Season 20"). It now starts with only the season before the GM's first, and gains one each time a season ends; the league's history is never offered.
+- Contracts: the deal sheet ("Signed through Season 23"), the offseason contract messages, and staff reviews ("through Season 22").
+- Message text: the season-final and championship feed lines, the tier line, the roster messages' stat line ("Season 20: .251, 20 HR in 482 AB"), and rivalry history ("the Season 9 division series"; the made-up past now 2–18 seasons back, so it's never before Season 1).
+- The Schedule's month headers read the month alone ("March"). The Debug screen keeps the internal numbers.
+
+**Checks:**
+- check-stat-years (16): the picker's names, one past season at first, one more a season later, the GM's first season 21, every career at Season 1 or later.
+- test-age-years-ui and test-deal-sheet-ui now expect the league's count and no year.
+- A sweep of the Dashboard, Team, League, Schedule and a player card found no calendar year.
+- All 128 `check-*.mjs` pass. The records were kept again: only wording changed (the rivalry history names seasons).
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 69 of 69.
+
+**App:** `tfo-v2-r342`.

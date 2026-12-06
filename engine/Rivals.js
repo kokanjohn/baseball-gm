@@ -16,6 +16,7 @@
  * text }] }. Never a number on a screen: felt in the messages, the deals and the calls (the user's choice).
  * PURE: no StateManager.
  */
+import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from './Seasons.js';   // r342 §122.243 the league's count
 import { PAST, MADE, RIVAL } from '../data/rivals.js';
 import { dice, diceSeed } from './Dice.js';
 import { ballDate } from './BallDate.js';
@@ -48,7 +49,7 @@ export function pastOf(state) {
   const y0 = baseYear(state);
   const grudgeKinds = shuffle(PAST.grudge, rand);
   const names = shuffle(PAST.oldNames, rand);
-  const fill = (m) => ({ kind: m.kind, sting: m.sting, text: m.text.replace('{year}', String(y0 - 2 - Math.floor(rand() * 25))).replace('{old_name}', names.pop() || 'an old star') });
+  const fill = (m) => ({ kind: m.kind, sting: m.sting, text: m.text.replace('{year}', `Season ${seasonOfYear(state, y0 - 2 - Math.floor(rand() * 17))}`)   /* (r342 §122.243 the league's count; 2–18 seasons back, never before Season 1) */.replace('{old_name}', names.pop() || 'an old star') });
   const out = [];
   if (arch) out.push({ teamId: arch.id, role: 'arch', moments: [fill(grudgeKinds.pop()), fill(grudgeKinds.pop())] });
   for (const g of grudges.filter(Boolean)) out.push({ teamId: g.id, role: 'grudge', moments: [fill(grudgeKinds.pop())] });
