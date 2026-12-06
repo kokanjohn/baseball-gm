@@ -55,6 +55,11 @@ const t = await page.evaluate(() => [...document.querySelectorAll('.ol-tile')].m
   top: Math.round(el.getBoundingClientRect().top), bottom: Math.round(el.getBoundingClientRect().bottom) })));
 console.log(t.map(x => `    ${x.day} ${x.where ? `(${x.where}) ` : ''}${x.hi}/${x.lo} ${x.pct}`).join('\n'));
 check(`ten days, starting today (${t.length})`, t.length === 10 && t[0].day === 'Today');
+// r344 §122.245 the other days by their date on the baseball calendar ("3/15"), in order, never a weekday
+{ const ds = t.slice(1).map(x => x.day);
+  const md = ds.map(x => x.match(/^(\d{1,2})\/(\d{1,2})$/));
+  check(`the other days by date: ${ds.join(', ')}`, md.every(Boolean) && !ds.some(x => /mon|tue|wed|thu|fri|sat|sun/i.test(x))
+        && md.every((m, i) => i === 0 || (+m[1] * 100 + +m[2]) > (+md[i - 1][1] * 100 + +md[i - 1][2]))); }
 check('each: a large icon, the high and low, the chance of rain', t.every(x => x.icon && x.iconW >= 44 && /^-?\d+°$/.test(x.hi) && /^-?\d+°$/.test(x.lo) && /^\d+%$/.test(x.pct)));
 check('two rows of five, all on screen at once', new Set(t.map(x => x.top)).size === 2 && Math.max(...t.map(x => x.bottom)) <= 800);
 const hdr = await page.evaluate(() => ({ k: document.querySelector('.ol-kicker')?.textContent, c: document.querySelector('.ol-city')?.textContent }));

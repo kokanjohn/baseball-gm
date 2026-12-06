@@ -88,7 +88,9 @@ async function _fill(overlay, state, map) {
     const here = games.filter(g => g.date === day.dateIso && venueOf(g) === v);
     const d = here.length ? withinDay(day, await Promise.all(here.map(g => gameForecastFor(state, g, now)))) : day;
     if (!tile.isConnected) return;
-    const when = i === 0 ? 'Today' : new Date(d.dayStartMs + 12 * 3_600_000).toLocaleDateString([], { weekday: 'short' });
+    // r344 §122.245 the date on the baseball calendar ("3/15"), as the schedule dates it; not a weekday
+    const [, mo, dy] = String(day.dateIso || '').split('-');
+    const when = i === 0 ? 'Today' : (mo && dy ? `${+mo}/${+dy}` : new Date(d.dayStartMs + 12 * 3_600_000).toLocaleDateString([], { weekday: 'short' }));
     const away = v !== 'user';
     const wet = d.chance >= 30;
     tile.classList.remove('ol-wait');

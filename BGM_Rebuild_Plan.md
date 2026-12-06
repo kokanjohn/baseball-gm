@@ -18556,3 +18556,18 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - A display change only, so the engine and records are untouched. Ran: `node --check`, check-version, check-support-staff, check-gm-line, and all 69 screen tests.
 
 **App:** `tfo-v2-r343`.
+
+---
+
+## §122.245 — r344: the 10-day outlook by date (the user's ask, Dec 6)
+
+- The outlook sheet's first tile still reads "Today". The other nine are dated on the baseball calendar, the way the schedule dates its games ("3/15", "3/16", …), not by weekday ("MON"). The date comes from each day's `dateIso`, the same date that matches a game to its day.
+- test-outlook-ui: the nine dates in order, no weekday.
+- **Weekdays shown elsewhere, left as they are for now (asked):** these are the real weekdays of live play, not baseball dates.
+  - The Team screen's next-game time ("Mon 7:05 PM").
+  - A message's "Due Mon 7:05 PM".
+  - The radar's time label.
+  - Message wording through When.js ("Camp opens Thursday", "the game Tuesday").
+- A display change only. Ran: `node --check`, check-version, check-weather-screens, and the outlook, weather, forecast, away-weather, weather-screens, dashboard-radar and radar-sheet screen tests.
+
+**App:** `tfo-v2-r344`.
