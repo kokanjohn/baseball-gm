@@ -29,7 +29,7 @@ import { statSources, statsFor, validSource } from '../../engine/StatYears.js'; 
 import { openSignSheet } from '../components/SignSheet.js';
 import {
   formatRecord, formatGB, formatOVR,
-  formatERA, formatAVG, formatStreak, formatOPS, opsOf, formatAge, rookieMark,
+  formatERA, formatAVG, formatStreak, formatOPS, opsOf, formatAge,
 } from '../formatters.js';
 import { baseballYear } from '../../engine/PlayerFactory.js';   // r339 §122.240 the age, by the season
 import { openPlayerCard } from '../components/PlayerCard.js';
@@ -607,7 +607,7 @@ function _renderPlayers(state) {
       <div class="lp-row ${isUser ? 'user-player-row' : ''}" data-player="${p.id}">
         <div class="lp-td-name">
           <div class="lp-name-block">
-            <div class="lp-name-line">${isStarred(state, p.id) ? _STAR : ''}${_escape(p.name)}${rookieMark(p)}${p.onWaivers ? ` <span class="lp-wv-left" title="Time left on waivers">${_waiverLeft(p)}</span>` : ''}${p.group === 'freeAgent' && FaWatch.isWatched(state, p.id, Date.now()) ? ' <span class="lp-wv-left">Watching</span>' : ''}</div>
+            <div class="lp-name-line">${isStarred(state, p.id) ? _STAR : ''}${_escape(p.name)}${p.onWaivers ? ` <span class="lp-wv-left" title="Time left on waivers">${_waiverLeft(p)}</span>` : ''}${p.group === 'freeAgent' && FaWatch.isWatched(state, p.id, Date.now()) ? ' <span class="lp-wv-left">Watching</span>' : ''}</div>
             <div class="lp-name-sub">${_escape(teamAbbr)} · ${posLabel(p)} · ${formatAge(p.dob, baseballYear(state))}${dtd}</div>
           </div>
           <div class="lp-ovr"><span class="rating-num ${_lpOvrClass(p.ovr)}">${formatOVR(p.ovr)}</span></div>

@@ -1,5 +1,6 @@
 // r339 §122.240 (the user's ask, Dec 5):
-//   - the age in the grey line on the Team and League rows, and a small "R" beside a rookie's name;
+//   - the age in the grey line on the Team and League rows (r343: "PP" beside the next starter; a rookie shown at the
+//     top of their card, not on the rows);
 //   - League → Players: no "'25 stats" in the grey line; a season picker at the right of Batters / Pitchers,
 //     last season until the first spring day is over, then this spring (marked), and it switches the numbers;
 //   - Schedule → Scores: opens on today, labeled "Today"; every game row the same height, a time or a score.
@@ -45,10 +46,29 @@ const team = await page.evaluate((rookie) => {
   const subs = rows.map(r => r.querySelector('.tr-sub')?.textContent || '');
   const rk = rows.find(r => r.querySelector('.tr-name-line')?.textContent.includes(rookie));
   return { n: rows.length, aged: subs.filter(s => /(^|· )\d{2}( ·|$)/.test(s)).length, sample: subs.slice(0, 3),
-           rookie: !!rk?.querySelector('.rookie-mark'), marks: document.querySelectorAll('.tr-row .rookie-mark').length };
+           rookieRow: rk?.querySelector('.tr-name-line')?.textContent.trim(), rkId: rk?.dataset.player,
+           pp: [...document.querySelectorAll('.tr-row .name-mark')].map(e => ({ t: e.textContent, sub: e.closest('.tr-row')?.querySelector('.tr-sub')?.textContent || '' })),
+           nexts: [...document.querySelectorAll('.tr-row .tr-sub')].filter(e => /\bNext\b/.test(e.textContent)).length };
 }, facts.rookie);
 check(`Team: the age in every row's grey line (${team.aged} of ${team.n}: "${team.sample.join('" / "')}")`, team.n > 10 && team.aged === team.n);
-check(`Team: an "R" beside the rookie (${facts.rookie}; ${team.marks} on the club)`, team.rookie && team.marks >= 1);
+// r343 §122.244 no "R" on the rows; "PP" beside the next starter, in place of "Next"
+check(`Team: no rookie mark on the rows ("${team.rookieRow}")`, team.rookieRow === facts.rookie);
+check(`Team: "PP" beside the next starter only, and no "Next" (${JSON.stringify(team.pp)})`, team.pp.length === 1 && team.pp[0].t === 'PP' && /^SP\b/.test(team.pp[0].sub) && team.nexts === 0);
+// the rookie's card says so at the top
+await page.evaluate((id) => document.querySelector(`.tr-row[data-player="${id}"]`)?.click(), team.rkId); await page.waitForTimeout(700);
+const card = await page.evaluate(() => { const b = document.querySelector('.pc-rookie'); const id = document.querySelector('.pc-identity');
+  return { text: b?.innerText.replace(/\s+/g, ' ').trim(), top: !!b && !!id && (b.compareDocumentPosition(id) & Node.DOCUMENT_POSITION_FOLLOWING) > 0 }; });
+check(`the rookie's card: "${card.text}" at the top`, /^ROOKIE First season in the league$/i.test(card.text || '') && card.top);
+await page.screenshot({ path: `${out}/rookie-card.png` });
+await page.evaluate(() => document.querySelector('.pc-close, .sheet-close, [data-close], .modal-close')?.click()); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+// a veteran's card doesn't
+const vet = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); const F = await import('/baseball-gm/ui/formatters.js');
+  return SM.get().userTeam.rosterIds.find(id => !F.isRookie(SM.get().players[id])); });
+await page.evaluate(() => { document.querySelectorAll('.pc-overlay, .player-card-overlay, #player-card-overlay').forEach(e => e.remove()); });
+await page.evaluate((id) => document.querySelector(`.tr-row[data-player="${id}"]`)?.click(), vet); await page.waitForTimeout(700);
+check('a veteran\'s card: no rookie banner', await page.evaluate(() => !document.querySelector('.pc-rookie') && !!document.querySelector('.pc-identity')));
+await page.evaluate(() => { document.querySelectorAll('.pc-overlay, .player-card-overlay, #player-card-overlay').forEach(e => e.remove()); });
+await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 await page.screenshot({ path: `${out}/age-team.png` });
 
 // ── League → Players ──
@@ -62,13 +82,13 @@ const lg = await page.evaluate(() => {
   return { inRow: !!sel && row1.contains(sel), right: s && Math.abs(r1.right - s.right) < 24, value: sel?.value,
            label: sel?.selectedOptions[0]?.textContent, opts: [...(sel?.options || [])].map(o => o.textContent),
            stats: subs.some(t => /'\d\d stats/.test(t)), aged: subs.filter(t => / · \d{2}($| ·)/.test(t)).length, n: subs.length,
-           rookies: document.querySelectorAll('.lp-row .rookie-mark').length, first: subs[0] };
+           marks: document.querySelectorAll('.lp-row .name-mark').length, first: subs[0] };
 });
 check(`League: the season picker in the Batters / Pitchers row, at the right (${lg.label})`, lg.inRow && lg.right);
 // r342 §122.243 the league's count, and only the season before the GM's first
 check(`before the first spring day is over: last season, the only one (${lg.label}; ${lg.opts.join(', ')})`, lg.label === `Season ${facts.season - 1}` && lg.opts.length === 1 && !lg.opts.some(o => /Spring|\b2\d{3}\b/.test(o)));
 check(`no "'25 stats" in the grey line; the age instead ("${lg.first}", ${lg.aged} of ${lg.n})`, !lg.stats && lg.n > 20 && lg.aged === lg.n);
-check(`rookies marked "R" (${lg.rookies})`, lg.rookies > 0);
+check(`League: no marks beside the names (${lg.marks})`, lg.marks === 0);
 const firstCell = async () => page.$eval('.lp-row .lp-td:not(.lp-td-add):not(.lp-td-mkt)', e => e.textContent.trim());
 const before = await firstCell();
 // (one season to pick: compare the numbers with this spring's further down)

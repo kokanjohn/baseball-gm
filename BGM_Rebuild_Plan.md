@@ -18545,3 +18545,14 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 69 of 69.
 
 **App:** `tfo-v2-r342`.
+
+---
+
+## §122.244 — r343: "PP" for the next starter; a rookie shown on the card, not the rows (the user's ask, Dec 6)
+
+- **"PP", the probable pitcher:** the rotation's next starter gets a small blue outlined "PP" beside the name on the Team screen (`formatters.ppMark`, `.name-mark`, the look the rookie "R" had). It replaces the green "Next" in the grey line.
+- **Rookies:** the "R" is gone from the Team and League rows. A rookie's player card opens with a banner at the top: a solid blue "ROOKIE" tag and "First season in the league" (`.pc-rookie`, by `isRookie`). A veteran's card has none.
+- **Tests:** test-age-years-ui has no mark on the rows, PP beside the next starter only, no "Next", the banner at the top of a rookie's card and none on a veteran's. test-team-roster-ui finds the next starter by "PP".
+- A display change only, so the engine and records are untouched. Ran: `node --check`, check-version, check-support-staff, check-gm-line, and all 69 screen tests.
+
+**App:** `tfo-v2-r343`.

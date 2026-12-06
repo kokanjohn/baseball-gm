@@ -193,9 +193,12 @@ export function formatAge(dob, seasonYear = null) {
 export function isRookie(p) {
   return !!p && !(p.seasonLog || []).some(e => (e?.stats?.g || 0) > 0);
 }
-/** r339 §122.240 the small "R" beside a rookie's name (Team and League rows). */
-export function rookieMark(p) {
-  return isRookie(p) ? ' <span class="rookie-mark" title="Rookie: first season in the league" aria-label="Rookie">R</span>' : '';
+/**
+ * r343 §122.244 the small mark beside a name: "PP", the probable pitcher (the rotation's next starter, Team rows).
+ * (r339's rookie "R" moved to the player card's top, r343.)
+ */
+export function ppMark() {
+  return ' <span class="name-mark" title="Probable pitcher: starts the next game" aria-label="Probable pitcher">PP</span>';
 }
 
 /**

@@ -30,7 +30,7 @@ import { wearToday } from '../../engine/DevelopmentEngine.js';
 import { statusOf } from '../../engine/PlayerStatus.js';   // r252 §122.131
 import { lastSeasonIMP } from '../../engine/IMPEngine.js';
 import * as Finance from '../../engine/FinanceEngine.js';
-import { formatMoney, formatOVR, formatAge, formatSalary, formatOPS, rookieMark } from '../formatters.js';
+import { formatMoney, formatOVR, formatAge, formatSalary, formatOPS, ppMark } from '../formatters.js';
 import { PLAYER_GROUP, ROSTER_LIMITS, PHASE, POSITION_RULES, LINEUP_PLAN } from '../../data/constants.js';
 import { clockNow } from '../../engine/Clock.js';   // r239 §122.118
 import { eligibleSlotsFor, moveOptions, tradedAway, managerFillAt, managerFillsNow, nextLineupGame,
@@ -575,7 +575,7 @@ function _row(state, p, slot, imp, { first = false, il = false, coming = null, o
     if (!pitcher) for (const [x, n] of Object.entries(p.positions?.starts || {})) {
       if (x !== 'DH' && n > 0 && !eligibleAt(p).includes(x)) subBits.push(`<span class="tr-learn">${x} ${n}/10</span>`);
     }
-    if (next) subBits.push('<span class="tr-next" title="Starts the next game">Next</span>');
+    // (r343 §122.244 the next starter: "PP" beside the name, not "Next" in the grey line)
     const cn = _contractNote(p);
     if (cn) subBits.push(cn.replace(/^ · /, ''));
     if (shown.year && _rowMarksYear(state, p)) subBits.push(`<span class="tr-ly">S${shown.year}</span>`);
@@ -585,7 +585,7 @@ function _row(state, p, slot, imp, { first = false, il = false, coming = null, o
       <div class="tr-fz">
         <div class="tr-slot${off ? ' tr-oop' : ''}">${slot}${off ? `<button type="button" class="tr-oop-mark" data-oop="${off}" aria-label="Out of position">!</button>` : ''}</div>
         <div class="tr-name">
-          <div class="tr-name-line">${_escape(p.name)}${rookieMark(p)}</div>
+          <div class="tr-name-line">${_escape(p.name)}${next ? ppMark() : ''}</div>
           <div class="tr-sub">${subBits.join(' · ')}</div>
         </div>
         <div class="tr-wearc">${_wearCell(p)}</div>
@@ -1494,7 +1494,6 @@ function _injectCSS() {
     .tr-imp{font-size:10px;font-weight:800;color:var(--muted);}
     .tr-imp-pos{color:#22C55E;} .tr-imp-neg{color:var(--danger);}
     .tr-pend{color:var(--warning,#f5a524);font-weight:700;}
-    .tr-next{color:#22C55E;font-weight:700;}
     .tr-coming .tr-name-line{color:var(--soft);}
     .tr-hurt{color:var(--danger);} .tr-warn{color:#fbbf24;}
     .tr-stat{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid currentColor;background:transparent;font:inherit;font-size:10px;font-weight:800;line-height:14px;vertical-align:1px;}

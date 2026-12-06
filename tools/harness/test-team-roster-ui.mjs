@@ -67,7 +67,7 @@ const read = () => page.evaluate(() => {
     title: b.querySelector('.tr-title span')?.textContent, season: b.querySelector('.tr-season')?.textContent,
     head: [...b.querySelectorAll('.tr-head .tr-td')].map(x => x.textContent),
     rows: [...b.querySelectorAll('.tr-row')].map(r => ({ slot: r.querySelector('.tr-slot')?.textContent, name: r.querySelector('.tr-name-line')?.textContent,
-      sub: r.querySelector('.tr-sub')?.textContent, move: r.querySelector('.tr-move')?.textContent, disabled: !!r.querySelector('.tr-move')?.disabled,
+      sub: r.querySelector('.tr-sub')?.textContent, pp: r.querySelector('.name-mark')?.textContent === 'PP', move: r.querySelector('.tr-move')?.textContent, disabled: !!r.querySelector('.tr-move')?.disabled,
       player: r.dataset.player || null, empty: r.classList.contains('tr-empty'), ovr: +(r.querySelector('.tr-ovr')?.textContent) || 0 })),
   }));
   return { blocks, groups: document.querySelectorAll('[data-group]').length, text: document.getElementById('team-content')?.innerText || '' };
@@ -100,7 +100,7 @@ check('pitchers: SP ×5, then RP, the bench, the IL — no numbered turns or rol
       Pt.rows.map(r => r.slot).join(' '));
 check('the rotation and the bullpen are each sorted by OVR, highest first', spRows.length === 5 && desc(spRows) && rpRows.length >= 4 && desc(rpRows),
       JSON.stringify({ sp: spRows.map(r => r.ovr), rp: rpRows.map(r => r.ovr) }));
-check('who starts next is still marked', Pt.rows.slice(0, 5).filter(r => /Next/.test(r.sub || '')).length === 1, Pt.rows.slice(0, 5).map(r => r.sub).join(' | '));
+check('who starts next is still marked (r343: "PP" beside the name)', Pt.rows.slice(0, 5).filter(r => r.pp).length === 1, Pt.rows.slice(0, 5).map(r => r.sub).join(' | '));
 const ilRow = Pt.rows.find(r => r.player === made.rp);
 check('the injured reliever is on the IL with the injury and when, MOVE greyed out', ilRow?.slot === 'IL' && ilRow.disabled && /elig|TBD|season|cleared/i.test(ilRow.sub), JSON.stringify(ilRow));
 check('the bullpen spot the injury opened waits as "Empty"', Pt.rows.some(r => r.empty && r.slot === 'RP'), Pt.rows.map(r => r.slot + (r.empty ? '*' : '')).join(' '));

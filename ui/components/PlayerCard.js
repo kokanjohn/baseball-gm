@@ -29,7 +29,7 @@ import { statusOf } from '../../engine/PlayerStatus.js';   // r253 §122.132
 import { historyOf } from '../../engine/PlayerLog.js';
 import * as When from '../../engine/When.js';
 import * as FreeAgency from '../../engine/FreeAgency.js';
-import { formatOVR, formatAge, formatSalary, formatIMP, formatAVG, formatERA } from '../formatters.js';
+import { formatOVR, formatAge, formatSalary, formatIMP, formatAVG, formatERA, isRookie } from '../formatters.js';   // (r343 isRookie: the banner)
 import { getImpLabel, lastSeasonIMP } from '../../engine/IMPEngine.js';
 import { PHASE, PLAYER_GROUP, POSITION_RULES } from '../../data/constants.js';
 import { bullpenRoles, armStatus } from '../../engine/PitchingEngine.js';
@@ -166,6 +166,8 @@ function _renderCard(player, playerId, state) {
     : _teamName(player.teamId, state);
 
   return `
+    ${isRookie(player) ? `<!-- r343 §122.244 a rookie, at the top -->
+    <div class="pc-rookie" role="note"><span class="pc-rookie-tag">Rookie</span><span>First season in the league</span></div>` : ''}
     <!-- Identity row -->
     <div class="pc-identity">
       <div class="pc-ovr-block">
@@ -648,6 +650,10 @@ function _injectCSS() {
     .pc-trade-btn{display:block;width:100%;margin:16px 0 4px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
     .player-card-body{overflow-y:auto;padding:0 20px 32px;flex:1;min-height:0;}
     .pc-identity{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;}
+    /* r343 §122.244 a rookie, prominently at the top */
+    .pc-rookie{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border-radius:8px;
+      background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.45);color:var(--text);font-size:12px;font-weight:600;}
+    .pc-rookie-tag{background:#3b82f6;color:#fff;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:2px 7px;border-radius:4px;}
     .pc-ovr-block{text-align:center;flex-shrink:0;background:var(--surface2);
       border-radius:10px;padding:8px 12px;border:1px solid var(--border);}
     .pc-ovr-num{font-family:'Bebas Neue',sans-serif;font-size:36px;line-height:1;}
