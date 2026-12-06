@@ -18474,3 +18474,34 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 67 of 68. test-radar-frames still crashes in the test browser, as at r338.
 
 **App:** `tfo-v2-r339`.
+
+---
+
+## §122.241 — r340: the season's turn, checked (the user's question, Dec 5)
+
+**The question:** does everything turn over properly from one season to the next?
+
+**How it was checked:** three seasons with multi-season.mjs (DUMP), all 59 checks passing. Each turn's save was probed, then opened in the app.
+- Every club 0–0. Every player's season, spring and postseason lines empty, with last season on the record (330+ players). Impact scores empty.
+- A new 142-game schedule from March 14, spring first, nothing played.
+- The Dashboard header and banner read "S2 · Spring Training · G1" and "Spring Game 1, 1 of 10", at 0–0.
+
+**The roster at the turn: working as designed, no change (the user's choice once it was explained).**
+- Three days before camp, the manager's roster_need messages for any spot short of 28. At the deadline (11 PM the night before camp), the manager signs the best affordable fits himself (`MANAGER_FILL_PENALTY`: Owner Trust −2, Atmosphere −1).
+- In camp, an empty lineup or rotation slot is the GM's to fill. The manager's open-spots message says who he'll use, and he fills it from the bench an hour before the first spring game, at no cost.
+- By the first spring pitch: 28 players, nine in the lineup, five in the rotation (multi-season checks this every turn).
+
+**Fixed, found on the way:**
+1. **"A Legacy Complete" every season.** FRANCHISE_LEGEND had `triggerPhase: 'SEASON_SUMMARY'`, so `_queuePhaseMilestones` queued it at every season's end (season 1 had it after a Division Series loss).
+   - It now has no phase. PrestigeEngine's FRANCHISE_LEGEND event (Dynasty tier and a championship) queues it, once.
+   - `checkMilestone` skips one an old save left queued without `franchiseLegendFired`.
+2. **Owner Trust read "11.825"** on the Dashboard. Its meters are now whole numbers, and a real 0 shows as 0 (`?? 50`, not `|| 50`).
+3. **The Division box** read "5th" before the first season's games (the order the clubs were made in) and "–" in later seasons. It's now "–" until a regular-season game is played, every season.
+
+**Checks:**
+- **test-season-turn-ui** (new, 7): the legend screen only when earned and an old queued one skipped; whole-number meters; Division "–" at 0–0 and a place after games.
+- All 128 `check-*.mjs` pass. The records are unchanged.
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 69 of 69 (test-radar-frames ran again).
+
+**App:** `tfo-v2-r340`.

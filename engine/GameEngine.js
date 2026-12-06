@@ -1389,6 +1389,12 @@ function _applyPhase(newPhase) {
 
             // ── Franchise history: Franchise Legend ───────────────────────
             if (event.type === 'FRANCHISE_LEGEND') {
+              // r340 §122.241 its screen, now that it's earned (once)
+              const key = `FRANCHISE_LEGEND@${s.seasonNum || 1}`;
+              if (!(s.seenMilestones || []).includes(key) && MILESTONE_SCREENS.FRANCHISE_LEGEND) {
+                s.seenMilestones = [...(s.seenMilestones || []), key];
+                s.milestoneQueue = [...(s.milestoneQueue || []), { ...MILESTONE_SCREENS.FRANCHISE_LEGEND }];
+              }
               s.history = [...(s.history || []), {
                 id:       _worldId(),
                 type:     'milestone',
@@ -1483,6 +1489,8 @@ export function checkMilestone() {
   if ((StateManager.get().milestoneQueue || []).length) {
     let m = null;
     StateManager.mutate(s => { m = s.milestoneQueue.shift(); });
+    // r340 §122.241 a save from before r340 can hold the legend screen queued at a season's end without it earned
+    if (m?.id === 'FRANCHISE_LEGEND' && !StateManager.get().franchiseLegendFired) return checkMilestone();
     return m;
   }
   const state       = StateManager.get();

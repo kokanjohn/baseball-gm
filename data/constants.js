@@ -1331,7 +1331,9 @@ export const MILESTONE_SCREENS = Object.freeze({
     subtitle:     'Your name is in the record books.',
     palette:      'legend',
     icon:         '⭐',
-    triggerPhase: 'SEASON_SUMMARY',
+    // r340 §122.241 only when it's earned (Dynasty tier and a championship: PrestigeEngine's FRANCHISE_LEGEND
+    // event queues it). It had a phase, so every season's summary showed it.
+    triggerPhase: null,
     triggerGame:   null,
   },
 });

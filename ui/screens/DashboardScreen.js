@@ -552,9 +552,10 @@ function _renderDashboard(state) {
   const wins       = team.wins       || 0;
   const losses     = team.losses     || 0;
   const ties       = team.ties       || 0;
-  const morale     = team.morale     || 50;
-  const atmosphere = team.atmosphere || 50;
-  const ownerTrust = team.ownerTrust || 60;
+  // r340 §122.241 whole numbers (trust moves by fractions: it read "11.825"), and a real 0 shows as 0
+  const morale     = Math.round(team.morale     ?? 50);
+  const atmosphere = Math.round(team.atmosphere ?? 50);
+  const ownerTrust = Math.round(team.ownerTrust ?? 60);
   const phase      = state.phase;
 
   const rosterOvr   = computeRosterOvr(state);
@@ -1582,6 +1583,10 @@ function _attachListeners(state) {
 
 
 function _getDivStanding(state) {
+  // r340 §122.241 no place before a regular-season game is played (every club 0–0): the first season read "5th"
+  // (the order the clubs were made in), later seasons "–"
+  const u = state.userTeam || {};
+  if (!((u.wins || 0) + (u.losses || 0) + (u.ties || 0))) return '–';
   const standings = state.standings;
   if (!standings) return '–';
   const divKey = state.userTeam?.divisionId === 'B' ? 'B' : 'A';
