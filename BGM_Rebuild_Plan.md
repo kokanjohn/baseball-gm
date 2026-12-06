@@ -18437,3 +18437,40 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 66 of 67. test-radar-frames crashes in the test browser (`Emulation.setCPUThrottlingRate: Invalid parameters`), the same with this release's changes set aside. That's the environment's browser, not the radar; it passed at r336.
 
 **App:** `tfo-v2-r338`.
+
+---
+
+## §122.240 — r339: age and rookies on the rows; League's stats season picker; Scores opens on Today (the user's ask, Dec 5)
+
+**Age and rookies** (the simplest option, chosen; no age column or filter):
+- The age is in the grey line on the Team rows ("SS · 27"; pitchers "SP · R · 27") and on League → Players ("TEX · SS · 27"). It's the baseball age for the season (`formatAge(dob, baseballYear)`).
+- On the Team row a status mark comes before the age ("C · 3 days · 28"). The name column is narrow, and the mark is a tap target that must never be the part cut off (test-player-work-ui caught it).
+- A rookie (`formatters.isRookie`: no regular-season games in the league on the record) has a small blue "R" beside the name on both screens (`rookieMark`). That covers a first-season player from the draft, from abroad or from independent ball, until their first season is logged.
+- The R sits beside the name, not in the grey line, because a pitcher's grey line already uses "R" for the throwing hand.
+
+**League → Players: a season picker** (engine/StatYears.js, pure):
+- The "'25 stats" mark is gone from the grey line.
+- A picker sits at the right of the Batters / Pitchers row with this season, this spring, and every past season on the record.
+- Left alone, it follows the calendar (`statSources().auto`):
+  - spring, until every game of the first spring day is final (ours and every club's; `firstSpringDayDone`): last season;
+  - from then: this spring, labeled "2026 Spring" and shown in green;
+  - the regular season through the postseason: this season, from zero on opening day;
+  - the winter: the season just played, then the record once it's logged.
+- Picking another season holds it. Picking the calendar's own season, or Reset, goes back to following the calendar, so spring rolls over to the season on its own.
+- The numbers, the sort and IMP all follow the picker. Past seasons and this spring take their IMP from the line (`IMPEngine.impOfStats`); "LY" is gone from IMP.
+- League's team sheet keeps its old rule.
+
+**Schedule → Scores:**
+- It opens on today, the baseball calendar's day (`ballDate`), until midnight, games or not ("No games today."). The day reads "Today"; other days show their date. The arrows step to the nearest days with games.
+- Every game row is 40px whether it shows a time, a live score or a final, so the sheet doesn't grow between days.
+- The Scores button opens with the state as it is now (it used the screen's state from when it was drawn).
+
+**Checks:**
+- **check-stat-years** (new, 11): the calendar's season through spring and opening day, a past season's line and IMP, the rookie rule.
+- **test-age-years-ui** (new, 15): Team and League ages and R; the picker in its row, at the right, last season then this spring (green), switching the numbers; no "'25 stats"; Scores on Today with every row 40px and another day by its date.
+- Screen tests: test-weather-ui steps back through Scores to the rainout's day, which is now today and labeled "Today".
+- All 127 `check-*.mjs` pass. The records are unchanged (nothing here changes play).
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 67 of 68. test-radar-frames still crashes in the test browser, as at r338.
+
+**App:** `tfo-v2-r339`.

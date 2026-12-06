@@ -186,6 +186,19 @@ export function formatAge(dob, seasonYear = null) {
 }
 
 /**
+ * r339 §122.240 a rookie: no regular-season games in the league yet (no season on the record with a game). A rookie
+ * from the draft, a player from abroad or from independent ball in a first league season: all rookies until their
+ * first season ends (OffseasonEngine logs it).
+ */
+export function isRookie(p) {
+  return !!p && !(p.seasonLog || []).some(e => (e?.stats?.g || 0) > 0);
+}
+/** r339 §122.240 the small "R" beside a rookie's name (Team and League rows). */
+export function rookieMark(p) {
+  return isRookie(p) ? ' <span class="rookie-mark" title="Rookie: first season in the league" aria-label="Rookie">R</span>' : '';
+}
+
+/**
  * formatIP(ip)
  * Formats innings pitched to standard baseball notation.
  *   3.999 → "4.0"

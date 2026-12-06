@@ -29,7 +29,7 @@ import { wearToday } from '../../engine/DevelopmentEngine.js';
 import { statusOf } from '../../engine/PlayerStatus.js';   // r252 §122.131
 import { lastSeasonIMP } from '../../engine/IMPEngine.js';
 import * as Finance from '../../engine/FinanceEngine.js';
-import { formatMoney, formatOVR, formatAge, formatSalary, formatOPS } from '../formatters.js';
+import { formatMoney, formatOVR, formatAge, formatSalary, formatOPS, rookieMark } from '../formatters.js';
 import { PLAYER_GROUP, ROSTER_LIMITS, PHASE, POSITION_RULES, LINEUP_PLAN } from '../../data/constants.js';
 import { clockNow } from '../../engine/Clock.js';   // r239 §122.118
 import { eligibleSlotsFor, moveOptions, tradedAway, managerFillAt, managerFillsNow, nextLineupGame,
@@ -558,7 +558,12 @@ function _row(state, p, slot, imp, { first = false, il = false, coming = null, o
   else if (traded) subBits.push('<span class="tr-hurt">Traded</span>', 'leaves tonight');
   else if (il) subBits.push(`<span class="tr-hurt">${_escape(_ilText(p))}</span>`);
   else {
+    // r339 §122.240 the position, then a status mark to tap (it must never be the part cut off), then the age, then the rest
     subBits.push(pos);
+    const stat = statusOf(state, p);   // r252 §122.131 a status is a short red mark to tap ("1 game", "3 days", "IL")
+    if (stat) subBits.push(_statBadge(stat.short, `${p.name}: ${stat.full}`, stat.tone));
+    if (out) subBits.push(_statBadge('Out', `${p.name} can't play that day.`));   // r242 can't play that day
+    subBits.push(formatAge(p.dob, baseballYear(state)));
     // r164 §122.35 working toward a new position: its regular-season starts so far
     // r167 §122.35 a pitcher working toward a designation, or out of role where he is
     if (pitcher) {
@@ -570,10 +575,6 @@ function _row(state, p, slot, imp, { first = false, il = false, coming = null, o
       if (x !== 'DH' && n > 0 && !eligibleAt(p).includes(x)) subBits.push(`<span class="tr-learn">${x} ${n}/10</span>`);
     }
     if (next) subBits.push('<span class="tr-next" title="Starts the next game">Next</span>');
-    // r252 §122.131 a status is a short red mark to tap ("1 game", "3 days", "IL"), not words in the column
-    const stat = statusOf(state, p);
-    if (stat) subBits.push(_statBadge(stat.short, `${p.name}: ${stat.full}`, stat.tone));
-    if (out) subBits.push(_statBadge('Out', `${p.name} can't play that day.`));   // r242 can't play that day
     const cn = _contractNote(p);
     if (cn) subBits.push(cn.replace(/^ · /, ''));
     if (shown.year && _rowMarksYear(state, p)) subBits.push(`<span class="tr-ly">'${String(shown.year).slice(-2)}</span>`);
@@ -583,7 +584,7 @@ function _row(state, p, slot, imp, { first = false, il = false, coming = null, o
       <div class="tr-fz">
         <div class="tr-slot${off ? ' tr-oop' : ''}">${slot}${off ? `<button type="button" class="tr-oop-mark" data-oop="${off}" aria-label="Out of position">!</button>` : ''}</div>
         <div class="tr-name">
-          <div class="tr-name-line">${_escape(p.name)}</div>
+          <div class="tr-name-line">${_escape(p.name)}${rookieMark(p)}</div>
           <div class="tr-sub">${subBits.join(' · ')}</div>
         </div>
         <div class="tr-wearc">${_wearCell(p)}</div>

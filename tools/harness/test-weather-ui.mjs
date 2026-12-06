@@ -111,6 +111,9 @@ const tickNow = (page) => page.evaluate(async () => { const GE = await import('/
     const label = await page.textContent('#scores-nav');
     const [, m, d] = before.date.split('-').map(Number);
     if (label.includes(`${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${d}`)) break;
+    // (r339 §122.240 Scores opens on today, labeled "Today": the rainout's day when it was today)
+    if (/Today/.test(label) && await page.evaluate(async (date) => { const SM = await import('/baseball-gm/store/StateManager.js'); const { ballDate } = await import('/baseball-gm/engine/BallDate.js');
+      const b = ballDate(SM.get(), Date.now()); return `${b.getFullYear()}-${String(b.getMonth() + 1).padStart(2, '0')}-${String(b.getDate()).padStart(2, '0')}` === date; }, before.date)) break;
     await page.click('#scores-nav .sg-nav-btn:first-of-type');
     await page.waitForTimeout(200);
   }

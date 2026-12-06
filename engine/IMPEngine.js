@@ -176,6 +176,13 @@ export function appendGameLog(player, gameIndex, date, gameStats, atMs = null) {
  * §122.9 last season's Impact, from the season log (the scores themselves are
  * cleared at the rollover). Null with no season on record or too small a sample.
  */
+/** r339 §122.240 a season's IMP from any line (League → Players: a past season, or this spring). */
+export function impOfStats(player, stats) {
+  if (!player || !stats) return null;
+  const s = stats, any = (s.ab || 0) > 0 || (s.outs || 0) > 0 || (s.ip || 0) > 0;
+  return any ? _computeSeasonIMP(player, _isPitcher(player), stats) : null;
+}
+
 export function lastSeasonIMP(player) {
   const last = (player?.seasonLog || []).filter(x => x?.stats).at(-1);
   if (!last) return null;

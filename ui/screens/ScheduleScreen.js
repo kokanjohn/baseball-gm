@@ -582,7 +582,7 @@ function _attachListeners(state) {
   // Scores button
   document.getElementById('sched-scores-btn')?.addEventListener('click', () => {
     App.playClick();
-    _openScoresModal(state);
+    _openScoresModal(StateManager.get());   // (r339 the state now, not the screen's when it was drawn)
   });
 
   // Month header collapse/expand — toggle only the tapped month
@@ -767,11 +767,9 @@ let _scoresBrowseDate = null;
 function _openScoresModal(state) {
   document.getElementById('sched-scores-overlay')?.remove();
 
-  // Default browse date: current game's display date
-  const schedule    = state.schedule || [];
-  const gameIdx     = state.currentGameIndex || 0;
-  const refGame     = schedule[gameIdx] || schedule[Math.max(0, gameIdx - 1)];
-  _scoresBrowseDate = refGame?.date || (schedule[0]?.date || '');
+  // r339 §122.240 it opens on today (the baseball calendar's day) until midnight, games or not; out of the season's
+  // dates (the winter), the nearest day with games
+  _scoresBrowseDate = _todayKey(state);
 
   const overlay = document.createElement('div');
   overlay.id = 'sched-scores-overlay';
@@ -811,6 +809,12 @@ function _openScoresModal(state) {
   }, 5000);
 }
 
+/** r339 §122.240 today, as the schedule dates it ('YYYY-MM-DD' on the baseball calendar). */
+function _todayKey(state) {
+  const b = ballDate(state, Date.now());
+  return `${b.getFullYear()}-${String(b.getMonth() + 1).padStart(2, '0')}-${String(b.getDate()).padStart(2, '0')}`;
+}
+
 function _renderScoresModal(state) {
   const navEl  = document.getElementById('scores-nav');
   const bodyEl = document.getElementById('scores-body');
@@ -832,14 +836,14 @@ function _renderScoresModal(state) {
   if (!_scoresBrowseDate || _scoresBrowseDate < allDates[0]) _scoresBrowseDate = allDates[0];
   if (_scoresBrowseDate > allDates[allDates.length - 1])     _scoresBrowseDate = allDates[allDates.length - 1];
 
-  const curIdx   = allDates.indexOf(_scoresBrowseDate);
-  const prevDate = curIdx > 0                   ? allDates[curIdx - 1] : null;
-  const nextDate = curIdx < allDates.length - 1 ? allDates[curIdx + 1] : null;
+  // (r339 §122.240 today may have no games: the arrows go to the days around it that do)
+  const prevDate = [...allDates].reverse().find(d => d < _scoresBrowseDate) || null;
+  const nextDate = allDates.find(d => d > _scoresBrowseDate) || null;
 
   const MNAMES  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const moLabel = d => MNAMES[parseInt(d.slice(5, 7)) - 1];
   const [, mo, dy] = _scoresBrowseDate.split('-');
-  const dateLabel = `${MNAMES[parseInt(mo) - 1]} ${parseInt(dy)}`;
+  const dateLabel = _scoresBrowseDate === _todayKey(state) ? 'Today' : `${MNAMES[parseInt(mo) - 1]} ${parseInt(dy)}`;   // r339 §122.240
 
   // Month jump targets
   const allMonths   = [...new Set(allDates.map(d => d.slice(0, 7)))].sort();
@@ -877,7 +881,7 @@ function _renderScoresModal(state) {
   const ppdHere  = postponedOn([...schedule, ...Object.values(dayMap).flat()], _scoresBrowseDate);
 
   if (!userGames.length && !cpuGames.length && !ppdHere.length) {
-    bodyEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px;">No games today.</div>';
+    bodyEl.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px;">${_scoresBrowseDate === _todayKey(state) ? 'No games today.' : 'No games this day.'}</div>`;
     return;
   }
 
@@ -1056,8 +1060,10 @@ function _injectCSS() {
     .scores-btn:active { opacity:.7; }
 
     /* Score grid */
+    /* r339 §122.240 every game row the same height, a time or a score, so the sheet doesn't grow between days */
     .sg-row { display:grid;grid-template-columns:2.5rem 1fr 2.5rem 2.5rem;align-items:center;
-      padding:9px 0;border-bottom:1px solid var(--border);gap:4px; }
+      height:40px;box-sizing:border-box;padding:0;border-bottom:1px solid var(--border);gap:4px; }
+    .sg-score-wrap,.sg-status { line-height:18px;white-space:nowrap;overflow:hidden; }
     .sg-row:last-child { border-bottom:none; }
     .sg-row-user { border-left:2px solid var(--accent);padding-left:8px;margin-left:-8px; }
     .sg-abbr { font-size:12px;font-weight:700;color:var(--text); }

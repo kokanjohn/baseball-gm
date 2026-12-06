@@ -23,12 +23,14 @@
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
 import * as StateManager from '../../store/StateManager.js';
-import { getImpLeaderboard, lastSeasonIMP } from '../../engine/IMPEngine.js';
+import { getImpLeaderboard, lastSeasonIMP, impOfStats } from '../../engine/IMPEngine.js';
+import { statSources, statsFor, validSource } from '../../engine/StatYears.js';   // r339 §122.240
 import { openSignSheet } from '../components/SignSheet.js';
 import {
   formatRecord, formatGB, formatOVR,
-  formatERA, formatAVG, formatStreak, formatOPS, opsOf,
+  formatERA, formatAVG, formatStreak, formatOPS, opsOf, formatAge, rookieMark,
 } from '../formatters.js';
+import { baseballYear } from '../../engine/PlayerFactory.js';   // r339 §122.240 the age, by the season
 import { openPlayerCard } from '../components/PlayerCard.js';
 import * as FreeAgency from '../../engine/FreeAgency.js';
 import * as FaWatch from '../../engine/FaWatch.js';   // r204 §122.82
@@ -55,6 +57,7 @@ const DEFAULT_SORT   = Object.freeze({ col: 'ovr', dir: 'desc' });
 let _playerFilter = { ...DEFAULT_FILTER };
 let _playerSort   = { ...DEFAULT_SORT };
 let _lpSearch     = '';
+let _statYear     = null;   // r339 §122.240 the season the stats show: null follows the calendar (StatYears)
 let _rowLimit     = 100;   // r146 the list shows this many; "Show more" adds the next hundred
 let _limitKey     = '';    // the filters the limit was raised for (new filters start at 100 again)
 // §90 Moves tab filter: 'all' | 'trades' | 'ours'
@@ -434,6 +437,13 @@ function _renderPlayers(state) {
   const leagueTeams   = state.leagueTeams || [];
   const f             = _playerFilter;
 
+  // r339 §122.240 the season shown: the GM's pick while it's still a choice, else the calendar's
+  const srcs = statSources(state);
+  if (_statYear && !validSource(state, _statYear)) _statYear = null;
+  const src = _statYear || srcs.auto;
+  const srcLabel = srcs.options.find(o => o.key === src)?.label || '';
+  const isSpringSrc = src === 'spring';
+
   const isSearching = _lpSearch.trim().length > 0;
   const limitKey = JSON.stringify([f, _lpSearch.trim()]);
   if (limitKey !== _limitKey) { _limitKey = limitKey; _rowLimit = 100; }
@@ -479,7 +489,7 @@ function _renderPlayers(state) {
     }
   }
 
-  allPlayers = _sortPlayers(allPlayers, _playerSort, impScores, state);
+  allPlayers = _sortPlayers(allPlayers, _playerSort, impScores, state, src);
   const isPitcherView = pos === 'pitchers' || PITCHER_POS.includes(pos);
 
   // ── Filter UI (sticky) ────────────────────────────────────────
@@ -490,6 +500,9 @@ function _renderPlayers(state) {
       <div class="lp-pos-row1">
         ${posBtn('Batters',  'batters')}
         ${posBtn('Pitchers', 'pitchers')}
+        <select class="lp-sel lp-year-sel${isSpringSrc ? ' lp-year-spring' : ''}" id="lp-year-select" aria-label="Stats season">
+          ${srcs.options.map(o => `<option value="${o.key}" ${src === o.key ? 'selected' : ''}>${_escape(o.label)}</option>`).join('')}
+        </select>
       </div>
       <div class="lp-pos-row2">
         ${HITTER_POS.map(p => posBtn(p, p)).join('')}
@@ -569,7 +582,7 @@ function _renderPlayers(state) {
       : _teamAbbr(p.teamId, state);
     const dtd = p.injury?.status === 'dtd' ? ' · <span class="lp-dtd">DTD</span>' : _ilEligible(p) ? ' · <span class="lp-il">IL</span>' : '';
     // §122.9 a player with nothing this season (a free agent, spring): last season's line, marked.
-    const shown = _statsShown(p);
+    const shown = _shownFor(p, src);
     const statVals = statCols.map(c => {
       if (c.key === 'add') {
         const label = p.onWaivers ? (p._userClaim ? 'Claimed' : 'Claim') : p.group === 'freeAgent' ? 'Add' : '';
@@ -579,11 +592,10 @@ function _renderPlayers(state) {
       }
       if (c.key === 'price') return `<div class="lp-td lp-td-mkt">${p.group === 'freeAgent' ? _askText(state, p) : p.onWaivers ? _money(p.contractSalary || 0) : '—'}</div>`;
       if (c.key === 'imp') {
-        const now = impScores[p.id]?.impS;
-        const v = now ?? lastSeasonIMP(p);
+        const v = _impFor(p, src, impScores);   // r339 §122.240 the chosen season's (no "LY" mark: the picker says which)
         return `<div class="lp-td lp-td-imp">${
           v != null
-            ? `<span class="lp-imp ${v > 0 ? 'lp-imp-pos' : v < 0 ? 'lp-imp-neg' : 'lp-imp-neu'}${now == null ? ' lp-imp-ly' : ''}" title="${now == null ? 'Last season' : 'This season'}">${v > 0 ? '+' : ''}${v.toFixed(1)}${now == null ? '<span class="lp-ly">LY</span>' : ''}</span>`
+            ? `<span class="lp-imp ${v > 0 ? 'lp-imp-pos' : v < 0 ? 'lp-imp-neg' : 'lp-imp-neu'}" title="${_escape(srcLabel)}">${v > 0 ? '+' : ''}${v.toFixed(1)}</span>`
             : `<span class="lp-imp lp-imp-neu">—</span>`
         }</div>`;
       }
@@ -594,8 +606,8 @@ function _renderPlayers(state) {
       <div class="lp-row ${isUser ? 'user-player-row' : ''}" data-player="${p.id}">
         <div class="lp-td-name">
           <div class="lp-name-block">
-            <div class="lp-name-line">${isStarred(state, p.id) ? _STAR : ''}${_escape(p.name)}${p.onWaivers ? ` <span class="lp-wv-left" title="Time left on waivers">${_waiverLeft(p)}</span>` : ''}${p.group === 'freeAgent' && FaWatch.isWatched(state, p.id, Date.now()) ? ' <span class="lp-wv-left">Watching</span>' : ''}</div>
-            <div class="lp-name-sub">${_escape(teamAbbr)} · ${posLabel(p)}${shown.year ? ` · <span class="lp-lyline">'${String(shown.year).slice(-2)} stats</span>` : ''}${dtd}</div>
+            <div class="lp-name-line">${isStarred(state, p.id) ? _STAR : ''}${_escape(p.name)}${rookieMark(p)}${p.onWaivers ? ` <span class="lp-wv-left" title="Time left on waivers">${_waiverLeft(p)}</span>` : ''}${p.group === 'freeAgent' && FaWatch.isWatched(state, p.id, Date.now()) ? ' <span class="lp-wv-left">Watching</span>' : ''}</div>
+            <div class="lp-name-sub">${_escape(teamAbbr)} · ${posLabel(p)} · ${formatAge(p.dob, baseballYear(state))}${dtd}</div>
           </div>
           <div class="lp-ovr"><span class="rating-num ${_lpOvrClass(p.ovr)}">${formatOVR(p.ovr)}</span></div>
         </div>
@@ -637,6 +649,16 @@ function _statsShown(p) {
   if ((s.ab || 0) > 0 || (s.ip || 0) > 0 || (s.outs || 0) > 0) return { p, year: null };
   const last = (p.seasonLog || []).filter(e => e?.stats).at(-1);
   return last ? { p: { ...p, stats: last.stats }, year: last.year } : { p, year: null };
+}
+
+/** r339 §122.240 a player with the chosen season's line (StatYears key). */
+function _shownFor(p, src) {
+  return { p: { ...p, stats: statsFor(p, src) }, year: null };
+}
+/** r339 §122.240 the chosen season's IMP: this season's from the running scores, any other from its line. */
+function _impFor(p, src, impScores) {
+  if (src === 'season') return impScores[p.id]?.impS ?? impOfStats(p, p.stats);
+  return impOfStats(p, statsFor(p, src));
 }
 
 /** §122.7 out long enough for the IL (not day-to-day). */
@@ -736,8 +758,9 @@ function _playerStatVal(player, key) {
  * best first (ERA: lowest); a second tap flips it. A row with no sample for the
  * column (no at-bats, no innings, no Impact) sorts last either way.
  */
-function _sortPlayers(players, { col, dir }, impScores = {}, state = null) {
-  const val = new Map(players.map(p => [p.id, _sortVal(_statsShown(p).p, col, impScores, state)]));
+function _sortPlayers(players, { col, dir }, impScores = {}, state = null, src = null) {
+  // r339 §122.240 by the season the picker shows (src); the team sheet keeps its own rule (src null)
+  const val = new Map(players.map(p => [p.id, src ? _sortVal(_shownFor(p, src).p, col, impScores, state, src) : _sortVal(_statsShown(p).p, col, impScores, state)]));
   return [...players].sort((a, b) => {
     const va = val.get(a.id), vb = val.get(b.id);
     if (va == null || vb == null) return (va == null) - (vb == null);
@@ -746,7 +769,7 @@ function _sortPlayers(players, { col, dir }, impScores = {}, state = null) {
   });
 }
 
-function _sortVal(player, col, impScores = {}, state = null) {
+function _sortVal(player, col, impScores = {}, state = null, src = null) {
   const s = player.stats || {};
   const ab = s.ab || 0, ip = s.outs ? s.outs / 3 : (s.ip || 0);
   if (['hab', 'avg', 'ops', 'r', 'hr', 'rbi', 'sb'].includes(col) && !ab) return null;
@@ -770,7 +793,7 @@ function _sortVal(player, col, impScores = {}, state = null) {
     case 'w':    return s.w    || s.wins || 0;
     case 'k':    return s.k    || 0;
     case 'sv':   return s.sv   || 0;
-    case 'imp':  return impScores[player.id]?.impS ?? lastSeasonIMP(player) ?? null;   // no sample sorts last
+    case 'imp':  return src ? _impFor(player, src, impScores) : (impScores[player.id]?.impS ?? lastSeasonIMP(player) ?? null);   // no sample sorts last
     // §122.7 the market sort: cheapest first
     case 'price': return -(player.group === 'freeAgent' && state ? (FreeAgency.termsFor(state, player).salary || 0) : (player.contractSalary || 0));
     case 'name': return player.name || '';
@@ -817,6 +840,7 @@ function _attachListeners(state) {
     _playerFilter = { pos: 'batters', view: 'available', team: 'all', health: 'all' };
     _playerSort   = { col: 'ovr', dir: 'desc' };
     _lpSearch     = '';
+    _statYear     = null;   // r339 §122.240 back to the calendar's season
     refresh();
   });
 
@@ -834,6 +858,8 @@ function _attachListeners(state) {
   sel('lp-view-select',   (v) => { _playerFilter.view = v; if (!['available', 'waivers', 'fa'].includes(v) && _playerSort.col === 'price') _playerSort = { col: 'ovr', dir: 'desc' }; });
   sel('lp-team-select',   (v) => { _playerFilter.team = v; });
   sel('lp-health-select', (v) => { _playerFilter.health = v; });
+  // r339 §122.240 the calendar's own season goes back to following the calendar (spring → the season on its own)
+  sel('lp-year-select',   (v) => { _statYear = v && v !== statSources(StateManager.get()).auto ? v : null; });
 
   // Add from the row: sign a free agent, claim off waivers, or withdraw our claim (the sign sheet asks who goes when full)
   document.querySelectorAll('.lp-add-btn[data-add]').forEach(btn => {
@@ -1083,7 +1109,10 @@ function _injectCSS() {
 
     /* Position filter bar — 2 rows */
     .lp-pos-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:6px 10px 5px;}
-    .lp-pos-row1{display:flex;gap:4px;margin-bottom:5px;}
+    .lp-pos-row1{display:flex;gap:4px;margin-bottom:5px;align-items:center;}
+    /* r339 §122.240 the stats season, at the right of Batters / Pitchers; this spring's in green */
+    .lp-pos-row1 .lp-sel.lp-year-sel{flex:0 0 auto;width:auto;max-width:128px;margin-left:auto;}
+    .lp-pos-row1 .lp-sel.lp-year-spring{color:#22C55E;border-color:#22C55E;}
     .lp-pos-row2{display:flex;flex-wrap:nowrap;gap:3px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;}
     .lp-pos-row2::-webkit-scrollbar{display:none;}
     .lp-pos-btn{font-size:10px;font-weight:700;letter-spacing:.3px;padding:4px 8px;
