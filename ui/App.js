@@ -37,7 +37,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r347';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r348';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -1569,6 +1569,7 @@ function _refreshNotifStatus() {
   const toggleWrap = document.getElementById('notif-toggle-label');
   const toggle     = document.getElementById('notif-toggle');
   const testRow    = document.getElementById('notif-test-row');
+  const options    = document.getElementById('notif-options');   // r348 §122.249 the individual alerts
   const token      = ++_notifStatusToken;
   const show = (text, cls = '') => { if (status) { status.textContent = text; status.className = 'notif-status ' + cls; } };
   const repairBtn = document.getElementById('notif-fix-btn');
@@ -1579,7 +1580,11 @@ function _refreshNotifStatus() {
                      if (label && label !== 'Enable') repairBtn.textContent = label; }
   };
 
-  if (!('Notification' in window)) { show('Not supported on this device'); return; }
+  if (!('Notification' in window)) {
+    show('Not supported on this device');
+    const o = document.getElementById('notif-options'); if (o) o.style.display = 'none';
+    return;
+  }
   const perm = Notification.permission;
 
   if (perm === 'denied') {
@@ -1587,6 +1592,7 @@ function _refreshNotifStatus() {
     fixBtn(null);
     if (toggleWrap) toggleWrap.style.display = 'none';
     if (testRow)    testRow.style.display = 'none';
+    if (options)    options.style.display = 'none';
     return;
   }
   if (perm !== 'granted') {
@@ -1594,6 +1600,7 @@ function _refreshNotifStatus() {
     fixBtn('Enable');
     if (toggleWrap) toggleWrap.style.display = 'none';
     if (testRow)    testRow.style.display = 'none';
+    if (options)    options.style.display = 'none';
     return;
   }
 
@@ -1601,6 +1608,7 @@ function _refreshNotifStatus() {
   if (toggleWrap) toggleWrap.style.display = 'inline-flex';
   if (toggle)     toggle.checked = enabled;
   if (testRow)    testRow.style.display = enabled ? '' : 'none';
+  if (options)    options.style.display = enabled ? '' : 'none';
   fixBtn(null);
   if (!enabled) { show('Paused'); return; }
 

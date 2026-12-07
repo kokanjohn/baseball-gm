@@ -1309,6 +1309,8 @@ button.staff-card:active{background:var(--surface2);}
             </div>
             <button class="notif-btn" id="notif-test-btn">Send Test</button>
           </div>
+          <!-- r348 §122.249 the individual alerts show only while push notifications are on -->
+          <div id="notif-options" style="display:none;">
           <div class="settings-row" style="cursor:default;">
             <div style="flex:1;">
               <div class="settings-row-label">Game Reminder</div>
@@ -1378,6 +1380,7 @@ button.staff-card:active{background:var(--surface2);}
               <input type="checkbox" class="push-alert-toggle" data-alert="final">
               <div class="toggle-track"><div class="toggle-thumb"></div></div>
             </label>
+          </div>
           </div>
         </div>
 

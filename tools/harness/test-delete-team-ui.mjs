@@ -39,6 +39,8 @@ const row = await page.evaluate(() => {
     rows: sec ? sec.querySelectorAll('.settings-row').length : 0 };
 });
 check(`Settings has one Team row: "${row.text}" under "${row.label}"`, /^Delete Team/.test(row.text || '') && row.label === 'Team' && row.rows === 1, JSON.stringify(row));
+check(`r348 with push notifications not on (permission ${await page.evaluate(() => Notification.permission)}), the individual alerts are hidden`,
+  await page.evaluate(() => document.getElementById('notif-options')?.offsetParent === null && Notification.permission !== 'granted'));
 check('…nothing offers switching or a second team', await page.evaluate(() => !/Switch Team|New \/ Switch|Manage your saves/i.test(document.getElementById('settings-modal')?.textContent || '')));
 
 await page.click('#settings-reset-row');

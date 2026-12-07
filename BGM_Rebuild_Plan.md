@@ -18660,3 +18660,25 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 71 of 71.
 
 **App:** `tfo-v2-r347`.
+
+---
+
+## §122.249 — r348: the individual push alerts show only while push notifications are on (Dec 7)
+
+**Decision (the user):** in Settings → Notifications, show the individual push options only when push notifications are on.
+
+**Change:**
+- In index.html, the seven rows (Game Reminder, Game Start, Messages, Weather Delays, Postponed & Suspended, Injuries, Final Score) sit in a `#notif-options` wrapper, hidden by default.
+- In ui/App.js, `_refreshNotifStatus` shows the wrapper only when the browser permission is granted and the Push Notifications toggle is on, the same rule as the Test Notification row.
+- It hides the wrapper when the toggle is off ("Paused"), when the permission isn't asked yet ("Not enabled"), when it's blocked, and when the device doesn't support notifications.
+- The Push Notifications row itself (status line, Enable / Register This Device, the toggle) always shows.
+- The alerts keep their settings while hidden, so turning push back on brings them back as they were.
+
+**Tests:**
+- test-push-settings-ui: on, the seven show; paused, they hide and the toggle stays; on again, they show again.
+- test-delete-team-ui: with the permission not granted, they're hidden.
+- All 129 `check-*.mjs` pass (check-weather-story's timing line passes alone). The records are unchanged.
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 71 of 71.
+
+**App:** `tfo-v2-r348`.

@@ -92,6 +92,11 @@ const waitStatus = async (re) => { for (let i = 0; i < 40; i++) { if (re.test(aw
 await page.click('#settings-btn');
 check('receiving on this device, with the schedule size', await waitStatus(/^Receiving on this device · \d+ alerts? scheduled$|nothing scheduled yet/), await statusText());
 check('no fix button while receiving', (await btnState()) === null);
+// r348 §122.249 the individual alerts show only while push notifications are on
+const optionsShown = () => page.evaluate(() => { const o = document.getElementById('notif-options');
+  return { shown: !!o && o.offsetParent !== null, rows: o ? o.querySelectorAll('.settings-row').length : 0,
+           toggles: o ? o.querySelectorAll('.push-alert-toggle, #game-reminder-toggle').length : 0 }; });
+{ const o = await optionsShown(); check(`r348 on: the ${o.rows} individual alerts show (game reminder and every alert)`, o.shown && o.rows === 7 && o.toggles === 7, JSON.stringify(o)); }
 await shoot('receiving');
 
 // 2. The worker holds another endpoint: not registered, with the fix.
@@ -111,8 +116,14 @@ check('after Register This Device the line reads receiving', await waitStatus(/^
 // 4. Paused.
 await page.click('#notif-toggle-label');
 check('paused', await waitStatus(/^Paused$/), await statusText());
+check('r348 paused: the individual alerts are hidden', !(await optionsShown()).shown);
+check('…and the push toggle itself stays', await page.evaluate(() => document.getElementById('notif-toggle-label')?.offsetParent !== null));
 await shoot('paused');
 
+await page.click('#notif-toggle-label');
+check('r348 on again: the individual alerts show again', await (async () => { for (let i = 0; i < 20; i++) { if ((await optionsShown()).shown) return true; await page.waitForTimeout(100); } return false; })());
+await page.click('#notif-toggle-label');
+await waitStatus(/^Paused$/);
 check('Settings: no Quiet Hours (r213: the phone\'s own settings silence it)', !(await page.$('#quiet-start')) && !(await page.$('#quiet-hours-row')));
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
