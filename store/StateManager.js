@@ -24,7 +24,6 @@ import {
   needsMigration,
   ensureScoutingDirector,
 } from './schema.js';
-import { SAVE_SLOT_LIMIT_FREE } from '../data/constants.js';
 import { split, join, SAVE_FORMAT, PART_NAMES, partKey, boxKey, slotPrefix } from './SaveParts.js';   // r293 §122.175
 
 // ─────────────────────────────────────────────────────────────
@@ -102,14 +101,24 @@ export async function init({ isPremium = false } = {}) {
   _isPremium = isPremium;
 
   const savedSlotId = localStorage.getItem(ACTIVE_SLOT_KEY);
-  if (!savedSlotId) return false;
-
+  if (savedSlotId) {
+    try {
+      await load(savedSlotId);
+      return true;
+    } catch {
+      // Saved slot ID no longer exists in DB — clean up
+      localStorage.removeItem(ACTIVE_SLOT_KEY);
+    }
+  }
+  // r347 §122.248 one team: with no active slot remembered, the team that's saved is the team (the most recently
+  // played, for a save from when a GM could keep several). A fresh start only when nothing is saved.
   try {
-    await load(savedSlotId);
+    const [latest] = await DB.listSlots();
+    if (!latest) return false;
+    await load(latest.slotId);
+    localStorage.setItem(ACTIVE_SLOT_KEY, latest.slotId);
     return true;
   } catch {
-    // Saved slot ID no longer exists in DB — clean up and start fresh
-    localStorage.removeItem(ACTIVE_SLOT_KEY);
     return false;
   }
 }
@@ -377,31 +386,13 @@ export async function listSlots() {
  *
  * config: see createGameState() in schema.js
  *
- * Enforces the free-tier slot limit. Throws if limit is reached.
+ * r347 §122.248 one team: any saved team is deleted first.
  * @param {Object} config
  * @returns {Promise<String>} the new slotId
  */
 export async function createSlot(config = {}) {
-  // Enforce slot limit for free tier
-  if (!_isPremium) {
-    const existing = await DB.listSlots();
-    if (existing.length >= SAVE_SLOT_LIMIT_FREE) {
-      throw new Error(
-        `StateManager.createSlot: free tier limit of ${SAVE_SLOT_LIMIT_FREE} slot reached`
-      );
-    }
-  }
-
-  // Enforce one-per-archetype rule (Section 16.3)
-  if (config.archetype) {
-    const existing = await DB.listSlots();
-    const duplicate = existing.find(s => s.archetype === config.archetype);
-    if (duplicate) {
-      throw new Error(
-        `StateManager.createSlot: archetype '${config.archetype}' already has a save slot`
-      );
-    }
-  }
+  // r347 §122.248 one team at a time: a new team replaces whatever is saved (Settings → Delete Team clears it first)
+  await deleteAllSlots();
 
   const slotId      = _uuid();
   const freshState  = createGameState(config);
@@ -415,6 +406,19 @@ export async function createSlot(config = {}) {
   localStorage.setItem(ACTIVE_SLOT_KEY, slotId);
 
   return slotId;
+}
+
+/**
+ * deleteAllSlots()
+ * r347 §122.248 deletes every saved team (one team at a time; a save from before r347 may hold several).
+ * @returns {Promise<void>}
+ */
+export async function deleteAllSlots() {
+  for (const sl of await DB.listSlots()) await deleteSlot(sl.slotId);
+  _state = null; _rev++; _inputRev++;
+  _activeSlotId = null;
+  localStorage.removeItem(ACTIVE_SLOT_KEY);
+  _cancelScheduledSave();
 }
 
 /**
@@ -550,6 +554,7 @@ export default {
   listSlots,
   createSlot,
   deleteSlot,
+  deleteAllSlots,
   reset,
   setPremium,
   isPremium,

@@ -37,7 +37,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r346';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r347';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -480,11 +480,11 @@ function _wireShell() {
       settingsModal?.classList.remove('open');
     });
 
-  // Wire New / Switch Team button
+  // r347 §122.248 one team at a time: Delete Team (confirm) → setup
   document.getElementById('settings-reset-row')
     ?.addEventListener('click', async () => {
       settingsModal?.classList.remove('open');
-      await _openTeamSelect();
+      await _confirmDeleteTeam();
     });
 
   // Wire settings pickers (listeners only — swatches populated on open)
@@ -1031,52 +1031,27 @@ document.addEventListener('visibilitychange', async () => {
 });
 
 /**
- * _openTeamSelect()
- * Shows the Load or Start a Team screen (TeamSelectScreen).
- * Called from the Settings "New / Switch Team" button.
+ * _confirmDeleteTeam()
+ * r347 §122.248 one team at a time. Settings → Delete Team: the sheet names the club; "Delete Forever" stops the
+ * clock, deletes the save (every saved team, for a save from when a GM could keep several) and opens setup.
  */
-async function _openTeamSelect() {
-  _showScreen('setup');
-  const { mount: mountTeamSelect } = await import('./screens/TeamSelectScreen.js');
-
-  await mountTeamSelect(
-    // onTeamLoaded — a different slot was loaded, go to dashboard
-    async () => {
-      const state = StateManager.get();
-      if (!state) return;
-      initThemeAndColors(state.settings);
-      updateHeader(state);
-      _showScreen('app');
-
-      const [
-        { mount: mountDashboard },
-        { mount: mountInbox     },
-        { mount: mountTeam      },
-        { mount: mountLeague    },
-        { mount: mountSchedule  },
-      ] = await Promise.all([
-        import('./screens/DashboardScreen.js'),
-        import('./screens/InboxScreen.js'),
-        import('./screens/TeamScreen.js'),
-        import('./screens/LeagueScreen.js'),
-        import('./screens/ScheduleScreen.js'),
-      ]);
-      await _runTick({ quiet: true });   // open on the game as it stands
-      mountDashboard();
-      mountInbox();
-      mountTeam();
-      mountLeague();
-      mountSchedule();
-      switchTab('dashboard');
-      startTick();
-    },
-
-    // onNewTeam — user wants to create a new team
-    async () => {
+async function _confirmDeleteTeam() {
+  const state = StateManager.get();
+  const { openDeleteTeam } = await import('./components/DeleteTeamSheet.js');
+  const { formatTeamRecord } = await import('./formatters.js');
+  const team = state?.userTeam;
+  openDeleteTeam({
+    teamName: team ? `${team.city || ''} ${team.nickname || ''}`.trim() || 'your team' : 'your team',
+    season:   state ? seasonName(state.seasonNum || 1) : '',
+    record:   team ? formatTeamRecord(team, state.phase) : '',
+    onDelete: async () => {
+      if (_tickInterval) { clearInterval(_tickInterval); _tickInterval = null; }
+      await StateManager.deleteAllSlots();
+      _showScreen('setup');
       const { mount: mountSetup } = await import('./screens/SetupScreen.js');
       mountSetup();
-    }
-  );
+    },
+  });
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -18634,3 +18634,29 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 70 of 70.
 
 **App:** `tfo-v2-r346`.
+
+---
+
+## §122.248 — r347: one team at a time (Dec 7)
+
+**Decision (the user):** remove the ability to keep more than one team. Settings offers one thing about teams: delete the team and start a new one. This retires §16.3's one-team-per-archetype rule and the team picker.
+
+**Settings:** the "Teams → New / Switch Team (Manage your saves)" row is now "Team → Delete Team (Start a new one)".
+- It opens a confirm sheet (ui/components/DeleteTeamSheet.js) that names the club, its season and its record, and says what goes and that it can't be undone.
+- "Keep My Team" closes the sheet. "Delete Forever" stops the clock, deletes the save and opens setup.
+
+**The store (store/StateManager.js):**
+- `deleteAllSlots()` deletes every saved team. A save from before r347 may hold several; Delete clears them all.
+- `createSlot` replaces whatever is saved, so a new team is the only save. The free-tier slot limit and the one-per-archetype rule are gone (`SAVE_SLOT_LIMIT_FREE` is no longer read).
+- `init()`: with no active team remembered (or a stale one), it opens the most recently played saved team. A fresh start happens only when nothing is saved. So a GM with several teams from before r347 lands on the one they played last, and never on setup by mistake.
+
+**Removed:** ui/screens/TeamSelectScreen.js (the picker, switch, per-team delete). The precache lists DeleteTeamSheet.js in its place. Setup no longer dims "IN USE" archetypes.
+
+**Tests:**
+- test-delete-team-ui (new): one Team row and no switching; the sheet names the club; Keep keeps it; Delete clears the save and opens setup with every archetype open; a new team is the only save, and a second replaces it (same archetype too); a two-team save from before r347 opens the latest with no active id; Delete clears both.
+- test-sheet-close-ui: the delete sheet's × in place of the picker's.
+- All 129 `check-*.mjs` pass (check-weather-story's timing line passes alone). The records are unchanged.
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 71 of 71.
+
+**App:** `tfo-v2-r347`.

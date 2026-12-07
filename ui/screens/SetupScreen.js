@@ -14,8 +14,7 @@
  *   - applyTeamColors() called live during color selection for instant preview.
  *   - Archetype descriptions match plan Section 16 exactly.
  *   - Region descriptions match plan Section 8.13 exactly.
- *   - One-team-per-archetype rule enforced at selection time (Section 16.3).
- *     _getUsedArchetypes() reads live slot list from StateManager.
+ *   - r347 §122.248 one team at a time: every archetype is open (a new team replaces the saved one).
  *   - primaryColor and secondaryColor stored as hex strings (e.g. '#F5D253'),
  *     not palette IDs. formatters.js applyTeamColors() accepts hex directly.
  *   - Classic mode is retired (Section 2.1). Always live mode.
@@ -23,7 +22,6 @@
  */
 
 import * as App          from '../App.js';
-import * as StateManager from '../../store/StateManager.js';
 import { applyTeamColors, applyTheme } from '../formatters.js';
 import { REGIONS, REGION_DEFAULT }     from '../../data/constants.js';
 
@@ -74,7 +72,7 @@ let _secondaryColor = SECONDARY_DEFAULT;
  * mount()
  * Renders the setup screen into #setup-content.
  * Called by App.js when no save slot exists, or when the user
- * selects "New Team" from TeamSelectScreen.
+ * deletes the team in Settings (r347 §122.248 one team at a time).
  */
 export async function mount() {
   _step           = 1;
@@ -123,13 +121,12 @@ function _renderDots(filled, total = 5) {
   return html;
 }
 
-function _renderArchCard(a, usedArchetypes) {
-  const used     = usedArchetypes.includes(a.id);
+function _renderArchCard(a) {
   const selected = _archetype === a.id;
-  const cls      = `archetype-card${selected ? ' selected' : ''}${used ? ' used' : ''}`;
+  const cls      = `archetype-card${selected ? ' selected' : ''}`;
   return `
-    <div class="${cls}" data-archetype="${a.id}" ${used ? 'aria-disabled="true"' : ''}>
-      <div class="arch-name">${a.name}${used ? ' <span class="arch-used-badge">IN USE</span>' : ''}</div>
+    <div class="${cls}" data-archetype="${a.id}">
+      <div class="arch-name">${a.name}</div>
       <div class="arch-premise">${a.premise}</div>
       <div class="arch-indicators">
         <div class="arch-ind-row">
@@ -150,12 +147,10 @@ function _renderArchCard(a, usedArchetypes) {
 }
 
 async function _renderArchetypeStep() {
-  const usedArchetypes = await _getUsedArchetypes();
-
   const groupsHTML = DIFFICULTY_GROUPS.map(group => {
     const cards = group.ids.map(id => {
       const a = ARCHETYPES.find(x => x.id === id);
-      return a ? _renderArchCard(a, usedArchetypes) : '';
+      return a ? _renderArchCard(a) : '';
     }).join('');
     return `
       <div class="arch-diff-group">
@@ -353,7 +348,7 @@ function _readableOn(hex) {
 
 function _attachListeners() {
   // ── Step 1: archetype cards ───────────────────────────────
-  document.querySelectorAll('.archetype-card:not(.used)').forEach(card => {
+  document.querySelectorAll('.archetype-card').forEach(card => {
     card.addEventListener('click', () => {
       const id = card.dataset.archetype;
       if (!id) return;
@@ -562,25 +557,6 @@ async function _handleStart() {
 // USED ARCHETYPES — wired to live slot list (Section 16.3)
 // ─────────────────────────────────────────────────────────────
 
-/**
- * _getUsedArchetypes()
- * Returns array of archetype IDs that already have a save slot.
- * One archetype per slot is enforced by StateManager.createSlot().
- * This is the display-layer enforcement — used cards are dimmed at selection time.
- *
- * @returns {Promise<String[]>}
- */
-async function _getUsedArchetypes() {
-  try {
-    const slots = await StateManager.listSlots();
-    return slots
-      .map(s => s.archetype)
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
-}
-
 // ─────────────────────────────────────────────────────────────
 // COLOR HELPERS
 // ─────────────────────────────────────────────────────────────
@@ -766,7 +742,6 @@ function _injectCSS() {
     }
     .archetype-card:active  { opacity: .85; }
     .archetype-card.selected { border-color: var(--accent); background: var(--chip-accent-bg); }
-    .archetype-card.used     { opacity: .45; cursor: default; }
     .arch-name {
       font-family: 'Bebas Neue', sans-serif;
       font-size: 19px;
@@ -783,16 +758,6 @@ function _injectCSS() {
       text-align: center;
       margin-bottom: 8px;
       line-height: 1.3;
-    }
-    .arch-used-badge {
-      font-size: 8px;
-      font-weight: 700;
-      letter-spacing: .5px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--surface2);
-      color: var(--muted);
-      border: 1px solid var(--border);
     }
     .arch-indicators {
       display: flex;

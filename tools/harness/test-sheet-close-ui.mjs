@@ -63,7 +63,7 @@ const closeInfo = (overlaySel) => page.evaluate((overlaySel) => {
     }
   }
   // The same corner on every sheet: its top right, near the handle.
-  const sh = b.closest('.modal-sheet, .history-sheet, .ts-confirm-sheet')?.getBoundingClientRect();
+  const sh = b.closest('.modal-sheet, .history-sheet, .ts-confirm-sheet, .dt-sheet')?.getBoundingClientRect();
   const corner = sh ? { top: Math.round(r.top - sh.top), right: Math.round(sh.right - r.right) } : null;
   return { x: cx, y: cy, w: r.width, h: r.height, text: b.textContent.trim(), onTop: hit === b || b.contains(hit), hitWas: hit ? `${hit.tagName}#${hit.id}.${hit.className}`.slice(0, 80) : null,
            onScreen: !!corner && r.top >= 0 && r.right <= innerWidth && corner.top <= 64 && corner.right <= 28, corner, crowded };
@@ -79,7 +79,7 @@ async function sheet(name, open, overlaySel, shot = null) {
   // §122.69 a sheet that fills in after it opens (the forecast's outlook comes from a worker) grows, and its ×
   // moves up with it: wait until it has settled, as a finger would, before measuring and tapping.
   await page.waitForFunction((sel) => {
-    const sh = document.querySelector(`${sel} .modal-sheet, ${sel} .history-sheet, ${sel} .ts-confirm-sheet, ${sel}`);
+    const sh = document.querySelector(`${sel} .modal-sheet, ${sel} .history-sheet, ${sel} .ts-confirm-sheet, ${sel} .dt-sheet, ${sel}`);
     const h = Math.round(sh?.getBoundingClientRect().height || 0), w = window.__sheetH || (window.__sheetH = { h: -1, n: 0 });
     if (h === w.h && !document.querySelector(`${sel} .fc-loading`)) w.n++; else { w.h = h; w.n = 0; }
     if (w.n >= 3) { window.__sheetH = null; return true; }
@@ -127,11 +127,15 @@ await sheet('Settings: league team names', () => page.evaluate(async () => {
   document.getElementById('settings-league-teams-btn')?.click();
 }), '#settings-modal', 'sheet-x-team-names');
 await sheet('Franchise story', imp('/baseball-gm/ui/screens/HistoryScreen.js', 'openHistory'), '#history-overlay');
-// The team picker's delete confirm (Settings → New / Switch Team → Delete).
-await page.evaluate(async () => { document.getElementById('settings-reset-row')?.click(); });
-await page.waitForTimeout(1200);
-await sheet('Team picker: delete a team', () => page.evaluate(() => document.querySelector('.ts-delete-btn')?.click()), '#ts-confirm-overlay', 'sheet-x-delete');
-check('…and closing it deletes nothing', await page.evaluate(() => document.querySelectorAll('.ts-delete-btn').length > 0));
+// r347 §122.248 Settings → Delete Team: the confirm sheet.
+await sheet('Delete team', () => page.evaluate(() => {
+  document.getElementById('settings-btn')?.click();
+  setTimeout(() => document.getElementById('settings-reset-row')?.click(), 300);
+}), '#dt-overlay', 'sheet-x-delete');
+check('…and closing it deletes nothing', await page.evaluate(async () => {
+  const SM = await import('/baseball-gm/store/StateManager.js');
+  return !!SM.get() && (await SM.listSlots()).length > 0 && !document.getElementById('dt-overlay');
+}));
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
