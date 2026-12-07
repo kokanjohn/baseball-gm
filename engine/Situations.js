@@ -221,7 +221,7 @@ export function buildCard(sit, state, atMs) {
           + ` We'd like to bring in an outside specialist to go through the conditioning program, ${_fmt(k)} for the rest of the season. Or we ride it out; injuries come in bunches.`,
       yesLabel: 'Bring In the Specialist', noLabel: 'Ride It Out',
       yesEffect: { morale: 2 }, noEffect: { morale: -1 },
-      yesMsg: pick(['The specialist starts Monday.', 'The specialist is booked to start Monday.']), noMsg: pick(['Riding it out.', 'We\'ll ride it out.']),
+      yesMsg: pick(['The specialist starts in two days.', 'The specialist is booked to start in a few days.']), noMsg: pick(['Riding it out.', 'We\'ll ride it out.']),
       autoResolve: 'no', expiresAtMs: atMs + 24 * HOUR };
   }
 

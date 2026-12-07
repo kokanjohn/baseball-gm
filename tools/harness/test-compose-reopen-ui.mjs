@@ -79,7 +79,7 @@ const sent = results.filter(r => !r.before);
 check(`every topic sent got its reply and isn't "awaiting reply" once it came (${sent.length})`, sent.length >= 20 && sent.every(r => r.arrived && !/awaiting reply/.test(r.after)),
   sent.filter(r => !r.arrived || /awaiting reply/.test(r.after)).map(r => r.label).join(', '));
 const waits = sent.filter(r => /^OFF: Available again/.test(r.after));
-check(`a topic with a wait says the day it's back (${waits.length}: “${waits[0]?.after.slice(5)}”)`, waits.length >= 10 && waits.every(r => /^OFF: Available again (today|tomorrow|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|in \d+ days)$/.test(r.after)));
+check(`a topic with a wait says the day it's back (${waits.length}: “${waits[0]?.after.slice(5)}”)`, waits.length >= 10 && waits.every(r => /^OFF: Available again (today|tomorrow|\d{1,2}\/\d{1,2}|in \d+ (days|weeks))$/   /* (r345 a date, never a weekday) */.test(r.after)));
 check('…and five days on, every one is open again', waits.every(r => /^on: /.test(r.later)), waits.filter(r => !/^on: /.test(r.later)).map(r => r.label).join(', '));
 const fa = sent.find(r => /Free agents/.test(r.label));
 // r265 §122.144 one report is one look (a few players): the topic stays open for the rest of the week's

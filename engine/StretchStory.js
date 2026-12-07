@@ -315,7 +315,7 @@ export function buildStep(m, state, ctx, atMs) {
       body: `If we order the ${ROUND_NAME[nextRound]} gear today (the shirts, the caps, the hats they throw on the field), it's here for the first game: ${_fmt(mk)} up front. `
         + `If we win the round, it sells out, about ${_fmt(Math.round(mk * STRETCH_STORY.merchWin / 5) * 5)} back. If we're out, most of it sits in a warehouse. Or we skip the rush and sell what we have.`,
       yesLabel: 'Place the Order', noLabel: 'Sell What We Have', yesEffect: {}, noEffect: {},
-      yesMsg: 'Ordered. The trucks come Thursday.', noMsg: 'We\'ll sell what we have.',
+      yesMsg: 'Ordered. The trucks come in two days.', noMsg: 'We\'ll sell what we have.',
       autoResolve: 'no', expiresAtMs: atMs + 8 * HOUR, _raw: { onYes: 'post_merch' } } : null;
     const extra = [sold, merch].filter(Boolean);
     if (won && ser.round === 'WORLD_SERIES') {

@@ -90,7 +90,7 @@ async function _fill(overlay, state, map) {
     if (!tile.isConnected) return;
     // r344 §122.245 the date on the baseball calendar ("3/15"), as the schedule dates it; not a weekday
     const [, mo, dy] = String(day.dateIso || '').split('-');
-    const when = i === 0 ? 'Today' : (mo && dy ? `${+mo}/${+dy}` : new Date(d.dayStartMs + 12 * 3_600_000).toLocaleDateString([], { weekday: 'short' }));
+    const when = i === 0 ? 'Today' : (mo && dy ? `${+mo}/${+dy}` : (x => `${x.getMonth() + 1}/${x.getDate()}`)(new Date(d.dayStartMs + 12 * 3_600_000)));
     const away = v !== 'user';
     const wet = d.chance >= 30;
     tile.classList.remove('ol-wait');

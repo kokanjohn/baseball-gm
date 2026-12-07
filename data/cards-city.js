@@ -100,7 +100,7 @@ export const CITY_POOL = [
       ],
       close: ['Can the club cover its share?', 'Let the department know.', 'Shall we go ahead?'],
     },
-    subject: ['{game_day}: the crowd plan', 'Extra officers for {game_day}', 'A big crowd expected'],
+    subject: ['{game_day_cap}: the crowd plan', 'Extra officers for {game_day}', 'A big crowd expected'],
     preview: ['We expect a big crowd…', 'Heads-up on {game_day}…'],
     yesLabel: ['Cover our share', 'Add the officers', 'Yes, go ahead'], noLabel: ['Keep the usual plan', 'Not this time', 'Decline'],
     yesMsg: ['The extra officers are scheduled.', 'Our share is covered.'], noMsg: ['The usual plan stands.', 'We declined the overtime.'],

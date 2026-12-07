@@ -23,6 +23,7 @@
  *     This avoids the v1 bug where scrolling the PBP was reset every 5s.
  */
 
+import { ballDate } from '../../engine/BallDate.js';   // r345 §122.246 the date card
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
 import * as StateManager from '../../store/StateManager.js';
@@ -589,17 +590,29 @@ function _renderDashboard(state) {
   }
 
   const ovrClass = rosterOvr >= 70 ? 'c-green' : rosterOvr >= 55 ? 'c-accent' : 'c-red';
+  // r345 §122.246 today on the season's calendar ("MAR" over "14")
+  const _bd = ballDate(state, Date.now());
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const today = { mo: MON[_bd.getMonth()], day: _bd.getDate(), long: `${LONG[_bd.getMonth()]} ${_bd.getDate()}` };
 
   return `
     <div class="section-pad">
-      <div class="week-banner">
-        <div>
-          <div class="week-text">${bannerGame}</div>
-          <div class="week-sub">${bannerRecord}</div>
+      <div class="banner-row">
+        <!-- r345 §122.246 today's date on the season's calendar, the day's reference point -->
+        <div class="date-card" id="dash-date" aria-label="Today, ${_escape(today.long)}">
+          <div class="date-card-mo">${today.mo}</div>
+          <div class="date-card-day">${today.day}</div>
         </div>
-        <div class="div-pos-block">
-          <div class="div-pos-label">Division</div>
-          <div class="div-pos-value">${divStanding}</div>
+        <div class="week-banner">
+          <div>
+            <div class="week-text">${bannerGame}</div>
+            <div class="week-sub">${bannerRecord}</div>
+          </div>
+          <div class="div-pos-block">
+            <div class="div-pos-label">Division</div>
+            <div class="div-pos-value">${divStanding}</div>
+          </div>
         </div>
       </div>
 
@@ -1716,7 +1729,9 @@ function _injectCSS() {
     #tab-dashboard.dash-idle.recent-open .recent-wrap{margin-bottom:16px;}
     /* Short phones: the idle dashboard tightens instead of scrolling (it never scrolls when idle). */
     @media (max-height: 740px) {
-      #tab-dashboard.dash-idle .week-banner{padding:6px 12px;margin-bottom:6px;}
+      #tab-dashboard.dash-idle .week-banner{padding:6px 12px;margin-bottom:0;}
+      #tab-dashboard.dash-idle .banner-row{margin-bottom:6px;}
+      #tab-dashboard.dash-idle .date-card{padding:4px 0;}
       #tab-dashboard.dash-idle .week-text{font-size:20px;}
       #tab-dashboard.dash-idle .div-pos-value{font-size:24px;}
       #tab-dashboard.dash-idle .stat-grid{margin-bottom:6px;}

@@ -200,7 +200,7 @@ export const ARCS = [
           subject: 'The council is involved now', preview: 'A council member wants a parking fee on game nights…',
           body: `The neighbors took it to the city council, and a council member wants a parking fee on game nights — the kind that keeps walk-up fans away. We could meet with the neighbors ourselves and pay for street cleanup after every game (${fmt(k)}), which would take the air out of it. Or we let the council decide.`,
           yesLabel: 'Meet With the Neighbors', noLabel: 'Let the Council Decide', yesEffect: { atmo: 2 }, noEffect: {},
-          yesMsg: 'The meeting is Thursday. We\'ll bring coffee.', noMsg: 'It\'s with the council.', autoResolve: 'no' };
+          yesMsg: 'The meeting is in three days. We\'ll bring coffee.', noMsg: 'It\'s with the council.', autoResolve: 'no' };
       } },
       { after: [10, 16], build(st, arc) {
         if (arc.picks[0] === 'yes') return null;

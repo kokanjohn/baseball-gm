@@ -228,7 +228,7 @@ export const AROUND_POOL = [
       close: [
         'Shall we run it?',
         'Can we go ahead?',
-        'Let us know and we\'ll start Monday.',
+        'Let us know and we\'ll start in a few days.',
       ],
     },
     subject: ['Soft crowds lately', 'Filling the seats', 'A promotion for the homestand', 'The gate is down'],
@@ -843,7 +843,7 @@ export const AROUND_POOL = [
     parts: {
       open: [
         'We\'re planning ahead for {promo_game}, {promo_days} days out.',
-        '{promo_game} is {promo_days} days away, and it\'s open on the promotions calendar.',
+        '{promo_game_cap} is {promo_days} days away, and it\'s open on the promotions calendar.',
         'Looking at the calendar: {promo_game}, {promo_days} days from now, has nothing on it yet.',
         'We have a date we\'d like to build up: {promo_game}, in {promo_days} days.',
       ],
@@ -881,7 +881,7 @@ export const AROUND_POOL = [
     _gmReason: 'fans', _tier: 'optional',
     parts: {
       open: [
-        '{promo_game} is {promo_days} days off, and it\'s selling.',
+        '{promo_game_cap} is {promo_days} days off, and it\'s selling.',
         'Advance sales for {promo_game} are ahead of a normal night.',
         'The promotion for {promo_game} is getting noticed. Sales are up.',
       ],
@@ -901,8 +901,8 @@ export const AROUND_POOL = [
         'Your call.',
       ],
     },
-    subject: ['The order for {promo_game}', 'More for {promo_game}?', '{promo_game}: the order'],
-    preview: ['Advance sales for {promo_game}…', '{promo_game} is selling…'],
+    subject: ['The order for {promo_game}', 'More for {promo_game}?', '{promo_game_cap}: the order'],
+    preview: ['Advance sales for {promo_game}…', '{promo_game_cap} is selling…'],
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Order More', 'Add to the Order', 'Make It Bigger'],
     noLabel: ['Keep the Order', 'It\'s Enough', 'As It Is'],
@@ -939,7 +939,7 @@ export const AROUND_POOL = [
         preview: ['We have a problem with {promo_game}…', '{promo_player} is gone, and the bobbleheads…'],
         yesLabel: ['Swap the Giveaway', 'Rush the Gloves', 'Switch It'],
         noLabel: ['Run It Anyway', 'Keep the Bobbleheads', 'Go Ahead as Planned'],
-        yesMsg: ['Youth gloves it is; the rush order is in.', 'Switched. The gloves arrive Thursday.'],
+        yesMsg: ['Youth gloves it is; the rush order is in.', 'Switched. The gloves arrive in three days.'],
         noMsg: ['The bobbleheads go out as planned.', 'We\'ll run it and take the jokes.'],
         onYes: 'promo_swap', onNo: 'promo_run_anyway',
         yesEffect: {}, noEffect: { atmo: -1 },
@@ -953,7 +953,7 @@ export const AROUND_POOL = [
     parts: {
       open: [
         'The promotion for {promo_game} went well, and we have {left_what} left over.',
-        '{promo_game} is done, and there are boxes of {left_what} still in the storeroom.',
+        '{promo_game_cap} is done, and there are boxes of {left_what} still in the storeroom.',
         'We came out of {promo_game} with {left_what} to spare.',
       ],
       ask: [
@@ -1282,7 +1282,7 @@ export const AROUND_POOL = [
             'Or the players sleep here tonight and we fly after breakfast.',
           ],
           stakes: [
-            'That\'s {getaway_cost} for the rooms and the change to the charter. {getaway_next} is a day game, so flying tonight means landing around two and playing that afternoon.',
+            'That\'s {getaway_cost} for the rooms and the change to the charter. {getaway_next_cap} is a day game, so flying tonight means landing around two and playing that afternoon.',
             'The extra night and the new flight time run {getaway_cost}. With {getaway_next} in the afternoon, an overnight flight costs them most of a night\'s sleep.',
             'It costs {getaway_cost}. Tonight\'s flight lands in the middle of the night, and {getaway_next} starts early.',
           ],
@@ -1569,7 +1569,7 @@ export const AROUND_POOL = [
         parts: {   // (all four: an angle's parts replace the message's)
           open: [
             "The jump to {tc_city} for {tc_when} is a long one, and the equipment truck can't make that drive in time.",
-            "Our equipment can't reach {tc_city} by truck before {tc_when}'s game: it's too far, too fast.",
+            "Our equipment can't reach {tc_city} by truck before the {tc_when} game: it's too far, too fast.",
             "The truck won't get our equipment to {tc_city} in time for {tc_when}.",
           ],
           ask: [

@@ -50,6 +50,17 @@ const dash = async () => page.evaluate(() => ({
 const d0 = await dash();
 check(`the meters are whole numbers (${d0.meters.join(', ')})`, d0.meters.length >= 3 && d0.meters.every(v => /^\d+$/.test(v)) && d0.meters.includes('12'));
 check(`before a regular-season game: Division "–" (${d0.div})`, d0.div === '–');
+// r345 §122.246 today's date, a small card left of the game banner; the banner's title on one line
+const dc = await page.evaluate(async () => {
+  const SM = await import('/baseball-gm/store/StateManager.js'); const { ballDate } = await import('/baseball-gm/engine/BallDate.js');
+  const b = ballDate(SM.get(), Date.now()), card = document.querySelector('#dash-date'), ban = document.querySelector('.banner-row .week-banner');
+  const t = document.querySelector('.banner-row .week-text');
+  return { text: card?.innerText.replace(/\s+/g, ' ').trim(), want: `${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][b.getMonth()]} ${b.getDate()}`,
+           left: card && ban ? card.getBoundingClientRect().right <= ban.getBoundingClientRect().left : false,
+           oneLine: t ? t.scrollHeight <= t.clientHeight + 2 && t.getBoundingClientRect().height < 34 : false };
+});
+check(`today's date card, left of the banner ("${dc.text}")`, dc.text?.toUpperCase() === dc.want && dc.left);
+check('the banner title on one line', dc.oneLine);
 await page.screenshot({ path: `${out}/turn-dash.png` });
 await page.evaluate(async () => {
   const SM = await import('/baseball-gm/store/StateManager.js');

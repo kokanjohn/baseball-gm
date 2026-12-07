@@ -26,7 +26,8 @@ const DAY = 86_400_000, HOUR = 3_600_000;
 const STEP = Object.freeze(Object.fromEntries([...EVENT_STEPS, ...EVENT_NOTICES].map(d => [d._eventStep, d])));
 const day0 = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const kFmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(k % 1000 === 0 ? 0 : 1)}M` : `$${k}K`);
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];   // r345 §122.246 a game by its date, never a weekday
+const _dateOf = (st, ms) => { const d = ballDate(st, ms); return `${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`; };
 const SNAGS = ['stage crew is a day behind', 'tent rental arrived short', 'vendors\' power hookups failed inspection', 'fencing contractor never showed', 'sound rig is stuck at the loading dock'];
 
 /** The season's calendar in state: laid out the first time it's needed (the events already past left behind). */
@@ -43,8 +44,8 @@ function ensureCalendar(atMs) {
 /** Write to one event (inside its own mutate). */
 const update = (id, fn) => StateManager.mutate(s => { const ev = s.calendar?.events?.find(e => e.id === id); if (ev) fn(ev); });
 
-/** "Saturday's game against the Gulls". */
-const gameWords = (st, g) => `${WEEKDAY[ballDate(st, g.gameTime).getDay()]}'s game against the ${g.opponent || 'visitors'}`;
+/** "the March 16 game against the Gulls" (r345: by its date). */
+const gameWords = (st, g) => `the ${_dateOf(st, g.gameTime)} game against the ${g.opponent || 'visitors'}`;
 
 /** A cost for a step, from its range ($K). */
 const costOf = (st, ev, step) => {

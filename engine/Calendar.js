@@ -42,11 +42,10 @@ const kFmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(k % 1000 === 0 ? 0 : 1)}
 const shuffle = (arr, rand) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-/** "Saturday, July 12" (the baseball calendar's date, as the schedule shows it). */
-export const dayWords = (state, ms) => { const d = ballDate(state, ms); return `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`; };
-/** "the weekend of July 11" / "Saturday, July 12" / "July 11–13". */
+/** "July 12" (the baseball calendar's date, as the schedule shows it; r345 §122.246 no weekday). */
+export const dayWords = (state, ms) => { const d = ballDate(state, ms); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+/** "the weekend of July 11" / "July 12" / "July 11–13". */
 function whenWords(state, start, days) {
   const d = ballDate(state, start);
   if (days === 1) return dayWords(state, start);

@@ -665,14 +665,11 @@ function _statBadge(short, full, tone = 'bad') {
 }
 
 function _clockText(ms) {
-  const d = new Date(ms);
-  const today = new Date();
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return d.toDateString() === today.toDateString() ? time : `${d.toLocaleDateString([], { weekday: 'short' })} ${time}`;
+  return When.dateTimeShort(ms, Date.now());   // r345 §122.246 the time today, else "3/16 7:05 PM" (never a weekday)
 }
-/** r149 relative, never a calendar date: "tomorrow", "Saturday", "in 9 days". */
+/** r149 relative; r345 §122.246 a day past tomorrow by its date: "tomorrow", "3/16", "in 3 weeks". */
 function _dayText(ms) {
-  return When.untilDay(ms, Date.now());
+  return When.untilDay(ms, Date.now(), { ui: true });
 }
 /** Between seasons (§70): flag a player whose deal is up — a decision is due. */
 function _contractNote(player) {
@@ -685,7 +682,7 @@ function _contractNote(player) {
 }
 
 function _whenText(ms) {
-  return When.untilDay(ms, Date.now());   // r149 "tomorrow", "Saturday", "in 9 days"
+  return When.untilDay(ms, Date.now(), { ui: true });   // r149; r345 "tomorrow", "3/16", "in 3 weeks"
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -867,13 +864,13 @@ function _renderFinances(state) {
         <div class="fin-label">Club funds</div>
         <div class="fin-big ${funds < 0 ? 'fin-neg' : ''}">${m(funds)}</div>
         ${inSeason ? `<div class="fin-sub">Projected at season's end: <b class="${projected < 0 ? 'fin-neg' : ''}">${m(projected)}</b></div>` : ''}
-        ${nextPay ? `<div class="fin-sub">Next payday: ${When.untilDay(nextPay, Date.now())}</div>` : ''}
+        ${nextPay ? `<div class="fin-sub">Next payday: ${When.untilDay(nextPay, Date.now(), { ui: true })}</div>` : ''}
       </div>
 
       <div class="fin-card">
         <div class="fin-row-head"><span class="fin-label">Ownership</span><span class="fin-stage fin-stage-${stage}">${stageName}</span></div>
         <div class="fin-sub">${_escape(stageText)}</div>
-        ${order ? `<div class="fin-order">Ordered: ${formatMoney(order.amountK)} off the payroll ${(() => { const u = When.untilDay(order.dueAt, Date.now()); return u.startsWith('in ') ? u : `by ${u}`; })()}</div>` : ''}
+        ${order ? `<div class="fin-order">Ordered: ${formatMoney(order.amountK)} off the payroll ${(() => { const u = When.untilDay(order.dueAt, Date.now(), { ui: true }); return u.startsWith('in ') ? u : `by ${u}`; })()}</div>` : ''}
       </div>
 
       <button type="button" class="fin-card fin-tap" id="fin-payroll-card">
@@ -1105,7 +1102,8 @@ function _openMoveSheet(playerId) {
     + (nExtra ? `<button class="sm-oop-toggle" type="button">${oopWord(true)} (${nExtra})</button>
        <div class="sm-oop-list" hidden>${extra.map(block).join('')}</div>` : '');
   const pos = posLabel(p);
-  const forDay = ahead ? ` · ${_escape(When.relDay(day.game.gameTime, clockNow()))}'s game` : '';
+  const rd = ahead ? When.relDay(day.game.gameTime, clockNow()) : '';   // (r345 "Tomorrow's game", "the 3/16 game")
+  const forDay = ahead ? ` · ${_escape(/^\d/.test(rd) ? `the ${rd} game` : `${rd}'s game`)}` : '';
   _showSwapSheet(`Move ${_escape(p.name)}`, `<span class="sm-sub-me">${pos} · OVR ${p.ovr}${forDay}${_wearCell(p)}</span>`, rows, (overlay) => {
     overlay.querySelectorAll('.sm-row[data-key]').forEach(row => row.addEventListener('click', () => {
       App.playClick(); overlay.remove(); _doMove(playerId, row.dataset.key);
@@ -1224,7 +1222,7 @@ function _openOwnerSheet(state) {
     row('Trust in you', `${trustWord} (${trust})`),
     Number.isFinite(wins) ? row('Expects', `${wins} wins this season`, reg.length ? `${won} so far, ${reg.length} games played` : '') : '',
     target ? row('Payroll target', formatMoney(target), `Payroll now ${formatMoney(payroll)}`) : '',
-    order ? row('Order', `${formatMoney(order.amountK || 0)} off the payroll`, Number.isFinite(order.dueAt) ? (() => { const d = When.untilDay(order.dueAt, Date.now()); return _escape(d.startsWith('in ') ? `Due ${d}` : `Due by ${d}`); })() : '') : '',
+    order ? row('Order', `${formatMoney(order.amountK || 0)} off the payroll`, Number.isFinite(order.dueAt) ? (() => { const d = When.untilDay(order.dueAt, Date.now(), { ui: true }); return _escape(d.startsWith('in ') ? `Due ${d}` : `Due by ${d}`); })() : '') : '',
   ].join('');
   const acts = u.ownerId ? `<div class="staff-sheet-acts"><button type="button" class="staff-rename-btn" id="staff-rename">Rename</button></div>` : '';
   _showSwapSheet(_escape(u.ownerName || 'Owner'), 'Owner', `<div class="staff-sheet">${rows}</div>${acts}`, (ov) => {

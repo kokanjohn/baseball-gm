@@ -94,7 +94,7 @@ function _where(state, g) {
 }
 
 function _when(g) {
-  const s = When.untilFull(g.gameTime, Date.now());   // r149 "Saturday at 7:05 PM", "in 12 days"
+  const s = When.untilFull(g.gameTime, Date.now(), { ui: true });   // r149; r345 "3/16 at 7:05 PM", "in 3 weeks"
   return s[0].toUpperCase() + s.slice(1);
 }
 

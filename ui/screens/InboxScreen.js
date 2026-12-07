@@ -399,9 +399,7 @@ function _labels(card) {
 function _dueText(card) {
   if (Number.isFinite(card.expiresAtMs) && card.autoResolve !== 'skip') {
     const left = card.expiresAtMs - Date.now();
-    const d    = new Date(card.expiresAtMs);
-    const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const at   = left > 20 * 3600_000 ? `${d.toLocaleDateString([], { weekday: 'short' })} ${time}` : time;
+    const at   = When.dateTimeShort(card.expiresAtMs, Date.now());   // r345 §122.246 "Due 7:05 PM" today, else "Due 3/16 7:05 PM"
     return { text: `Due ${at}`, soon: left < 3 * 3600_000 };
   }
   if (!card.expiresAt) return null;
@@ -850,7 +848,7 @@ function _composeRecipients(state) {
       const back = Math.min(...st.filter(x => x.backAt).map(x => x.backAt));   // r264 the soonest a topic opens again
       sub = open ? `${open} topic${open !== 1 ? 's' : ''}${wait ? ` · awaiting ${wait} repl${wait !== 1 ? 'ies' : 'y'}` : ''}`
           : wait ? `Awaiting a reply`
-          : Number.isFinite(back) ? `Recently contacted · again ${When.untilDay(back, Date.now())}`
+          : Number.isFinite(back) ? `Recently contacted · again ${When.untilDay(back, Date.now(), { ui: true })}`
           : 'Nothing to ask right now';
     }
     return `<button type="button" class="compose-person" data-channel="${ch.id}">
@@ -868,13 +866,13 @@ function _composeTopics(state, ch) {
     const st = _topicState(t, state);
     const isSel = _composeTopic === t.id;
     const note = st.waiting ? `Sent ${_shortWhen(st.waiting._sentAtMs)} · awaiting reply`
-      : st.backAt ? `Available again ${When.untilDay(st.backAt, Date.now())}` : st.none || '';
+      : st.backAt ? `Available again ${When.untilDay(st.backAt, Date.now(), { ui: true })}` : st.none || '';
     const off = !!(st.waiting || st.backAt || st.none);
     // r150 a trade topic, picked: which deal (each with its deadline).
     const deals = isSel && !off && st.deals ? `<div class="compose-h compose-deal-h">${t.deal === 'gms' ? 'Which GM?' : 'Which deal?'}</div>
       <div class="compose-deals">${st.deals.map(d => `<button type="button" class="compose-deal${_composeDeal === d.key ? ' selected' : ''}" data-deal="${_escape(d.key)}">
         <span class="cd-label">${_escape(d.label)}</span>
-        ${d.expiresAtMs ? `<span class="cd-due">Answer due ${_escape(When.untilFull(d.expiresAtMs, Date.now()))}</span>` : ''}</button>`).join('')}</div>` : '';
+        ${d.expiresAtMs ? `<span class="cd-due">Answer due ${_escape(When.untilFull(d.expiresAtMs, Date.now(), { ui: true }))}</span>` : ''}</button>`).join('')}</div>` : '';
     // r151 shopping: which player (hitters, then pitchers, best first).
     const byOvr = (a, b) => (b.ovr || 0) - (a.ovr || 0);
     const opt = (p) => `<option value="${p.id}"${_composeDeal === p.id ? ' selected' : ''}>${_escape(p.name)} — ${_escape(posLabel(p))}, OVR ${p.ovr}</option>`;

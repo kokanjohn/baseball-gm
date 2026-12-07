@@ -68,7 +68,7 @@ export const MOMENT_CARDS = Object.freeze({
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["Let's make some noise", "A billboard on the interstate?", "Day one, and some noise"],
    preview:["First day — let's make some noise…", "A billboard?…"],
-   yesMsg:["It goes up Thursday. Somebody will draw a mustache on it by Friday. I love it.", "Up Thursday, mustache by Friday. I love it."],
+   yesMsg:["It goes up in two days. Somebody will draw a mustache on it the day after. I love it.", "Up in a couple of days, mustache by the next. I love it."],
    noMsg:["Quiet. Interesting.", "Quiet, then. Interesting."],type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'🎲',_when:{archetypes:['gambler']},
      yesLabel:'Put Up the Billboard',noLabel:'Stay Quiet',
      yesEffect:{atmo:4,ownerTrust:2},noEffect:{ownerTrust:-1},

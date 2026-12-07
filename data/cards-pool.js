@@ -3506,7 +3506,7 @@ export const COMPOSE_RESPONSE_POOL = {
     id:'compose_tix_attendance', autoResolve:'yes', type:'normal', tag:'OPERATIONS',
     sender:'Ticket Office', avatar:'🎫',
     subject:"Attendance outlook — this homestand",
-    body:"Our forecast for this homestand: the weekend games are tracking strong. The Wednesday night game is softer — the usual midweek pattern in this market. Overall, we're cautiously optimistic. The recent run of wins has moved walk-up interest, and we're running a targeted promotion through the weekend that should help.",
+    body:"Our forecast for this homestand: the weekend games are tracking strong. The midweek night game is softer — the usual midweek pattern in this market. Overall, we're cautiously optimistic. The recent run of wins has moved walk-up interest, and we're running a targeted promotion through the weekend that should help.",
     yesLabel:'Noted', yesEffect:{}, yesMsg:"Attendance outlook reviewed.",
   },
 
@@ -3598,7 +3598,7 @@ export const COMPOSE_RESPONSE_POOL = {
     id:'compose_ca_event', autoResolve:'yes', type:'normal', tag:'OPERATIONS',
     sender:'Community Affairs', avatar:'🤝',
     subject:"Community commitments — upcoming",
-    body:"Here's the schedule for the next two weeks. The hospital visit is confirmed for Thursday — three players have committed. The youth clinic at the rec center is the weekend after next; we need a headcount from baseball operations by Friday. Everything else is running normally, and nothing new needs your sign-off.",
+    body:"Here's the schedule for the next two weeks. The hospital visit is confirmed for three days from now — three players have committed. The youth clinic at the rec center is the weekend after next; we need a headcount from baseball operations within four days. Everything else is running normally, and nothing new needs your sign-off.",
     yesLabel:'Noted', yesEffect:{}, yesMsg:"Noted.",
   },
 

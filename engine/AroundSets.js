@@ -29,7 +29,9 @@ import { partyName, standingOf } from './Memory.js';
 import { ballDate } from './BallDate.js';
 
 const DAY = 86_400_000;
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];   // r345 §122.246 a game by its date, never a weekday
+const capFirst = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;   // (r345 a game's words at the start of a sentence)
+const _dateOf = (st, ms) => { const d = ballDate(st, ms); return `${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`; };
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
   'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const word = (n) => WORDS[n] ?? String(n);
@@ -63,8 +65,8 @@ function bestKnown(state, skip = null) {
 /** The words of the party's remembered moment, for a version that recalls it ({party_moment}; MessageParts `when.recall`). */
 const momentOf = (state, party, atMs) => { const m = standingOf(state, party, atMs)?.moment; return m ? { party_moment: m } : {}; };
 
-/** "Saturday's game against the Hartford Mariners". */
-const gameWords = (state, g) => `${WEEKDAY[ballDate(state, g.gameTime).getDay()]}'s game against the ${g.opponent || 'visitors'}`;
+/** "the March 16 game against the Hartford Mariners" (r345: by its date). */
+const gameWords = (state, g) => `the ${_dateOf(state, g.gameTime)} game against the ${g.opponent || 'visitors'}`;
 
 // ── Promotion nights ─────────────────────────────────────────────────────────
 
@@ -108,7 +110,7 @@ export function promoCandidate(state, context, atMs, log) {
   const more = Math.max(500, Math.round(fin.market.capacity * K.fill / 500) * 500);
   return { id: 'ag_promo_night', kind: 'promo', key, also: ['promo'], rank: 3.2, preset: null,
     facts: { values: {
-      promo_game: gameWords(state, night), promo_days: word(days), promo_what: promoWhat(state, kind, player, fin.market.capacity, roll(state, key, 'theme')),
+      promo_game: gameWords(state, night), promo_game_cap: capFirst(gameWords(state, night)), promo_days: word(days), promo_what: promoWhat(state, kind, player, fin.market.capacity, roll(state, key, 'theme')),
       promo_player: player?.name || '', promo_more: more.toLocaleString('en-US'), promo_cost: kFmt(costK),
     }, amountsK: { promo_cost: costK } },
     extra: { _promoGameTime: night.gameTime, _promoKind: kind, _promoPlayerId: kind === 'bobblehead' ? player.id : null, _promoFill: K.fill, _promoCostK: costK } };
@@ -123,7 +125,7 @@ export function promoStepCandidate(state, context, atMs, log) {
     const g = sched.find(x => x && x.isHome && x.gameTime === n.t);
     if (!g || g.cancelled) continue;
     const what = promoWhat(state, n.kind, { name: n.playerName || 'one of ours' }, fin.market?.capacity || 30000, roll(state, `promo:${n.t}`, 'theme'));
-    const values = { promo_game: gameWords(state, g), promo_what: what, promo_player: n.playerName || '' };
+    const values = { promo_game: gameWords(state, g), promo_game_cap: capFirst(gameWords(state, g)), promo_what: what, promo_player: n.playerName || '' };
     // the order, a few days before the night
     const days = daysApart(atMs, n.t);
     if (!g._committed && days >= P.orderDays[0] && days <= P.orderDays[1] && log.done[`promoOrder:${n.t}`] == null) {
@@ -250,7 +252,7 @@ export function getawayCandidate(state, context, atMs, log) {
   const day = ballDate(state, n.gameTime).getHours() < V.dayHour;
   const costK = costIn(state, V.costK, key);
   return { id: 'ag_getaway', kind: 'getaway', key, also: ['getaway'], rank: 2.8, preset: null, angle: day ? 'day' : null,
-    facts: { values: { getaway_leg: n.isHome ? 'home' : `to ${dest}`, getaway_city: n.isHome ? 'home' : dest, getaway_cost: kFmt(costK), getaway_next: gameWords(state, n) },
+    facts: { values: { getaway_leg: n.isHome ? 'home' : `to ${dest}`, getaway_city: n.isHome ? 'home' : dest, getaway_cost: kFmt(costK), getaway_next: gameWords(state, n), getaway_next_cap: capFirst(gameWords(state, n)) },
              amountsK: { getaway_cost: costK } } };
 }
 
@@ -366,5 +368,5 @@ export function tcHomeCandidate(state, context, atMs, log) {
   const costK = costIn(state, V.costK, key);
   const angle = roll(state, key, 'why') < 0.5 ? 'gear' : null;
   return { id: 'ag_tc_trip', kind: 'tcHome', key, also: ['tcHome'], rank: 3.2, preset: null, angle,
-    facts: { values: { tc_city: cityOf(club, road), tc_cost: kFmt(costK), tc_when: WEEKDAY[ballDate(state, road.gameTime).getDay()] }, amountsK: { tc_cost: costK } } };
+    facts: { values: { tc_city: cityOf(club, road), tc_cost: kFmt(costK), tc_when: _dateOf(state, road.gameTime) }, amountsK: { tc_cost: costK } } };
 }

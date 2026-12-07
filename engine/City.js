@@ -22,7 +22,8 @@ import { dice, diceSeed } from './Dice.js';
 import { ballDate } from './BallDate.js';   // r300 the baseball calendar's months and weekdays (not the real clock's)
 
 const DAY = 86_400_000;
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];   // r345 §122.246 a game by its date, never a weekday
+const _dateOf = (st, ms) => { const d = ballDate(st, ms); return `${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`; };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const kFmt = (k) => (k >= 1000 ? `$${(k / 1000).toFixed(k % 1000 === 0 ? 0 : 1)}M` : `$${k}K`);
 
@@ -63,8 +64,8 @@ function facts(state, party, key, range, extra = {}) {
   };
 }
 
-/** The game's words: "Saturday's game against the Hartford Mariners". */
-const gameDay = (state, g) => `${WEEKDAY[ballDate(state, g.gameTime).getDay()]}'s game against the ${g.opponent || 'visitors'}`;
+/** The game's words: "the March 16 game against the Hartford Mariners" (r345: by its date). */
+const gameDay = (state, g) => `the ${_dateOf(state, g.gameTime)} game against the ${g.opponent || 'visitors'}`;
 
 /**
  * The season's situations, most timely first: [{ id, party, key, gap }]. `gap`: days before the same situation again.
@@ -128,7 +129,7 @@ export function cityCandidate(state, context, atMs, log) {
   const g = context.nextGame;
   const range = CITY.cost[sit.id] || null;
   return { id: sit.id, kind: 'city', key: sit.key, also: ['city'], rank: 1.5, party: sit.party, angle: sit.angle || null,
-           facts: facts(state, sit.party, `${sit.key}:${g.gameTime}`, range, { game_day: gameDay(state, g), opp_club: `the ${g.opponent || 'visitors'}` }), preset: null };
+           facts: facts(state, sit.party, `${sit.key}:${g.gameTime}`, range, { game_day: gameDay(state, g), game_day_cap: (w => w[0].toUpperCase() + w.slice(1))(gameDay(state, g)), opp_club: `the ${g.opponent || 'visitors'}` }), preset: null };
 }
 
 /** A winter one (a quiet winter day): two or three a month. */

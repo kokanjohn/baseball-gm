@@ -16,6 +16,7 @@
  * Also here: the legend (radarLegendHTML) and frame times (formatFrameTime).
  */
 
+import { shortDate } from '../../engine/When.js';   // r345 §122.246 the season's date
 import { drawBaseMap, MAP_PALETTES, projector } from './RadarMap.js';
 import { RAIN_SCALE, MIX_SCALE, SNOW_SCALE } from './RadarPrecip.js';
 import { viewBox, unpackDbz, unpackKind } from '../../engine/RadarFrames.js';
@@ -214,7 +215,7 @@ export const radarLegendCSS = `
 
 /**
  * formatFrameTime(t, tzMin, nowMs) — "2:30 PM", with the day when it isn't
- * today ("Tomorrow 1:00 AM", "Sat 4:00 PM"); in the save's clock.
+ * today ("Tomorrow 1:00 AM", r345 "3/16 4:00 PM"); in the save's clock.
  */
 export function formatFrameTime(t, tzMin, nowMs) {
   const local = (ms) => new Date(ms + tzMin * 60_000);
@@ -224,6 +225,7 @@ export function formatFrameTime(t, tzMin, nowMs) {
   const ampm = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
   const dayDiff = Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())) / 86_400_000);
-  const day = dayDiff === 0 ? '' : dayDiff === 1 ? 'Tomorrow ' : dayDiff === -1 ? 'Yesterday ' : `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} `;
+  // r345 §122.246 a day past tomorrow (or before yesterday) by the season's date ("3/16"), never a weekday
+  const day = dayDiff === 0 ? '' : dayDiff === 1 ? 'Tomorrow ' : dayDiff === -1 ? 'Yesterday ' : `${shortDate(t) || `${d.getUTCMonth() + 1}/${d.getUTCDate()}`} `;
   return `${day}${h}:${m} ${ampm}`;
 }

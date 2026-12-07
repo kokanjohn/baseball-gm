@@ -28,6 +28,10 @@
 import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from './Seasons.js';   // r342 §122.243 the league's count
 import * as Retirement from './Retirement.js';   // r222 §122.101
 import * as StateManager from '../store/StateManager.js';
+import { useCalendar } from './When.js';
+import { ballDate as _ballDate } from './BallDate.js';
+// r345 §122.246 the words for a day ahead read the season's calendar ("on March 16", "3/16"), never a weekday
+useCalendar((ms) => _ballDate(StateManager.get(), ms));
 
 import {
   buildFullLeague,

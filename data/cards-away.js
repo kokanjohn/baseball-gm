@@ -233,7 +233,7 @@ export const OFFDAY_POOL = [
    preview:["Our full-season fans' advisory group asked for an evening with you…", "A town hall tonight, with you…"],
    yesLabel:["I'll Be There", "Hold the Town Hall", "Take Their Questions"],
    noLabel:["Mail Them a Note", "A Note From Me Instead", "Not Tonight: a Note"],
-   yesMsg:["It ran long, and they left happy. Renewal calls start Monday.", "Tough questions, honest answers. The room liked it."],
+   yesMsg:["It ran long, and they left happy. Renewal calls start in two days.", "Tough questions, honest answers. The room liked it."],
    noMsg:["The note goes out tomorrow.", "A note from you, in every account's mailbox."],
    autoResolve:'no',_weight:0.9,type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
    _offDayAtHome:true,_minGames:20,_repeat:{gapDays:40,max:1},_offDayBy:13,

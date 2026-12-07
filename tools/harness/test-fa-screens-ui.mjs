@@ -202,7 +202,7 @@ check('the club funds pill opens Team → Finances', fin.tab === 'tab-roster' &&
 // r149 Finances: the payday and the ledger are relative — no calendar dates.
 const finText = await page.evaluate(() => document.getElementById('team-content')?.innerText || '');
 check('Finances: next payday and the ledger read relatively, no calendar dates',
-      /Next payday: (today|tomorrow|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|in \d+)/i.test(finText) && !/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/.test(finText), finText.slice(0, 400));
+      /Next payday: (today|tomorrow|\d{1,2}\/\d{1,2}|in \d+)/i   /* (r345 a date, never a weekday) */.test(finText) && !/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/.test(finText), finText.slice(0, 400));
 await page.screenshot({ path: `${out}/finances-${theme}.png` });
 
 // r146 League → Teams: a tap opens the club's sheet (standing, the roster as a lineup card reads).

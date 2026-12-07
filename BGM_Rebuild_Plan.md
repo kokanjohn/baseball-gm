@@ -18571,3 +18571,40 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - A display change only. Ran: `node --check`, check-version, check-weather-screens, and the outlook, weather, forecast, away-weather, weather-screens, dashboard-radar and radar-sheet screen tests.
 
 **App:** `tfo-v2-r344`.
+
+---
+
+## §122.246 — r345: dates, never weekdays; a date card on the Dashboard (the user's ask, Dec 6)
+
+**Why:** a weekday was the real clock's ("MON"), while every date the game shows is the season's ("3/14"). The user asked for dates on every screen, and in messages a date, a count of days ("Camp opens in two days"), or both, varied.
+
+**When.js** (r149's relative words, now with the season's calendar):
+- `useCalendar(fn)`: GameEngine hands it `ballDate`, so a real moment reads as its baseball day. Without it (a tool), a count of days.
+- `untilDay`, 2–20 days ahead: "on March 16", "in two days" or "in two days, on March 16", in turn (by the day it is and the day it's said). On a screen (`{ ui: true }`): "3/16". Today and tomorrow stay words; three weeks or more, "in 3 weeks".
+- `untilFull`, within the week: "tonight/tomorrow at 7:05 PM", then "March 16 at 7:05 PM", now and then with ", two days from now". Every form reads after "until", "by", "for" or a verb. On a screen: "3/16 at 7:05 PM".
+- `dateTimeShort` (new): the time today, else "3/16 7:05 PM". `relDay` past tomorrow is "3/16". `dateWords`, `shortDate` (new).
+
+**Screens:**
+- Team: the next-game time ("3/16 7:05 PM"), the move sheet's "the 3/16 game", the Finances payday and the owner's order.
+- Messages: "Due 3/16 7:05 PM" (today: the time alone), Compose's "Available again 3/16" and "Answer due 3/16 at 7:05 PM".
+- The All-Star card, and the radar's frame label ("3/16 4:00 PM"; it shows in the radar sheet and the Dashboard's radar card).
+
+**Message text:**
+- A game's words are its date: "the March 16 game against the Hartford Mariners" (EventCards, City, AroundSets). Sentence starts take `_cap` forms (`promo_game_cap`, `getaway_next_cap`, `game_day_cap`).
+- The travel charter's day (`tc_when`) is a date.
+- `Calendar.dayWords` is "July 12" (no weekday).
+- Fixed lines reworded to counts: the gloves, the letters, renewal calls, the work before camp, the trucks, the council meeting, the specialist, the mural, the clinic ("one day", "a weekend in January"), and the pool's fallback schedule.
+- Kept: the habitual "Friday nights" (high-school football) and "on Fridays", and a weekend event's "a Sunday".
+- The Compose replies already dated their days ("March 16").
+
+**The Dashboard date card:** a small card left of the game banner, today on the season's calendar ("MAR" over "14"). The banner takes the rest of the row, its title on one line (22px, ellipsis if it must).
+
+**Checks:**
+- check-relative-times: the forms with and without a calendar, the screen forms, and no weekday a player reads in ui/engine/data (tables and comments aside).
+- test-season-turn-ui (9): the date card left of the banner and the title on one line.
+- test-compose-reopen-ui and test-fa-screens-ui expect dates.
+- All 128 `check-*.mjs` pass. The records were kept again: only wording changed (subjects such as "Planning the April 5 game against …", "The city marathon, April 25?", and the decision impacts' "Back …"). Every choice and outcome is the same.
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 69 of 69.
+
+**App:** `tfo-v2-r345`.

@@ -16,7 +16,27 @@
 
 const DAY = 86_400_000;
 const _midnight = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/*
+ * r345 §122.246 no weekdays: a day ahead is a date on the season's calendar (the schedule's), a count of days, or
+ * both, in turn so the words vary ("on March 16", "in two days", "in two days, on March 16"). On a screen it's
+ * the short date ("3/16"). The calendar comes from the game (`useCalendar`: a real moment to its baseball day,
+ * BallDate); without one (a tool), the count of days alone.
+ */
+let _cal = null;
+/** The game's calendar: `fn(ms)` → a Date for the baseball day of a real moment. */
+export function useCalendar(fn) { _cal = typeof fn === 'function' ? fn : null; }
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+             'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const _num = (n) => NUM[n] || String(n);
+const _bd = (ms) => { try { return _cal ? _cal(ms) : null; } catch { return null; } };
+/** "March 16" (the season's calendar; null without one). */
+export function dateWords(ms) { const d = _bd(ms); return d ? `${MONTHS[d.getMonth()]} ${d.getDate()}` : null; }
+/** "3/16" (the season's calendar; null without one). */
+export function shortDate(ms) { const d = _bd(ms); return d ? `${d.getMonth() + 1}/${d.getDate()}` : null; }
+/** The form for a day ahead, in turn (by the day it is and the day it's said). */
+const _turn = (ms, fromMs) => (Math.floor(_midnight(ms) / DAY) + Math.floor(_midnight(fromMs) / DAY)) % 3;
 
 /** Calendar days from `fromMs` to `ms` (local days; negative = in the past). */
 export function dayDiff(ms, fromMs) {
@@ -54,32 +74,52 @@ export function agoFull(ms, fromMs) {
   return `${agoDay(ms, fromMs)} at ${clockText(ms)}`;
 }
 
-/** A day ahead: "today", "tomorrow", "Saturday" (this week), "in 9 days", "in 3 weeks". Past: "already". */
-export function untilDay(ms, fromMs) {
+/**
+ * A day ahead: "today", "tomorrow", then (r345) "on March 16" / "in two days" / "in two days, on March 16" in turn
+ * (`{ ui: true }`: "3/16"), "in 3 weeks". Past: "already".
+ */
+export function untilDay(ms, fromMs, { ui = false } = {}) {
   const days = dayDiff(ms, fromMs);
   if (days < 0)   return 'already';
   if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
-  if (days < 7)   return WEEKDAYS[new Date(ms).getDay()];
-  if (days < 21)  return `in ${days} days`;
+  if (days < 21) {
+    if (ui) return shortDate(ms) || `in ${days} days`;
+    const date = dateWords(ms), count = `in ${_num(days)} days`;
+    if (!date) return count;
+    return [`on ${date}`, count, `${count}, on ${date}`][_turn(ms, fromMs)];
+  }
   if (days < 60)  return `in ${Math.round(days / 7)} weeks`;
   return `in ${Math.round(days / 30)} months`;
 }
 
-/** A moment ahead, with the time when it is within the week: "tonight at 7:05 PM", "tomorrow at 7:05 PM", "Saturday at 7:05 PM", "in 9 days". */
-export function untilFull(ms, fromMs) {
+/**
+ * A moment ahead, with the time when it is within the week: "tonight at 7:05 PM", "tomorrow at 7:05 PM", then (r345)
+ * "March 16 at 7:05 PM" / "March 16 at 7:05 PM, two days from now" in turn (`{ ui: true }`: "3/16 at 7:05 PM");
+ * past the week, as `untilDay`. (Every form reads after "until", "by", "for" or a verb.)
+ */
+export function untilFull(ms, fromMs, { ui = false } = {}) {
   const days = dayDiff(ms, fromMs);
   if (days < 0) return agoFull(ms, fromMs);
-  if (days >= 7) return untilDay(ms, fromMs);
-  const day = days === 0 ? (new Date(ms).getHours() >= 17 ? 'tonight' : 'today') : untilDay(ms, fromMs);
-  return `${day} at ${clockText(ms)}`;
+  if (days >= 7) return untilDay(ms, fromMs, { ui });
+  if (days <= 1) return `${days === 0 ? (new Date(ms).getHours() >= 17 ? 'tonight' : 'today') : 'tomorrow'} at ${clockText(ms)}`;
+  const date = ui ? shortDate(ms) : dateWords(ms);
+  if (!date) return `in ${_num(days)} days, at ${clockText(ms)}`;
+  if (ui) return `${date} at ${clockText(ms)}`;
+  return _turn(ms, fromMs) === 1 ? `${date} at ${clockText(ms)}, ${_num(days)} days from now` : `${date} at ${clockText(ms)}`;
 }
 
-/** Either way, as a day (a list's date heading): "Today", "Yesterday", "3 days ago", "Tomorrow", "Saturday", "In 9 days". */
+/** r345 §122.246 a screen's moment: the time today, else "3/16 7:05 PM" (the season's date; never a weekday). */
+export function dateTimeShort(ms, fromMs) {
+  if (dayDiff(ms, fromMs) === 0) return clockText(ms);
+  return `${shortDate(ms) || untilDay(ms, fromMs)} ${clockText(ms)}`;
+}
+
+/** Either way, as a day (a list's date heading): "Today", "Yesterday", "3 days ago", "Tomorrow", then (r345) "3/16", "In 3 weeks". */
 export function relDay(ms, fromMs) {
   const days = dayDiff(ms, fromMs);
   if (days <= 0) return agoDay(ms, fromMs);
-  const u = untilDay(ms, fromMs);
+  const u = untilDay(ms, fromMs, { ui: true });
   return u[0].toUpperCase() + u.slice(1);
 }
 
