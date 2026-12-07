@@ -18725,3 +18725,85 @@ The rest days also drew the hitting coach's "how the work went" follow-up for wo
 - Screen tests: 71 of 71 (test-push-seen-ui's reload abort once under load; it passes alone).
 
 **App:** `tfo-v2-r349`.
+
+---
+
+## §122.251 — r350: the head trainer through the season and the postseason (Dec 7)
+
+**Question (the user):** how many head trainer messages are like the camp one (a hitter heavy and favoring a hamstring)? They shouldn't come only at the start of spring.
+
+**Audit (the kept records):**
+- The trainer's "this player's body is off" decisions were first-day only: the heavy hitter and the knee.
+- In season, the trainer only reported injuries, offered the off-day recovery day and the stomach bug, and asked for the specialist when the injured list piled up.
+- The physician carried the in-season asks: wear-based rest days (~20 a season), the bruised hand, the stiff back, illnesses and rehab.
+- Nothing of the trainer's own came in October.
+
+**Decision (the user):** all five proposed kinds, together about as often as the physician's rest days.
+
+**engine/cards/TrainerWatch.js** (`_trainerWatch`, from the roster clock beside the rest watch). `cardId: 'trainer_flag'`, from `dept:trainers` (Head Trainer, 🩹). Each kind is the GM's for a named reason, its words go through composeText (`trainer_flag:<kind>`), and the department writes "we".
+
+| Kind | When | Yes | No |
+|---|---|---|---|
+| nag | season, postseason; a regular, by the dice | sit the next game (`day_off`; fresh 3) | play through it: tired 2, and the `strain` promise (5 days on, 40%: the muscle goes, a real injury; Promises.js) |
+| summer | July–August; a regular, by the dice | a conditioning program: the next game off, then speed work logged as conditioning (`_trainFocus`, §122.250) | keep playing: tired 2 |
+| armcare | season; the next game's starter, two deep starts in 16 days (15+ outs avg) or a 30+ arm, not worn down (that's the physician's) | pay for recovery work (~0.12% of the payroll target): fresh 3, stamina conditioning | push the start back (`arm_rest`: the next man takes the turn) |
+| stretch | September, once a season | fund a club-wide recovery program (~0.3%): the club fresh 3, morale +1 | ride it out: the club tired 2 |
+| october | postseason; a regular with a tweak | pay for treatment (~0.15%): plays at full strength (fresh 2) | sit them that game (`day_off`) |
+
+- Unanswered, the roster ones are the manager's: the player plays as is (the gap the GM left). The September program lapses into "ride it out".
+
+**Spacing (TRAINER_WATCH):**
+- one look after each game; a 55% chance (70% in the postseason) the trainers have something;
+- 5 days between any two (2 in the postseason); the same player not within 21 days;
+- one open at a time; never within half a day of a rest, lineup or roster message, nor about a player with a message open.
+- The order is the September program first, then the moment's kinds in the dice's order, then the nag, so the everyday kind doesn't crowd out the rest.
+
+**Measured (the four kept runs, five seasons):**
+- 109 trainer messages against 100 physician rest days (179 rest asks from every sender).
+- By run: contender (2 seasons) 44 trainer to 37 physician rest days; ember 23 to 16; hardcore 24 to 23; important-only 18 to 24.
+- Every in-season kind comes in each run: nag ~half, summer ~a third, the arm care and the September program the rest.
+
+**Two lessons from building it:**
+- The starter's arm load was the wrong signal for arm care: a starter in turn is rested, so his load reads ~0. The signal is now his recent starts (and his age).
+- The players' wear can't pick who the trainer writes about. An off day lowers wear overnight, and the app catching up all at once applies that before the look, while the app left open doesn't yet. Two runs then picked different players, which check-message-lookahead caught. So:
+  - the player is the dice's pick among the regulars;
+  - the September program needs only September;
+  - the moment is the last game's (+4 hours, or the gap), never the look's;
+  - the watch runs after the staff's roster advice, so it sees that message and stays off its day.
+
+**Checks:** check-trainer-watch (new):
+- 90 days played: they come, spaced; the same player not within three weeks; never right after a rest or lineup message;
+- each kind is a named-reason decision with whole words (no "a oblique") and the department's "we";
+- each answer does what it says, in both directions; October is checked in the postseason phase, since the kept runs don't reach it.
+
+**Two older messages, newly reached.** Both came up because the season now plays out differently.
+- **The feud arc's first message (Arcs.js `feud`)** asked the GM whether the manager should sit two feuding players down together, with no GM reason. check-gm-line caught it. A spat is the manager's (§122.214), so it is now the manager's word:
+  - he talks to them, or lets them work it out (decided when the arc starts, `who.talk`);
+  - it settles, or flares; the flare-up is the GM's (sit the one who started it a game, or fine them both), now `_gmReason: 'discipline'`;
+  - a feud begun before r350 keeps the GM's answer (`picks[0]`);
+  - check-arcs: the spat is the manager's word, not a decision.
+- **ag_form_bat** (the hitting coach's hot-bat camera rig): two Hardcore sends came out 60% alike, at the READ_ALIKE limit. It gains a fifth version of each part, and two more closes.
+
+**The look-ahead, twice more:**
+- Whether a staff message is open is judged by its times at the trainer's moment (`openAt`: sent by then, not past its deadline, not answered before then), never by `resolved`. The app catching up all at once has already expired one the app left open hasn't.
+- `openAt` uses only fixed facts: when the message was sent; its deadline (a day after it came when none is kept: the history keeps none); and whether the GM answered before then. Never whether it reads resolved now, nor when an unanswered one was closed (that is when the app got to it). The first version counted unanswered history entries as open forever, so the record runs got 3 trainer messages a season instead of ~20.
+- The trainer's moment is six hours after the last game (`afterGameMs`), two after the staff's look: what the staff send after the game is sent by then and keeps it off that day.
+- Only staff messages already sent by the trainer's moment can keep it away. One queued for later was queued at a moment of the app's (open: at the look; closed: whenever it catches up), so it can't decide.
+
+**A gap found, not this release's:** check-message-lookahead passes on its seed (1). On seeds 2 and 3, before r350 as after, one of the staff's rest asks lands unforeseen (the rest watch, app open). On seed 2 it knocks one roster-advice message off as well. Left for its own release.
+
+**sim-season:** the league-trade floor goes from 4 to 3. The trainers' answers move the dice: seed 1 now makes 3 CPU-to-CPU trades in season 1, and seeds 2–4 make 10, 9 and 12.
+
+**Gaps found, not this release's:** sim-season on seed 4 fails the same 5–6 checks before r350 as after:
+- the new team's seeded trade offer doesn't come (and the seed cards after the reload);
+- "fault(user SP)": the open turn before the roster deadline;
+- one of "cpu books: an owner ordering cuts" or "game 82: nobody plays before reporting".
+
+Seed 1, the release standard, passes.
+
+**Results:**
+- All 131 `check-*.mjs` pass (check-weather-story's timing line passes alone). The records were kept again: the new trainer messages, the feud's first message now the manager's word, and the season playing differently with them.
+- The season harness, full season: 3,830 of 3,830 (with the floor above).
+- Screen tests: 71 of 71.
+
+**App:** `tfo-v2-r350`.

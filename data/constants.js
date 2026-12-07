@@ -2345,6 +2345,17 @@ export const REST_WATCH = Object.freeze({
   leadMs: 90 * 60_000,   // the message lands at least this long before first pitch
 });
 
+// r350 §122.251 the head trainer through the season and the postseason (engine/cards/TrainerWatch.js): as often as the
+// physician's rest days. A look after each game; most looks find nothing (chance); never two within the gap.
+export const TRAINER_WATCH = Object.freeze({
+  gapMs: 5 * 86_400_000, postGapMs: 2 * 86_400_000, chance: 0.55, postChance: 0.7,
+  leadMs: 90 * 60_000, samePlayerMs: 21 * 86_400_000,
+  afterGameMs: 6 * 3_600_000,   // (the staff look at +4 hours and send within the hour: the trainers after them)
+  armTo: 10, armWindowMs: 16 * 86_400_000, armDeepOuts: 15, armVetAge: 30,   // (armTo: the rest watch's pitcherAt)
+  nagPromiseDays: 5,
+  stretchShare: 0.003, armShare: 0.0012, octoberShare: 0.0015,   // of the payroll target, $K
+});
+
 export const PLAYER_WORK = Object.freeze({
   coach: {
     tweaksGain: 0.8, focusedGain: 2.0, focusedDays: 2, focusedDaysLow: 3, lowSkill: 45,

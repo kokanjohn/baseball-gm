@@ -12,7 +12,8 @@
  *   neighbors   the neighbors and game nights: a shuttle, or not; the council steps in; how it ends
  *   coach       a good coach is asked to interview for another club's manager job: permission or not; they get it
  *               (they leave after the season, the chair empties) or they don't
- *   feud        a losing streak and two players at odds: sit them down, or let them work it out; it settles, or flares
+ *   feud        a losing streak and two players at odds: the manager handles it (talks to them, or lets them work it
+ *               out: his call, §122.214); it settles, or flares — then the GM's: sit one a game, or fine them both
  *
  *   ARCS                          the definitions: { key, trigger(st, atMs, rand) → who | null, doneKey(st, who),
  *                                 alive(st, arc), steps: [{ after: [min, max] days, when?(st, arc), within?, build(st, arc, rand) }] }
@@ -262,28 +263,30 @@ export const ARCS = [
       const list = (st.userTeam?.lineupSlots || []).map(x => x?.playerId).filter(id => ours(st, id));
       if (list.length < 2) return null;
       const a = pickOf(list, rand), b = pickOf(list.filter(x => x !== a), rand);
-      return { a, b };
+      // r350 §122.251 a spat is the manager's (§122.214): the manager's own way with it, decided here
+      return { a, b, talk: rand() < 0.5 };
     },
     doneKey: (st) => `feud:${st.seasonNum || 1}`,
     alive: (st, arc) => still(st, arc.who.a) && still(st, arc.who.b),
     steps: [
+      // r350 §122.251 the spat is the manager's to handle (§122.214): he tells the GM how. (It asked the GM before.)
       { build(st, arc) {
         const a = st.players[arc.who.a], b = st.players[arc.who.b];
-        return { sender: mgr(st), avatar: '📋', tag: 'CULTURE',
+        return news({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', ...(arc.who.talk ? { yesEffect: { morale: 1 } } : {}),
           subject: `${a.name} and ${b.name}`, preview: `${a.name} and ${b.name} got into it in the clubhouse…`,
-          body: `${a.name} and ${b.name} got into it in the clubhouse after the game — words, nothing more, but loud enough that everyone heard. Losing does this. I can sit them down together tomorrow and clear it, or let them work it out themselves, which is how most of these end.`,
-          yesLabel: 'Sit Them Down Together', noLabel: 'Let Them Work It Out', yesEffect: { morale: 1 }, noEffect: {},
-          yesMsg: 'Tomorrow, before BP.', noMsg: 'I\'ll keep an eye on it.', autoResolve: 'no' };
+          body: `${a.name} and ${b.name} got into it in the clubhouse after the game — words, nothing more, but loud enough that everyone heard. Losing does this. `
+            + (arc.who.talk ? 'I\'m sitting them down together tomorrow, before BP, to clear it.'
+                            : 'I\'m letting them work it out themselves, which is how most of these end. I\'ll keep an eye on it.') });
       } },
       { after: [5, 9], build(st, arc, rand) {
         const a = st.players[arc.who.a], b = st.players[arc.who.b];
-        if (arc.picks[0] === 'yes') return news({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', yesEffect: { morale: 2 },
+        if (arc.who.talk ?? arc.picks[0] === 'yes') return news({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', yesEffect: { morale: 2 },   // (a feud begun before r350: the GM's answer)
           subject: `${a.name} and ${b.name}, since`, preview: 'The talk worked…',
           body: `The talk worked. ${a.name} and ${b.name} shook on it in front of everyone, and they've been fine since — they were laughing together on the bus yesterday.` });
         if (rand() < ARC.feudFlares) return { sender: mgr(st), avatar: '📋', tag: 'DISCIPLINE', _targetPlayerId: b.id,
           subject: `${a.name} and ${b.name}, again`, preview: 'It flared up again…',
           body: `It flared up again — in the dugout this time, where the cameras could see it. ${b.name} started it. I'd sit ${b.name} for a game to make the point. Or I fine them both and keep everyone on the field.`,
-          yesLabel: `Sit ${b.name} a Game`, noLabel: 'Fine Them Both', yesEffect: { morale: 1 }, noEffect: { morale: -1 },
+          yesLabel: `Sit ${b.name} a Game`, noLabel: 'Fine Them Both', yesEffect: { morale: 1 }, noEffect: { morale: -1 }, _gmReason: 'discipline',
           yesMsg: `${b.name} sits tonight. The message is sent.`, noMsg: 'Fines are in. They\'re both angry at me now, which helps.',
           autoResolve: 'no', _raw: { onYes: 'day_off' } };
         return news({ sender: mgr(st), avatar: '📋', tag: 'CULTURE', yesEffect: { morale: 1 },

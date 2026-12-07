@@ -80,22 +80,27 @@ export const AROUND_POOL = [
         'Look at {active_hitter_name} lately: {form_line}.',
         'Something clicked for {active_hitter_name}: {form_line}.',
         '{active_hitter_name} is on a tear, {form_line}.',
+        'You\'ve seen the box scores: {active_hitter_name} is {form_line}.',   // r350 a fifth of each (Hardcore's pace)
       ],
       ask: [
         'I\'m adding some early cage work while it\'s this good, and I want the swing on film so we can find it again when it goes.',
         'This is when to bank a swing, not in a cold spell, so I\'m putting in early work with {active_hitter_name} this week.',
         'I\'m going to use this: a few early sessions this week, and the swing on tape to go back to.',
         'I\'m banking it while it lasts, with some extra early swings and a film study of what\'s going right.',
+        'Hot streaks end. Before this one does, I want extra reps and a record of exactly what the hands and hips are doing.',
       ],
       stakes: [
         'What I need from you is the camera: a high-speed rig in the cage for the week runs {misc_cost_xs}.',
         'The one thing I can\'t do on my own is the film. A high-speed camera rental for the week is {misc_cost_xs}.',
         'Our cage camera can\'t show what I want to see. A proper high-speed rig for the week costs {misc_cost_xs}.',
+        'For that record I\'d rent a high-speed rig, {misc_cost_xs} for the week; ours is too slow to catch the hands.',
       ],
       close: [
         'Without it, I\'ll do what I can with the camera we have.',
         'If not, we\'ll get by with ours.',
         'Either way the work happens; the rig makes it stick.',
+        'Your call. The cage work goes ahead regardless.',
+        'If it\'s a no, the early work still happens, just without the good film.',
       ],
     },
     subject: ['{active_hitter_name} is locked in', 'A hot bat: {active_hitter_name}', 'Banking {active_hitter_name}\'s swing', '{active_hitter_name} on a tear'],

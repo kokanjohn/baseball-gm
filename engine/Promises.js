@@ -192,6 +192,16 @@ const RESOLVERS = {
     return { card: null, land: { injure: p.id, feed: `${p.name} pulled up — the workload ${mgrName(s)} flagged caught up` } };
   },
 
+  // r350 §122.251 the trainers' nag — "Play Through It": the tight muscle goes (or it holds).
+  strain(s, rec) {
+    const p = s.players[rec.playerId];
+    if (!p || p.teamId !== 'user' || p.isInjured) return null;
+    const r = dice(diceSeed(s), 'promise', rec.id);
+    if (r() >= 0.4) return null;   // it held — nothing to say
+    const part = rec.params?.part || 'leg';
+    return { card: null, land: { injure: p.id, feed: `${p.name}'s ${part} gave out — the trainers had flagged it` } };
+  },
+
   // ls1 — "Push through to the end": a regular is a step slow.
   tired_regular(s, rec) {
     const lineup = (s.userTeam.lineupSlots || []).map(sl => s.players[sl.playerId]).filter(p => p && !p.isInjured);

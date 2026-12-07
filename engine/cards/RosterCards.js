@@ -36,6 +36,7 @@ import { asResult, step, MOVE_ON } from '../Results.js';   // r329 §122.230
 import { REHAB } from '../../data/constants.js';
 import { _leagueTradeCards } from './LeagueTradeCards.js';
 import { _adviceHeld, _adviceWatch, _f3, _lineNow, _lineupNudges, _nextStarter, _restWatch } from './LineupAdvice.js';
+import { _trainerWatch } from './TrainerWatch.js';   // r350 §122.251
 import { _claimLostCard, _deliverSimReport, _deliverTeachReport, _positionNotes, _who, syncWinterOffers } from './OffseasonCards.js';
 import { _faWatchSweep, _scoutFindsGone } from './PlayerCards.js';
 import { expire } from './Promises.js';
@@ -1066,6 +1067,10 @@ function _rosterConditionCards(delivered, atMs) {
 
   // r162 §122.34 a better player sitting, or a prospect who should play → the staff says so.
   delivered += _adviceWatch(atMs);
+
+  // r350 §122.251 the head trainer: a nagging muscle, the summer heat, a starter's arm care, September legs, October.
+  // (after the staff's rest and roster messages, so it sees them and stays off their day)
+  delivered += _trainerWatch(atMs);
 
   // r164 §122.35 the Bench Coach on positions in reach and at risk, late in the season.
   delivered += _positionNotes(atMs);

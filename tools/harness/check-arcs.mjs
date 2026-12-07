@@ -143,12 +143,21 @@ console.log('\nThe feud');
   for (let k = 0; k < 12 && !flared; k++) SM.speculate(() => {
     fresh();
     const [a, b] = S().userTeam.lineupSlots.map(x => x.playerId);
-    start('feud', { a, b });
-    answer(advance(40 + k), 'no');
+    start('feud', { a, b, talk: false });   // r350 §122.251 the manager let them work it out (his call; news)
+    const first = advance(40 + k);
+    if (first && !first._news) return;   // (the spat isn't the GM's: the first is the manager's word)
+    if (first) answer(first, 'yes');
     const c = advance(50 + k);
     if (c?.noLabel) { answer(c, 'yes'); flared = { b, sat: S().players[b].unavailable?.reason === 'rest' }; }
   });
   check('left alone, it flared: the one who started it sits a game (for real)', flared?.sat === true);
+  SM.speculate(() => {
+    fresh();
+    const [a, b] = S().userTeam.lineupSlots.map(x => x.playerId);
+    start('feud', { a, b, talk: true });
+    const first = advance(40);
+    check(`r350 the spat is the manager's: his word, not a decision ("${first?.body?.slice(-60)}")`, !!first?._news && !first.noLabel && /sitting them down together/.test(first.body || ''));
+  });
 }
 
 console.log('\nThe rules');
