@@ -177,7 +177,8 @@ export const CALLBACKS = [
       const plan = (st.developmentPlans || []).find(x => x.playerId === e.p && x.source === e.id && Math.abs((x.createdAt || 0) - e.at) < DAY && x.status !== 'active');
       // (r329 §122.230 work a coach or the complex did reports back itself when it's done, ScoutingTips' work_report:
       // the same result twice is one too many)
-      return plan && !plan.owner ? { took: (plan.applied || 0) >= 1, plan } : null;
+      // (r349 §122.250 the trainers' conditioning isn't a coach's work to report on, or to run again)
+      return plan && !plan.owner && plan.kind !== 'conditioning' ? { took: (plan.applied || 0) >= 1, plan } : null;
     },
     build: (st, e, { took, plan }, at) => {
       // r317 §122.212 one of the season's most frequent: its words through the season's memory (composeText)

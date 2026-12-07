@@ -103,7 +103,7 @@ export function roomLeft(value) {
  * `gain` is in OVR points (the card's _trainGain or its ovr effect).
  * @returns {Object|null} the plan
  */
-export function startPlan(draft, playerId, { gain, focus = null, source = 'card', owner = null }, atMs) {
+export function startPlan(draft, playerId, { gain, focus = null, source = 'card', owner = null, kind = null }, atMs) {
   const p = draft.players?.[playerId];
   if (!p || !gain) return null;
   const keys = (focus && focus.length ? focus : defaultFocus(p)).filter(k => p.subRatings?.[k] != null);
@@ -129,6 +129,7 @@ export function startPlan(draft, playerId, { gain, focus = null, source = 'card'
   const steps = _schedule(profile, realized, atMs, rand);
   const plan = {
     id: diceId(rand), playerId, source, keys, profile,
+    ...(kind ? { kind } : {}),   // r349 §122.250 'conditioning': the trainers' program (the log says so)
     owner,   // r159 who is doing the work: 'hittingCoach' | 'pitchingCoach' | 'program' (one at a time each)
     from: Object.fromEntries(keys.map(k => [k, p.subRatings[k]])),   // where the skills stood (the report)
     planned: _round1(planned), realized: _round1(realized), applied: 0,

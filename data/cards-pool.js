@@ -1310,7 +1310,7 @@ export const DECISIONS_POOL = [
    yesMsg:["DH role locked in. The offense is more efficient.", "At DH now. The offense is better for it."],
    noMsg:["Staying put. The defense remains a liability.", "No change. The defense is still a problem."],autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'normal',tag:'ROSTER',sender:'Analytics',avatar:'📋',
    yesLabel:'Approve the Move',noLabel:'Keep Current Role',
-   yesEffect:{morale:3,ovr:2},noEffect:{morale:-2},
+   yesEffect:{morale:3,fresh:3},noEffect:{morale:-2},   // r349 §122.250 off their feet in the field: fresher (was ovr: a training plan)
    onYes:'move_to_dh',_requiresDHSwap:true,_rosterContract:'roster:position:hitter'},
   {id:'r5',_retired:true,   // §122.56 r181 retired: a random player; the wear-based rest messages and roster advice do this for real
    autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'normal',tag:'ROSTER',sender:"{manager_name} (Manager)",avatar:'📋',
@@ -1720,7 +1720,7 @@ export const DECISIONS_POOL = [
    yesMsg:["{active_catcher_name} is resting. The hand will be fine.", "Resting. The hand will be fine."],
    noMsg:["Taped up and going. I've noted the risk.", "Taped and playing. The risk is noted."],autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'normal',tag:'ROSTER',sender:'{physician_name}',avatar:'📋',
    yesLabel:'Rest Them',noLabel:'Play Through It',
-   yesEffect:{morale:3,ovr:1},noEffect:{tired:1,morale:-2,ovr:-2},
+   yesEffect:{morale:3,fresh:3},noEffect:{tired:1,morale:-2,ovr:-2},   // r349 §122.250 rested: fresher for the games after (was ovr: a training plan)
    onYes:'rest_active_hitter',_requiresCatcherCoverage:true,_restGames:1,_weight:0.35,_catcherOnly:true,_minGames:3,_rosterContract:'roster:rest:hitter'},
   {id:'hr3',_retired:true,   // §122.56 r181 retired: a random player; the wear-based rest messages and roster advice do this for real
     _promise:{no:{kind:'worn_down',afterDays:5,player:'active_catcher'}},autoResolve:'no',autoResolveTax:{morale:-1},_requiresAway:true,type:'normal',tag:'ROSTER',sender:"{manager_name} (Manager)",avatar:'📋',
@@ -1750,7 +1750,7 @@ export const DECISIONS_POOL = [
    yesMsg:["Precautionary rest. The back should be fine.", "A day off. The back should settle."],
    noMsg:["Playing through it. I'm monitoring closely.", "Playing. I'm watching it closely."],autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'normal',tag:'ROSTER',sender:'{physician_name}',avatar:'📋',
    yesLabel:'Rest Them',noLabel:'Play Through It',
-   yesEffect:{morale:3,ovr:1},noEffect:{tired:1,morale:-2,ovr:-2},
+   yesEffect:{morale:3,fresh:3},noEffect:{tired:1,morale:-2,ovr:-2},   // r349 §122.250 rested: fresher for the games after (was ovr: a training plan)
    onYes:'rest_active_hitter',_requiresTargetCoverage:true,_restGames:1,_weight:0.3,_minGames:5,_rosterContract:'roster:rest:hitter'},
   {id:'b3',_retired:true,   // §122.56 r181 retired: a random player; the wear-based rest messages and roster advice do this for real
    autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'urgent',tag:'BULLPEN',sender:"{manager_name} (Manager)",avatar:'⚾',
@@ -2236,7 +2236,7 @@ export const DECISIONS_POOL = [
    yesMsg:["I told {act_hi}. Settled and focused.", "Told {act_hi}; settled and focused."],
    noMsg:["A competition, then. {act_hi} accepted it — grudgingly. A chip to carry.", "A competition. {act_hi} took it grudgingly, with a chip to carry."],_needsBenchVet:true, _promise:{yes:{kind:'starter_role',afterDays:14,player:'active_hitter'}},autoResolve:'no',autoResolveTax:{morale:-1},_weight:1.0,type:'normal',tag:'ROSTER',sender:'{manager_name} (Manager)',relay:"{act_hi}",avatar:'📋',
    yesLabel:'Promise a Starting Role',noLabel:'Tell Them — It is a Competition',
-   yesEffect:{morale:3},noEffect:{morale:-2,ovr:1},
+   yesEffect:{morale:3},noEffect:{morale:-2,fresh:2},
    _requiresSpring:true,_requiresTargetCoverage:true},
 
   {id:'sp13',

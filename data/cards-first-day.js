@@ -54,6 +54,8 @@ export const FIRST_DAY_CORE = Object.freeze({
      _promise:{no:{kind:'worn_down',afterDays:5,player:'active_hitter'}},
      yesLabel:'Start the Program',noLabel:'Let Them Play It Off',
      yesEffect:{morale:-1,ovr:1},noEffect:{tired:2,morale:1},
+     // r349 §122.250 the program is conditioning: its gain is speed, logged as conditioning (not the default skills)
+     _trainFocus:['speed'],_trainKind:'conditioning',
      onYes:'rest_active_hitter',_restGames:1,_ttl:2},
   ],
 

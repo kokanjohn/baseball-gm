@@ -197,7 +197,9 @@ export function _applySoftEffects(state, effects, choice, instance) {
     const named = instance?._groupPlayerIds?.length ? instance._groupPlayerIds : instance?._targetPlayerId ? [instance._targetPlayerId] : [];
     const atMs = clockNow();
     for (const targetId of named.filter(id => rosterIds.includes(id))) {
-      if (effects.ovr > 0) Development.startPlan(state, targetId, { gain: effects.ovr, source: instance?.cardId || 'card' }, atMs);
+      // r349 §122.250 a card can say what the work is: its skills (`_trainFocus`) and its kind (`_trainKind`: 'conditioning')
+      if (effects.ovr > 0) Development.startPlan(state, targetId, { gain: effects.ovr, source: instance?.cardId || 'card',
+        focus: instance?._raw?._trainFocus || null, kind: instance?._raw?._trainKind || null }, atMs);
       else Development.setCondition(state, targetId, { amount: Math.abs(effects.ovr) * 2, games: 2 + Math.floor(rand() * 4), reason: instance?.cardId || 'card' });
     }
   }

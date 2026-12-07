@@ -18682,3 +18682,46 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 71 of 71.
 
 **App:** `tfo-v2-r348`.
+
+---
+
+## §122.250 — r349: an answer's gain is the work the message talks about (Dec 7)
+
+**Report (the user):** the head trainer's first-day message: a hitter came to camp heavy and favoring a hamstring. After "Start the Program", the completed message's What Changed, and the player's history, showed "Rested (1 game)" and also "Training: contact and power".
+
+**Why:** a card's positive `ovr` effect starts a development plan (Resolution `_applySoftEffects`). With no focus given, the plan works on the position's default skills (contact and power for a hitter) and is logged as "Training". The program's +1 was meant as the conditioning's benefit. The same hidden plan came from four other live answers whose stories aren't skill work:
+- hr2 (a catcher's bruised hand) and hr5 (a stiff back): the doctor's rest day;
+- r4: a move to full-time DH;
+- sp12, no: "It's a competition".
+
+The rest days also drew the hitting coach's "how the work went" follow-up for work no one asked for.
+
+**Decisions (the user):**
+1. The conditioning program is speed work.
+2. The others give fresher legs.
+
+**Change:**
+- A card can name its work. `_trainFocus` (the skills) and `_trainKind` (`'conditioning'`) are passed to `Development.startPlan` (`focus`, `kind`). The plan keeps `kind`.
+- PlayerLog writes "Conditioning: speed" and "Conditioning done: speed 52 → 54" (the history's older-plan line too).
+- fd_trainer_heavy, yes: `_trainFocus:['speed'], _trainKind:'conditioning'`. Its What Changed and the player card read "Rested (1 game)" and "Conditioning: speed".
+- Callbacks `work`: a conditioning plan gets no coach's follow-up (it isn't a coach's work to report on or run again).
+- hr2 and hr5 (yes): `ovr:1` becomes `fresh:3`. That is the rest game plus the two after it, played fresher (PlayEdges; quiet, as §122.211).
+- r4 (yes): `ovr:2` becomes `fresh:3`. sp12 (no): `ovr:1` becomes `fresh:2`.
+
+**Checks:** check-card-work (new):
+- the program is a speed plan logged as conditioning, never "Training: contact";
+- no follow-up for it (and the same plan as a coach's still gets one);
+- hr2, hr5, r4 and sp12 give a fresh edge and no plan;
+- the rule: every live answer that rests or moves a player and still gains names its work.
+- check-offday-sets: "they come" now asks for at least one of the three sets in 150 days, not two kinds. Which off-day sets come is the deal's draw from the whole pool (~20 a season here, the same count before and after). This release moved the draw: 3 of the three sets before, 1 after.
+
+**Records kept again.** The change meant to change them:
+- after the DH move (r4) and the bruised-hand rest (hr2), the hitting coach's "how the work went" follow-ups are gone;
+- the rest of the diff is the season playing a little differently (the fresh edges, then the dice).
+
+**Results:**
+- All 130 `check-*.mjs` pass (check-weather-story's timing line passes alone).
+- The season harness, full season: 3,833 of 3,833.
+- Screen tests: 71 of 71 (test-push-seen-ui's reload abort once under load; it passes alone).
+
+**App:** `tfo-v2-r349`.

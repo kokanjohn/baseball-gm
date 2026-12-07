@@ -33,6 +33,7 @@ export function logPlanStart(draft, plan, atMs, { days = 0 } = {}) {
   const k = (plan.keys || []).join(' and ');
   const by = WHO[plan.owner] || null;
   const text = plan.owner === 'program' ? `Development program: ${k}${days ? ` (${plural(days, 'day')} away)` : ''}`
+    : plan.kind === 'conditioning' ? `Conditioning: ${k}`   // r349 §122.250 the trainers' program
     : `Training: ${k}${by ? ` with ${by}` : ''}${days ? ` (${plural(days, 'day')} away)` : ''}`;
   logPlayer(draft, plan.playerId, 'training', text, atMs);
 }
@@ -41,8 +42,9 @@ export function logPlanStart(draft, plan, atMs, { days = 0 } = {}) {
 export function logPlanDone(draft, plan, to, atMs) {
   const moves = (plan.keys || []).map(k => ({ k, from: plan.from?.[k], to: to?.[k] })).filter(x => Number.isFinite(x.from) && Number.isFinite(x.to));
   const up = moves.filter(x => x.to > x.from);
-  const text = up.length ? `Training done: ${up.map(x => `${x.k} ${x.from} → ${x.to}`).join(', ')}`
-    : `Training done: ${(plan.keys || []).join(' and ')} didn't move`;
+  const what = plan.kind === 'conditioning' ? 'Conditioning' : 'Training';   // r349 §122.250
+  const text = up.length ? `${what} done: ${up.map(x => `${x.k} ${x.from} → ${x.to}`).join(', ')}`
+    : `${what} done: ${(plan.keys || []).join(' and ')} didn't move`;
   logPlayer(draft, plan.playerId, 'training', text, atMs);
 }
 
@@ -61,6 +63,6 @@ export function historyOf(state, p) {
   const since = log.length ? log[0].at : Infinity;
   const inj = (p.injuryLog || []).map(x => ({ at: x.atMs, kind: 'injury', text: `Hurt: ${String(x.label || 'injury').toLowerCase()}${x.days ? ` (${plural(x.days, 'day')})` : ''}` }));
   const older = (state?.developmentPlans || []).filter(x => x.playerId === p.id && x.createdAt < since)
-    .map(x => ({ at: x.createdAt, kind: 'training', text: `${x.owner === 'program' ? 'Development program' : 'Training'}: ${(x.keys || []).join(' and ')}${x.status === 'done' ? ' (done)' : ''}` }));
+    .map(x => ({ at: x.createdAt, kind: 'training', text: `${x.owner === 'program' ? 'Development program' : x.kind === 'conditioning' ? 'Conditioning' : 'Training'}: ${(x.keys || []).join(' and ')}${x.status === 'done' ? ' (done)' : ''}` }));
   return [...log, ...inj, ...older].filter(x => Number.isFinite(x.at)).sort((a, b) => b.at - a.at);
 }

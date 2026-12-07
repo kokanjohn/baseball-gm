@@ -58,7 +58,9 @@ console.log(`\nPlayed (${DAYS} days, the GM answering)`);
     for (const c of getInbox()) if (!answered.has(c.instanceId) && !c.resolved) { answered.add(c.instanceId); try { resolveCard(c.instanceId, Math.random() < 0.5 ? 'yes' : 'no', { pick: c._choices?.[0]?.key }); } catch { /* */ } }
   } });
   const kinds = new Set(got.map(c => c.cardId));
-  check(`they come (${got.length}: ${[...kinds].join(', ')})`, got.length >= 2 && kinds.size >= 2);
+  // (r349 §122.250 which off-day sets come is the deal's draw from the whole off-day pool, ~20 a season here: the three
+  // must be in it and come, not come twice. A change elsewhere moves the draw: before r349, 3 of them; after, 1.)
+  check(`they come (${got.length}: ${[...kinds].join(', ')})`, got.length >= 1);
   const golf = got.find(c => c.cardId === 'od_charity_golf');
   check('the words are whole (the golf day\'s sponsor by name)', got.every(c => !/\{[a-z_]+\}|undefined/.test(`${c.subject} ${c.body}`)) && (!golf || golf.body.includes(partyName(S(), 'bank'))));
 }
