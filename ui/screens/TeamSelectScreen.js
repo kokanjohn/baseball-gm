@@ -368,7 +368,7 @@ function _injectCSS() {
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 1px;
-      color: var(--accent);
+      color: var(--accent-ink);
       text-transform: uppercase;
     }
 
@@ -408,7 +408,7 @@ function _injectCSS() {
       border-radius: 6px;
       white-space: nowrap;
     }
-    .tier-gold   { background: rgba(245,210,83,.12); border: 1px solid rgba(245,210,83,.3); color: var(--accent); }
+    .tier-gold   { background: rgba(245,210,83,.12); border: 1px solid rgba(245,210,83,.3); color: var(--accent-ink); }
     .tier-purple { background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.3); color: #a78bfa; }
     .tier-blue   { background: rgba(99,179,255,.10); border: 1px solid rgba(99,179,255,.2); color: #63b3ff; }
     .tier-muted  { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }

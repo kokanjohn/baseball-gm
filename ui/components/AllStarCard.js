@@ -195,7 +195,7 @@ function _injectCSS() {
     .asg-pre{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:8px;}
     .asg-match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;}
     .asg-side{font-size:14px;font-weight:700;color:var(--text);text-align:center;}
-    .asg-side.mine{color:var(--accent);}
+    .asg-side.mine{color:var(--accent-ink);}
     .asg-at{font-size:11px;color:var(--muted);}
     .asg-when{text-align:center;font-size:12px;color:var(--muted);margin-top:6px;}
     .asg-count{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:10px;}

@@ -89,7 +89,7 @@ function _injectCSS() {
     .os-card { margin: 12px 16px; padding: 14px 16px; border-radius: 14px;
       background: var(--card, #161b26); border: 1px solid var(--border, rgba(255,255,255,.08)); }
     .os-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .os-day { font-size:10px; font-weight:800; letter-spacing:1.5px; color: var(--accent); }
+    .os-day { font-size:10px; font-weight:800; letter-spacing:1.5px; color: var(--accent-ink); }
     .os-count { font-size:11px; font-weight:700; color: var(--muted); font-variant-numeric: tabular-nums; white-space:nowrap; }
     .os-focus { margin-top:6px; font-size:17px; font-weight:800; }
     .os-sub { margin-top:2px; font-size:12px; color: var(--muted); line-height:1.35; }

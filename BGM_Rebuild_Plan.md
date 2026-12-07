@@ -18608,3 +18608,29 @@ A browser shows its notification prompt only from a tap, and iOS has push only i
 - Screen tests: 69 of 69.
 
 **App:** `tfo-v2-r345`.
+
+---
+
+## §122.247 — r346: team-colored text reads on both themes; a renamed coach in the Completed tab (Dec 6)
+
+**Why:** text drawn in the team's color (the Dashboard banner title, Wins and Rating, the live tabs, the offseason labels) had no contrast guard. Of the colors the setup slider makes, the blues and indigos (hues ~230–270) read below 3:1 on the dark theme, and about half the slider (oranges through teals) on the light theme; yellow on white was close to invisible.
+
+**The ink colors** (ui/formatters.js):
+- `inkColor(hex, theme)`: the color itself when it reads at 4.5:1 on every surface of the theme (`--bg`, `--surface`, `--surface2`), else mixed toward white (dark theme) or black (light theme) just far enough. `contrastRatio(a, b)` (WCAG).
+- `applyTeamColors` sets `--accent-ink` and `--accent2-ink`; index.html defaults them to the raw colors.
+- Every `color: var(--accent)` / `var(--accent2)` (27, across index.html and 7 screens) now uses the -ink version. Fills, bars, borders and buttons keep the true team color, so the look is the same and bright colors are unchanged.
+
+**A rename in the Completed tab:** a decision's "What changed" row for a coach ("Hartmann's view of you") kept the name as words, so a renamed coach still showed the old name there (test-rename-everywhere-ui caught it on a fresh three-season save).
+- DecisionImpact's snapshot keeps the coach's id; the row carries `pid`, and the Inbox reads the name now.
+- An older row (no id) maps its surname through the names people have gone by (`aka`), when that surname was one person's alone and no one's now.
+
+**Checks:**
+- check-accent-ink (new): all 360 slider hues and the palette give an ink at 4.5:1 on each surface of both themes; a readable color is kept; no text uses the raw team color.
+- check-decision-impact: a coach's row keeps the id.
+- test-accent-ink-ui (new): the Dashboard's team-colored text with a dark navy (dark theme), a yellow (light theme) and the default gold, each read at 4.5:1 or better.
+- test-rename-everywhere-ui passes again.
+- All 129 `check-*.mjs` pass (check-weather-story's timing line can miss under parallel load; it passes alone). The records were kept again: only the impact fingerprint changed (the coach rows' new id); every choice and outcome is the same.
+- The season harness, full season: 3,831 of 3,831.
+- Screen tests: 70 of 70.
+
+**App:** `tfo-v2-r346`.

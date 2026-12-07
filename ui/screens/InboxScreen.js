@@ -24,6 +24,7 @@
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
 import * as StateManager from '../../store/StateManager.js';
+import { last as impactLast } from '../../engine/DecisionImpact.js';
 import { getInbox, getHistory, clearHistory, restoreHistory, markRead, inboxCounts, lateDayReport } from '../../engine/CardEngine.js';
 import { snapshotMetrics, formatMoney } from '../formatters.js';
 import * as When from '../../engine/When.js';
@@ -669,6 +670,22 @@ function _followUpHtml(card) {
       </div>`;
 }
 
+/**
+ * r346 a staff row's name as the person is called now: by id (decided from r346 on), else (an older decision) by the
+ * surname of a name the person has gone by, when that surname was one person's alone.
+ */
+function _impactLabel(r) {
+  const VIEW = "'s view of you";
+  if (!r?.label?.endsWith(VIEW)) return r?.label || '';
+  const people = StateManager.get()?.people || {};
+  if (r.pid) { const p = people[r.pid]; return p?.name ? `${impactLast(p.name)}${VIEW}` : r.label; }
+  if (!r.sub) return r.label;
+  const was = r.label.slice(0, -VIEW.length);
+  const who = Object.values(people).filter(p => (p.aka || []).some(a => impactLast(a) === was) && impactLast(p.name) !== was);
+  const taken = Object.values(people).some(p => impactLast(p.name) === was);
+  return who.length === 1 && !taken ? `${impactLast(who[0].name)}${VIEW}` : r.label;
+}
+
 /** r255 §122.134 what the decision changed, and by how much (kept on the card when it was decided). */
 function _impactHtml(card) {
   const rows = Array.isArray(card._impact) ? card._impact : null;
@@ -677,7 +694,7 @@ function _impactHtml(card) {
   const money = (k, fine) => (k < 0 ? '−' : '') + (Math.abs(k) >= 1000 && fine ? `$${(Math.abs(k) / 1000).toFixed(2)}M` : formatMoney(Math.abs(k)));
   const signed = (n, f = String) => `${n > 0 ? '+' : '−'}${f(Math.abs(n))}`;
   const line = (r) => {
-    const name = `<span class="mi-label">${_escape(r.label)}${r.sub ? `<span class="mi-sub">${_escape(r.sub)}</span>` : ''}</span>`;
+    const name = `<span class="mi-label">${_escape(_impactLabel(r))}${r.sub ? `<span class="mi-sub">${_escape(r.sub)}</span>` : ''}</span>`;
     if (r.unit === 'text') return `<div class="mi-row">${name}<span class="mi-text">${_escape(r.text || '')}</span></div>`;
     const tone = r.delta > 0 ? 'up' : 'down';
     if (r.unit === 'pct') return `<div class="mi-row">${name}<span class="mi-val"></span><span class="mi-d ${tone}">${signed(r.delta)}%</span></div>`;
@@ -1332,7 +1349,7 @@ function _injectCSS() {
     .compose-wait-row{display:flex;flex-direction:column;font-size:12px;}
     .cw-who{font-weight:700;color:var(--text);}
     .cw-what{color:var(--muted);font-size:11px;}
-    .compose-back{font:inherit;font-size:13px;font-weight:700;color:var(--accent);background:none;border:none;padding:4px 0 10px;cursor:pointer;}
+    .compose-back{font:inherit;font-size:13px;font-weight:700;color:var(--accent-ink);background:none;border:none;padding:4px 0 10px;cursor:pointer;}
     .compose-to{font-size:17px;font-weight:800;color:var(--text);margin-bottom:14px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
     .compose-to-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
     .compose-to-role{font-size:12px;font-weight:600;color:var(--muted);}

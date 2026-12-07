@@ -459,6 +459,8 @@ export function applyTeamColors(primaryId, secondaryId, theme) {
   // Auto-pick black or white text on accent background based on luminance
   const lum = 0.299 * pr + 0.587 * pg + 0.114 * pb;
   root.style.setProperty('--accent-txt',      lum > 140 ? '#0F1117' : '#FFFFFF');
+  // Text drawn IN the team color gets a readable version of it (r346)
+  root.style.setProperty('--accent-ink',      inkColor(primaryHex, activeTheme));
 
   // Secondary color variables
   const [sr, sg, sb] = _hexToRGB(secondaryHex);
@@ -466,11 +468,52 @@ export function applyTeamColors(primaryId, secondaryId, theme) {
   root.style.setProperty('--chip-green-bg',   `rgba(${sr},${sg},${sb},.14)`);
   const lum2 = 0.299 * sr + 0.587 * sg + 0.114 * sb;
   root.style.setProperty('--accent2-txt',     lum2 > 140 ? '#0F1117' : '#FFFFFF');
+  root.style.setProperty('--accent2-ink',     inkColor(secondaryHex, activeTheme));
 
   // Dynamic favicon — update browser tab color to match team primary (Phase 14)
   // Draws a small colored circle on a canvas and sets it as the favicon.
   // Falls back silently if canvas is unavailable.
   _updateFavicon(primaryHex);
+}
+
+// The theme's surfaces that accent text sits on (index.html --bg/--surface/--surface2).
+const INK_SURFACES = {
+  dark:  ['#0F1117', '#181B24', '#20232E'],
+  light: ['#FFFFFF', '#F0F2F6', '#E8EBF2'],
+};
+const INK_CONTRAST = 4.5;
+
+function _relLum(hex) {
+  return _hexToRGB(hex).map((c) => {
+    const x = c / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+}
+
+/** Contrast ratio between two hex colors (WCAG). */
+export function contrastRatio(a, b) {
+  const [x, y] = [_relLum(a), _relLum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/**
+ * inkColor(hex, theme)
+ * A text-safe version of a team color: the color itself when it already
+ * reads at 4.5:1 on every surface of the theme, otherwise mixed toward white
+ * (dark theme) or black (light theme) just far enough to read. Fills, bars
+ * and borders keep the true team color; only text uses this.
+ */
+export function inkColor(hex, theme = 'dark') {
+  const surfaces = INK_SURFACES[theme === 'light' ? 'light' : 'dark'];
+  const toward = theme === 'light' ? [0, 0, 0] : [255, 255, 255];
+  const base = _hexToRGB(hex);
+  const reads = (h) => surfaces.every((s) => contrastRatio(h, s) >= INK_CONTRAST);
+  for (let t = 0; t <= 1.0001; t += 0.02) {
+    const mixed = base.map((c, i) => Math.round(c + (toward[i] - c) * t));
+    const out = '#' + mixed.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+    if (reads(out)) return out;
+  }
+  return theme === 'light' ? '#0F1117' : '#FFFFFF';
 }
 
 /**

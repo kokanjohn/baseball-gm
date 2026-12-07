@@ -402,7 +402,7 @@ function _injectCSS() {
       font-weight: 800;
       letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: var(--accent);
+      color: var(--accent-ink);
     }
     .history-season-sub {
       font-size: 11px;
@@ -472,7 +472,7 @@ function _injectCSS() {
     }
     .history-note-display {
       font-size: 12px;
-      color: var(--accent2);
+      color: var(--accent2-ink);
       font-style: italic;
       line-height: 1.6;
       margin-bottom: 6px;

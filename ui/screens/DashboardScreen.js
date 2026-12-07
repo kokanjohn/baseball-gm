@@ -1176,7 +1176,7 @@ function _renderNextGameCard(game, state) {
     : '';
 
   const springBadge = game.isSpring
-    ? `<span style="font-size:9px;font-weight:700;color:var(--accent);letter-spacing:.5px;text-transform:uppercase;background:var(--chip-accent-bg);padding:1px 5px;border-radius:4px;display:inline-block;margin-bottom:3px;">Spring Training</span><br>`
+    ? `<span style="font-size:9px;font-weight:700;color:var(--accent-ink);letter-spacing:.5px;text-transform:uppercase;background:var(--chip-accent-bg);padding:1px 5px;border-radius:4px;display:inline-block;margin-bottom:3px;">Spring Training</span><br>`
     : '';
 
   const gameTimeStr = game.gameTime
@@ -1755,10 +1755,10 @@ function _injectCSS() {
     .recent-text{flex:1;font-size:12px;color:var(--soft);line-height:1.4;}
     .recent-time{font-size:10px;color:var(--muted);flex-shrink:0;white-space:nowrap;}
     .game-result{font-size:13px;font-weight:700;font-family:'Bebas Neue',sans-serif;letter-spacing:.5px;}
-    .game-result.win{color:var(--accent2);}
+    .game-result.win{color:var(--accent2-ink);}
     .game-result.loss{color:var(--danger);}
     .imp-score{font-size:10px;font-weight:700;}
-    .imp-pos{color:var(--accent2);}
+    .imp-pos{color:var(--accent2-ink);}
     .imp-neg{color:var(--danger);}
   `;
   document.head.appendChild(s);

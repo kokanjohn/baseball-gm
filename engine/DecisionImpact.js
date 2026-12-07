@@ -15,7 +15,7 @@ import { teamRating } from './RosterEngine.js';
 
 const STAFF = Object.freeze([['manager', 'Manager'], ['pitchingCoach', 'Pitching coach'], ['hittingCoach', 'Hitting coach'], ['benchCoach', 'Bench coach']]);
 const num = (v) => (Number.isFinite(v) ? v : null);
-const last = (n) => String(n || '').trim().split(/\s+/).slice(-1)[0] || '';
+export const last = (n) => String(n || '').trim().split(/\s+/).slice(-1)[0] || '';
 
 /** The players a card is about: its named players and its target. */
 function _cardPlayers(card) {
@@ -28,7 +28,7 @@ export function snapshot(state, card, atMs = Date.now()) {
   const u = state?.userTeam || {};
   const fin = u.finances || {};
   const staff = {};
-  for (const [k] of STAFF) { const c = u.coachingStaff?.[k]; if (c && !c.vacant) staff[k] = { name: c.name, rel: num(c.relationship ?? 50) }; }
+  for (const [k] of STAFF) { const c = u.coachingStaff?.[k]; if (c && !c.vacant) staff[k] = { id: c.id || null, name: c.name, rel: num(c.relationship ?? 50) }; }
   const players = {};
   for (const id of _cardPlayers(card)) {
     const p = state?.players?.[id];
@@ -75,7 +75,8 @@ export function diff(before, after, state) {
   for (const [k, role] of STAFF) {
     const a = before.staff?.[k], b = after.staff?.[k];
     if (a && b && a.name === b.name && a.rel != null && b.rel != null && Math.round(b.rel) !== Math.round(a.rel)) {
-      out.push({ label: `${last(b.name)}'s view of you`, sub: role, from: Math.round(a.rel), to: Math.round(b.rel), delta: Math.round(b.rel - a.rel), unit: 'pts' });
+      // r346 `pid`: the screen reads the person's name now, so a later rename reaches this row too
+      out.push({ label: `${last(b.name)}'s view of you`, sub: role, ...(b.id ? { pid: b.id } : {}), from: Math.round(a.rel), to: Math.round(b.rel), delta: Math.round(b.rel - a.rel), unit: 'pts' });
     }
   }
   for (const [id, b] of Object.entries(after.players || {})) {

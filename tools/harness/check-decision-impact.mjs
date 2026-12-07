@@ -56,6 +56,13 @@ for (const c of decisions) for (const choice of ['yes', 'no']) {
   for (const x of r.impact) if (x.unit === 'text') seen.status.push(`${c.cardId}/${choice} ${x.label}: ${x.text}`);
   if (r.later) seen.later.push(`${c.cardId}/${choice}`);
 }
+{ // r346 a staff member's row keeps who it is (the id), so a later rename reaches it
+  const DI = await import('../../engine/DecisionImpact.js');
+  const st = (rel) => ({ userTeam: { coachingStaff: { pitchingCoach: { id: 'pp9', name: 'Ada Hartmann', relationship: rel } }, finances: {} }, players: {} });
+  const rows = DI.diff(DI.snapshot(st(40), {}), DI.snapshot(st(45), {}));
+  const row = rows.find(x => x.sub === 'Pitching coach');
+  check(`r346 a staff member's row keeps who it is, so a rename reaches it (${row?.label}, ${row?.pid})`, row?.pid === 'pp9' && row?.label === "Hartmann's view of you");
+}
 check(`every answer, either way, keeps each number that moved, exactly (${seen.moved} moves)`, wrong.length === 0 && seen.moved >= 8, wrong.slice(0, 6).join('; '));
 check(`a player sat out or sent to work is named, with what happens (${seen.status.slice(0, 3).join(' | ')})`, seen.status.some(s => /Rested|Training|program|Out|Sat down/.test(s)));
 const promised = decisions.filter(c => c._raw?._promise);

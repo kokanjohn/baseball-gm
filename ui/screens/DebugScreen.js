@@ -641,7 +641,7 @@ function _injectCSS() {
       font-family: 'Bebas Neue', sans-serif;
       font-size: 18px;
       letter-spacing: 1.5px;
-      color: var(--accent, #F5D253);
+      color: var(--accent-ink, #F5D253);
     }
 
     .debug-section { border-bottom: 1px solid #1e1e2e; }
