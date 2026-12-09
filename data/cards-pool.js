@@ -77,7 +77,8 @@ export const PERSONAL_LEAVE_POOL = [
     _relYes:{'pl_nm':2}, _relNo:{'pl_nm':-1},
     autoResolve:'no', autoResolveTax:{morale:-2} },
 
-  { id:'pl_medical_family',
+  { id:'pl_medical_family',   // r352 §122.253 the dip its answer leaves: the skill, why, who tells
+    _dip:{ what:'the worry over a family member in the hospital', lead:'Their mind on the family', by:'manager' },
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["A member of {pl_player_name}'s immediate family has been hospitalized, and {pl_player_name} is asking for time to be there.", "{pl_player_name}'s immediate family member is in the hospital, and they've asked for time to be there.", "Someone in {pl_player_name}'s immediate family is in the hospital. They want to be there."], "ask": ["Whatever the standings say, this isn't a roster decision — it's a human one.", "This isn't a roster decision; it's a human one.", "It isn't really about the roster. It's about a person."], "stakes": ["We can cover the gap, or grant the minimum and keep them reachable by phone.", "Full time away and we cover, or the minimum with them on the phone.", "We cover their spot, or give the minimum and keep them reachable."], "close": ["Your call.", "What should I tell them?", "Let me know."]},
@@ -1239,7 +1240,8 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:4,atmo:2},noEffect:{morale:-6,atmo:-3},
    _ttl:1,_expireMsg:'No response issued — veterans now openly flouting team rules.',_expireFx:{morale:-9,atmo:-5},
    _followup:{on:"no",chance:0.70,delayMin:6,delayMax:13}},
-  {id:'d4',
+  {id:'d4',   // r352 §122.253 the dip its answer leaves: the skill, why, who tells
+    _dip:{ skill:'contact', what:'the clubhouse fight', lead:'Still stewing over the clubhouse fight', by:'manager' },
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) got into a physical altercation with {d4_second_player} in the clubhouse.{active_hitter_trait_note}", "There was a fight in the clubhouse: {active_hitter_name} ({active_hitter_pos}) and {d4_second_player}.{active_hitter_trait_note}", "{active_hitter_name} ({active_hitter_pos}) and {d4_second_player} came to blows in the clubhouse.{active_hitter_trait_note}"], "ask": ["I want a suspension to send a clear message.", "I want to suspend, to make the line clear.", "A suspension, I think, so nobody misses the message."], "stakes": ["Handling it internally risks a leak to the press.", "If we keep it in-house, it could leak to the press.", "Handled internally, it may still leak."], "close": ["Your call.", {"text": "I'd like your support.", "when": {"tone": "warm"}}, {"text": "Your call; I'll handle it either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you want to do?"]},
@@ -1710,7 +1712,8 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:4,ovr:1},noEffect:{morale:-2,ovr:-1},
    yesMsg:"Smart call. {active_hitter_name} gets a much-needed breather.",noMsg:"Powering through. The trainer is watching closely.",
    onYes:'rest_active_hitter',_requiresCatcherCoverage:true,_restGames:1,_weight:0.35,_catcherOnly:true,_minGames:7,_rosterContract:'roster:rest:hitter'},
-  {id:'hr2',
+  {id:'hr2',   // r352 §122.253 the dip its answer leaves: the skill, why, who tells
+    _dip:{ skill:'contact', what:'a bruised throwing hand', lead:'Playing through a bruised hand' },
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:physician",
    parts:{"open": ["{active_catcher_name} ({active_catcher_pos}) took a foul tip off the throwing hand.", "A foul tip caught {active_catcher_name} ({active_catcher_pos}) on the throwing hand.", "{active_catcher_name} ({active_catcher_pos}) took one off the throwing hand behind the plate."], "ask": ["Nothing serious, but I strongly recommend one game of rest.", "It's a bruise, nothing more, but I'd rest them one game.", "Just bruising, but I recommend a game off."], "stakes": ["It keeps it from turning into something worse.", "One game now keeps it from getting worse.", "Playing on it risks making it worse."], "close": ["Your call.", "Let me know.", "What would you like to do?"]},
@@ -1740,7 +1743,8 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:3,ovr:1},noEffect:{morale:-2},
    yesMsg:"Day off granted. A mental reset.",noMsg:"Extra BP scheduled. I'm not convinced.",
    onYes:'rest_active_hitter',_requiresTargetCoverage:true,_restGames:1,_weight:0.3,_minGames:15,_rosterContract:'roster:rest:hitter'},
-  {id:'hr5',
+  {id:'hr5',   // r352 §122.253 the dip its answer leaves: the skill, why, who tells
+    _dip:{ skill:'power', what:'a stiff lower back', lead:'Playing through a stiff back' },
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:physician",
    parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) mentioned tightness in the lower back during stretching.", "During stretching, {active_hitter_name} ({active_hitter_pos}) said the lower back was tight.", "{active_hitter_name} ({active_hitter_pos}) came out of stretching with a stiff lower back."], "ask": ["It's not IL-worthy — yet. I strongly recommend one rest day as a precaution.", "It doesn't need the IL, not yet, but I'd give them a day off to be safe.", "Not an IL matter for now. I recommend a precautionary day off."], "stakes": ["Backs can get worse quickly if they're pushed.", "Pushed, a back like this can turn into something more.", "Playing on it risks making it worse."], "close": ["Your call.", "Let me know.", "What would you like to do?"]},
@@ -1987,7 +1991,8 @@ export const DECISIONS_POOL = [
    onYes:'train_hitter',_trainGames:7,_trainGain:5,_budgetCost:'misc_cost_lg',_ttl:1,_requiresTargetCoverage:true,_weight:0.4,_rosterContract:'roster:train:hitter'},
 
   // ── ILLNESS decisions ────────────────────────────────────────────────
-  {id:'ill1',
+  {id:'ill1',   // r352 §122.253 the dip its answer leaves: the skill, why, who tells
+    _dip:{ skill:'contact', what:'the tail end of a fever', lead:'Getting over a fever' },
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:physician",
    parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) came in with a fever and body aches.", "{active_hitter_name} ({active_hitter_pos}) is running a fever, with body aches.", "A fever and body aches for {active_hitter_name} ({active_hitter_pos}) this morning."], "ask": ["I recommend sitting them for 2–3 games.", "I'd sit them two or three games.", "My recommendation is two to three games off."], "stakes": ["Playing through it risks spreading the illness to teammates and stretching out the recovery. Resting them keeps the clubhouse safer but leaves a gap in the lineup.", "If they play, it could spread to teammates and take longer to shake. Resting them protects the clubhouse and leaves a hole in the lineup.", "Playing sick risks the rest of the clubhouse and a longer recovery; rest leaves the lineup a bat short."], "close": ["Your call.", "Let me know.", "What would you like to do?"]},

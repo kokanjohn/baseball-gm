@@ -288,7 +288,9 @@ function _applyWeatherDecision(kind, choice, instance, atMs) {
         // (a small chance somebody tweaks something out there: out of sorts for a few games)
         const r = dice(diceSeed(s), 'wx-antics', instance.instanceId)();
         const regulars = (u.lineupSlots || []).map(x => x?.playerId).filter(id => id && s.players[id]);
-        if (r < WX_CALLS.anticsHurtChance && regulars.length) Development.setCondition(s, regulars[Math.floor(r / WX_CALLS.anticsHurtChance * regulars.length)], { amount: 2, games: 3, reason: 'delay' });
+        // (r352 §122.253 a leg: speed; and the trainers tell the GM — ConditionNotes)
+        if (r < WX_CALLS.anticsHurtChance && regulars.length) Development.setCondition(s, regulars[Math.floor(r / WX_CALLS.anticsHurtChance * regulars.length)], { amount: 2, games: 3, reason: 'delay',
+          subRating: 'speed', lead: 'Playing through a tweak from the rain delay', what: 'a tweaked leg from the fun on the tarp', tell: true, atMs });
       } else u.morale = Math.max(0, (u.morale ?? 50) + WX_CALLS.anticsNoMorale);
     }
     if (kind === 'hands' && g && yes) { pay(instance._wxCostK, 'Extra grounds crew'); g.wxExtraHands = true; g.wxSayAt = atMs; g.wxReplan = true; }

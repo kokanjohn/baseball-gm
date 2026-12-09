@@ -18840,3 +18840,65 @@ Seed 1, the release standard, passes.
 - Screen tests: 72 of 72 (the new one included; the landscape test after the compact picker, with the Team tests run again).
 
 **App:** `tfo-v2-r351`.
+
+---
+
+## §122.253 — r352: a player left Limited is told (the user's report, Dec 9)
+
+**Report (the user):** a player showed "Limited"; the card said "Playing through it: contact down a little for 4 more games". No message ever said what happened. Significant changes to a player must reach the GM.
+
+**Why:** a dip (`player.condition`, a skill down for a few games) came from four places, and none told the GM:
+- **An answer (or its default)** with a negative `ovr` on the player the message names (Resolution `_applySoftEffects`, 2–5 games). The only word was the answer's reply line (`yesMsg` / `noMsg`). **No screen shows reply lines**, so the GM never saw it.
+  - Live: d4 (handled internally), hr2 and hr5 (play through it), ill1 (rest), pl_medical_family (be there), mo_spo_weather (play it as is).
+  - Unanswered, d4, hr2 and hr5 take the "no" that dips.
+- **The weather delay's fun on the tarp** (a 10% chance someone tweaks something): a random regular, 3 games, never told.
+- **A promise's "step slow"** (ls1): its own message tells it.
+- **A sick start**: the message is about it.
+
+Two more gaps:
+- The dip was always contact (hitters) or stuff (pitchers), whatever the hurt (a sore ankle lowered contact).
+- "What changed" missed a group message's players (mo_spo_weather's infielder).
+
+**Decisions (the user):**
+1. Tell it with a short note, not the reply lines. Showing every reply line would surface hundreds of lines, some not to the house rules.
+2. The skill matches the hurt.
+
+**Change:**
+- `setCondition` takes the skill the hurt touches (a skill the player lacks falls back to contact or stuff) and why: `lead` ("Playing through a sore ankle"), `what` ("a sore ankle from the bad hops"), `by` ('manager' for the mind). It logs the History: "Limited: speed (3 games), a sore ankle from the bad hops". `tell` asks for a note.
+- PlayerStatus: the card's line leads with why: "Playing through a sore ankle: speed down a little for 3 more games."
+- A card names its dip (`_dip: { skill, what, lead, by }`):
+
+| Message | Answer | Skill | Why | Note from |
+|---|---|---|---|---|
+| mo_spo_weather | Play it as is | speed | a sore ankle from the bad hops | Head Trainer |
+| d4 | Handle internally | contact | the clubhouse fight | the manager |
+| hr2 | Play through it | contact | a bruised throwing hand | Head Trainer |
+| hr5 | Play through it | power | a stiff lower back | Head Trainer |
+| ill1 | Rest them | contact | the tail end of a fever | Head Trainer |
+| pl_medical_family | Be there | contact / stuff | the worry over a family member in the hospital | the manager |
+| the tarp (weather) | Let them go out | speed | a tweaked leg from the fun on the tarp | Head Trainer |
+| a promise's step slow | (its own message) | speed | running on fumes | none |
+
+- **engine/cards/ConditionNotes.js** (new): `tellConditions(atMs)`, after an answer (Resolution.resolve) and after a default (Promises' auto path). For each of our players newly Limited, one note:
+  - not a decision ("Understood"), HEALTH, about the player;
+  - in parts through composeText (`condition_note:trainers` / `condition_note:manager`): who, what, the skill, how many games;
+  - the trainers write "we"; the manager never names himself.
+- DecisionImpact: a group message's players are in "What changed".
+
+**Measured (the kept runs):** notes from the trainers and the manager in every run: contender (2 seasons) 14, hardcore 14, ember 4, important-only 2.
+
+**Checks:** check-condition-notes (new, 30):
+- each live dipping answer: the skill, the card's line, the History, one note (sender, player, skill, games, the hurt), not sent twice, "we" or no self-name;
+- the tarp: speed and the trainers' note;
+- the promise: speed, no second note;
+- What Changed covers a group's players;
+- the rule: every live answer that dips a player names its hurt.
+
+**Records kept again.** The change meant to change them: the new notes, and "What changed" on the dipping answers naming why. The rest is the season playing differently with the notes in the day and the dips on new skills.
+
+**Results:**
+- All 132 `check-*.mjs` pass. check-weather-story's timing line missed under load and passed alone.
+- The season harness, full season: 3,832 of 3,832.
+- Screen tests: 72 of 72. The local server stopped during the first pass; all 72 passed when run again.
+
+**App:** `tfo-v2-r352`.

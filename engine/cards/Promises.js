@@ -25,6 +25,7 @@ import { _applyRelationships, _applySoftEffects } from './Resolution.js';
 import { deliverInjuryAct2 } from './RosterCards.js';
 import { _applyRosterAction } from './ScoutingTips.js';
 import { toInbox, VIA } from './Entry.js';   // r291 §122.172
+import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
 
 /**
  * _maybeChainFollowup(instance, choice, atMs)
@@ -130,7 +131,8 @@ export function _landPromises(s, landed, atMs) {
     if (!land) continue;
     if (land.effects) _applySoftEffects(s, land.effects, 'yes', card || {});
     if (land.fundsK) Finance.post(s.userTeam.finances, land.fundsK, 'cards', land.fundsLabel || card?.subject || 'Front office', atMs);
-    if (land.dip && s.players[land.dip]) Development.setCondition(s, land.dip, { amount: 2, games: 3, reason: 'promise' });
+    // (r352 §122.253 a step slow: speed; its own message tells it)
+    if (land.dip && s.players[land.dip]) Development.setCondition(s, land.dip, { amount: 2, games: 3, reason: 'promise', subRating: 'speed', lead: 'Running on fumes', what: 'running on fumes', atMs });
     if (land.scouted && s.players[land.scouted]) s.players[land.scouted]._scoutedAt = atMs;
     if (land.sharpen && s.players[land.sharpen]) exposeRatings(s.players[land.sharpen], 300);
     if (land.feed) s.activityFeed = pruneActivityFeed([...(s.activityFeed || []), buildActivityFeedEntry('ours', s.userTeam.abbr, land.feed, atMs)]);
@@ -258,6 +260,7 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
     _applyRosterAction(instance, 'yes', StateManager.get(), { atMs });
   }
   _keepImpact(instanceId, before, def, instance);
+  tellConditions(atMs);   // r352 §122.253 a player the default left Limited: a note says so
 }
 
 

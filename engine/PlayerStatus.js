@@ -42,7 +42,8 @@ export function statusOf(state, p, atMs = Date.now()) {
   }
   if (p.condition?.gamesLeft > 0) {
     const c = p.condition;
-    return { kind: 'condition', short: 'Limited', tone: 'warn', full: `Playing through it: ${c.subRating} down a little for ${plural(c.gamesLeft, 'more game')}.` };
+    // r352 §122.253 why, when the dip says ("Playing through a sore ankle")
+    return { kind: 'condition', short: 'Limited', tone: 'warn', full: `${c.lead || 'Playing through it'}: ${c.subRating} down a little for ${plural(c.gamesLeft, 'more game')}.` };
   }
   return null;
 }

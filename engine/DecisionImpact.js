@@ -21,6 +21,7 @@ export const last = (n) => String(n || '').trim().split(/\s+/).slice(-1)[0] || '
 function _cardPlayers(card) {
   const ids = new Set(Object.values(card?._tokenPlayers || {}).filter(x => typeof x === 'string'));
   if (card?._targetPlayerId) ids.add(card._targetPlayerId);
+  for (const id of card?._groupPlayerIds || []) if (typeof id === 'string') ids.add(id);   // r352 §122.253 a group card's players
   return [...ids];
 }
 

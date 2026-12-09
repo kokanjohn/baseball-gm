@@ -19,14 +19,16 @@
  *   resting, sick, at a training program, benched, on leave. Counted down in
  *   the club's games; when it ends he gets his lineup spot / rotation turn back.
  *
- *   Condition — `player.condition = { subRating, amount, gamesLeft, reason }`:
- *   playing sick or hurt. A temporary dip the sim applies, gone after N games.
+ *   Condition — `player.condition = { subRating, amount, gamesLeft, reason, lead, what, by, _tell }`:
+ *   playing sick or hurt. A temporary dip the sim applies, gone after N games. r352 §122.253 it says why
+ *   (`lead`: "Playing through a sore ankle"; `what`: "a sore ankle"), and `_tell` asks for a note to the GM
+ *   (ConditionNotes: from the trainers, or the manager when `by` is 'manager').
  *
  * Pure: never imports StateManager. Functions mutate the draft the caller
  * passes (inside StateManager.mutate) and return events.
  */
 
-import { logAway, logPlanStart, logPlanDone } from './PlayerLog.js';   // r253 §122.132
+import { logAway, logPlanStart, logPlanDone, logPlayer } from './PlayerLog.js';   // r253 §122.132
 import { dice, diceSeed, diceId } from './Dice.js';
 import {
   PLAYER_GROUP,
@@ -292,12 +294,17 @@ export function setUnavailable(draft, playerId, { reason, games = 0, untilMs = n
   return { type: 'UNAVAILABLE', playerId, reason, games, atMs };
 }
 
-/** A temporary dip in one skill for his next `games` games (playing sick / hurt). */
-export function setCondition(draft, playerId, { subRating, amount, games, reason }) {
+/**
+ * A temporary dip in one skill for his next `games` games (playing sick / hurt).
+ * r352 §122.253 the skill the hurt touches (`subRating`; a skill the player doesn't have falls back to contact or
+ * stuff), why (`lead`, `what`, `by`), whether the GM is still to be told (`tell`), and a line in the History.
+ */
+export function setCondition(draft, playerId, { subRating, amount, games, reason, lead = null, what = null, by = null, tell = false, atMs = null }) {
   const p = draft.players?.[playerId];
   if (!p || !(games > 0) || !amount) return null;
-  const key = subRating || (isPitcher(p) ? 'stuff' : 'contact');
-  p.condition = { subRating: key, amount, gamesLeft: games, reason };
+  const key = subRating && p.subRatings?.[subRating] != null ? subRating : (isPitcher(p) ? 'stuff' : 'contact');
+  p.condition = { subRating: key, amount, gamesLeft: games, reason, lead, what, by, ...(tell ? { _tell: true } : {}) };
+  if (Number.isFinite(atMs)) logPlayer(draft, playerId, 'condition', `Limited: ${key} (${games} game${games === 1 ? '' : 's'})${what ? `, ${what}` : ''}`, atMs);
   return { type: 'CONDITION', playerId, reason, games };
 }
 

@@ -22,6 +22,7 @@ import { _resolveSubject } from './Helpers.js';
 import { syncWinterOffers } from './OffseasonCards.js';
 import { _applyChoiceMoney, _keepImpact, _makePromise, _maybeChainFollowup, expire } from './Promises.js';
 import { HANDLED_CARD_ACTIONS, _applyRosterAction } from './ScoutingTips.js';
+import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
 
 // ─────────────────────────────────────────────────────────────
 // CARD RESOLUTION
@@ -134,6 +135,7 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
   _makePromise(instance, choice, clockNow());
   syncWinterOffers(clockNow());   // §122.60 a decision that spent money: an offer it no longer covers is off the table
   _keepImpact(instanceId, before, choice === 'yes' ? 'yes' : 'no', instance);
+  tellConditions(clockNow());   // r352 §122.253 a player the answer left Limited: a note says so
   // r154 §95 a decision that changed the club's rating (a release, a call-up)
   // is a point on its history at the moment it was made — not at the next tick.
   const after = StateManager.get(), last = (after.ratingHistory || []).slice(-1)[0];
@@ -200,7 +202,10 @@ export function _applySoftEffects(state, effects, choice, instance) {
       // r349 §122.250 a card can say what the work is: its skills (`_trainFocus`) and its kind (`_trainKind`: 'conditioning')
       if (effects.ovr > 0) Development.startPlan(state, targetId, { gain: effects.ovr, source: instance?.cardId || 'card',
         focus: instance?._raw?._trainFocus || null, kind: instance?._raw?._trainKind || null }, atMs);
-      else Development.setCondition(state, targetId, { amount: Math.abs(effects.ovr) * 2, games: 2 + Math.floor(rand() * 4), reason: instance?.cardId || 'card' });
+      // r352 §122.253 the hurt the card names (`_dip`: the skill, why), and a note to the GM (ConditionNotes)
+      else { const dip = instance?._raw?._dip || {};
+        Development.setCondition(state, targetId, { amount: Math.abs(effects.ovr) * 2, games: 2 + Math.floor(rand() * 4), reason: instance?.cardId || 'card',
+          subRating: dip.skill || null, lead: dip.lead || null, what: dip.what || null, by: dip.by || null, tell: true, atMs }); }
     }
   }
 }

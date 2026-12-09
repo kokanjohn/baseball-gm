@@ -577,7 +577,7 @@ const bpToRotation = {
 
 const sickStart = {
   feasible: (st, c) => ours(st, c._targetPlayerId) && isAvailable(st.players[c._targetPlayerId]),
-  apply: (d, c) => [setCondition(d, c._targetPlayerId, { subRating: 'stuff', amount: 5, games: 1, reason: 'sick' })].filter(Boolean),
+  apply: (d, c) => [setCondition(d, c._targetPlayerId, { subRating: 'stuff', amount: 5, games: 1, reason: 'sick', lead: 'Pitching sick', what: 'pitching sick' })].filter(Boolean),
 };
 
 // ─────────────────────────────────────────────────────────────

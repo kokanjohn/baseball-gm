@@ -250,7 +250,8 @@ export const MOMENT_CARDS = Object.freeze({
      },
 
     // r256 §122.135 the groundskeeper's, and only when it rained at our park (at least 0.3" in the 12 hours before)
-    {id:'mo_spo_weather',
+    {id:'mo_spo_weather',   // r352 §122.253 the dip its answer leaves: the skill, why, who tells
+    _dip:{ skill:'speed', what:'a sore ankle from the bad hops', lead:'Playing through a sore ankle' },
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:grounds",
    parts:{"open": ["The rain left the infield soft.", "After the rain, the infield is soft for today's opener.", "Today's opener has a soft infield, thanks to the rain."], "ask": ["I can bring in drying agent and a second crew ({misc_cost_xs}) to have it right by first pitch, and the players will appreciate a safe field.", "Drying agent and a second crew ({misc_cost_xs}) would have it right by first pitch; the players would appreciate it.", "For {misc_cost_xs}, drying agent and a second crew get it right by first pitch, and safe."], "stakes": ["Or the game goes on as the field is — it's spring — and someone could tweak something on a bad hop and be off for a few games.", "Or we play it as is, since it's spring, and someone could tweak something on a bad hop.", "Playing it as it is risks a bad hop and a tweak that costs someone a few games."], "close": ["Your call.", "What would you like?", {"text": "Either way, we'll do our best.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}]},
