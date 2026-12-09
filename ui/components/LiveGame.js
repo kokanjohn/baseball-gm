@@ -280,7 +280,8 @@ function _injectCSS() {
     .lg-pill{font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:10px;border:1px solid var(--border);color:var(--muted);}
     .lg-pill.lg-live{color:var(--danger);border-color:var(--danger);}
     .lg-pill.lg-wx{color:#f97316;border-color:rgba(249,115,22,.5);}
-    .lg-wx{margin:0 16px 8px;font-size:11px;color:var(--soft);line-height:1.35;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    /* r354 §122.255 room above and below the row, so the Radar button doesn't sit on the header's line */
+    .lg-wx{margin:10px 16px;font-size:11px;color:var(--soft);line-height:1.35;display:flex;align-items:center;justify-content:space-between;gap:10px;}
     .lg-radar-btn{flex-shrink:0;font:inherit;font-size:11px;font-weight:700;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:5px 12px;cursor:pointer;}
     .lg-pbp.wx span:last-child{color:#f97316;font-weight:600;}
     .lg-pbp.hurt span:last-child{color:var(--danger);font-weight:600;}

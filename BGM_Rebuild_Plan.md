@@ -18936,3 +18936,24 @@ Without the change the test fails: the win is red.
   - test-dashboard-radar's height line once overflowed by 6px in the full run. It passed alone, with and without this change: a color can't move a layout.
 
 **App:** `tfo-v2-r353`.
+
+---
+
+## §122.255 — r354: room around a league game's Radar button (the user's report, Dec 9)
+
+**Report (the user):** Scores → a game between two other clubs. In the sheet (box score and play-by-play), the Radar button touched the line under the header.
+
+**Why:** the weather row that holds the Radar button (`.lg-wx`, LiveGame.js) had no top margin (`0 16px 8px`). It sat right on `.lg-head`'s bottom border.
+
+**Change:** `.lg-wx{margin:10px 16px}`, so there's 10px above and below. The Dashboard's live card and the user's own game sheet lay out their Radar buttons differently and were already clear.
+
+**Checks:** test-lg-radar-space-ui (new):
+- a league game not yet final has the Radar button;
+- 10px between the header's line and the button (it was 0), and room below it.
+
+**Results:**
+- All 132 `check-*.mjs` pass. The records match.
+- The season harness, full season: 3,832 of 3,832.
+- Screen tests: 74 of 74 (the new one included).
+
+**App:** `tfo-v2-r354`.
