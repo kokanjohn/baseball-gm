@@ -19,7 +19,7 @@
  * Screen label is "Team" not "Roster" (Section 1.14 — LOCKED).
  */
 
-import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
+import { seasonName, seasonShort, leagueSeason, seasonOfYear } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import { drainageAt, drainageLevel } from '../../engine/FieldCare.js';   // r170
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
@@ -28,7 +28,8 @@ import { baseballYear, isAvailable } from '../../engine/PlayerFactory.js';
 import { contractIsUp } from '../../engine/OffseasonEngine.js';
 import { wearToday } from '../../engine/DevelopmentEngine.js';
 import { statusOf } from '../../engine/PlayerStatus.js';   // r252 §122.131
-import { lastSeasonIMP } from '../../engine/IMPEngine.js';
+import { impOfStats } from '../../engine/IMPEngine.js';
+import { statSources, statsFor, validSource } from '../../engine/StatYears.js';   // r351 §122.252 the stats season, as League's
 import * as Finance from '../../engine/FinanceEngine.js';
 import { formatMoney, formatOVR, formatAge, formatSalary, formatOPS, ppMark } from '../formatters.js';
 import { PLAYER_GROUP, ROSTER_LIMITS, PHASE, POSITION_RULES, LINEUP_PLAN } from '../../data/constants.js';
@@ -55,6 +56,8 @@ let _activeTab   = 'players';
 let _dayAt       = null;
 let _stripScroll = 0;      // r245 §122.124 the day strip's scroll, kept across redraws   // r242 §122.121 the game whose lineup the Players tab shows (first pitch; null: the next game)
 let _mounted     = false;
+let _statYear    = null;   // r351 §122.252 the season the tables show: null follows the calendar (StatYears), as League's
+let _src         = 'season';   // (the key this draw uses)
 let _listeners   = [];
 
 // ─────────────────────────────────────────────────────────────
@@ -382,6 +385,10 @@ function _renderPlayers(state) {
   const slots     = day.slots;
   const isP       = (p) => ['SP', 'RP'].includes(p?.pos);
   const ours      = rosterIds.map(id => players[id]).filter(Boolean);
+  // r351 §122.252 the stats season: the GM's pick while it's still a choice, else the calendar's (League's rule)
+  const srcs = statSources(state);
+  if (_statYear && !validSource(state, _statYear)) _statYear = null;
+  _src = _statYear || srcs.auto;
 
   const needs     = getRosterNeeds(state, 'user');
   const coming    = _comingPlayers(state);
@@ -437,15 +444,15 @@ function _renderPlayers(state) {
     <div class="tr-players">
       ${vacancyBanner}
       ${_dayStrip(state, day)}
-      ${_table('Hitters', HIT_COLS, hitRows, _seasonLabel(state, ours.filter(p => !isP(p))))}
-      ${_table('Pitchers', PIT_COLS, pitRows, _seasonLabel(state, ours.filter(isP)))}
+      ${_table('Hitters', HIT_COLS, hitRows, _yearSelect(srcs, 'Hitters'))}
+      ${_table('Pitchers', PIT_COLS, pitRows, _yearSelect(srcs, 'Pitchers'))}
     </div>`;
 }
 
 function _table(title, cols, rows, season) {
   return `
     <div class="tr-block">
-      <div class="tr-title"><span>${title}</span>${season ? `<span class="tr-season">${season}</span>` : ''}</div>
+      <div class="tr-title"><span>${title}</span>${season || ''}</div>
       <div class="tr-scroll">
         <div class="tr-head">
           <div class="tr-fz"><div class="tr-slot">Slot</div><div class="tr-name">Player</div><div class="tr-wearc"></div><div class="tr-ovr">OVR</div><div class="tr-act">Action</div></div>
@@ -476,14 +483,12 @@ function _comingPlayers(state) {
   return out;
 }
 
-/** The line a row shows: this season's, or — with none yet — last season's (and its year). */
-function _statsShown(p) {
-  const s = p.stats || {};
-  if ((s.ab || 0) > 0 || (s.ip || 0) > 0 || (s.outs || 0) > 0) return { s, year: null };
-  const last = (p.seasonLog || []).filter(e => e?.stats).at(-1);
-  return last ? { s: last.stats, year: seasonOfEntry(null, last) } : { s, year: null };   // (r342 §122.243 year: the league's season)
+/** r351 §122.252 the stats season's picker, on each table's title (both on the same choice); this spring's in green. */
+function _yearSelect(srcs, title) {
+  return `<select class="tr-year-sel${_src === 'spring' ? ' tr-year-spring' : ''}" aria-label="${title} stats season">`
+    + srcs.options.map(o => `<option value="${o.key}"${_src === o.key ? ' selected' : ''}>${_escape(o.label)}</option>`).join('')
+    + '</select>';
 }
-
 const _f3 = (x) => x.toFixed(3).replace(/^0(?=\.)/, '');
 function _statVal(p, s, key) {
   const pitcher = ['SP', 'RP'].includes(p.pos);
@@ -506,11 +511,11 @@ function _statVal(p, s, key) {
 
 function _statCells(p, imp) {
   const cols = ['SP', 'RP'].includes(p.pos) ? PIT_COLS : HIT_COLS;
-  const { s } = _statsShown(p);
-  const now = imp?.impS;
-  const v = now ?? lastSeasonIMP(p);
+  // r351 §122.252 the chosen season's line and IMP (this season's IMP from the running scores, any other from its line)
+  const s = statsFor(p, _src);
+  const v = _src === 'season' ? (imp?.impS ?? impOfStats(p, s)) : impOfStats(p, s);
   const impHtml = v == null ? '<span class="tr-imp">--</span>'
-    : `<span class="tr-imp ${v >= 1 ? 'tr-imp-pos' : v <= -1 ? 'tr-imp-neg' : ''}" title="${now == null ? 'Last season' : 'This season'}">${v > 0 ? '+' : ''}${v.toFixed(1)}</span>`;
+    : `<span class="tr-imp ${v >= 1 ? 'tr-imp-pos' : v <= -1 ? 'tr-imp-neg' : ''}">${v > 0 ? '+' : ''}${v.toFixed(1)}</span>`;
   return cols.map(([k]) => `<div class="tr-td tr-c-${k}">${_statVal(p, s, k)}</div>`).join('')
     + `<div class="tr-td tr-c-imp">${impHtml}</div>`;
 }
@@ -538,7 +543,6 @@ const _blankCells = (cols) => cols.map(([k]) => `<div class="tr-td tr-c-${k}"></
 function _row(state, p, slot, imp, { first = false, il = false, coming = null, oop = false, next = false, movable = null, out = null } = {}) {
   const traded = !coming && tradedAway(state, p.id);
   const canMove = !coming && !il && (movable ?? moveOptions(state, p.id).length > 0);
-  const shown = _statsShown(p);
   const pitcher = ['SP', 'RP'].includes(p.pos);
   const pos = pitcher ? `${posLabel(p)} · ${p.hand === 'L' ? 'L' : 'R'}` : posLabel(p);   // r167 SP/RP
   // The sub-line: position (and hand), then what matters about the row today.
@@ -578,7 +582,6 @@ function _row(state, p, slot, imp, { first = false, il = false, coming = null, o
     // (r343 §122.244 the next starter: "PP" beside the name, not "Next" in the grey line)
     const cn = _contractNote(p);
     if (cn) subBits.push(cn.replace(/^ · /, ''));
-    if (shown.year && _rowMarksYear(state, p)) subBits.push(`<span class="tr-ly">S${shown.year}</span>`);
   }
   return `
     <div class="tr-row${first ? ' tr-first' : ''}${coming ? ' tr-coming' : ''}" data-player="${p.id}">
@@ -637,25 +640,6 @@ function _ilText(p) {
     : inj?.severity === 'season' ? 'Out for the season'
     : Number.isFinite(inj?.eligibleAt) ? (inj.eligibleAt <= Date.now() ? 'Eligible now' : `Elig. ${_dayText(inj.eligibleAt)}`)
     : 'Timeline TBD';
-}
-
-/**
- * The table's season, beside its title: "This season" once anyone on that side
- * has played this season (a row still on last season's line is marked S20),
- * else last season ("Season 20", the league's count, r342) with no mark on every row.
- */
-function _seasonLabel(state, list) {
-  const any = list.some(p => _statsShown(p).year == null && _hasLine(p));
-  if (any) return 'This season';
-  const yr = list.map(p => _statsShown(p).year).find(Boolean);
-  return yr ? `Season ${yr}` : '';
-}
-const _hasLine = (p) => { const s = p.stats || {}; return (s.ab || 0) > 0 || (s.ip || 0) > 0 || (s.outs || 0) > 0; };
-/** A row marks its year only when its table is on this season. */
-function _rowMarksYear(state, p) {
-  const ids = state.userTeam.rosterIds || [];
-  const side = ['SP', 'RP'].includes(p.pos);
-  return ids.map(id => state.players[id]).some(q => q && ['SP', 'RP'].includes(q.pos) === side && _hasLine(q));
 }
 
 /** Not available today, in a word (day-to-day, being evaluated, rest, suspended…). */
@@ -1006,6 +990,15 @@ function _attachListeners(state) {
       App.playClick();
       const League = await import('./LeagueScreen.js');
       League.showAvailable({ side: need.side, pos: need.pos });
+    });
+  });
+
+  // r351 §122.252 the stats season: the calendar's own season goes back to following the calendar (League's rule)
+  document.querySelectorAll('.tr-year-sel').forEach(el => {
+    el.addEventListener('change', (e) => {
+      const v = e.target.value;
+      _statYear = v && v !== statSources(StateManager.get()).auto ? v : null;
+      refresh();
     });
   });
 
@@ -1433,7 +1426,11 @@ function _injectCSS() {
     .tr-block{margin-top:10px;}
     .tr-title{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:800;letter-spacing:1.2px;
       text-transform:uppercase;color:var(--text);padding:6px 16px 6px;}
-    .tr-season{font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:none;color:var(--muted);}
+    .tr-title{align-items:center;}
+    /* r351 §122.252 the stats season, at the right of each table's title (League's picker); this spring's in green */
+    .tr-year-sel{font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;letter-spacing:.2px;text-transform:none;padding:4px 6px;
+      border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);max-width:150px;}
+    .tr-year-sel.tr-year-spring{color:#22C55E;border-color:#22C55E;}
     .tr-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;border-top:1px solid var(--border);}
     .tr-scroll::-webkit-scrollbar{height:3px;}
     .tr-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
@@ -1495,7 +1492,7 @@ function _injectCSS() {
     .tr-coming .tr-name-line{color:var(--soft);}
     .tr-hurt{color:var(--danger);} .tr-warn{color:#fbbf24;}
     .tr-stat{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid currentColor;background:transparent;font:inherit;font-size:10px;font-weight:800;line-height:14px;vertical-align:1px;}
-    .tr-stat-bad{color:var(--danger);} .tr-stat-warn{color:#d49b00;} .tr-ly{color:var(--muted);font-style:italic;}
+    .tr-stat-bad{color:var(--danger);} .tr-stat-warn{color:#d49b00;}
     .tr-muted{color:var(--muted);font-style:italic;font-weight:500;}
     .tr-empty .tr-fz{background:var(--surface);}
     .tr-need .tr-fz{background:var(--surface);}
@@ -1540,6 +1537,7 @@ function _injectCSS() {
       body[data-wide] .team-top .team-subtab{padding:5px 4px;}
       body[data-wide] .tr-block{margin-top:4px;}
       body[data-wide] .tr-title{padding:3px 16px;}
+      body[data-wide] .tr-year-sel{font-size:10px;padding:0 4px;height:18px;border-radius:5px;}   /* r351 §122.252 compact, so three rows still show */
       body[data-wide] .tr-name{padding-top:3px;padding-bottom:3px;}
       body[data-wide] .tr-ovr .rating-num{font-size:17px;}
       body[data-wide] .tr-move{padding:2px 0;}

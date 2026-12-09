@@ -18807,3 +18807,36 @@ Seed 1, the release standard, passes.
 - Screen tests: 71 of 71.
 
 **App:** `tfo-v2-r350`.
+
+---
+
+## §122.252 — r351: Team's stats season picker; spring numbers on Team (the user's ask, Dec 9)
+
+**Report (the user):** after a few spring games, Team → Players still showed Season 20's numbers, not Season 21's spring. The user also asked for League's stats season picker on Team.
+
+**Why:** the Team table had its own rule: this season's regular-season line (`p.stats`), or else the last logged season, marked "S20". It never read the spring line (`p.springStats`), so it stayed on last season all spring. The other places that show numbers already read spring in spring: the player card, League's leaders, and League → Players (StatYears, r339).
+
+**Change (ui/screens/TeamScreen.js):**
+- Each table's title (Hitters, Pitchers) has a picker at the right, where the season label was. Both tables stay on the same choice.
+- It uses League's source and rules (`engine/StatYears.js`: `statSources`, `statsFor`, `validSource`):
+  - left alone, it follows the calendar: last season until the first spring day is over, then this spring (green), then this season from opening day, then the season just played in the winter;
+  - a pick holds until the calendar's own season or a stale pick sends it back.
+- The numbers and IMP follow the picker. This season's IMP comes from the running scores, any other season's from its line (`impOfStats`, as League's).
+- Gone: the per-row fallback to last season and its "S20" mark, and the "This season" / "Season 20" label. A player with no line for the chosen season shows "--", as on League.
+- Team's choice is its own; League keeps its own.
+
+**Checks:** test-team-years-ui (new, 13):
+- a picker on each title, at the right;
+- last season, with its numbers, before the first spring day is over;
+- this spring (green) with spring's numbers after it;
+- a pick of last season holds through a redraw on both tables, and this spring again goes back;
+- the regular season shows this season first, from zero;
+- no season marks on the rows.
+- test-landscape-ui caught that sideways, the picker made the Hitters title taller, leaving two whole rows under the day strip, not three (§122.191). Sideways the picker is compact (18px), and three rows show again.
+
+**Results:**
+- All 131 `check-*.mjs` pass. The records are unchanged (nothing here changes play).
+- The season harness, full season: 3,830 of 3,830.
+- Screen tests: 72 of 72 (the new one included; the landscape test after the compact picker, with the Team tests run again).
+
+**App:** `tfo-v2-r351`.
