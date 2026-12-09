@@ -1379,7 +1379,8 @@ export const DECISIONS_POOL = [
   // r304 §122.196 one captain message (the check's find, merged with the user's go): a leader campaigning, in season;
   // on a new team's first day, the manager's ask (fd_mgr_captain, merged in) as the `firstday` angle (cards-first-day.js
   // sends it with `_useAngle`). Once a season, and once a captain is named, never again.
-  {id:'x3',from:'dept:player_rep',_oncePerSeason:true,_doneAfterYes:true,autoResolve:'no',autoResolveTax:{morale:-2},type:'normal',tag:'CULTURE',sender:'Player Rep.',relay:"{leader_player_name}",avatar:'🤝',
+  // r355 §122.256 the club keeps its captain (`_captain`: the token named on a yes); asked only while there's none
+  {id:'x3',from:'dept:player_rep',_oncePerSeason:true,_whenNoCaptain:true,_captain:'leader_player',autoResolve:'no',autoResolveTax:{morale:-2},type:'normal',tag:'CULTURE',sender:'Player Rep.',relay:"{leader_player_name}",avatar:'🤝',
    parts: {
      open: [
        '{leader_player_name} ({leader_player_pos}) has been quietly campaigning to be named team captain and asked me to raise it with you.{leader_player_trait_note}',
@@ -1437,6 +1438,8 @@ export const DECISIONS_POOL = [
        yesMsg:["{active_hitter_name} gets the C. We'll announce it before the first game.", '{active_hitter_name} is captain.'],
        noMsg:["We wait. The leaders will show themselves.", 'No captain yet. We\'ll see who leads.'],
        _relYes:null, _relNo:null, _budgetCost:null, _requiresLeaderTrait:false,
+       // r355 §122.256 the player it names; and after "Wait and See" (or no answer), the manager comes back 3–6 weeks on
+       _captain:'active_hitter', _followup:{on:'no',chance:1,delayMin:21,delayMax:42},
      },
    }},
   {id:'x4', _retired:true, _retiredWhy:'r318 §122.214–215 the line: the clubhouse music is the manager\'s (small clubhouse matters)',
@@ -2352,6 +2355,66 @@ export const DECISIONS_POOL = [
 
 
 export const FOLLOWUP_POOL = [
+
+  // r355 §122.256 the captain: after "Wait and See" on the first-game ask, the manager says who the room followed
+  {type:'x3', card:{id:'x3_followup',
+   from:'staff:manager',
+   parts: {
+     open: [
+       'Since you held off on a captain before the first game, {leader_player_name} ({leader_player_pos}) has become the one the room follows.',
+       'You wanted to see who would lead. It\'s been {leader_player_name}: the room goes where they go.',
+       'We waited on a captain, and the clubhouse answered it: {leader_player_name} ({leader_player_pos}) leads it.',
+     ],
+     ask: ['Do we make it official?', 'I think it\'s time to give them the C.', 'Naming them now would settle it.'],
+     stakes: [
+       'A captain\'s bonus of {captain_bonus} comes with it, and the room gets the voice it already chose.',
+       'It costs a captain\'s bonus of {captain_bonus}. Keeping it informal costs nothing, but {leader_player_name} will notice.',
+       'The bonus is {captain_bonus}. Or we leave it as it is: they lead either way, just without the title.',
+     ],
+     close: ['Your call.', 'What do you want to do?', 'Let me know.'],
+   },
+   body:'{@open} {@ask} {@stakes} {@close}',
+   subject:['{leader_player_name} has been leading', 'A captain, after all?', 'The room picked {leader_player_name}'],
+   preview:['We waited on a captain. The room picked {leader_player_name}…', '{leader_player_name} has been leading the room…'],
+   yesLabel:['Name the Captain','Give them the C','Make it official'], noLabel:['Keep It Informal','Leave it as is','No title'],
+   yesEffect:{morale:3,atmo:1}, noEffect:{manConf:-1},
+   yesMsg:['{leader_player_name} has the C.', 'Captain named.'], noMsg:['Informal it is. {leader_player_name} leads anyway.', 'No title. The room knows who leads.'],
+   _relYes:{ldr_nm:3}, _relNo:{ldr_nm:-1},
+   _captain:'leader_player', _requiresLeaderTrait:true, _budgetCost:'captain_bonus',
+   autoResolve:'no', type:'normal', tag:'CULTURE', sender:'{manager_name} (Manager)', avatar:'📋', _ttl:3,
+  }},
+
+  // r355 §122.256 the captain left the club (a trade, a release, a retirement, free agency): the room asks about a new one
+  {type:'captain_gone', card:{id:'captain_gone',
+   from:'dept:player_rep',
+   parts: {
+     open: [
+       'With {former_captain_name} gone, the clubhouse doesn\'t have a captain.',
+       '{former_captain_name} was our captain, and the room feels the gap.',
+       'The C left with {former_captain_name}.',
+     ],
+     ask: [
+       'Most of the players look to {leader_player_name} ({leader_player_pos}) now.',
+       '{leader_player_name} has been the one holding the room together since.',
+       'If anyone takes it, the room expects {leader_player_name}.',
+     ],
+     stakes: [
+       'Naming them means a captain\'s bonus of {captain_bonus}. Leaving it open lets the room settle on its own, but some will read it as a step back.',
+       'The bonus is {captain_bonus}. Without a captain, the room is a little unsettled for a while.',
+       'A captain\'s bonus of {captain_bonus} makes it official. Leaving it open costs some of the room\'s footing.',
+     ],
+     close: ['Your call.', 'What should I tell them?', 'Let me know.'],
+   },
+   body:'{@open} {@ask} {@stakes} {@close}',
+   subject:['A new captain?', 'Who has the C now?', 'The captaincy is open'],
+   preview:['With {former_captain_name} gone, the room needs a captain…', 'The C left with {former_captain_name}…'],
+   yesLabel:['Name a New Captain','Give them the C','Make it official'], noLabel:['Leave It Open','Not yet','Let the room settle'],
+   yesEffect:{morale:3,atmo:1}, noEffect:{morale:-2},
+   yesMsg:['{leader_player_name} has the C.', 'A new captain.'], noMsg:['Left open for now.', 'No captain for now.'],
+   _relYes:{ldr_nm:3}, _relNo:{ldr_nm:-1},
+   _captain:'leader_player', _requiresLeaderTrait:true, _budgetCost:'captain_bonus',
+   autoResolve:'no', type:'normal', tag:'CULTURE', sender:'Player Rep.', relay:'{leader_player_name}', avatar:'🤝', _ttl:3,
+  }},
 
   // d-series: discipline consequences
   {type:'d1', card:{id:'d1_followup',

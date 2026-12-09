@@ -18957,3 +18957,63 @@ Without the change the test fails: the win is red.
 - Screen tests: 74 of 74 (the new one included).
 
 **App:** `tfo-v2-r354`.
+
+---
+
+## §122.256 — r355: the club keeps its captain; "Wait and See" has a sequel (the user's ask, Dec 9)
+
+**Ask (the user):** after "Wait and See" on the first-game captain message, at least one later message should come about naming the captain, or who it ends up being.
+
+**Before:**
+- The first-game ask is x3's 'firstday' angle (§122.196). x3 is once a season, so "Wait and See" (or no answer) ended it for the season. The Player Rep's x3 could come back in a later season, if a clubhouse leader or veteran was on the club, as a pool draw.
+- No captain was kept anywhere. A yes gave its effects (morale, the manager's confidence, a bonus), and nothing showed who it was. `_doneAfterYes` stopped x3 for good after any yes.
+
+**Decisions (the user):**
+1. One follow-up, a decision, 3–6 weeks after "Wait and See".
+2. The club keeps its captain: a C on the player card only (not the Team screen).
+3. The captain leaving the club sets off new, different captain messages.
+
+**Change:**
+- **`userTeam.captainId` / `captainSince`** (engine/cards/Captain.js, new):
+  - set on a yes to a message that names its player (`_captain`, the token: x3 'leader_player', its first-day ask 'active_hitter', the two new messages 'leader_player');
+  - the History says "Named captain";
+  - `captainOf(state)`: the captain while on the club. On the injured list they keep it.
+- **x3_followup** (FOLLOWUP_POOL, type x3; set going by the first-day angle's `_followup: { on: 'no', chance: 1, delayMin: 21, delayMax: 42 }`, so an unanswered ask too):
+  - from the manager: since you held off, {leader} has become the one the room follows;
+  - make it official (a captain's bonus, morale +3, atmosphere +1, the leader +3), or keep it informal (no captain; the manager's confidence −1, the leader −1);
+  - the leader: a clubhouse leader, else a veteran, else the best player (`_pickLeader`).
+- **captain_gone** (new; `_captainWatch` at the roster clock's every look, all year):
+  - the captain is off the club (a trade, a release or waivers, a retirement, free agency), so the title is cleared;
+  - from the Player Rep: with {former captain} gone, the room looks to {leader};
+  - name them (a bonus, morale +3, atmosphere +1, the leader +3) or leave it open (morale −2, the leader −1).
+  - Sent once per departure. The departed player's History isn't written (it's our players').
+- **x3 is dealt only while there's no captain** (`_whenNoCaptain`, in place of `_doneAfterYes`). So after a captain leaves and "Leave it open", a later season can ask again.
+  - An old save that named a captain before r355 has no `captainId`. Its x3 stays settled, as before, and no C shows.
+- **The player card:** a C beside the name, in the team's ink.
+
+**Measured (the kept runs):**
+- ember-1 (the first-game ask unanswered): the manager's follow-up came ("Tsai has been leading").
+- contender-2 (the GM answers yes to everything): in season 2 the GM waived three captains in turn through roster messages; each brought the Player Rep's ask, and once x3 came back after "Leave it open".
+
+**Checks:**
+- check-captain (new, 16):
+  - the first-game yes names the player, and the History says so; nothing follows;
+  - "Wait and See" and no answer each bring the follow-up in 21–42 days;
+  - the follow-up's words, and its yes and no;
+  - x3 dealt only with no captain, the old save's rule included;
+  - the injured list keeps the title;
+  - leaving: the title goes, one message (the former captain, the leader), and a yes names the new one.
+- test-captain-ui (new, 6): the C beside the captain's name, not on another's card, not on the Team screen, gone once they've left; the longest name fits at 360px.
+
+- check-card-pools: a follow-up may be chained by one of a message's angles (x3's first-day ask → x3_followup).
+- The season harness's token check: `{former_captain_name}` is filled from the last captain who left (`userTeam.formerCaptainId`), else "our last captain". The successor's preset names them on delivery.
+- test-game-injury-ui: the new messages move the dice, and the look-ahead's injury came in the 9th inning. 25 minutes on, the game was over and "Series Won" held the tabs (by design). The test now presses Continue on a celebration before opening Messages.
+
+**Records kept again** (ember-1, contender-2, hardcore-1): the follow-up and the successor messages, the seasons that follow from them, and contender-2's club record (`formerCaptainId`).
+
+**Results:**
+- All 133 `check-*.mjs` pass (the new one included).
+- The season harness, full season: 3,829 of 3,829.
+- Screen tests: 75 of 75 (the new one included).
+
+**App:** `tfo-v2-r355`.

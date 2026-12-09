@@ -67,7 +67,9 @@ check('no two live cards share an id', dup.length === 0, [...new Set(dup)].join(
 // 4. Every live follow-up hangs off a live card that chains it.
 const byId = new Map(live.filter(x => x.pool !== 'FOLLOWUP_POOL').map(x => [x.d.id, x.d]));
 const outcomeOf = new Set(live.flatMap(x => (x.d._outcomes || []).map(([id]) => id)));   // r217 a booking's outcomes (CardActions park_event)
-const orphans = live.filter(x => x.pool === 'FOLLOWUP_POOL' && !(byId.get(x.type)?._followup) && !src.includes(`'${x.d.id}'`) && !outcomeOf.has(x.d.id));
+// (r355 §122.256 or one of its angles chains it: x3's first-day ask → x3_followup)
+const chains = (d) => !!d && (!!d._followup || Object.values(d._angles || {}).some(a => a?._followup));
+const orphans = live.filter(x => x.pool === 'FOLLOWUP_POOL' && !chains(byId.get(x.type)) && !src.includes(`'${x.d.id}'`) && !outcomeOf.has(x.d.id));
 check('every follow-up has a live card that leads to it', orphans.length === 0, orphans.map(x => `${x.d.id} (after ${x.type})`).join(', '));
 
 // 5. A notice (nothing to decide) reads like the other notices.

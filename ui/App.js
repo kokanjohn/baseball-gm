@@ -37,7 +37,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r354';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r355';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;

@@ -287,6 +287,8 @@ export function _filterEligible(pool, context, state, poolName = null) {
     if (card._requiresLoseStreak !== undefined && (u.streak || 0) > card._requiresLoseStreak) return false;
     if (card._requiresILDepth && onIL < card._requiresILDepth) return false;
     if (card._requiresLeaderTrait && !healthy.some(p => ['clubhouseLeader', 'veteran'].includes(p.trait))) return false;
+    // r355 §122.256 the captain's ask, only while the club has none (an old save that named one before: settled, as it was)
+    if (card._whenNoCaptain && (u.captainId || (!Object.prototype.hasOwnProperty.call(u, 'captainId') && state.cardLog?.[card.id]?.choice === 'yes'))) return false;
     if (card._needsBenchVet && !healthy.some(p => HITTER_GROUPS_CARD.includes(p.group) && !startingIds.has(p.id) && ['veteran', 'consistent'].includes(p.trait))) return false;
     if (card._minTier !== undefined && (state.prestigeTier || 1) < card._minTier) return false;
     if (card._notWhilePending && card._notWhilePending.some(id => pendingIds.has(id))) return false;

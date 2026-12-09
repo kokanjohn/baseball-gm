@@ -26,6 +26,7 @@ import { deliverInjuryAct2 } from './RosterCards.js';
 import { _applyRosterAction } from './ScoutingTips.js';
 import { toInbox, VIA } from './Entry.js';   // r291 §122.172
 import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
+import { nameCaptainFrom } from './Captain.js';   // r355 §122.256
 
 /**
  * _maybeChainFollowup(instance, choice, atMs)
@@ -261,6 +262,7 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
   }
   _keepImpact(instanceId, before, def, instance);
   tellConditions(atMs);   // r352 §122.253 a player the default left Limited: a note says so
+  nameCaptainFrom(instance, def, atMs);   // r355 §122.256 (a default yes that names a captain)
 }
 
 

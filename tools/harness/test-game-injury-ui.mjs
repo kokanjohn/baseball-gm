@@ -91,6 +91,8 @@ if (found) {
   check('the trainer\'s message is in Messages, during the game', !!card?.iid, card ? 'scheduled, not yet delivered' : 'none');
   if (card?.iid) {
     check('…naming the inning', card.body.includes(`in the ${found.hurt.inning}`), card.body.slice(0, 160));
+    // (r355 a late-inning injury: 25 minutes on the game is over, and a celebration ("Series Won") holds the tabs until Continue)
+    for (let k = 0; k < 4 && await page.$('#milestone-overlay.active'); k++) { await page.click('#milestone-continue'); await page.waitForTimeout(400); }
     await page.evaluate(async () => { const App = await import('/baseball-gm/ui/App.js'); App.switchTab('decisions'); });
     await page.waitForTimeout(500);
     await page.click(`[data-open="${card.iid}"]`);

@@ -155,6 +155,8 @@ export function buildTokenMap(cardDef, context, state) {
   values.park_quirk       = parkQuirk(state, nextGame && !nextGame.isHome ? nextGame.opponent : '');
   const homeKid           = nextGame && !nextGame.isHome ? hometownPlayer(state, nextGame.opponentId) : null;
   if (homeKid) values.hometown_player_name = homeKid.name;
+  // r355 §122.256 the captain who left (the successor's ask; its preset names them too)
+  values.former_captain_name = state.players?.[state.userTeam?.formerCaptainId]?.name || 'our last captain';
   const otherClub         = _pick(teams);
   if (otherClub) {
     values.other_gm_name  = cpuGmName(state, otherClub.id);

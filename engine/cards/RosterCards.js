@@ -37,6 +37,7 @@ import { REHAB } from '../../data/constants.js';
 import { _leagueTradeCards } from './LeagueTradeCards.js';
 import { _adviceHeld, _adviceWatch, _f3, _lineNow, _lineupNudges, _nextStarter, _restWatch } from './LineupAdvice.js';
 import { _trainerWatch } from './TrainerWatch.js';   // r350 §122.251
+import { _captainWatch } from './Captain.js';   // r355 §122.256
 import { _claimLostCard, _deliverSimReport, _deliverTeachReport, _positionNotes, _who, syncWinterOffers } from './OffseasonCards.js';
 import { _faWatchSweep, _scoutFindsGone } from './PlayerCards.js';
 import { expire } from './Promises.js';
@@ -1061,6 +1062,9 @@ function _rosterConditionCards(delivered, atMs) {
 
   // §113 back from an injury but not back in the lineup → the staff asks.
   delivered += _lineupNudges(atMs);
+
+  // r355 §122.256 the captain left the club → the title goes, and the room asks about a new one.
+  delivered += _captainWatch(atMs);
 
   // r160 §122.32 a regular wearing down → one of the staff asks about a day off.
   delivered += _restWatch(atMs);

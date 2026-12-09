@@ -23,6 +23,7 @@ import { syncWinterOffers } from './OffseasonCards.js';
 import { _applyChoiceMoney, _keepImpact, _makePromise, _maybeChainFollowup, expire } from './Promises.js';
 import { HANDLED_CARD_ACTIONS, _applyRosterAction } from './ScoutingTips.js';
 import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
+import { nameCaptainFrom } from './Captain.js';   // r355 §122.256
 
 // ─────────────────────────────────────────────────────────────
 // CARD RESOLUTION
@@ -136,6 +137,7 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
   syncWinterOffers(clockNow());   // §122.60 a decision that spent money: an offer it no longer covers is off the table
   _keepImpact(instanceId, before, choice === 'yes' ? 'yes' : 'no', instance);
   tellConditions(clockNow());   // r352 §122.253 a player the answer left Limited: a note says so
+  nameCaptainFrom(instance, choice, clockNow());   // r355 §122.256 a yes that names a captain
   // r154 §95 a decision that changed the club's rating (a release, a call-up)
   // is a point on its history at the moment it was made — not at the next tick.
   const after = StateManager.get(), last = (after.ratingHistory || []).slice(-1)[0];

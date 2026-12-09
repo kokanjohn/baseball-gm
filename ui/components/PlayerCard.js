@@ -39,6 +39,7 @@ import { wearToday } from '../../engine/DevelopmentEngine.js';
 import { primaryPos, eligibleAt, keepNeed, familiarity, pitchRoles, stretchOf } from '../../engine/Positions.js';   // r164
 import { isStarred, toggleStar, canStar } from '../../engine/Starred.js';   // r274 §122.153
 import * as EventBus from '../EventBus.js';
+import { captainOf } from '../../engine/cards/Captain.js';   // r355 §122.256 the captain's C
 
 // ─────────────────────────────────────────────────────────────
 // OPEN / CLOSE
@@ -75,7 +76,7 @@ export function openPlayerCard(playerId, state) {
     <div class="modal-sheet" id="player-card-sheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <div class="modal-title">${_escape(player.name)}</div>
+        <div class="modal-title">${_escape(player.name)}${captainOf(state) === playerId ? '<span class="pc-captain" title="Captain" aria-label="Captain">C</span>' : ''}</div>
         <div class="pc-head-acts">
           ${canStar(state, playerId) ? _starButton(isStarred(state, playerId)) : ''}
           <button class="modal-close" id="player-card-close">×</button>
@@ -695,6 +696,9 @@ function _injectCSS() {
     .pc-trait{font-size:11px;color:var(--muted);font-style:italic;margin-top:2px;}
     .pc-section{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);}
     .pc-head-acts{display:flex;align-items:center;gap:10px;}
+    /* r355 §122.256 the captain's C, beside the name */
+    .pc-captain{display:inline-flex;align-items:center;justify-content:center;margin-left:8px;width:22px;height:22px;border-radius:6px;
+      border:1.5px solid var(--accent-ink);color:var(--accent-ink);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:800;letter-spacing:0;vertical-align:3px;}
     .pc-star{padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
     .pc-star.on{border-color:#e0a800;color:#e0a800;}
     .pc-status{font-size:12px;font-weight:700;margin-top:4px;} .pc-status-bad{color:var(--danger);} .pc-status-warn{color:#d49b00;}
