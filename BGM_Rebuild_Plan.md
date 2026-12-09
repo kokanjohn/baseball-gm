@@ -18902,3 +18902,37 @@ Two more gaps:
 - Screen tests: 72 of 72. The local server stopped during the first pass; all 72 passed when run again.
 
 **App:** `tfo-v2-r352`.
+
+---
+
+## §122.254 — r353: a win is green, whatever the club's colors (the user's report, Dec 9)
+
+**Report (the user):** on Schedule, the first spring game's "W 2–1" was red, the same as the next game's "L 2–3". A win should be green.
+
+**Why:** a win took the club's second color, not green:
+- `.game-result.win` used `--accent2-ink` (Dashboard's styles: Schedule's rows, the result sheet, the Dashboard's recent games);
+- so did the Dashboard's plus IMP (`.imp-pos`);
+- `--chip-green-bg`, the tint behind a win chip and a playoff series' wins, was the second color at 14%.
+
+The default second color is green, so most clubs never saw it. A club with a red second color got red wins.
+
+**Change:**
+- ui/formatters.js: `--win-ink` is green made readable on the theme (`inkColor('#22C55E')`). `--chip-green-bg` is green at 14%, not the second color.
+- DashboardScreen: `.game-result.win` and `.imp-pos` use `--win-ink`. Team's plus marks were already green.
+- The club's colors stay on everything that is the club's (bars, accents, notes). Green and red mean good and bad.
+
+**Checks:** test-win-color-ui (new, both themes, a red second color):
+- the rows read "W 2–1" and "L 2–3";
+- the win is green and reads at 4.5:1 or better (8.3:1 dark, 4.8:1 light);
+- the loss is red, and the green chip is green.
+
+Without the change the test fails: the win is red.
+
+**Results:**
+- All 132 `check-*.mjs` pass. check-weather-story's timing line missed under load and passed alone.
+- The records match: nothing here changes play.
+- The season harness, full season: 3,832 of 3,832.
+- Screen tests: 73 of 73 (the new one included).
+  - test-dashboard-radar's height line once overflowed by 6px in the full run. It passed alone, with and without this change: a color can't move a layout.
+
+**App:** `tfo-v2-r353`.

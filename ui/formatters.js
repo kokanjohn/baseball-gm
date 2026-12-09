@@ -465,7 +465,9 @@ export function applyTeamColors(primaryId, secondaryId, theme) {
   // Secondary color variables
   const [sr, sg, sb] = _hexToRGB(secondaryHex);
   root.style.setProperty('--accent2',         secondaryHex);
-  root.style.setProperty('--chip-green-bg',   `rgba(${sr},${sg},${sb},.14)`);
+  // r353 §122.254 green means good (a win, a plus), whatever the club's colors: not the secondary (a red one made wins red)
+  root.style.setProperty('--chip-green-bg',   'rgba(34,197,94,.14)');
+  root.style.setProperty('--win-ink',         inkColor('#22C55E', activeTheme));
   const lum2 = 0.299 * sr + 0.587 * sg + 0.114 * sb;
   root.style.setProperty('--accent2-txt',     lum2 > 140 ? '#0F1117' : '#FFFFFF');
   root.style.setProperty('--accent2-ink',     inkColor(secondaryHex, activeTheme));
