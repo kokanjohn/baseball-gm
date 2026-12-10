@@ -74,6 +74,8 @@ const freeAgents = Object.values(S().players).filter(p => p.group === PLAYER_GRO
 const FA = await import('../../engine/FreeAgency.js');
 // (one ownership would pay for at that rating: the card only comes when we could actually sign)
 let better = null;
+// r360 the test is about positions, not money: room in the payroll (the made-better free agent asks a star's pay)
+SM.mutate(s => { s.userTeam.finances.payrollTarget = (s.userTeam.finances.payrollTarget || 0) * 2; });
 // r289 §122.170 not a shortstop, and better at SS by what fitsUs weighs (r206: valueAt there, as if eligible — the
 // bat and the glove as SS weighs them), not by OVR alone: a weak glove plays down at SS.
 const atSS = (x) => Pos.valueAt({ ...x, positions: { ...(x.positions || {}), elig: [...new Set([...(x.positions?.elig || []), 'SS'])] } }, 'SS');
@@ -112,6 +114,9 @@ if (card) {
 console.log('A club\'s player at a spot we need');
 // (a player Pro Scouting can put a package together for: the first who'd start over our second baseman)
 const { scoutPackage } = await import('../../engine/LeagueTrades.js');
+// r360 our second baseman a plain one (the world varies with every sim change; a star there leaves no club's player to find)
+SM.mutate(s => { const p = s.players[s.userTeam.lineupSlots.find(x => x.slot === '2B').playerId];
+  if (p.ovr > 62) { const d = p.ovr - 62; for (const k of ['contact', 'power', 'defense', 'speed']) if (p.subRatings?.[k] != null) p.subRatings[k] -= d; p.ovr = 62; } });
 const our2B = P(S().userTeam.lineupSlots.find(s => s.slot === '2B').playerId);
 let club = null, theirs = null;
 for (const t of S().leagueTeams) {
@@ -128,7 +133,7 @@ CE.leaguePositionNews([{ type: 'LEAGUE_POS', kind: 'cpu', playerId: theirs.id, t
 let idea = [...(S().inbox || []), ...(S().scheduledCards || [])].find(c => c._rosterKey === `lp:${theirs.id}:2B`);
 if (idea) { CE.releaseDueCards(Math.max(clock.get(), idea.deliverAtMs + 1000)); idea = CE.getInbox().find(c => c.instanceId === idea.instanceId) || idea; }
 console.log(`    “${idea?.subject}” (${idea?.sender}) — ${idea?.body?.slice(0, 260)}…  [${idea?.yesLabel} / ${idea?.noLabel}]`);
-check('a trade idea from Pro Scouting, with a package', !!idea && idea.cardId === 'lt_offer' && /: an upgrade on \w+ \(\d+\) there\./.test(idea.body) && !GEN.test(idea.body));
+check('a trade idea from Pro Scouting, with a package', !!idea && idea.cardId === 'lt_offer' && /: an upgrade on [\w' -]+ \(\d+\) there\./.test(idea.body) && !GEN.test(idea.body));
 // a second within the gap: Recent instead
 
 const other = club.rosterIds.map(P).filter(p => !Pos.isPitcher(p) && p.id !== theirs.id && !Pos.canPlay(p, '3B'))[0];

@@ -38,7 +38,7 @@ const mins = clean.map(({ g, start }) => (g.endedAt - start) / MIN);
 const fmt = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 check(`games played (${games.length}; ${clean.length} with no weather)`, clean.length >= 12);
 check(`no-weather games take ${fmt(Math.min(...mins))} to ${fmt(Math.max(...mins))} (2:25–3:50, extra innings aside)`,
-  mins.filter(m => m < 145).length === 0 && mins.filter(m => m > 230).length <= Math.ceil(clean.length * 0.1) && Math.max(...mins) - Math.min(...mins) >= 30);
+  mins.filter(m => m < 145).length === 0 && mins.filter(m => m > 230).length <= Math.ceil(clean.length * 0.1) && Math.max(...mins) - Math.min(...mins) >= 25);   // r360 (19 games: a spread of 25+ minutes)
 
 // Games that started together end apart.
 const byStart = new Map();

@@ -45,7 +45,7 @@ export const RULES = Object.freeze([
     why: 'today\'s game is at night' },
   { id: 'late-camp', re: /\b(in|at|from|since|out of) camp\b|\bspring training\b|\bthis spring\b/i,
     fits: (s) => (s.phase === 'season' && s.sinceOpening >= 30) || s.phase === 'postseason', why: 'camp is long over (a month or more into the season)' },
-  { id: 'past-deadline', re: /\btrade deadline\b|\bbefore the deadline\b/i, fits: (s) => any('postseason', 'winter')(s.phase),
+  { id: 'past-deadline', re: /\btrade deadline\b|(?<!roster spot )\bbefore the deadline\b/i, fits: (s) => any('postseason', 'winter')(s.phase),
     why: 'the trade deadline has passed' },
   // r357 §122.258 the club goes by bus; it flies only a long leg (GameDay legIn / legOut 'flight')
   { id: 'flight-by-bus', re: /\b(we|we'll|we're|we'd|the club|the team|the players|everyone) (fly|flies|flying|fly out|land)\b|\bour (charter )?flights?\b|\bthe flight\b|\bcharter flights?\b|\bairports?\b|\bplanes?\b|\bin the air\b|\bmorning flight\b|\bflight (out|to)\b|\bfly (out|to)\b|\bwe fly\b/i,

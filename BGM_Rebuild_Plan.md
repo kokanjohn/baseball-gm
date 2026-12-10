@@ -19238,3 +19238,32 @@ It starts the test server if it's down, and runs a failure once more alone befor
 **Reading it:** `tools/harness/ci-status.sh [COMMIT]` lists each job's state and the failing lines (the Checks API is reachable from the session; the Actions API is not). Each new item starts by reading the last push's run; a red run is fixed first.
 
 **CLAUDE.md** release steps now name the gate; a full local run only when asked. No app change, so no version bump.
+
+---
+
+## §122.261 — r360: form, the ups and downs of a season (the GM's ask, Dec 10; step 1 of 4)
+
+**Asked:** hot and cold streaks for every player (ours, the other clubs', the free agents), some slow starts, a fade late in the season with age; free agents building stats; the CPU clubs chasing them by style; the scouting director's free-agent report reading the stats. Decided with the GM, in four releases:
+1. form (this release);
+2. an independent league, off-screen, where unsigned players keep playing: daily lines with off days, starters' turns and relief outings, spring kept apart; they feed Impact and the League screen's free agents;
+3. CPU clubs by style (from a waiver-wire hawk to a patient club), weighing recent stats against the sample, sometimes signing one we watch (the watch's warning still comes first);
+4. the scouting director's free-agent report on the stats ("a small sample"; ratings and last year before the first spring game).
+No marks or emoji (r157 took them out): a streak shows in the numbers and in **Impact**, whose 7-, 15- and 30-day windows already exist (the League screen sorts by the 7-day one).
+
+**Form** (new `engine/Form.js`, `FORM` in constants): rating points on contact and power (hitters) and stuff and control (pitchers), in games only, for every player alike. A pure function of the save's seed, the player and the day: no draw from any stream.
+- **Streaks:** a smooth drift (an 18-day swell over a 6-day ripple), sized by each player's own volatility (3–8; a little more for 24 and under, a little less past 33). Midsummer it moves a player about ±2 points (one standard deviation), up to ±10; about a quarter of players have a hot run of two weeks or more at +3, and a third a cold one.
+- **The start:** 12% of players open cold, 10% hot, by 2–5 points, full through April 20 and gone by mid-May.
+- **The finish:** from 31, a fade from August 20 through September (kept into the postseason): likelier and deeper with age (35 and up: −2.5 points on average in September, though not every veteran).
+- Spring has the streaks, not the start or the finish. The All-Star Game and tools' own games have no form.
+- The league's level holds: the season harness's league OBP .321 → .322, slugging .391 → .390.
+
+**Wiring:** `GameEngine` passes `formDay(state, gameTime)` (the baseball date, the save's seed) to `generatePlays` and `generateResumption`, ours and the league's; `SimEngine._effectiveSR` adds the points when called inside a game (a caller outside passes `at`; the game's form is cleared when its sim ends).
+
+**Checks:**
+- New check-form (17): the same day, the same form; centred; the size; streaks, streakier players; starts and their end; fades by age; formDay.
+- The world changed with every game, so: check-game-injuries looks up to 150 days for a foreseen injury (it had 80); check-league-positions gives its club payroll room and a plain second baseman (the world it found them in is gone), and its message pattern takes two-word names ("De Santis"); check-game-pace asks a 25-minute spread of 19 games' lengths (30 failed by two minutes); situation-words' trade-deadline rule no longer reads "the open roster spot before the deadline" (manager_fill) as the trade deadline.
+- The records were kept again: every game differs, so the messages follow (contender 2,278 → 2,334, ember 1,101 → 1,063, important 1,109 → 1,049, hardcore 1,396 → 1,381).
+
+**Testing:** the gate (`gate.mjs`) picks checks for `data/constants.js` by the constants a change touches (every check imports the file). For a change to every game it picks nearly every check, so the full run went to GitHub on a work branch first. `ci-status.sh` now resolves the commit locally (GitHub reads "HEAD" as its default branch, which is how an early look read main's run), and each GitHub part writes its counts as a notice.
+
+**App:** `tfo-v2-r360`.

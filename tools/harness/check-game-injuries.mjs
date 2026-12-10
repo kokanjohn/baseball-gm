@@ -84,7 +84,7 @@ console.log('\nThe sim: 400 games');
 // ── 2. A real day: foreseen, then played with the app open ───
 console.log('\nOur game: foreseen, then played with the app open');
 let found = null;
-for (let d = 0; d < 80 && !found; d++) {
+for (let d = 0; d < 150 && !found; d++) {   // r360 (the world changes with every sim change: look further)
   const st = SM.get();
   const g0 = st.schedule[st.currentGameIndex];
   if (!g0) break;
