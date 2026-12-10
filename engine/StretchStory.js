@@ -181,7 +181,7 @@ export function buildStep(m, state, ctx, atMs) {
         yesLabel: 'Rest the Regulars', noLabel: 'Play to Win Every Game',
         yesEffect: { manConf: 1, morale: 1, atmo: -1 }, noEffect: { atmo: 1 },
         yesMsg: 'The regulars get a breather.', noMsg: 'Full lineup every day.',
-        autoResolve: 'no', expiresAtMs: atMs + 24 * HOUR, _raw: {} };
+        autoResolve: 'no', expiresAtMs: atMs + 24 * HOUR, _raw: { onYes: 'rest_regulars' } };   // r364 §122.265 half the games each, out early in the rest
     }
     const k = _revenueK(state, STRETCH_STORY.bonusShare);
     const aim = s && s.above && s.gapUp <= s.left ? `catch the ${s.above.name} for ${s.seed - 1 === 1 ? 'the top seed' : `seed ${s.seed - 1}`}` : `hold on to seed ${s?.seed || ''}`.trim();

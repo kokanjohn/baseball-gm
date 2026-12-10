@@ -77,8 +77,16 @@ const QUIRKS = Object.freeze([
 ]);
 /** How a club's ballpark plays — the same every time we visit. */
 export function parkQuirk(state, opponent) {
+  return QUIRKS[_quirkIndex(state, opponent)];
+}
+function _quirkIndex(state, opponent) {
   const r = dice(diceSeed(state), 'park-quirk', String(opponent || ''));
-  return QUIRKS[Math.floor(r() * QUIRKS.length)];
+  return Math.floor(r() * QUIRKS.length);
+}
+/** r364 §122.265 the kind of bat the park rewards (the quirk's): 'power', 'contact' or 'speed'. */
+const FAVORS = Object.freeze(['power', 'speed', 'contact', 'power', 'contact', 'power']);
+export function parkFavors(state, opponent) {
+  return FAVORS[_quirkIndex(state, opponent)];
 }
 
 /**

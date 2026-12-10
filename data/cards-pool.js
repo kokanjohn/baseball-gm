@@ -319,6 +319,7 @@ export const DECISIONS_POOL = [
    noMsg:["Pushing through. I've noted the risk, and I'm watching closely.", "Pushing through. The risk is noted and watched."], _promise:{no:{kind:'tired_regular',afterDays:7}},autoResolve:'yes',autoResolveTax:{morale:-2},_minGames:105,_maxGames:125,_requiresRegular:true,_oncePerSeason:true,_requiresILDepth:3,
    type:'normal',tag:'HEALTH',sender:'Team Physician',avatar:'🩺',
    yesLabel:'Implement a rest rotation',noLabel:'Push through to the end',
+   onYes:'rest_rotation',   // r364 §122.265 a regular sits each game, in turn, through the end
    yesEffect:{morale:1},noEffect:{teamTired:2,morale:-2},
   },
 

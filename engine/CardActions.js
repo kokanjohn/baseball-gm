@@ -17,6 +17,7 @@
  * Pure: never imports StateManager. CardEngine applies inside mutate().
  */
 
+import { kidsPlan, startKids, parkPlan, parkLineup, restRotation, restRegulars } from './PlayPlans.js';   // r364 §122.265
 import { recordGmPromise } from './GmMeetings.js';   // r338 §122.239
 import { PLAYER_GROUP, PHASE, ROSTER_LIMITS } from '../data/constants.js';
 import { isAvailable } from './PlayerFactory.js';
@@ -954,7 +955,11 @@ export const CARD_ACTIONS = Object.freeze({
   dl_rival_on:   dlSet((dl, c, d) => { dl.rival = 'on'; adjustRapport(d, c._dlTeamId, -4); }),
   dl_room:       dlSet((dl, c, d) => { const k = c._dlMoneyK || 0; dl.room = k; if (d.userTeam.finances) d.userTeam.finances.payrollTarget = (d.userTeam.finances.payrollTarget || 0) + k; }),
   dl_shed:       dlSet((dl) => { dl.shed = true; }),
-  st_push:       { feasible: () => true, apply(d) { d.stretch = { ...(d.stretch || {}), push: true }; return []; } },   // r216 §122.95
+  st_push:       { feasible: () => true, apply(d) { d.stretch = { ...(d.stretch || {}), push: true }; return []; } },   // r216 §122.95 (r364: the rest watch stops asking: PlayPlans.pushing)
+  lineup_kids:   { feasible: (st) => !!kidsPlan(st), apply: (d, c, atMs) => startKids(d, atMs) },        // r364 §122.265
+  park_lineup:   { feasible: (st) => !!parkPlan(st), apply: (d, c, atMs) => parkLineup(d, atMs) },
+  rest_rotation: { feasible: (st) => (st.userTeam?.lineupSlots || []).length > 0, apply: (d, c, atMs) => restRotation(d, atMs) },
+  rest_regulars: { feasible: (st) => (st.userTeam?.lineupSlots || []).length > 0, apply: (d, c, atMs) => restRegulars(d, atMs) },
   gm_rapport_yes:        gmRapport('yes'),   // r211 §122.89
   gm_rapport_no:         gmRapport('no'),
   fd_fa_look:            faLook,

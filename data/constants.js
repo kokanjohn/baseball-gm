@@ -2570,3 +2570,18 @@ export const CLUB_STYLE = Object.freeze({
   ptsPerImp: 4, fullPA: 150, fullIP: 40, recentShrink: 0.6,
   trust: Object.freeze([0.25, 0.85]), look: Object.freeze([0.3, 1]), margin: 2.5, settleDays: 14, reclaimDays: 30,
 });
+
+/**
+ * r364 §122.265 what the GM's answers about who plays do (engine/PlayPlans.js). campExits: in spring, the inning the
+ * regulars come out, by how far through camp ([share below, inning]; past the last, they play it all): about two
+ * at-bats early, full games by the last week. The opener's kids: up to kidsMax bench players kidsAge or younger start;
+ * the regulars come in at kidsOutInning. A park's bats: a bench bat replaces a regular for the series when it's at least
+ * parkMinGain better there, counting the park's kind of hitting (parkWeight a point of the skill over 60). The last
+ * week's rest: a regular who starts comes out at restOutInning.
+ */
+export const PLAY_PLANS = Object.freeze({
+  campExits: Object.freeze([[0.35, 4], [0.6, 6], [0.8, 7]]),
+  kidsMax: 3, kidsAge: 25, kidsOutInning: 6,
+  parkWeight: 0.35, parkMinGain: 2,
+  restOutInning: 6,
+});

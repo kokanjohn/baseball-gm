@@ -236,6 +236,8 @@ function _generatePlays(game, userTeam, opponentTeam, players, context) {
     players,
     { game, fieldMod, isHome: game.isHome, phase, isSpring, norms, atMs, scout, wx, staff: exhibition ? null : staff,
       formDay: exhibition ? null : (context.formDay || null),   // r360 §122.261 the players' form that day
+      camp: exhibition ? null : context.camp, springExit: exhibition ? undefined : context.springExit,   // r364 §122.265
+      exits: exhibition ? null : (context.exits || null),
       edges: exhibition ? null : (context.edges || null),   // r316 §122.211 our answers' effects (our games only)
       injuryYear: exhibition ? null : context.injuryYear,
       holdIds: exhibition ? [] : (context.holdIds || []),   // r200 saved to start a later game today
@@ -506,6 +508,16 @@ function _simulateFullGame(userLineup, oppLineup, userSP, oppSP, players, ctx) {
     injuryYear: ctx.injuryYear ?? null,
     hurt: new Set(),
   };
+
+  // r364 §122.265 who comes out when: in spring, the regulars by how far through camp (ctx.springExit: the inning, or
+  // null for full games, the last week; every club alike); our own plan for the game on top (ctx.exits: the kids,
+  // the last week's rest). Past the last week's exit, spring's ordinary late changes begin in the 8th.
+  gs.exits = {};
+  if (isSpring && Number.isFinite(ctx.springExit) && !exhibition) {
+    for (const sl of [...(userLineup.slots || []), ...(oppLineup.slots || [])]) gs.exits[sl.id] = { inning: ctx.springExit + (_roll() < 0.3 ? 1 : 0), subId: null };
+  }
+  if (isSpring && ctx.springExit === null && ctx.camp != null) gs.springFrom = 8;
+  for (const [id, e] of Object.entries(ctx.exits || {})) gs.exits[id] = e;
 
   gs.wx       = wx || null;           // §102.2 the weather's plan for this game (null: none)
   gs.halfIdx  = 0;                    // half-innings begun − 1: the clock's playing minutes run 10 a half
@@ -1967,9 +1979,17 @@ function _checkBenchSubstitution(gs, slots, bench, slotIdx, batter, players, inn
   if (!pool.length) return null;
 
   let pick = null;
-  if (isSpring) {
+  // r364 §122.265 a planned change: the player comes out at the inning (for the named player, or the best bench
+  // player for the spot)
+  const ex = gs.exits?.[current.id];
+  if (ex && inning >= ex.inning) {
+    const spot = L?.field?.[current.id]?.slot;
+    pick = (ex.subId && pool.find(b => b.id === ex.subId))
+      || (spot ? [...pool].sort((a, b) => valueAt(players[b.id], spot) - valueAt(players[a.id], spot))[0] : pool[0]);
+    delete gs.exits[current.id];
+  } else if (isSpring) {
     const S = PINCH_HIT.spring;
-    if (inning < S.fromInning) return null;
+    if (inning < (gs.springFrom ?? S.fromInning)) return null;
     pick = pool[Math.floor(_roll() * pool.length)];
     const prob = Math.min(S.max, S.base + (inning - S.fromInning) * S.perInning + (_batToday(players[pick.id]) > _batToday(current) ? S.better : 0));
     if (_roll() >= prob) return null;

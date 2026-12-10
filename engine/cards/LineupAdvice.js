@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { pushing } from '../PlayPlans.js';   // r364 §122.265
 import * as StateManager from '../../store/StateManager.js';
 import { PHASE, REST_WATCH, ROSTER_ADVICE, PLAYER_GROUP, ROSTER_LIMITS, GAME_STATUS } from '../../data/constants.js';
 import * as When from '../When.js';
@@ -427,6 +428,7 @@ export function _restWatch(atMs) {
     const w = Development.wearOf(p);
     const catcher = sl.slot === 'C';
     if (w.wear < (catcher ? REST_WATCH.catcherAt : REST_WATCH.hitterAt)) return;
+    if (pushing(st) && !w.worn) return;   // r364 §122.265 we push the regulars: no routine rest days (worn down still asks)
     const last = W.byPlayer?.[p.id];
     if (last && atMs - last.atMs < REST_WATCH.samePlayerMs && !(w.worn && !last.worn)) return;
     const sub = Development.fillInFor(st, u, p);

@@ -25,6 +25,7 @@
  *     game's plan (GameWeather), postponements, suspensions and resumptions.
  */
 
+import { campShare, campExit, exitsFor, applyPlans } from './PlayPlans.js';   // r364 §122.265
 import { nextIndieNight, playIndieNight } from './IndieLeague.js';   // r361 §122.262
 import { formDay } from './Form.js';   // r360 §122.261
 import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from './Seasons.js';   // r342 §122.243 the league's count
@@ -803,7 +804,8 @@ function _simOurGame(state, game) {
     { phase: state.phase, isSpring, winProb, scout: _scoutFor(state, game, opponentTeam, isSpring), edges: _edgesFor(state, game, isSpring),
       norms: leagueNorms([userTeam, ...(state.leagueTeams || [])], players, { atMs: game.gameTime }), weather: wx?.sim || null,   // r321 §122.220 as of first pitch
       staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, game, true), injuryYear: baseballYear(state),
-      holdIds: _savedForLater(state, game), formDay: formDay(state, game.gameTime) }   // r360 §122.261
+      holdIds: _savedForLater(state, game), formDay: formDay(state, game.gameTime),   // r360 §122.261
+      ..._playPlanCtx(state, game.gameTime, game.index) }   // r364 §122.265 who comes out when
   );
 
   return { wx, isSpring, edges: _edgesFor(state, game, isSpring), ...out };
@@ -1048,6 +1050,7 @@ function _commitAt(gameIndex) {
     if (wasPlayed) _pendingPos.push(...Development.countGame(s, 'user', g.gameTime, { kind }).filter(e => e.type === 'POS_GAINED'));
     const oppTeam = opponentOf(s, g);
     if (oppTeam && wasPlayed) Development.countGame(s, oppTeam.id, g.gameTime, { kind });
+    applyPlans(s, g.endedAt || g.gameTime);   // r364 §122.265 the GM's plans: what goes back, the next game's days off
 
     // (Trades, arrivals and IL clearances are no longer tied to a commit —
     //  they run on the real-time roster clock: advanceClock(), §65.)
@@ -2709,6 +2712,13 @@ function _leagueGameEvents(state, clockMs) {
  * game) with both clubs' rosters as they are right now. Plays reveal on the
  * real clock for anyone watching (§28.4).
  */
+/** r364 §122.265 a game's planned changes: spring's (how far through camp) and, for ours, the GM's plan for it. */
+function _playPlanCtx(state, gameTime, gameIndex) {
+  const camp = campShare(state, gameTime);
+  return { camp, springExit: camp == null ? undefined : campExit(camp),
+           exits: gameIndex == null ? null : exitsFor(state, gameIndex) };
+}
+
 function _startLeagueGame(date, i) {
   const state = StateManager.get();
   const cg    = state.leagueSchedule.dayMap[date][i];
@@ -2726,7 +2736,8 @@ function _startLeagueGame(date, i) {
     { phase: state.phase, isSpring: !!cg.isSpring,
       norms: leagueNorms([state.userTeam, ...state.leagueTeams], state.players, { atMs: cg.gameTime }), weather: wx?.sim || null,   // r321 §122.220
       staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, cg, false), injuryYear: baseballYear(state),
-      formDay: formDay(state, cg.gameTime) }   // r360 §122.261
+      formDay: formDay(state, cg.gameTime),   // r360 §122.261
+      ..._playPlanCtx(state, cg.gameTime, null) }   // r364 §122.265
   );
   StateManager.mutate(s => {
     const g = s.leagueSchedule.dayMap[date][i];

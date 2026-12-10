@@ -283,14 +283,15 @@ export const ROAD_POOL = [
    // r308 §122.202 in versions. r318 §122.214–215 the line: who plays is the GM's (the lineup); the order and the
    // positioning are the manager's, so the ask is only which bats play the series.
    from:"staff:benchCoach", _gmReason:'roster',
-   parts:{"open": ["The park in {road_city} plays {park_quirk}.", "{road_city}'s park plays {park_quirk}, and it changes how the game goes there.", "We're in {road_city}, where the park plays {park_quirk}."], "ask": ["I'd shade the lineup to it for the series: a different bat or two for this park.", "For the series, I'd tilt the lineup to it, with a bat or two swapped in for the park.", "I want a couple of different bats in the lineup this series, picked for the park."], "stakes": ["It squeezes a little more out of the series, but a couple of regulars will lose at-bats and notice.", "We'd get a little more out of the park; a couple of regulars would lose at-bats, and they'd notice.", "It's an edge, a small one, and it costs a couple of regulars some at-bats."], "close": ["Or we play our lineup and let the park be the park.", "Or we stick with our lineup and let the park be what it is.", {"text": "Or we play our lineup, and I'm fine with that too.", "when": {"tone": "warm"}}, {"text": "Or we play our lineup; that's fine too.", "when": {"tone": "warm"}}, {"text": "Or we play our lineup.", "when": {"tone": "cool"}}, {"text": "Or we don't.", "when": {"tone": "cool"}}]},
+   parts:{"open": ["The park in {road_city} plays {park_quirk}.", "{road_city}'s park plays {park_quirk}, and it changes how the game goes there.", "We're in {road_city}, where the park plays {park_quirk}."], "ask": ["For this series, I'd put a bat or two in the lineup who suit this park better.", "I'd swap one or two hitters into the lineup for the series, ones who suit this park.", "I want a couple of different hitters in the lineup this series, picked for how this park plays."], "stakes": ["It squeezes a little more out of the series, but a couple of regulars will lose at-bats and notice.", "We'd get a little more out of the park; a couple of regulars would lose at-bats, and they'd notice.", "It's an edge, a small one, and it costs a couple of regulars some at-bats."], "close": ["Or we play our lineup and let the park be the park.", "Or we stick with our lineup and let the park be what it is.", {"text": "Or we play our lineup, and I'm fine with that too.", "when": {"tone": "warm"}}, {"text": "Or we play our lineup; that's fine too.", "when": {"tone": "warm"}}, {"text": "Or we play our lineup.", "when": {"tone": "cool"}}, {"text": "Or we don't.", "when": {"tone": "cool"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
-   subject:["How the park in {road_city} plays", "Shading the lineup for {road_city}", "The park in {road_city}"],
+   subject:["How the park in {road_city} plays", "Lineup changes for {road_city}?", "The park in {road_city}"],
    preview:["The park in {road_city} plays {park_quirk}…", "{road_city}'s park plays {park_quirk}…"],
-   yesMsg:["Lineup shaded for the park.", "The lineup is set for the park."],
+   yesMsg:["The lineup is set for the park.", "Changed for the park."],
    noMsg:["Our lineup, our game.", "We play it straight."],autoResolve:'no',_weight:1.0,type:'normal',tag:'COACHING',sender:'{bench_coach_name} (Bench Coach)',avatar:'💬',
    _requiresAway:true,_repeat:{gapDays:10,max:4},
-   yesLabel:'Shade the Lineup',noLabel:'Play Our Lineup',
+   yesLabel:'Change It for This Park',noLabel:'Keep Our Lineup',
+   onYes:'park_lineup',   // r364 §122.265 one or two bench bats who suit the park start the series; the lineup goes back after
    yesEffect:{},noEffect:{morale:1},
    },
   {id:'rd2',_retired:true,_retiredWhy:'merged into ag_media_win road angle (§122.195)',autoResolve:'no',_weight:0.8,type:'normal',tag:'MARKETING',sender:'PR Dept.',avatar:'📣',

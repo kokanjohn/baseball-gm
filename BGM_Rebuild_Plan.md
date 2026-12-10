@@ -19363,3 +19363,43 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 **The records:** kept again (contender 2,343 → 2,222, ember 1,140 → 1,087, hardcore 1,338 → 1,371, important 1,042 → 1,056). The season harness: 3,830 of 3,830.
 
 **App:** `tfo-v2-r363`.
+
+---
+
+## §122.265 — r364: answers about who plays change who plays (the GM's ask, Dec 10)
+
+**Found:** the manager's "The kids, or the regulars?" (the spring opener) changed only morale and atmosphere; neither answer touched the lineup or the game. A sweep of every message about who plays and how much found four more like it; the rest (days off, sitting a player, extra work, the trainer's and physician's rest calls, personal leave, the IL) were already wired. Fixed all five:
+
+| Message | Answer | Now |
+|---|---|---|
+| mo_spo_lineup_kids (manager, the spring opener) | Start the Kids | up to three bench players 25 or younger start in regulars' spots they can play (the Team screen shows it); each regular comes in for the kid around the 6th; the lineup goes back after the game |
+| | Regulars First | the regulars start, and come out as every early-camp game has them (below) |
+| rd1 (bench coach, a road series) | Change It for This Park (was "Shade the Lineup") | one or two bench bats who suit how the park plays (its kind: power, contact or speed) start the series in place of the regulars who suit it least, where it's worth it; the lineup goes back after the series. Reworded in plain words: "I'd put a bat or two in the lineup who suit this park better"; the subject "Lineup changes for {road_city}?" |
+| ls1 (physician, late season) | Implement a rest rotation | a regular sits each game, in turn, through the end (each about once every nine games); the lineup shows it the game before |
+| StretchStory race (manager, 25 left) | Push the Regulars | the rest watch stops asking for the regulars' routine days off (a worn-down regular still gets asked), so they wear down: the follow-ups already said so |
+| StretchStory lastweek (manager, the seed set) | Rest the Regulars | each regular sits every other game and comes out in the 6th of the others; the bench gets the at-bats |
+
+**Spring, in general** (the GM: an overall approach, apart from the opener's answer): the regulars play less early in camp and more as it goes on, every club alike (`PLAY_PLANS.campExits`, by how far through camp the game is):
+- the first third: they come out around the 4th, about two times up;
+- to 60%: around the 6th;
+- to 80%: around the 7th;
+- the last week or so: full games (spring's ordinary late changes from the 8th).
+
+A roster carries 14 hitters, so only five can come in: early in camp the regulars average 2.8 times up (those the bench spells about two), against 3.8 the last week.
+
+**The GM's edits win:** a plan puts back only what it changed, and only while the spot still holds what it put there.
+
+**How** (new `engine/PlayPlans.js`, `PLAY_PLANS` in constants):
+- **The plans:** `u.playPlan` holds the entries: a swap (put back after a game), an exit (out at an inning, for a named player or the best bench player for the spot) and a rest (a day off, `Development.giveDayOff`, given when it's the next game).
+- **When they apply:** `applyPlans` runs after each of our games and when a plan is made.
+- **The sim:** `SimEngine` takes `camp` / `springExit` (spring's exits, both clubs) and `exits` (ours) in its context, and `_checkBenchSubstitution` makes a planned change before anything else.
+- **The new actions:** lineup_kids, park_lineup, rest_rotation, rest_regulars (each infeasible, so the message doesn't come, when there's nothing to do). `AwayDays.parkFavors` gives a park's kind. A lineup spot is tracked by its index (the outfield has three "OF" spots: the first try put a kid back in the wrong one).
+
+**Checks:**
+- New check-play-plans (18): spring by camp; a planned change in a game; the kids start and the regulars come in, the lineup back after, the GM's change kept; the park's bats for the series and back; the rest rotation; the last week's rest; pushing.
+- Away-days, card-pools, card-work, duplicates, gm-line, the lineup checks, rest-watch, road-sets, the spring checks, stretch-story, varied-wording, wear-today and field-messages pass.
+- The season harness: 3,836 of 3,836 (its compose timing line missed once under load and passed alone).
+
+**The records:** kept again (spring games play differently).
+
+**App:** `tfo-v2-r364`.

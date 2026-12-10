@@ -246,6 +246,7 @@ export const MOMENT_CARDS = Object.freeze({
    yesMsg:["One of them doubled in a first big-league at-bat and couldn't stop grinning.", "One doubled in a first big-league at-bat and grinned all day."],
    noMsg:["The regulars got their two at-bats. The crowd got the names it came for.", "The regulars got their at-bats, and the crowd its names."],type:'normal',tag:'TRAINING',sender:'{manager_name} (Manager)',avatar:'📋',
      yesLabel:'Start the Kids',noLabel:'Regulars First',
+     onYes:'lineup_kids',   // r364 §122.265 the kids start the opener; the regulars come in around the 6th; the lineup goes back after
      yesEffect:{morale:1,atmo:-1},noEffect:{atmo:1},
      },
 
