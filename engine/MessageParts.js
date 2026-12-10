@@ -73,7 +73,10 @@ export const CONDITIONS = Object.freeze({
   // r356 §122.257 the shape of the day (GameDay): the time of year, and our next game's stretch, travel, getaway day
   phase:            "the time of year: 'spring', 'season', 'postseason' or 'winter' (or a list of them)",
   stretch:          "our next game: 'single' (a one-off, every spring game), 'series' or 'round' (or a list)",
-  travel:           "our next game: 'home', 'bus' (a spring road day trip) or 'flight' (the season's road) (or a list)",
+  travel:           "our next game: 'home', 'daytrip' (a spring road game) or 'road' (the season's, a hotel) (or a list)",
+  // r357 §122.258 the club goes by bus, and flies the long legs (GameDay legIn / legOut)
+  legIn:            "how we came to our next game's city, when it's a new one: 'bus' or 'flight' (null: no new city)",
+  legOut:           "how we leave our next game's city after it, when we move on: 'bus' or 'flight' (null: we stay)",
   getaway:          'our next game is the last in a city before the next is somewhere else the next day (true/false)',
 });
 
@@ -168,6 +171,8 @@ export function holds(when, h) {
       case 'stretch': if (!(Array.isArray(v) ? v : [v]).includes(h.day?.stretch ?? null)) return false; break;
       case 'travel': if (!(Array.isArray(v) ? v : [v]).includes(h.day?.travel ?? null)) return false; break;
       case 'getaway': if (!!h.day?.getaway !== !!v) return false; break;
+      case 'legIn': if (!(Array.isArray(v) ? v : [v]).includes(h.day?.legIn?.by ?? null)) return false; break;
+      case 'legOut': if (!(Array.isArray(v) ? v : [v]).includes(h.day?.legOut?.by ?? null)) return false; break;
       case 'daysSinceAtLeast': if (h.daysSince != null && h.daysSince < v) return false; break;
       case 'daysSinceAtMost': if (h.daysSince == null || h.daysSince > v) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);

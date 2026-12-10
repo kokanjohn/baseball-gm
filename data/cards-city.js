@@ -330,7 +330,7 @@ export const CITY_POOL = [
     },
     subject: ['A reading program with the club', 'Players in the classroom?', 'The spring reading challenge'],
     preview: ['The spring reading program…', 'An idea for the school year…'],
-    yesLabel: ['Join the program', 'Send the players', 'Yes'], noLabel: ['Not this spring', 'Pass', 'Decline'],
+    yesLabel: ['Join the program', 'Send the players', 'Yes'], noLabel: ['Not this year', 'Pass', 'Decline'],   // (r357: the school year's spring read like camp)
     yesMsg: ['The players start visiting schools next week.', 'Done; the challenge kicks off soon.'], noMsg: ['Not this spring.', 'We passed.'],
     _budgetCost: 'city_cost', yesEffect: { atmo: 1 }, noEffect: {},
     // r303 §122.195 March and September: a career day at a high school (x5, merged in), three players named

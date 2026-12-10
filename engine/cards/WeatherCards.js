@@ -55,27 +55,29 @@ export function deliverRainStartCard(info, atMs) {
   const at = info.city ? ` in ${info.city}` : '';
   // r317 §122.212 the manager's words through the season's memory (composeText); the facts in every version
   const W = `${what[0].toUpperCase()}${what.slice(1)}`, pct = _wxPct(info.chance), fp = _clock(info.gameTime), cool = GAME_WEATHER.ARM_COOL_MIN;
+  // r357 §122.258 "tonight" only for a night game (first pitch at 5 or later); a day game is "today"
+  const TD = new Date(info.gameTime).getHours() >= 17 ? 'tonight' : 'today', TDc = TD[0].toUpperCase() + TD.slice(1);
   const w = _wordsOf(composeText(state, atMs, { id: 'wx_rain_start', from: 'staff:manager', body: '{@sky} {@rule} {@hold} {@or}',
-    subject: [`${W} likely tonight — start ${sp.name}?`, `${W} tonight: hold ${sp.name}?`, `${sp.name}'s start and the ${what}`, `Tonight's ${what}, and ${sp.name}`],
-    preview: [`${pct} chance of ${what} during the game${at}. Hold ${sp.name} a day and start ${alt.name}?`, `${pct} chance of ${what} tonight. ${alt.name} instead of ${sp.name}?`, `The ${what} could cut ${sp.name}'s start short.`],
+    subject: [`${W} likely ${TD} — start ${sp.name}?`, `${W} ${TD}: hold ${sp.name}?`, `${sp.name}'s start and the ${what}`, `${TDc}'s ${what}, and ${sp.name}`],
+    preview: [`${pct} chance of ${what} during the game${at}. Hold ${sp.name} a day and start ${alt.name}?`, `${pct} chance of ${what} ${TD}. ${alt.name} instead of ${sp.name}?`, `The ${what} could cut ${sp.name}'s start short.`],
     parts: {
-      sky: [`The forecast for tonight${at} gives a ${pct} chance of ${what} during the game (first pitch ${fp}).`,
-            `Tonight's forecast${at}: a ${pct} chance of ${what} during the game, which starts at ${fp}.`,
-            `There's a ${pct} chance of ${what} during tonight's game${at} (first pitch ${fp}).`,
-            `We're looking at a ${pct} chance of ${what} once tonight's game${at} gets going at ${fp}.`],
+      sky: [`The forecast for ${TD}${at} gives a ${pct} chance of ${what} during the game (first pitch ${fp}).`,
+            `${TDc}'s forecast${at}: a ${pct} chance of ${what} during the game, which starts at ${fp}.`,
+            `There's a ${pct} chance of ${what} during ${TD}'s game${at} (first pitch ${fp}).`,
+            `We're looking at a ${pct} chance of ${what} once ${TD}'s game${at} gets going at ${fp}.`],
       rule: [`If play stops for ${cool} minutes or more, the pitcher on the mound doesn't go back out — a start cut short still counts as that pitcher's start.`,
-             `A stoppage of ${cool} minutes or more ends the night for whoever's pitching, and a start cut short still counts as their start.`,
+             `A stoppage of ${cool} minutes or more ends the outing for whoever's pitching, and a start cut short still counts as their start.`,
              `Any delay of ${cool} minutes or more and the pitcher on the mound is done; that short start still uses their turn.`],
-      hold: [`We can hold ${_who(sp)} a day and give the ball to ${_who(alt)} tonight; ${sp.name} would start the next game, on an extra day's rest.`,
-             `I could start ${_who(alt)} tonight and push ${_who(sp)} to the next game, with an extra day's rest.`,
-             `Holding ${_who(sp)} a day means ${_who(alt)} goes tonight and ${sp.name} pitches the next game, on an extra day of rest.`],
+      hold: [`We can hold ${_who(sp)} a day and give the ball to ${_who(alt)} ${TD}; ${sp.name} would start the next game, on an extra day's rest.`,
+             `I could start ${_who(alt)} ${TD} and push ${_who(sp)} to the next game, with an extra day's rest.`,
+             `Holding ${_who(sp)} a day means ${_who(alt)} goes ${TD} and ${sp.name} pitches the next game, on an extra day of rest.`],
       or: [`Or start ${sp.name} as planned and take our chances with the weather.`, `Or we keep ${sp.name} on schedule and hope it holds off.`, `Or ${sp.name} goes as planned, and we see what the weather does.`],
     } }));
   return _deliverAt(_rosterCard(state, {
     cardId: 'wx_rain_start', tag: 'WEATHER', sender: _managerName(state), avatar: '🌧', type: 'urgent',
     _rosterKey: info.key, _wxGameTime: info.gameTime,
-    ...(w || { subject: `${W} likely tonight — start ${sp.name}?`, preview: `${pct} chance of ${what} during the game${at}.`,
-               body: `The forecast for tonight${at} gives a ${pct} chance of ${what} during the game (first pitch ${fp}). Or start ${sp.name} as planned.` }),
+    ...(w || { subject: `${W} likely ${TD} — start ${sp.name}?`, preview: `${pct} chance of ${what} during the game${at}.`,
+               body: `The forecast for ${TD}${at} gives a ${pct} chance of ${what} during the game (first pitch ${fp}). Or start ${sp.name} as planned.` }),
     yesLabel: `Hold ${sp.name}, start ${alt.name}`, noLabel: `Start ${sp.name}`,
     autoResolve: 'no', expiresAtMs: info.gameTime - 30 * 60_000,
     _raw: { onYes: 'wx_hold_starter', onNo: null, starterId: info.starterId, altId: info.altId },

@@ -134,7 +134,8 @@ const DISTINCT = {
   [key('ev_terms', 'od_hs_vendor')]: 'the same fee-or-share shape, different deals: an event\'s gate at the park vs. a vendor\'s sales on our concourse during our homestand',
   [key('fd_hc_swing', 'tr1')]: 'a swing rebuilt: in the first spring, and a program away in the season',
   // r327 §122.227 road days' sets
-  [key('ag_family_trip', 'sc1')]: 'trips, different ones: the families on a road trip; the scouting director\'s trip abroad',
+  // (r357 §122.258 the family trip lost its "charter": it no longer reads like the scouting trip, and reads near the family day)
+  [key('ag_family_trip', 'od_family_day')]: 'families, different days: the families on a long road trip (Travel); a family afternoon at our park on an off day (Fan Relations)',
   // r330 §122.231 two older pairs at the line once the filler left the corpus (0.50): different situations
   [key('em_family', 'od1')]: 'a family emergency in the night; the off-day flight home (both: a player\'s family)',
   [key('gm_hello_manager', 'gm_later_mend')]: 'another GM\'s hello, and mending it with them later (both: that GM\'s words)',

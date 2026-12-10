@@ -12,8 +12,12 @@
  *                club, home or away) | 'round' (a postseason series; the wild card's one game is a single)
  *     game, of:  which game of the stretch, of how many (1 of 1 for a single)
  *     opener, finale
- *     travel:    'home' | 'bus' (a spring road game: a day trip from our spring complex and back) | 'flight' (the
- *                season's and the postseason's road: a hotel, the next city by air)
+ *     travel:    'home' | 'daytrip' (a spring road game: a bus from our spring complex and back the same day) |
+ *                'road' (the season's and the postseason's: a hotel in their city)
+ *     legIn:     how we came to this game's city, when it's a new one: { from, km, by: 'bus' | 'flight' } (else null)
+ *     legOut:    how we leave it after the game, when the next game is somewhere else (or we go home): { to, km, by }
+ *                r357 §122.258 (the user's choice, Dec 9): the parks are 150–185 miles apart, 360 at most, so the
+ *                club goes by bus, and flies only the long legs (TRAVEL.flyKm, about 250 miles). Spring: none.
  *     getaway:   the last game in a city before the next is somewhere else the next day (never in spring)
  *     doubleheader, dayGame (first pitch before 5pm)
  *   }
@@ -22,7 +26,23 @@
  *
  * PURE: no StateManager.
  */
+import { REGION_MAPS } from '../data/region-maps.js';
+import { TRAVEL } from '../data/constants.js';
+
 const DAY = 86_400_000;
+
+/** Where game `g` is played: the home club's park (a makeup moved to another park: its venue). */
+export const venueId = (g) => g?.venueId ?? (g?.isHome ? 'user' : g?.opponentId) ?? null;
+
+/** The road between two parks (km), on our region's map; null when either isn't on it. */
+export function kmBetween(state, a, b) {
+  const parks = (REGION_MAPS[state?.settings?.region] || REGION_MAPS.north).parks;
+  const p = parks[a], q = parks[b];
+  return p && q ? Math.round(Math.hypot(p.x - q.x, p.y - q.y)) : null;
+}
+/** A leg's way: a bus, or a flight for the long ones. */
+export const legBy = (km) => (km != null && km >= TRAVEL.flyKm ? 'flight' : 'bus');
+const leg = (state, from, to, key) => { if (!from || !to || from === to) return null; const km = kmBetween(state, from, to); return { [key]: key === 'from' ? from : to, km, by: legBy(km) }; };
 
 const ours = (state) => (state?.schedule || []).filter(x => x && Number.isFinite(x.gameTime) && !x.cancelled);
 const dayOf = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -52,12 +72,17 @@ export function gameDay(state, g) {
     game = i < 0 ? 1 : i - a + 1; of = i < 0 ? 1 : b - a + 1;
   }
   const stretch = phase === 'spring' || of < 2 ? 'single' : phase === 'postseason' ? 'round' : 'series';   // (the wild card: best of 1)
-  const travel = home ? 'home' : phase === 'spring' ? 'bus' : 'flight';
+  const travel = home ? 'home' : phase === 'spring' ? 'daytrip' : 'road';
+  // the legs (not in spring: day trips from the complex): from the last game's city (or home), to the next's (or home)
+  const here = venueId(g);
+  const prevAt = prev && !prev.isSpring ? venueId(prev) : 'user', nextAt = next && !next.isSpring ? venueId(next) : 'user';
+  const legIn = phase === 'spring' ? null : leg(state, prevAt, here, 'from');
+  const legOut = phase === 'spring' ? null : leg(state, here, nextAt, 'to');
   const moving = !!next && (!sameSet(next, g) || next.opponentId !== g.opponentId || !!next.isHome !== !!g.isHome);
   const getaway = phase !== 'spring' && moving && !next.isSpring && Math.round((dayOf(next.gameTime) - dayOf(g.gameTime)) / DAY) === 1;
   const doubleheader = [prev, next].some(x => x && dayOf(x.gameTime) === dayOf(g.gameTime));
   return {
-    phase, home, stretch, game, of, opener: game === 1, finale: game === of, travel, getaway, doubleheader,
+    phase, home, stretch, game, of, opener: game === 1, finale: game === of, travel, legIn, legOut, getaway, doubleheader,
     dayGame: new Date(g.gameTime).getHours() < 17,
   };
 }

@@ -34,7 +34,7 @@ const rp = mk('RP');
 check('a reliever given SP is stretched out', Pos.grantPosition(rp, 'SP') && Pos.stretchOf(rp) === 3);
 
 // ── A month of the season ───────────────────────────────────────
-seedRandom(169);   // (r205 a world with a club's hitter who'd start over our second baseman)
+seedRandom(170);   // (r205 a world with a club's hitter who'd start over our second baseman; r357 §122.258 was 169: the season's messages changed, and so did the world)
 clock.set(Date.UTC(2026, 10, 13, 15));
 await startNewGame({ archetypeId: 'contender', gmName: 'T', city: 'T', nickname: 'T', abbr: 'TST', icon: 'x', bannerColor: '#333', region: 'east' });
 const S = () => SM.get(), P = (id) => S().players[id];

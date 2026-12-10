@@ -27,6 +27,7 @@ import { sameOpponent } from './Opponents.js';
 import { hometownPlayer } from './AwayDays.js';
 import { partyName, standingOf } from './Memory.js';
 import { ballDate } from './BallDate.js';
+import { kmBetween, legBy, venueId } from './GameDay.js';   // r357 §122.258
 
 const DAY = 86_400_000;
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];   // r345 §122.246 a game by its date, never a weekday
@@ -353,7 +354,8 @@ export function gkAwayCandidate(state, context, atMs, log) {
 /**
  * The Travel Coordinator during a homestand (a home series' opener, a road trip within `leadDays`): the radio crew asks
  * to fly on our charter for the next trip (a bigger plane; the broadcast is better for it), or, the `gear` way, the
- * equipment truck can't make the jump in time (a cargo flight, or the players pack light).
+ * equipment truck can't make the jump in time (a cargo flight, or the players pack light). r357 §122.258 those when the
+ * trip's first leg is a flight; by bus (the `bus` way), the radio crew asks for a second coach.
  */
 export function tcHomeCandidate(state, context, atMs, log) {
   const g = context?.nextGame, V = AROUND.tcHome;
@@ -366,7 +368,10 @@ export function tcHomeCandidate(state, context, atMs, log) {
   if (roll(state, key) >= pacedChance(state, V.chance)) return null;
   const club = clubOf(state, road.opponentId);
   const costK = costIn(state, V.costK, key);
-  const angle = roll(state, key, 'why') < 0.5 ? 'gear' : null;
+  // r357 §122.258 the trip's first leg: a flight (the long ones): the booth on our charter, or the truck can't make it;
+  // by bus (most): a second coach for the booth (the truck makes the drive)
+  const by = legBy(kmBetween(state, 'user', venueId(road)));
+  const angle = by === 'bus' ? 'bus' : roll(state, key, 'why') < 0.5 ? 'gear' : null;
   return { id: 'ag_tc_trip', kind: 'tcHome', key, also: ['tcHome'], rank: 3.2, preset: null, angle,
     facts: { values: { tc_city: cityOf(club, road), tc_cost: kFmt(costK), tc_when: _dateOf(state, road.gameTime) }, amountsK: { tc_cost: costK } } };
 }

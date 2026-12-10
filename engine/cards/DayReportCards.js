@@ -69,7 +69,7 @@ const OPT_MSG = {
   infield: ['The crew is on the infield now.', 'Extra hours on the infield, done before first pitch.'],
   lunch: ['Lunch is on us today. The crew says thanks.', 'Lunch is ordered for the crew.'],
   walk: ['We walked it together. A couple of spots to watch, written down.', 'A good walk: we know where to look next time.'],
-  flight: ['A hotel night and a morning flight it is.', 'Morning flight. The players will sleep in a bed tonight.'],
+  flight: ['A hotel night, and we leave in the morning.', 'We go in the morning. The players will sleep in a bed tonight.'],   // (r357 a bus or a flight)
   breakfast: ['Breakfast is set for the morning.', 'Breakfast is on us.'],   // (r356 §122.257 spring has no hotel)
   perdiem: ['The per diem is up for this stop.', 'A bigger per diem for this stop. The players noticed.'],
   busmeal: ['A real meal on the bus home, set.', 'The ride back will be a good one.'],

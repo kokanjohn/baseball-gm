@@ -247,6 +247,15 @@ export function buildTokenMap(cardDef, context, state) {
     if (key === 'person_name') continue;
     values[key] = _pick(pool) ?? '';
   }
+  // r357 §122.258 the trip into the next game's city: a bus (and the truck with the gear), or a long leg's flight. The
+  // vehicle and what went wrong go together (no "equipment truck grounded"); a missed departure is the bus's or the
+  // flight's. (The club goes by bus, and flies only a long leg: GameDay.)
+  // (only for a message that names them: a pick for every message would move every later draw)
+  if (/\{(transport_mode|transport_issue|team_ride|d3_reason)\}/.test(JSON.stringify(cardDef || {}))) { const by = gameDay(state, nextGame)?.legIn?.by || 'bus';
+    if (by === 'flight') { values.transport_mode = 'charter flight'; values.transport_issue = _pick(['was grounded with a mechanical issue', 'was cancelled at the last minute']); }
+    else { values.transport_mode = _pick(['team bus', 'team bus', 'equipment truck']); values.transport_issue = _pick(['broke down', 'broke down on the highway', 'blew a tire on the highway']); }
+    values.team_ride = by === 'flight' ? 'charter' : 'team bus';
+    if (by !== 'flight' && /airport|boarding/.test(values.d3_reason)) values.d3_reason = 'lost track of time and watched the bus leave'; }
   // r305 §122.198 one TV network and one national outlet a save: the remembered parties' names (Memory), not a new
   // pick each message (one network offered the renewal, another renegotiated it)
   values.tv_network   = partyName(state, 'broadcaster') || values.tv_network;

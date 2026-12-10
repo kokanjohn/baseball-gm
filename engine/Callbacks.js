@@ -20,6 +20,7 @@ import { say, wordsFor, staffTone } from './Say.js';
 import { composeText } from './MessageParts.js';   // r317 §122.212
 import { asResult, step, MOVE_ON } from './Results.js';   // r329 §122.230 results as decisions
 import { canStar } from './Starred.js';
+import { gameDay } from './GameDay.js';   // r357 §122.258
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -97,12 +98,14 @@ export const CALLBACKS = [
 
   // A player's family in their hometown, seated last time: the next visit.
   { key: 'hometown', from: ['rd3'], choices: ['yes'], days: [20, 400],
-    fits: (st, e, atMs, next) => (ours(st, e.p) && next && !next.isHome && next.opener && hometownPlayer(st, next.opponentId)?.id === e.p ? { opp: next.opponent } : null),
-    build: (st, e, { opp }) => {
+    // (r357 §122.258 "the series" only when there is one: a spring game is a one-off)
+    fits: (st, e, atMs, next) => (ours(st, e.p) && next && !next.isHome && next.opener && hometownPlayer(st, next.opponentId)?.id === e.p
+      ? { opp: next.opponent, set: gameDay(st, next)?.stretch === 'single' ? 'the game' : 'the series' } : null),
+    build: (st, e, { opp, set = 'the series' }) => {
       const p = st.players[e.p], k = e.k || 10;
       return { sender: 'Travel Coordinator', avatar: '✈️', tag: 'CULTURE', _budgetCost: k, _targetPlayerId: p.id, _tokenPlayers: { pl_player: p.id },
         subject: `${p.name}'s family, again`, preview: `We're back near ${p.name}'s hometown, and the family asked…`,
-        body: `We're back near ${p.name}'s hometown for the series against the ${opp}, and the family asked whether they could have the same seats as last ${monthOf(st, e.at)} — ${_fmt(k)}, same as before. Or they find their own this time.`,
+        body: `We're back near ${p.name}'s hometown for ${set} against the ${opp}, and the family asked whether they could have the same seats as last ${monthOf(st, e.at)} — ${_fmt(k)}, same as before. Or they find their own this time.`,
         yesLabel: 'Same Seats', noLabel: 'Their Own This Time', yesEffect: { morale: 1 }, noEffect: {},
         yesMsg: 'Same block, same visit after BP.', noMsg: 'They\'ll find their own.', autoResolve: 'no', _raw: { _relYes: { pl_nm: 2 }, _relNo: { pl_nm: -1 } } };
     } },

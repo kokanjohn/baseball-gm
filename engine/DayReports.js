@@ -107,14 +107,19 @@ export function reportOption(state, g, facts = {}) {
   }
   if (before && chance >= R.handsChance && getaway(state, g) && !facts.getawayAsked) {
     const costK = Math.round(between(rand(state, key, 'flight'), R.flightK));
-    return { key: 'flight', costK,
+    // r357 §122.258 the leg out: by bus (most), or a long leg's flight
+    if (gameDay(state, g)?.legOut?.by === 'flight') return { key: 'flight', costK,
       label: pick(state, key, 'fl', [`Fly Out in the Morning (${k(costK)})`, `A Hotel Night, Morning Flight (${k(costK)})`]),
       line: pick(state, key, 'f', [`With the rain, we could be flying out at 2 or 3 in the morning. Another hotel night and a morning flight would be ${k(costK)}.`,
         `If the rain holds this one up, we'd land in the middle of the night. A hotel night and a morning flight instead: ${k(costK)}.`]) };
+    return { key: 'flight', costK,
+      label: pick(state, key, 'fl', [`Leave in the Morning (${k(costK)})`, `A Hotel Night, Morning Bus (${k(costK)})`]),
+      line: pick(state, key, 'f', [`With the rain, the bus could be leaving at 2 or 3 in the morning. Another hotel night and the road after breakfast would be ${k(costK)}.`,
+        `If the rain holds this one up, we'd pull in somewhere around dawn. A hotel night and a morning bus instead: ${k(costK)}.`]) };
   }
   // r356 §122.257 a spring road game is a bus day trip from our complex: no hotel, no series, no per diem for a stay
   const gd = gameDay(state, g);
-  if (gd?.travel === 'bus') {
+  if (gd?.travel === 'daytrip') {
     const spring = [
       { key: 'breakfast', costK: R.breakfastK,
         label: pick(state, key, 'sbl', [`Breakfast Before the Bus (${k(R.breakfastK)})`, `Cover Breakfast at the Complex (${k(R.breakfastK)})`]), line: null },

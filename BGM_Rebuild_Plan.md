@@ -19095,3 +19095,97 @@ Without the change the test fails: the win is red.
 - and the like.
 
 A version marked for the situation (`when: { phase | stretch | travel }`), or a message only sent in it, passes. The first run is the list for step 3.
+
+---
+
+## §122.258 — r357: words that fit the day, checked; a bus league (steps 2 and 3 of §122.257)
+
+**Step 2, the audit (the user: "are there only five situations?").** No. A message's words can go wrong along several lines at once:
+- the time of year, and its stretches (camp, the break, the deadline, September, between rounds, the winter);
+- today's game (a one-off, a series' opener, middle or finale, a doubleheader, a makeup, the wild card);
+- where we are (home, a spring day trip, a road trip, getaway day, an off day mid-trip);
+- the time of day (a day game or a night game);
+- the club.
+
+**The user's choice:** walk a year, plus fixed cases, rather than a short list of situations.
+
+- **`tools/harness/situation-words.mjs`:** 15 rules. Each is a word and the situations it doesn't fit:
+  - spring, while spring games are left: series, homestand or road trip, hotel / flight / charter, standings / race / pennant;
+  - the winter: game-day words, a series / homestand / trip;
+  - an off day: "today's game"; "tonight's game" with only an afternoon game, "this afternoon's game" with only a night one;
+  - camp a month into the season or later; the trade deadline after it;
+  - "this homestand" on the road; "this road trip" at home;
+  - the club flying where it goes by bus.
+
+  Phrases that aren't about the day are excepted: a documentary series, a fishing charter, the franchise's first pennant team, a player flying home to family, and the like.
+- **`audit-situation-words.mjs`:**
+  - **A.** Every data message's every version (with its tokens) on the days it could come:
+    - every spring day, every other season day, a wild-card game and a division series (an elimination game in it), ten winter days;
+    - the pools by phase and moment, around the game (`aroundCandidates`), the moments, the first day, the winter, the city, the rivals, the emergencies (the night before a game, home or road, by the leg);
+    - versions read the way the game picks them (a version marked for the situation wins).
+  - **B.** Every message a played year sent: two seasons, the GM answering everything, written in code too. Each is judged against the day it arrived; a game postponed later still had today's time.
+- **check-situation-words** (new): A and B, failing on any finding. About 7 minutes.
+
+**The first list (the user's review):** 16 messages, after the false alarms.
+- Wrong words: the getaway day's "after tonight's game" on a day game; PR's "before tonight's game"; the rain-delay pitcher's "tonight's game … at 1:05 PM"; a sponsor's family night "this homestand" on the road.
+- Wrong time: the mascot "won't make today's game" on an off day; the manager's flu in the winter; the crew short "for the homestand", our charter, and the visitors' hotel in spring; three park projects "during the next road trip" in spring.
+- The spring travel choice (charter or commercial flights) against spring's day trips by bus.
+
+**Step 3, the user's decisions:**
+1. Fix them all.
+2. **How the club travels:** the parks are close. Between two parks: north 295 km median (529 max), south 253 (581), east 261 (531), west 269 (526). So **mostly buses, flights for the long legs** (`TRAVEL.flyKm` 400 km, about 250 miles: 7–10 of the 45 pairs in each region; about 9% of a season's legs).
+3. The spring travel message becomes a bus choice.
+
+**Change:**
+- **GameDay:**
+  - `travel` is 'home', 'daytrip' (spring) or 'road';
+  - `legIn` / `legOut`: { from/to, km, by: 'bus' | 'flight' } when the city changes (the last game's city or home, to the next's or home; none in spring);
+  - `venueId`, `kmBetween` (the region map's parks), `legBy`.
+
+  MessageParts conditions `legIn` / `legOut`; r356's 'bus' / 'flight' travel values are now 'daytrip' / 'road'.
+- **Travel by the leg:**
+  - **getaway day (ag_getaway):** bus and flight versions, plus neutral ones marked for any leg (a marked version wins, so a neutral one must be marked to stay in play). No "tonight's game".
+  - **home-game travel set (ag_tc_trip):** a `bus` angle (the radio crew on a second coach) when the trip's first leg is a bus; the charter and gear angles for a flight leg.
+  - **the travel report's rain-day getaway offer:** a morning bus or a morning flight.
+  - **the trip summary (`tc_trip`):** "The bus to X leaves after the last one" or "We fly to X".
+  - **op1:** `{transport_mode}` / `{transport_issue}` paired by the leg (no "equipment truck grounded"), only for the messages that name them (a pick for every message moved every draw).
+  - **d3:** `{team_ride}` (the team bus, or the charter); "lost track of time and watched the bus leave"; its follow-up says "the missed departure".
+  - **fn5 and its follow-ups:** the good coaches and single rooms against the budget coach line and doubled-up rooms.
+  - **the family trip:** on the team buses. Declared distinct from the off day's family day: they read alike once "charter" went.
+  - **Emergencies:** `_needsLeg`. em_flight and em_flight_bus come only before a flight leg; new em_bus_down (a breakdown an hour out) and em_bus_snow (snow closes the highway; `_needsSnow`: March–April, October–November) come before a bus leg. A travel emergency also needs a leg now, so it can't come mid-series.
+- **sp8:** premium charter coaches or the standard buses (`misc_cost_xs`, morale +2 / −1; was `misc_cost_sm`, +3 / −2); the camp trim says "standard buses".
+- **The rest:**
+  - the rain-delay pitcher says "today" for a day game;
+  - PR: "before the next game";
+  - the sponsor: "at an upcoming home game";
+  - the mascot (ill5b) says "the next game", not "today's", since it can come on a day without one;
+  - ill3, st3 and op3 `_requiresRegular`;
+  - f1, f2 and f4 have spring versions ("while we're at camp, done before opening day");
+  - the reading program's "Not this spring" is "Not this year".
+
+**Checks:**
+- check-situation-words (new): 0 findings in A (10,435 readings) and B (2,238 messages).
+- check-game-day (22, five new): the legs (by distance, under 40% by air, none in spring, none mid-series), and the travel emergencies following the leg.
+- check-emergencies: a travel emergency is forced the night before a real road game with its leg (the snow one in a cold month); the variety sample is spread over the season's nights.
+- check-card-pools reads a follow-up chained by an angle (r355).
+- check-duplicates: the family pair declared, the stale one with sc1 dropped.
+
+**Found while releasing:**
+- **check-message-lookahead failed** (seed 1: an injury and an open spot unforeseen, the season's last window). Bisected in a worktree: the new `_requiresGameToday` gate.
+  - A day's messages are dealt when its plan is made, which can be the evening before, so "a game today" by the clock flipped between foreseeing and playing.
+  - The gate is gone; the mascot's words fit any day instead. **The rule: an eligibility gate never reads "today" by the clock.**
+- **em_flight had lost its sender, tag and type** (check-message-voice): a `//` comment added mid-line swallowed the rest of it. Now a `/* */`. In data written on one line, a comment is always `/* */`.
+- **check-field-messages:** the spring travel message's context must be its own sentence. It required "…standard. {sp8_context}"; it now takes any sentence before it (the buses' wording).
+- **check-league-positions:** its seed (169) was picked in r205 for a world with a club's hitter who'd start over our second baseman. The season's messages changed, so the world did too, and none was left. Seed 170 has one; 18 of 18.
+- **The hometown callback (cb_hometown)** said "the series against…" on a spring trip: now "the game" for a one-off.
+- **The audit's played half** records the day as it stood when each message arrived (multi-season `sit`: the phase, today's first pitches including a game just postponed, the next game's day, mid-trip). Rebuilt afterwards from the saved schedule, a postseason postponement or the days just before camp read wrong.
+
+**Records kept again:** the spring changes (sp8's cost and effects, the gated messages), the travel words, the emergencies by leg, and what follows from them.
+
+**Results:**
+- All 135 `check-*.mjs` pass (two new: check-situation-words, and check-game-day's leg checks). check-weather-story's timing line missed under load and passed alone.
+- The records match once kept.
+- The season harness, full season: 3,834 of 3,834.
+- Screen tests: 75 of 75.
+
+**App:** `tfo-v2-r357`.

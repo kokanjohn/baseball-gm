@@ -181,7 +181,7 @@ const reportOption = {
         pay('Extra work on the infield'); delete u.fieldWear; return [];
       case 'lunch': pay('Lunch for the grounds crew'); warmSender(d, { staff: 'groundskeeper' }, R.lunchRel, R.treatCap); return [];
       case 'walk': u.fieldWalk = { atMs }; return [];   // (the next extra crew costs less: WeatherCards.deliverFieldPrepCard)
-      case 'flight': pay('A hotel night and a morning flight'); morale(R.flightMorale); return [];
+      case 'flight': pay('A hotel night, leaving in the morning'); morale(R.flightMorale); return [];
       case 'breakfast': pay('Team breakfast on the road'); warmSender(d, { staff: 'travel' }, R.breakfastRel, R.treatCap); return [];
       case 'perdiem': pay('A bigger per diem on the road'); morale(R.perDiemMorale); return [];
       case 'busmeal': pay('A meal on the bus home'); morale(R.busMealMorale); return [];   // r356 §122.257

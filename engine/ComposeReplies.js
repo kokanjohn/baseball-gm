@@ -42,7 +42,7 @@ import { waiverEndsAt } from './FreeAgency.js';
 import { statusOf } from './PlayerStatus.js';
 import { withHistory } from './MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 import { rehabFits, rehabReport } from './Rehab.js';   // r305 §122.198
-import { gameDay } from './GameDay.js';   // r356 §122.257
+import { gameDay, kmBetween, legBy, venueId } from './GameDay.js';   // r356 §122.257, r357 §122.258
 
 // ─────────────────────────────────────────────────────────────
 // SMALL WORDS
@@ -338,7 +338,7 @@ W.tc_report = (f, r, who, arg = {}) => {
   // complex (no hotel, no flight, no series); the season's road leaves from the hotel. What the GM needs: when we
   // leave, the forecast, and the offer. (Where we go after, and the bags, were the coordinator's own business.)
   const day = gameDay(f.state, g);
-  if (day?.travel === 'bus') {
+  if (day?.travel === 'daytrip') {
     const bus = g.gameTime - (2.5 + Math.floor(r() * 3) * 0.25) * MS_HOUR;
     out.push([`The bus to ${city} leaves the complex at ${f.clock(bus)}.`, `We leave the complex for ${city} at ${f.clock(bus)}.`,
               `The bus for ${city} goes at ${f.clock(bus)}.`][Math.floor(r() * 3)]);
@@ -390,8 +390,11 @@ W.tc_trip = (f, r, who) => {
     const city = cityOf(st.opp, g0), k = st.games.length;
     const span = k === 1 ? `one game ${f.when(g0.gameTime)}` : `${k} games, ${f.when(g0.gameTime)} through ${f.when(gN.gameTime)}`;
     const nextStop = stops[i + 1];
-    const fly = nextStop ? ` We fly to ${cityOf(nextStop.opp, nextStop.games[0])} after the last one.` : '';
-    out.push(`${city}: ${span}.${fly}`);
+    // r357 §122.258 the club goes by bus; it flies only a long leg (GameDay)
+    const nc = nextStop ? cityOf(nextStop.opp, nextStop.games[0]) : null;
+    const by = nextStop ? legBy(kmBetween(f.state, venueId(gN), venueId(nextStop.games[0]))) : null;
+    const go = !nextStop ? '' : by === 'flight' ? ` We fly to ${nc} after the last one.` : ` The bus to ${nc} leaves after the last one.`;
+    out.push(`${city}: ${span}.${go}`);
   });
   const offs = f.offDays(21).filter(t => t > trip[0].gameTime && t < trip[n - 1].gameTime);
   if (offs.length) out.push(offs.length === 1 ? `There's an off day on the way, ${f.when(offs[0])}. The hotel's booked through it.` : `There are ${offs.length} off days on the way; the hotels are booked through them.`);

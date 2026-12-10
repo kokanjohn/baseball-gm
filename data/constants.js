@@ -2007,6 +2007,10 @@ export const DAY_REPORT = Object.freeze({
   busMealK: 1, busMealMorale: 1,   // r356 §122.257 a spring road day trip: a real meal on the bus home (morale)
 });
 
+// r357 §122.258 how the club travels (the user's choice, Dec 9): the parks are 150–185 miles apart (360 at most), so
+// a bus, and a flight only for a leg of flyKm or more (about 250 miles). Spring road games are day trips by bus.
+export const TRAVEL = Object.freeze({ flyKm: 400 });
+
 export const MESSAGE_MODES_SHOWN = Object.freeze(['important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered
 
 /**

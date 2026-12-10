@@ -19,6 +19,8 @@ import { rainHolds } from '../../engine/FieldCare.js';   // r256 a storm only on
 import { dice } from '../../engine/Dice.js';
 import { senderLabel } from '../../engine/Senders.js';
 import { voiceProblems } from './voice-rules.mjs';
+import { gameDay } from '../../engine/GameDay.js';   // r357 §122.258
+const HOUR = 3_600_000;
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? `\n      ${info}` : ''}`); };
@@ -86,9 +88,17 @@ console.log('\nAnswered; slept through');
   for (const [di, def] of EMERGENCIES.entries()) {
     for (const choice of ['yes', 'no', 'sleep']) {
       SM.speculate(() => {
-        const at = night0 + (di + 1) * 60_000;
+        let at = night0 + (di + 1) * 60_000;
+        // r357 §122.258 a travel emergency comes before a road game reached by its leg (a bus, or a long leg's flight),
+        // the snow one in a cold month: the night before a real game like that
+        if (def._needsLeg) {
+          const g2 = S().schedule.find(y => !y.isHome && !y.isSpring && !y._committed && (def._needsSnow || y.gameTime > night0) && gameDay(S(), y)?.legIn?.by === def._needsLeg
+            && (!def._needsSnow || /-(0[34]|1[01])-/.test(y.date || '')));
+          if (!g2) { bad.push(`${def.id}: no game with its leg`); return; }
+          at = g2.gameTime - 20 * HOUR;
+        }
         const g = nextGameAfter(S(), at);
-        SM.mutate(s => { const x = s.schedule.find(y => y.gameTime === g.gameTime); x.isHome = def._needs ? def._needs === 'home' : x.isHome; s.emergencies.situations = []; s.emergencies.used = EMERGENCIES.filter(d => d.id !== def.id).map(d => d.id); });
+        SM.mutate(s => { const x = s.schedule.find(y => y.gameTime === g.gameTime); x.isHome = def._needs && !def._needsLeg ? def._needs === 'home' : x.isHome; s.emergencies.situations = []; s.emergencies.used = EMERGENCIES.filter(d => d.id !== def.id).map(d => d.id); });
         // r256 a storm's version: on a weather where it stormed that night (another seed of the same save's weather)
         for (let k = 0; def._needsRain && k < 400 && !rainHolds(S(), def._needsRain, at); k++) SM.mutate(s => { s.weatherSeed = `storm-${k}`; });
         const m0 = S().userTeam.morale ?? S().userTeam.clubhouseMorale;
@@ -122,7 +132,9 @@ console.log('\nVariety');
     for (let season = 1; season <= 5; season++) {
       SM.mutate(s => { s.emergencies = { ...(s.emergencies || {}), situations: [] }; });
       for (let k = 0; k < 3; k++) {
-        const at = night0 + (season * 10 + k) * 1000;
+        // (r357 nights across the season: a travel emergency follows the leg into the next city, so one night can't offer all)
+        const sched = S().schedule.filter(y => !y.isSpring && !y._committed && y.gameTime > night0);
+        const at = sched[(season * 7 + k * 13) % sched.length].gameTime - 20 * HOUR;
         const def = pickEmergency(S(), at, dice(season, k));
         if (!def) continue;
         if ((S().emergencies.situations || []).includes(def._situation)) dupSituation = true;

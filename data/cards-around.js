@@ -410,7 +410,7 @@ export const AROUND_POOL = [
         '{game_line_cap} is the story this morning, and not in a good way.',
       ],
       ask: [
-        'We\'d like the manager to take questions before tonight\'s game, open to everyone.',
+        'We\'d like the manager to take questions before the next game, open to everyone.',
         'We think the manager should face it head-on with a full press conference today.',
         'The best move may be a proper press conference this afternoon rather than a written statement.',
         'We\'d put the manager in front of the cameras early to answer all of it.',
@@ -452,7 +452,7 @@ export const AROUND_POOL = [
       ],
       ask: [
         'They\'d like to put {favor_amt} toward a community night at the ballpark, their name on it, our staff running it.',
-        'They want to underwrite a family night this homestand: {favor_amt} from them, and the club gets the credit too.',
+        'They want to underwrite a family night at an upcoming home game: {favor_amt} from them, and the club gets the credit too.',
         'They\'re offering {favor_amt} to sponsor a kids\' clinic on the field before a weekend game.',
       ],
       stakes: [
@@ -1237,38 +1237,47 @@ export const AROUND_POOL = [
   // ── r327 §122.227 road days' own sets (AroundSets.js; the user's choice; shared by Normal and Hardcore) ──
 
   // Getaway day (Travel): the series ends today and the next game is tomorrow somewhere else.
-  { id: 'ag_getaway', _around: 'getaway', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '✈️', type: 'normal',
+  // r357 §122.258 the club goes by bus and flies only a long leg (GameDay legOut): versions for each, and one for both.
+  // No "tonight's game": the getaway game can be in the afternoon.
+  { id: 'ag_getaway', _around: 'getaway', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '🚌', type: 'normal',
     _gmReason: 'money', _tier: 'optional',
     parts: {
       open: [
-        'Getaway day: we fly {getaway_leg} after tonight\'s game.',
-        'Bags are packed. The plan is to fly {getaway_leg} straight from the park tonight.',
-        'Last game of the series today, and the charter {getaway_leg} leaves after it.',
-        'We\'re on the move after today\'s game: the flight {getaway_leg} goes about an hour after the last out.',
+        { text: 'Getaway day: the bus {getaway_leg} leaves after the game.', when: { legOut: 'bus' } },
+        { text: 'Bags are packed. The buses {getaway_leg} go straight from the park after the last out.', when: { legOut: 'bus' } },
+        { text: 'Getaway day: we fly {getaway_leg} after the game.', when: { legOut: 'flight' } },
+        { text: 'Bags are packed. The charter {getaway_leg} leaves straight from the park after the last out.', when: { legOut: 'flight' } },
+        { text: 'Last game of the series today, and we head {getaway_leg} right after it.', when: { legOut: ['bus', 'flight', null] } },
+        { text: 'We\'re on the move after today\'s game: the trip {getaway_leg} starts about an hour after the last out.', when: { legOut: ['bus', 'flight', null] } },
       ],
       ask: [
-        'We could hold the group here tonight and fly in the morning instead.',
-        'There\'s another option: one more night in the hotel and a morning flight.',
-        'Or the players sleep here tonight and we fly after breakfast.',
+        { text: 'We could hold the group here tonight and drive in the morning instead.', when: { legOut: 'bus' } },
+        { text: 'There\'s another option: one more night in the hotel and the bus after breakfast.', when: { legOut: 'bus' } },
+        { text: 'We could hold the group here tonight and fly in the morning instead.', when: { legOut: 'flight' } },
+        { text: 'There\'s another option: one more night in the hotel and a morning flight.', when: { legOut: 'flight' } },
+        { text: 'Or the players sleep here tonight and we leave after breakfast.', when: { legOut: ['bus', 'flight', null] } },
       ],
       stakes: [
-        'That\'s {getaway_cost} for the rooms and the change to the charter, and the players arrive rested for {getaway_next}.',
-        'The extra night and the new flight time run {getaway_cost}. They\'d get a full night\'s sleep before {getaway_next}.',
-        'It costs {getaway_cost}, and it means a real night\'s sleep ahead of {getaway_next}.',
+        { text: 'That\'s {getaway_cost} for the rooms and the change to the bus, and the players arrive rested for {getaway_next}.', when: { legOut: 'bus' } },
+        { text: 'That\'s {getaway_cost} for the rooms and the change to the charter, and the players arrive rested for {getaway_next}.', when: { legOut: 'flight' } },
+        { text: 'The extra night runs {getaway_cost}. They\'d get a full night\'s sleep before {getaway_next}.', when: { legOut: ['bus', 'flight', null] } },
+        { text: 'It costs {getaway_cost}, and it means a real night\'s sleep ahead of {getaway_next}.', when: { legOut: ['bus', 'flight', null] } },
       ],
       close: [
         'Otherwise we go as booked.',
         'Or we stick with the plan.',
-        'Your call; the usual is to fly tonight.',
+        'Your call; the usual is to go tonight.',
       ],
     },
-    subject: ['Getaway day', 'Tonight\'s flight {getaway_leg}', 'Fly tonight or in the morning?', 'The trip {getaway_leg}'],
-    preview: ['Getaway day: we fly {getaway_leg} after tonight\'s game…', 'The flight {getaway_leg} leaves after the game…'],
+    subject: [{ text: 'Getaway day', when: { legOut: ['bus', 'flight', null] } }, { text: 'The trip {getaway_leg}', when: { legOut: ['bus', 'flight', null] } }, { text: 'Tonight or in the morning?', when: { legOut: ['bus', 'flight', null] } },
+      { text: 'Tonight\'s bus {getaway_leg}', when: { legOut: 'bus' } }, { text: 'Tonight\'s flight {getaway_leg}', when: { legOut: 'flight' } }],
+    preview: [{ text: 'Getaway day: the bus {getaway_leg} leaves after the game…', when: { legOut: 'bus' } },
+      { text: 'Getaway day: we fly {getaway_leg} after the game…', when: { legOut: 'flight' } }, { text: 'We head {getaway_leg} after the game…', when: { legOut: ['bus', 'flight', null] } }],
     body: '{@open} {@ask} {@stakes} {@close}',
-    yesLabel: ['Fly in the Morning', 'One More Night', 'Hold Them Here'],
-    noLabel: ['Fly Tonight', 'As Booked', 'Go Tonight'],
-    yesMsg: ['Rooms extended. Wheels up at nine tomorrow.', 'Done: one more night here, and a morning flight.'],
-    noMsg: ['We fly tonight, as booked.', 'Bus to the airport after the game.'],
+    yesLabel: [{ text: 'One More Night', when: { legOut: ['bus', 'flight', null] } }, { text: 'Hold Them Here', when: { legOut: ['bus', 'flight', null] } }, { text: 'Leave in the Morning', when: { legOut: 'bus' } }, { text: 'Fly in the Morning', when: { legOut: 'flight' } }],
+    noLabel: [{ text: 'As Booked', when: { legOut: ['bus', 'flight', null] } }, { text: 'Go Tonight', when: { legOut: ['bus', 'flight', null] } }, { text: 'Fly Tonight', when: { legOut: 'flight' } }],
+    yesMsg: ['Rooms extended. We leave in the morning.', 'Done: one more night here.'],
+    noMsg: ['We go tonight, as booked.', 'On our way after the game.'],
     _budgetCost: 'getaway_cost',
     yesEffect: { morale: 1 }, noEffect: {},
     autoResolve: 'no', _ttl: 1,
@@ -1276,28 +1285,33 @@ export const AROUND_POOL = [
       day: {
         parts: {   // (an angle's parts replace the message's: all four, the stakes its own)
           open: [
-            'Getaway day: we fly {getaway_leg} after tonight\'s game.',
-            'Bags are packed. The plan is to fly {getaway_leg} straight from the park tonight.',
-            'Last game of the series today, and the charter {getaway_leg} leaves after it.',
-            'We\'re on the move after today\'s game: the flight {getaway_leg} goes about an hour after the last out.',
+            { text: 'Getaway day: the bus {getaway_leg} leaves after the game.', when: { legOut: 'bus' } },
+            { text: 'Bags are packed. The buses {getaway_leg} go straight from the park after the last out.', when: { legOut: 'bus' } },
+            { text: 'Getaway day: we fly {getaway_leg} after the game.', when: { legOut: 'flight' } },
+            { text: 'Bags are packed. The charter {getaway_leg} leaves straight from the park after the last out.', when: { legOut: 'flight' } },
+            { text: 'Last game of the series today, and we head {getaway_leg} right after it.', when: { legOut: ['bus', 'flight', null] } },
+            { text: 'We\'re on the move after today\'s game: the trip {getaway_leg} starts about an hour after the last out.', when: { legOut: ['bus', 'flight', null] } },
           ],
           ask: [
-            'We could hold the group here tonight and fly in the morning instead.',
-            'There\'s another option: one more night in the hotel and a morning flight.',
-            'Or the players sleep here tonight and we fly after breakfast.',
+            { text: 'We could hold the group here tonight and drive in the morning instead.', when: { legOut: 'bus' } },
+            { text: 'There\'s another option: one more night in the hotel and the bus after breakfast.', when: { legOut: 'bus' } },
+            { text: 'We could hold the group here tonight and fly in the morning instead.', when: { legOut: 'flight' } },
+            { text: 'There\'s another option: one more night in the hotel and a morning flight.', when: { legOut: 'flight' } },
+            { text: 'Or the players sleep here tonight and we leave after breakfast.', when: { legOut: ['bus', 'flight', null] } },
           ],
           stakes: [
-            'That\'s {getaway_cost} for the rooms and the change to the charter. {getaway_next_cap} is a day game, so flying tonight means landing around two and playing that afternoon.',
-            'The extra night and the new flight time run {getaway_cost}. With {getaway_next} in the afternoon, an overnight flight costs them most of a night\'s sleep.',
-            'It costs {getaway_cost}. Tonight\'s flight lands in the middle of the night, and {getaway_next} starts early.',
+            { text: 'That\'s {getaway_cost} for the rooms and the change to the bus. {getaway_next_cap} is a day game, so leaving tonight means pulling in around two and playing that afternoon.', when: { legOut: 'bus' } },
+            { text: 'That\'s {getaway_cost} for the rooms and the change to the charter. {getaway_next_cap} is a day game, so flying tonight means landing around two and playing that afternoon.', when: { legOut: 'flight' } },
+            { text: 'The extra night runs {getaway_cost}. With {getaway_next} in the afternoon, traveling overnight costs them most of a night\'s sleep.', when: { legOut: ['bus', 'flight', null] } },
+            { text: 'It costs {getaway_cost}. Going tonight gets us in the middle of the night, and {getaway_next} starts early.', when: { legOut: ['bus', 'flight', null] } },
           ],
           close: [
             'Otherwise we go as booked.',
             'Or we stick with the plan.',
-            'Your call; the usual is to fly tonight.',
+            'Your call; the usual is to go tonight.',
           ],
         },
-        subject: ['Getaway day, then a day game', 'A late flight into a day game', 'Fly tonight, play tomorrow afternoon?'],
+        subject: ['Getaway day, then a day game', 'A late night into a day game', 'Go tonight, play tomorrow afternoon?'],
         yesEffect: { morale: 1 }, noEffect: { morale: -1 },
       },
     } },
@@ -1312,13 +1326,13 @@ export const AROUND_POOL = [
         'The player reps came to us about the trip that opens with {trip_when}: {trip_games} games through {trip_cities}.',
       ],
       ask: [
-        'They\'d like to bring their families along: spouses, partners and kids on the charter, rooms at the team hotels.',
-        'They want a family trip: the families fly with us and stay at the team hotels for the swing.',
-        'Their ask is a family trip, with the families on the charter and in the hotels for the whole trip.',
+        'They\'d like the families along for it: spouses, partners and kids on the team buses, rooms at the team hotels.',
+        'They want a family trip: the families ride with us and stay at the team hotels for the swing.',
+        'Their ask is a family trip, with spouses and kids on the road with us and in the hotels the whole way.',
       ],
       stakes: [
         'Done properly, with the extra seats, rooms and someone to look after the kids during games, it\'s about {family_cost}. Clubs that do it once a season say the clubhouse remembers it.',
-        'The extra charter seats, the rooms and a family host on each stop come to about {family_cost}. It\'s the kind of thing players remember about a club.',
+        'The extra seats, the rooms and a family host on each stop come to about {family_cost}. It\'s the kind of thing players remember about a club.',
         'All in, it\'s about {family_cost}. It\'s a once-a-season thing for the clubs that do it, and players talk about it for years.',
       ],
       close: [
@@ -1570,6 +1584,34 @@ export const AROUND_POOL = [
     yesEffect: { atmo: 1 }, noEffect: {},
     autoResolve: 'no', _ttl: 2,
     _angles: {
+      // r357 §122.258 the trip's first leg by bus (most are: the club flies only the long ones): a second coach for the booth
+      bus: {
+        avatar: '🚌',
+        parts: {
+          open: [
+            'Our radio crew asked whether they can ride with us on the trip to {tc_city} that starts {tc_when}.',
+            'The broadcasters would like seats on the team bus to {tc_city} for {tc_when}.',
+            'A request for the next trip: the radio crew wants to travel with the team to {tc_city}.',
+          ],
+          ask: [
+            "The bus is full, so it means a second coach for the booth and their equipment: {tc_cost}.",
+            "We'd need a second coach for them and their gear, {tc_cost}.",
+            'It takes another coach to {tc_city}, {tc_cost} over what we pay now.',
+          ],
+          stakes: [
+            'Time around the players shows on the air, and the fans listening at home notice. Otherwise they drive themselves, as always.',
+            'They get better stories riding with the club, and the broadcast is better for it. Or they keep driving themselves.',
+            'A better broadcast for the fans at home, against the money. They drive themselves now.',
+          ],
+          close: ['Your call.', 'Shall I book the second coach?', "Let me know and I'll tell them."],
+        },
+        subject: ['The radio crew on the team bus?', 'Seats for the broadcasters', 'The next trip: a request from the booth'],
+        preview: ['Our radio crew asked to ride with us…', 'The broadcasters would like seats on the team bus…'],
+        yesLabel: ['Bring Them Along', 'Book the Second Coach', 'Seats for the Booth'],
+        noLabel: ['They Drive, as Usual', 'Not This Trip', 'Save the Money'],
+        yesMsg: ["They're on the list. The booth is thrilled.", 'Second coach booked; the radio crew rides with us.'],
+        noMsg: ["They'll drive, as usual.", 'The booth drives this time.'],
+      },
       gear: {
         parts: {   // (all four: an angle's parts replace the message's)
           open: [

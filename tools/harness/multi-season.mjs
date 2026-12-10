@@ -32,6 +32,7 @@ import * as Rec from './recorder.mjs';   // r289 §122.168 the record (RECORD=fi
 import { watchEntry } from '../../engine/cards/Entry.js';        // r295 §122.178 every message as it comes…
 import { watchTrim } from '../../engine/MessageHistory.js';      // …and as it leaves Messages (answered)
 import { GAME_STATUS, PHASE, ROSTER_LIMITS, PLAYER_GROUP, OFFSEASON_DAYS } from '../../data/constants.js';
+import { gameDay, nextGameOf, phaseOf } from '../../engine/GameDay.js';   // r357 §122.258
 
 const SEASONS = parseInt(process.argv[2] || '3', 10);
 const SEED = parseInt(process.argv[3] || '1', 10);
@@ -351,14 +352,29 @@ const auditSched = new Map();
 const noteMail = () => {
   const st = SM.get();
   if (process.env.AUDIT) auditSched.set(st.seasonNum, (st.schedule || []).map(g => ({ gameTime: g.gameTime, isHome: !!g.isHome, isSpring: !!g.isSpring, isPlayoff: !!g.isPlayoff,
-    status: g.status, postponed: (g.postponements || []).map(p => p.gameTime) })));
+    status: g.status, postponed: (g.postponements || []).map(p => p.gameTime),
+    // r357 §122.258 (the situation-words audit: GameDay reads these)
+    opponentId: g.opponentId || null, seriesGame: g.seriesGame ?? null, seriesLength: g.seriesLength ?? null, cancelled: !!g.cancelled, date: g.date || null })));
   for (const x of Object.values(st.userTeam?.coachingStaff || {})) if (x?.name && !x.vacant) persons.add(x.name);
   for (const c of st.inbox || []) if (c?.instanceId && c.body && !mail.has(c.instanceId)) mail.set(c.instanceId, { ...c });
 };
 // r295 §122.178 since r292 Messages keeps the newest 100 answered, so reading the inbox at a season's turn missed
 // most of a season: every message is kept as it reaches Messages, and in its answered form as it's trimmed.
-watchEntry((via, where, cards) => { if (where === 'inbox') for (const c of cards) if (c?.instanceId && c.body && !mail.has(c.instanceId)) mail.set(c.instanceId, { ...c }); });
-watchTrim((cards) => { for (const c of cards) if (c?.instanceId && c.body) mail.set(c.instanceId, { ...c }); });
+// r357 §122.258 (the situation-words audit) the day as it stood when each message arrived: the time of year, today's
+// first pitches (before any postponement), our next game's shape, whether we're mid-trip
+const sitNow = (at) => {
+  if (!process.env.AUDIT) return null;
+  const st = SM.get(), day = (t) => new Date(t).toDateString();
+  const sched = (st.schedule || []).filter(g => Number.isFinite(g.gameTime) && !g.cancelled);
+  const next = nextGameOf(st, at), prev = [...sched].reverse().find(g => g._committed && g.gameTime < at) || null;
+  const opening = sched.find(g => !g.isSpring && !g.isPlayoff);
+  // (a game just postponed still had today's time: "Today's game is postponed")
+  const today = (st.schedule || []).flatMap(g => [g.gameTime, ...(g.postponements || []).map(p => p.gameTime)]).filter(t => Number.isFinite(t) && day(t) === day(at));
+  return { phase: phaseOf(st), today, next: next ? gameDay(st, next) : null,
+    onTrip: !!prev && !prev.isHome && !!next && !next.isHome && !next.isSpring, opening: opening?.gameTime ?? null };
+};
+watchEntry((via, where, cards) => { if (where === 'inbox') for (const c of cards) if (c?.instanceId && c.body && !mail.has(c.instanceId)) mail.set(c.instanceId, { ...c, _sitAt: sitNow(c.arrivedAtMs ?? clock.get()) }); });
+watchTrim((cards) => { for (const c of cards) if (c?.instanceId && c.body) mail.set(c.instanceId, { ...c, _sitAt: mail.get(c.instanceId)?._sitAt ?? null }); });
 const auditStart = clock.get();
 logStrength('start');
 for (let n = 1; n <= SEASONS; n++) {
@@ -397,13 +413,15 @@ if (process.env.AUDIT) {
     roster: !!c._rosterKey, auto: c.autoResolve || null, trade: !!(c._tradeOffer || c._talkId || c._tradeKind), injury: !!(c._injury || /injur/i.test(c.cardId || '')),
     // r295 §122.178 the tier (stamped at Entry), the words (for the repeat flag), and whether it was written in parts
     tier: c._tier || null, text: `${c.subject || ''} ${c.body || ''}`, parts: !!c._parts,
+    labels: [c.yesLabel, c.noLabel, ...(c._choices || []).map(x => x?.label)].filter(x => typeof x === 'string'),   // r357 §122.258 (shown too)
+    sit: c._sitAt || null,   // r357 §122.258 the day as it stood when it arrived
     partsId: c._partsId || null, party: c._party || null,   // r325 §122.225 (the spacing rule; who it's from)
     cardId: c.cardId || null, toast: !!(c._toastOnly || c._raw?._toastOnly), via: c._via || null,   // r328 §122.228 the notices audit
     staff: !!c._staffHandle, staffAnswered: !!c._staffHandled, autoChoice: c.autoChoice || null }));   // r296 §122.180
   // r325 §122.225 the save's names for the parties (the named-party measure: a station, a sponsor, an outlet)
   const { castOf } = await import('../../engine/Memory.js');
   const cast = Object.fromEntries(Object.values(castOf(st)).map(p => [p.id, { name: p.name, kind: p.kind }]));
-  writeFileSync(process.env.AUDIT, JSON.stringify({ arch: ARCH, seed: SEED, createdAt: auditStart, schedules: Object.fromEntries(auditSched), cast, cards }));
+  writeFileSync(process.env.AUDIT, JSON.stringify({ arch: ARCH, seed: SEED, region: st.settings?.region || null, createdAt: auditStart, schedules: Object.fromEntries(auditSched), cast, cards }));
   say(`audit: ${cards.length} messages → ${process.env.AUDIT}`);
 }
 for (const s of story) say(`  ${s}`);
