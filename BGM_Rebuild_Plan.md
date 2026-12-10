@@ -19424,6 +19424,6 @@ A roster carries 14 hitters, so only five can come in: early in camp the regular
 - **Relievers:** the better half work 42% of their rested days, the rest 25% (`rpUseLow`).
 - **Six weeks of a new league:** regulars played 78% of the nights (OVR 51.8 on average), the bench 41% (OVR 47.1), with samples more than 1.6 times the size. A good free agent builds a real line; a fringe one, a thin one.
 
-**Checks:** check-indie-league (19): spring's ramp for hitters and starters; regulars and bench (games, rating, sample); relievers, the better ones more. club-style, fa-report-numbers and play-plans pass. The season harness: 3,836 of 3,836. The records kept again.
+**Checks:** check-indie-league (19): spring's ramp for hitters and starters; regulars and bench (games, rating, sample); relievers, the better ones more. club-style, fa-report-numbers and play-plans pass. The season harness: 3,836 of 3,836. The records kept again. GitHub: every check and two screen parts passed; the first screen part stopped before running a test (its setup), and its 26 tests passed here.
 
 **App:** `tfo-v2-r365`.
