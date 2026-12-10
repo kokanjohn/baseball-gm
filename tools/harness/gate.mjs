@@ -46,6 +46,15 @@ for (const f of changed) {
   const b = basename(f), n = b.replace(/\.m?js$/, '');
   if (f.startsWith(H) && checks.includes(n)) { pickC.add(n); continue; }
   if (f.startsWith(H) && tests.includes(n)) { pickT.add(n); continue; }
+  if (f === 'data/constants.js') {
+    // nearly every check imports the constants: pick the ones that name a constant the change touches
+    const diff = execSync(`git diff ${base ? base.replace('..', ' ') : 'HEAD'} -- ${f}`, { encoding: 'utf8' });
+    const names = new Set([...diff.matchAll(/^[+-].*?\b([A-Z][A-Z0-9_]{3,})\b/gm)].map(m => m[1]));
+    const users = checks.filter(c => [...names].some(n => src(c).includes(n)));
+    users.forEach(c => pickC.add(c)); record = true; season = true;
+    why.push(`${f}: ${[...names].join(', ') || 'no names'}; ${users.length} check(s) name them`);
+    continue;
+  }
   if (/^(data|engine|store)\//.test(f)) {
     const users = checks.filter(c => src(c).includes(`/${b}'`));
     users.forEach(c => pickC.add(c));

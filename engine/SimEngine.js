@@ -13,6 +13,7 @@
  * Section references: Section 7 (sim design), Section 8 (live game), Section 22.5 (gmRel)
  */
 
+import { formPoints } from './Form.js';   // r360 §122.261
 import {
   SIM_BASE_WIN_PROB,
   SIM_OVR_DIFF_WEIGHT,
@@ -183,7 +184,7 @@ function _withDice(context, who, fn) {
   if (typeof context?.rand !== 'function') throw new Error(`SimEngine.${who}: context.rand (the game's Dice stream) is required`);
   const prev = _rand;
   _rand = context.rand;
-  try { return fn(); } finally { _rand = prev; }
+  try { return fn(); } finally { _rand = prev; _formDay = null; }   // r360 form is the game's only
 }
 
 function _generatePlays(game, userTeam, opponentTeam, players, context) {
@@ -234,6 +235,7 @@ function _generatePlays(game, userTeam, opponentTeam, players, context) {
     userSP, oppSP,
     players,
     { game, fieldMod, isHome: game.isHome, phase, isSpring, norms, atMs, scout, wx, staff: exhibition ? null : staff,
+      formDay: exhibition ? null : (context.formDay || null),   // r360 §122.261 the players' form that day
       edges: exhibition ? null : (context.edges || null),   // r316 §122.211 our answers' effects (our games only)
       injuryYear: exhibition ? null : context.injuryYear,
       holdIds: exhibition ? [] : (context.holdIds || []),   // r200 saved to start a later game today
@@ -427,6 +429,7 @@ function _generateResumption(game, userTeam, opponentTeam, players, context) {
   for (const b of ['first', 'second', 'third']) if (bases[b] && replaced[bases[b]]) bases[b] = replaced[bases[b]];
   const gameState = _simulateFullGame(lineups.user, lineups.opp, R.gs.userPitcher || null, R.gs.oppPitcher || null, players, {
     game, fieldMod: R.fieldMod ?? 1, isHome: game.isHome, phase, isSpring, norms, atMs: game.gameTime || 0, scout: null, wx: null, staff,
+    formDay: context.formDay || null,   // r360 §122.261
     edges: context.edges || null,   // r316 §122.211 (the game's own, kept from its first pitch)
     injuryYear: context.injuryYear,
     resume: { ...R, bases },
@@ -456,6 +459,7 @@ function _simulateFullGame(userLineup, oppLineup, userSP, oppSP, players, ctx) {
   // §112.2 the GM's coaching staff, for this game (our players only).
   _staff = staff || null;
   _simAt = atMs || null;   // r161 §122.33 the arms' workload as of first pitch
+  _formDay = ctx.formDay || null; _formSpring = !!isSpring; _formMemo = new Map();   // r360 §122.261
   const isGM = (lu) => (lu?.slots || []).some(sl => players[sl.id]?.teamId === 'user');
   const userIsGM = isGM(userLineup), oppIsGM = isGM(oppLineup);
 
@@ -3433,6 +3437,14 @@ function _gmRelVariance(gmRel) {
 // when a game is simulated: rating points our players get from their coaches.
 let _staff = null;
 let _simAt = null;   // r161 the game's first pitch (a pitcher's workload is read as of then)
+// r360 §122.261 the players' form for the game being simmed (Form.formDay; null: none, as in a tool's game)
+let _formDay = null, _formSpring = false, _formMemo = new Map();
+function _formOf(player) {
+  if (!_formDay || !player?.id) return null;
+  let f = _formMemo.get(player.id);
+  if (!f) { f = formPoints(player, _formDay, { isSpring: _formSpring }); _formMemo.set(player.id, f); }
+  return f;
+}
 let _fieldDef = null;          // r165 §122.35 the fielding side's defense this half (defenseOf)
 let _runBat = null;            // r169 the batting side's running game this half (Strategy.runStyle)
 let _userFielding = false;   // our club is in the field this half (the bench coach's defense)
@@ -3451,6 +3463,9 @@ function _effectiveSR(player, subRatingKey, baseValue, { coached = true, at } = 
   if (baseValue === null || baseValue === undefined) return 55; // neutral fallback
   let v = baseValue;
   if (coached) v += _coachPoints(player, subRatingKey);
+  // r360 §122.261 form, in a game only (a caller outside the sim passes `at`)
+  if (at === undefined) { const f = _formOf(player);
+    if (f) v += (subRatingKey === 'contact' || subRatingKey === 'power') ? f.bat : (subRatingKey === 'stuff' || subRatingKey === 'control') ? f.arm : 0; }
   if (player?.injuryPenalty?.subRating === subRatingKey) v -= player.injuryPenalty.amount || 0;
   // §71: playing sick or hurt — a temporary dip for a few games.
   if (player?.condition?.subRating === subRatingKey) v -= player.condition.amount || 0;

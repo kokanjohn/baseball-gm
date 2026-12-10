@@ -25,6 +25,7 @@
  *     game's plan (GameWeather), postponements, suspensions and resumptions.
  */
 
+import { formDay } from './Form.js';   // r360 §122.261
 import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from './Seasons.js';   // r342 §122.243 the league's count
 import * as Retirement from './Retirement.js';   // r222 §122.101
 import * as StateManager from '../store/StateManager.js';
@@ -801,7 +802,7 @@ function _simOurGame(state, game) {
     { phase: state.phase, isSpring, winProb, scout: _scoutFor(state, game, opponentTeam, isSpring), edges: _edgesFor(state, game, isSpring),
       norms: leagueNorms([userTeam, ...(state.leagueTeams || [])], players, { atMs: game.gameTime }), weather: wx?.sim || null,   // r321 §122.220 as of first pitch
       staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, game, true), injuryYear: baseballYear(state),
-      holdIds: _savedForLater(state, game) }
+      holdIds: _savedForLater(state, game), formDay: formDay(state, game.gameTime) }   // r360 §122.261
   );
 
   return { wx, isSpring, edges: _edgesFor(state, game, isSpring), ...out };
@@ -2602,6 +2603,7 @@ function _resumeGame(ref, atMs) {
       staff: Coach.staffEffects(st.userTeam?.coachingStaff),
       rand: _gameDice(st, g, isUser, 'resume'), injuryYear: baseballYear(st),
       edges: isUser ? (g._edges || null) : null,   // r316 §122.211 the game's own, from its first pitch
+      formDay: formDay(st, g.gameTime),   // r360 §122.261
     });
     rest = sim.plays; box = sim.boxScore; lineups = sim.liveLineups;
   }
@@ -2722,7 +2724,8 @@ function _startLeagueGame(date, i) {
     home, away, state.players,
     { phase: state.phase, isSpring: !!cg.isSpring,
       norms: leagueNorms([state.userTeam, ...state.leagueTeams], state.players, { atMs: cg.gameTime }), weather: wx?.sim || null,   // r321 §122.220
-      staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, cg, false), injuryYear: baseballYear(state) }
+      staff: Coach.staffEffects(state.userTeam?.coachingStaff), rand: _gameDice(state, cg, false), injuryYear: baseballYear(state),
+      formDay: formDay(state, cg.gameTime) }   // r360 §122.261
   );
   StateManager.mutate(s => {
     const g = s.leagueSchedule.dayMap[date][i];

@@ -2526,3 +2526,17 @@ export const POSITION_RULES = Object.freeze({
     simEveryDays: 3, simBF: 15,
   }),
 });
+
+/**
+ * r360 §122.261 form (engine/Form.js): the ups and downs of a season, in rating points on contact/power (hitters) and
+ * stuff/control (pitchers), for every player alike. A player's volatility is volMin..volMax; the drift is a swell over
+ * swellDays and a ripple over rippleDays. A share of players start cold (slowStart) or hot (fastStart) by
+ * startMin..startMax, settled by mid-May. From fadeAge, a September fade: chance fadeChance a year past fadeAge−1,
+ * fadePerYear points a year (at most fadeMax). Never more than cap either way.
+ */
+export const FORM = Object.freeze({
+  volMin: 3, volMax: 8, swellDays: 18, rippleDays: 6,
+  slowStart: 0.12, fastStart: 0.10, startMin: 2, startMax: 5,
+  fadeAge: 31, fadeChance: 0.12, fadePerYear: 1, fadeMax: 5,
+  cap: 10,
+});

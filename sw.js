@@ -165,6 +165,7 @@ const PRECACHE_ASSETS = [
   '/baseball-gm/engine/cards/ConditionNotes.js',   // r352 §122.253
   '/baseball-gm/engine/cards/Captain.js',   // r355 §122.256
   '/baseball-gm/engine/GameDay.js',   // r356 §122.257
+  '/baseball-gm/engine/Form.js',   // r360 §122.261
   '/baseball-gm/engine/CardActions.js',
   '/baseball-gm/engine/MarketEngine.js',
   '/baseball-gm/engine/Names.js',
