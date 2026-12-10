@@ -1,42 +1,79 @@
 name: Season Harness
 
-# Runs the headless season simulator on every push and pull request, and
-# on demand via the "Run workflow" button in the Actions tab.
-# The harness exits non-zero if any invariant fails, which turns the check red.
+# The full gate, on every push and pull request, and on demand via the "Run workflow" button in the Actions tab.
+# r359 §122.260: split across parallel runners (the checks in four parts, the screen tests in three, the season
+# on its own), so the whole run takes about as long as its slowest part. Locally, each release runs only what it
+# touches (tools/harness/gate.mjs); this run is the full check. Read it with tools/harness/ci-status.sh: a failing
+# check or screen test writes its failing lines as annotations. A check or test that fails is run once more alone.
 on:
   push:
   pull_request:
   workflow_dispatch:
 
+env:
+  TZ: America/New_York
+
 jobs:
   sim-season:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the repo
-        uses: actions/checkout@v5
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
-
-      - name: Run full-season harness (142 games)
-        run: node tools/harness/sim-season.js 142
-
+      - name: The season (162 games, seed 1)
+        run: node tools/harness/sim-season.js 162 1
       - name: Web Push encryption round trip (push worker)
         run: node tools/harness/test-webpush.mjs
-
       - name: Static reference check (screens the harness cannot run)
         run: node tools/harness/check-refs.mjs
 
-      # §122.168 every check, the record check among them (a fixed-dice run must produce exactly the kept
-      # record: every message, every game, the standings, every player). Logs are kept as an artifact.
-      - name: Every check, and the record
-        run: bash tools/harness/ci-checks.sh /tmp/tfo-ci 3
-
+  # §122.168 every check, the record check among them (a fixed-dice run must produce exactly the kept
+  # record: every message, every game, the standings, every player). Logs are kept as an artifact.
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Every check, part ${{ matrix.shard }} of 4
+        run: SHARD=${{ matrix.shard }}/4 bash tools/harness/ci-checks.sh /tmp/tfo-ci 4
       - name: Keep the check logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: check-logs
+          name: check-logs-${{ matrix.shard }}
           path: /tmp/tfo-ci
+
+  screens:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Playwright and Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium
+      - name: The test server (the repo's parent, so the app is at /baseball-gm/)
+        run: |
+          cd .. && nohup python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/http.log 2>&1 &
+          sleep 2 && curl -sf -o /dev/null http://127.0.0.1:8765/baseball-gm/
+      - name: Every screen test, part ${{ matrix.shard }} of 3
+        run: SHARD=${{ matrix.shard }}/3 MS_STATE=$GITHUB_WORKSPACE/../ms-state.json bash tools/harness/screens.sh /tmp/tfo-ui
+      - name: Keep the screen logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-logs-${{ matrix.shard }}
+          path: /tmp/tfo-ui

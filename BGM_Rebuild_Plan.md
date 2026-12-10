@@ -19216,3 +19216,25 @@ A version marked for the situation (`when: { phase | stretch | travel }`), or a 
 - Screen tests: 76 of 76.
 
 **App:** `tfo-v2-r358`.
+
+---
+
+## §122.260 — r359: a release gate sized to the change (the GM's call, Dec 10)
+
+**Why:** a one-line Settings fix (r358) took about an hour, nearly all of it the full local gate: every check (~15–20 min on two cores), the records again (~9 min, though `ci-checks.sh` already runs `check-record`), the season, the three-season dump and all 76 screen tests (~17 min). GitHub was already running the season and every check on each push, about 26 minutes in one job.
+
+**Local gate** (`tools/harness/gate.mjs`): reads the files changed since the last commit (or `--base=REF`, `A..B`) and runs only what they can touch:
+- `node --check` on every changed script;
+- a changed check or screen test runs itself;
+- an engine, data or store module runs the checks that import it by name;
+- message work (`data/`, `engine/cards/`, the message modules) adds check-duplicates, check-card-pools, check-gm-line and check-record;
+- other engine work adds check-record and the season (162, seed 1);
+- screen work runs the screen tests that name the changed module, plus a smoke set (screen reset, sheet close, landscape, team roster, settings scroll). The app shell (App.js, sw.js, index.html) is named by nearly every test, so it gets the smoke set only.
+
+It starts the test server if it's down, and runs a failure once more alone before calling it a failure. `--dry` prints the plan. Replayed on r351–r358: the screen-only releases run 5–7 screen tests (r358: 1 min 20 s); r355 runs 19 checks; r352, r356 and r357 run 35–102 checks and the season, as engine work should.
+
+**GitHub** (`.github/workflows/harness.yml`): split across parallel runners: the checks in four parts (`SHARD=i/N` in `ci-checks.sh`), the screen tests in three (new `tools/harness/screens.sh`, which makes the three-season save for test-rename-everywhere-ui when `MS_STATE` is set), and the season (now 162 games, seed 1, in New York time, as locally) with the push round trip and check-refs. Both runners rerun a failure alone once (the weather-story timing line and test-push-seen-ui flake under load), and write failing lines as annotations.
+
+**Reading it:** `tools/harness/ci-status.sh [COMMIT]` lists each job's state and the failing lines (the Checks API is reachable from the session; the Actions API is not). Each new item starts by reading the last push's run; a red run is fixed first.
+
+**CLAUDE.md** release steps now name the gate; a full local run only when asked. No app change, so no version bump.

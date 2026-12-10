@@ -36,4 +36,5 @@ Read this before writing or changing any message.
 - ES modules only.
 - Use the `wire()` listener pattern in screens.
 - The game is live-only: no advance button.
-- Release steps: `node --check` every changed file, then all `check-*.mjs` (`tools/harness/ci-checks.sh`), the records, `sim-season.js`, and the screen tests. Bump `sw.js` `CACHE_VERSION` and `ui/App.js` `APP_VERSION` together (`tfo-v2-rNNN`), commit, push, and update the plan doc.
+- Release steps (§122.260): `node tools/harness/gate.mjs` runs `node --check` and only the checks, records, season and screen tests the change can touch (`--dry` shows the plan). When a change is meant to alter messages, review the record diff, then `node tools/harness/check-record.mjs --update`. Bump `sw.js` `CACHE_VERSION` and `ui/App.js` `APP_VERSION` together (`tfo-v2-rNNN`) when the app changes, commit, push, and update the plan doc.
+- GitHub runs everything on every push (checks, season, screen tests, in parallel). Check it with `bash tools/harness/ci-status.sh` at the start of the next item, and fix a red run first. A full local run (`ci-checks.sh`, `screens.sh`) only when asked.
