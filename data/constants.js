@@ -2545,14 +2545,24 @@ export const FORM = Object.freeze({
  * r361 §122.262 where the unsigned keep playing (engine/IndieLeague.js), off-screen, in spring and through the regular
  * season; r363 §122.264 on our league's days, and never named. Its games are final at `hour` (local). `level`: the level
  * they face, this share of the way from their own average up to our league's (1: what they'd do against our clubs). A
- * hitter plays `play` of the games, with `pa` plate appearances (spring `springPa`); a starter takes every fifth game
- * (`spOuts` outs, spring `springSpOuts`, by stamina); a reliever works `rpUse` of the days when rested the day before
+ * hitter plays `play` of the games, with `pa` plate appearances; a starter takes every fifth game (`spOuts` outs, by
+ * stamina); a reliever works `rpUse` of the days when rested the day before
  * (`rpOuts`). The rates for runs, RBI, steals and earned runs are the league history's (HISTORY).
  */
 export const INDIE = Object.freeze({
   hour: 23, level: 0.8,
-  play: 0.88, pa: Object.freeze([[3, 0.2], [4, 0.55], [5, 0.25]]), springPa: Object.freeze([[2, 0.35], [3, 0.5], [4, 0.15]]),
-  spOuts: Object.freeze([12, 21]), springSpOuts: Object.freeze([6, 12]),
+  play: 0.88, pa: Object.freeze([[3, 0.2], [4, 0.55], [5, 0.25]]),
+  // r365 §122.266 regulars and bench (by rating within a position: the top regularShare are regulars); a bench player
+  // plays benchPlay of the games with benchPa times up; the lower-rated half of the relievers work rpUseLow of the days
+  regularShare: 0.6, benchPlay: 0.45, benchPa: Object.freeze([[1, 0.3], [2, 0.35], [3, 0.25], [4, 0.1]]),
+  rpUseLow: 0.25,
+  // r365 spring, as the clubs' regulars (by the inning they come out, PLAY_PLANS.campExits): about two times up early
+  // in camp, a full game's by the last week; starters two innings (6 outs) short early in camp, one (3) by the end
+  springPaByExit: Object.freeze({ 4: Object.freeze([[2, 0.7], [3, 0.3]]), 5: Object.freeze([[2, 0.4], [3, 0.6]]),
+                                  6: Object.freeze([[2, 0.15], [3, 0.65], [4, 0.2]]), 7: Object.freeze([[3, 0.45], [4, 0.55]]),
+                                  8: Object.freeze([[3, 0.3], [4, 0.6], [5, 0.1]]) }),
+  springShortOuts: Object.freeze([6, 3]),
+  spOuts: Object.freeze([12, 21]),
   rpUse: 0.42, rpOuts: Object.freeze([[3, 0.7], [4, 0.08], [5, 0.04], [6, 0.08], [1, 0.05], [2, 0.05]]),
 });
 

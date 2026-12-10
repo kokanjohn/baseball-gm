@@ -19,6 +19,8 @@
  * The rolls: one stream per player and night (Dice), from the save's seed — nothing else's dice move.
  * PURE: takes the state (or a draft) and changes the draft it's given; no StateManager.
  */
+import { campShare, campExit } from './PlayPlans.js';   // r365 §122.266
+import { primaryPos } from './Positions.js';
 import { INDIE, HISTORY, PHASE, PLAYER_GROUP } from '../data/constants.js';
 import { plateAppearanceRates, leagueNorms } from './SimEngine.js';
 import { paOutcome } from './LeagueHistory.js';
@@ -57,12 +59,35 @@ export function nextIndieNight(state, uptoMs) {
   return t <= uptoMs ? t : null;
 }
 
+/**
+ * r365 §122.266 who's a regular there and who comes off the bench: hitters ranked by rating within their position (the
+ * top INDIE.regularShare of each), relievers by rating (the top half work more). → Map(id → 'regular' | 'bench')
+ */
+export function _roles(pool) {
+  const out = new Map(), byPos = new Map(), rp = [];
+  for (const p of pool) {
+    if (p.pos === 'SP') continue;
+    if (p.pos === 'RP') { rp.push(p); continue; }
+    const k = primaryPos(p) || p.pos;
+    if (!byPos.has(k)) byPos.set(k, []);
+    byPos.get(k).push(p);
+  }
+  const rank = (xs, share) => { xs.sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || String(a.id).localeCompare(String(b.id)));
+    const n = Math.max(1, Math.round(xs.length * share)); xs.forEach((p, i) => out.set(p.id, i < n ? 'regular' : 'bench')); };
+  for (const xs of byPos.values()) rank(xs, INDIE.regularShare);
+  rank(rp, 0.5);
+  return out;
+}
+
 // ── One game ─────────────────────────────────────────────────
 
-function _hitterGame(p, rand, N, opp, spring, f) {
-  if (rand() >= INDIE.play) return null;   // a day on the bench
+function _hitterGame(p, rand, N, opp, spring, f, role, exit) {
+  // r365 §122.266 a regular plays most games; a bench player about half, often late, with fewer times up
+  if (rand() >= (role === 'bench' ? INDIE.benchPlay : INDIE.play)) return null;
   const sr = trueRatings(p);
-  const pa = _pick(spring ? INDIE.springPa : INDIE.pa, rand);
+  // spring: as the clubs' regulars, fewer times up early in camp, a full game's by the last week (the inning they come out)
+  const table = role === 'bench' ? INDIE.benchPa : spring && Number.isFinite(exit) ? (INDIE.springPaByExit[exit] || INDIE.pa) : INDIE.pa;
+  const pa = _pick(table, rand);
   const R = plateAppearanceRates({ contact: _eff(sr.contact) + f, power: _eff(sr.power) + f, speed: _eff(sr.speed), stuff: opp.stuff, control: opp.control },
                                  N, { walk: [HISTORY.walkMod] });
   const st = { g: 1, ab: 0, h: 0, doubles: 0, hr: 0, rbi: 0, r: 0, bb: 0, k: 0, sb: 0, cs: 0, hbp: 0, tb: 0, sf: 0 };
@@ -87,18 +112,20 @@ function _hitterGame(p, rand, N, opp, spring, f) {
   return st;
 }
 
-function _pitcherGame(p, rand, N, opp, spring, f, gameNo, seed, atMs) {
+function _pitcherGame(p, rand, N, opp, spring, f, gameNo, seed, atMs, role, share) {
   const sr = trueRatings(p), sp = p.pos === 'SP';
   let target;
   if (sp) {
     const slot = Math.floor(dice(seed, 'indie-turn', p.id)() * 5);   // the player's turn in the rotation
     if (gameNo % 5 !== slot) return null;
-    const [lo, hi] = spring ? INDIE.springSpOuts : INDIE.spOuts;
+    const [lo, hi] = INDIE.spOuts;
     const stam = _clamp01(((sr.stamina ?? 55) - 40) / 45);
-    target = Math.max(3, Math.round(lo + (hi - lo) * stam + _gauss(rand) * 2));
+    // r365 §122.266 spring: built up as the clubs' starters are (two innings short early in camp, one by the end)
+    const short = spring ? Math.round(INDIE.springShortOuts[0] + (INDIE.springShortOuts[1] - INDIE.springShortOuts[0]) * (share ?? 0)) : 0;
+    target = Math.max(3, Math.round(lo + (hi - lo) * stam + _gauss(rand) * 2) - short);
   } else {
     if (p._indLastAt && atMs - p._indLastAt < 30 * HOUR) return null;   // worked yesterday
-    if (rand() >= INDIE.rpUse) return null;
+    if (rand() >= (role === 'bench' ? INDIE.rpUseLow : INDIE.rpUse)) return null;   // r365 the better arms work more
     target = _pick(INDIE.rpOuts, rand);
   }
   const R = plateAppearanceRates({ contact: opp.contact, power: opp.power, speed: opp.speed, stuff: _eff(sr.stuff) + f, control: _eff(sr.control) + f },
@@ -162,10 +189,14 @@ export function playIndieNight(draft, atMs) {
   const avgOvr = (xs) => xs.length ? xs.reduce((a, p) => a + (p.ovr || 0), 0) / xs.length : null;
   ind.meanOvr = { h: avgOvr(hitters), p: avgOvr(arms) };
   let played = 0;
+  // r365 §122.266 regulars and bench: the better half-and-more at each position play most games (INDIE.regularShare);
+  // relievers, the better half work more. Spring: how far through camp (the clubs' ramp, PlayPlans.campExit).
+  const role = _roles(pool);
+  const share = spring ? campShare(draft, atMs) : null, exit = spring ? campExit(share) : null;
   for (const p of indiePlayers(draft)) {
     const rand = dice(day.seed, 'indie', day.dayN, p.id);
     const f = formPoints(p, day, { isSpring: spring });
-    const line = isP(p) ? _pitcherGame(p, rand, NI, opp, spring, f.arm, gameNo, day.seed, atMs) : _hitterGame(p, rand, NI, opp, spring, f.bat);
+    const line = isP(p) ? _pitcherGame(p, rand, NI, opp, spring, f.arm, gameNo, day.seed, atMs, role.get(p.id), share) : _hitterGame(p, rand, NI, opp, spring, f.bat, role.get(p.id), exit);
     if (!line) continue;
     played++;
     const key = spring ? 'springStats' : 'stats';   // r363 the player's own line

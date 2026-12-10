@@ -32,7 +32,22 @@ const allAlong = () => { const a = arrived(); return indiePlayers(S()).filter(p 
 
 // ── Spring ──────────────────────────────────────────────────────
 console.log('Spring');
+// r365 §122.266 as the clubs' regulars: fewer times up early in camp, more by the end; starters built up
+const firstSpring = Math.min(...S().schedule.filter(g => g.isSpring).map(g => g.gameTime));
+const pa = (x) => (x?.ab || 0) + (x?.bb || 0) + (x?.hbp || 0) + (x?.sf || 0);
+const snapSpring = () => new Map(indiePlayers(S()).map(p => [p.id, { g: p.springStats?.g || 0, pa: pa(p.springStats), gs: p.springStats?.gs || 0, ip: p.springStats?.ip || 0 }]));
+await liveUntil(firstSpring + (lastSpring - firstSpring) * 0.3);
+const early = snapSpring();
 await liveUntil(lastSpring + 6 * 3600_000);
+const late = snapSpring();
+const rate = (m, f) => { let a = 0, b = 0; for (const [id, v] of m) { const r = f(id, v); if (r) { a += r[0]; b += r[1]; } } return b ? a / b : 0; };
+const ePA = rate(early, (id, v) => v.g && !v.gs && !v.ip ? [v.pa, v.g] : null);
+const lPA = rate(late, (id, v) => { const e = early.get(id); return e && v.g > e.g && !v.gs && !v.ip ? [v.pa - e.pa, v.g - e.g] : null; });
+const eIP = rate(early, (id, v) => v.gs ? [v.ip, v.gs] : null);
+const lIP = rate(late, (id, v) => { const e = early.get(id); return e && v.gs > e.gs ? [v.ip - e.ip, v.gs - e.gs] : null; });
+console.log(`    times up a game: early camp ${ePA.toFixed(2)}, later ${lPA.toFixed(2)}; innings a start: early ${eIP.toFixed(1)}, later ${lIP.toFixed(1)}`);
+check('spring as the clubs\' regulars: fewer times up early in camp, more later', ePA >= 1.6 && ePA <= 2.8 && lPA > ePA + 0.4);
+check('…and starters built up through camp', lIP > eIP && eIP >= 2 && eIP <= 5);
 const sp = allAlong(), spH = sp.filter(p => !isP(p)), spP = sp.filter(isP);
 check(`the unsigned play in spring: a spring line (${spH.filter(p => (p.springStats?.g || 0) > 0).length} of ${spH.length} hitters)`,
       spH.length >= 15 && spH.filter(p => (p.springStats?.g || 0) > 0).length >= spH.length * 0.8 && spP.some(p => (p.springStats?.ip || 0) > 0));
@@ -57,14 +72,24 @@ check(`they play on our league's days, and only then (${played.length} nights; o
       played.length >= 25 && played.every(d => leagueDay(S(), d)) && ours.every(d => nightDates.has(d)));
 check(`no fixed off day (${offs.length} off days, on ${offWeekdays.size} different weekdays)`, offs.length >= 1 && (offs.length < 2 || offWeekdays.size >= 2));
 const gameNights = played.length;
-const meanG = H.reduce((a, p) => a + p.stats.g, 0) / Math.max(1, H.length) / gameNights;
-check(`a hitter plays most games, not every one (${Math.round(meanG * 100)}%)`, meanG >= 0.8 && meanG <= 0.95);
+// r365 §122.266 regulars and bench, by rating within a position
+const { _roles } = await import('../../engine/IndieLeague.js');
+const roles = _roles(indiePlayers(S()));
+const share = (xs) => xs.reduce((a, p) => a + p.stats.g, 0) / Math.max(1, xs.length) / gameNights;
+const regG = share(H.filter(p => roles.get(p.id) === 'regular')), benchG = share(H.filter(p => roles.get(p.id) === 'bench'));
+check(`a regular plays most games, not every one (${Math.round(regG * 100)}%); a bench player about half (${Math.round(benchG * 100)}%)`,
+      regG >= 0.75 && regG <= 0.95 && benchG >= 0.3 && benchG <= 0.65);
+const regs = H.filter(p => roles.get(p.id) === 'regular'), bench = H.filter(p => roles.get(p.id) === 'bench');
+const ovr = (xs) => xs.reduce((a, p) => a + (p.ovr || 0), 0) / Math.max(1, xs.length);
+check(`the regulars are the better players (OVR ${ovr(regs).toFixed(1)} vs ${ovr(bench).toFixed(1)}), with bigger samples`, ovr(regs) > ovr(bench)
+      && regs.reduce((a, p) => a + p.stats.ab, 0) / Math.max(1, regs.length) > 1.6 * bench.reduce((a, p) => a + p.stats.ab, 0) / Math.max(1, bench.length));
 const starts = SP.map(p => p.stats.gs || 0);
 check(`a starter takes every fifth game (${starts.join(' ')} starts in ${gameNights})`, starts.length > 0 && starts.filter(n => Math.abs(n - gameNights / 5) <= 1.5).length >= starts.length * 0.8);
 let backToBack = 0;
 for (const p of RP) { const ts = (p._impGameLog || []).filter(e => e.ind).map(e => e.atMs); for (let i = 1; i < ts.length; i++) if (ts[i] - ts[i - 1] < 40 * 3600_000) backToBack++; }
 check('a reliever never works two days running', backToBack === 0, `${backToBack}`);
-check(`relievers work some days (${RP.map(p => p.stats.g).join(' ')} games)`, RP.length > 0 && RP.every(p => p.stats.g <= gameNights * 0.6 && p.stats.g >= gameNights * 0.12));
+check(`relievers work some days, the better ones more (${RP.map(p => p.stats.g).join(' ')} games)`, RP.length > 0 && RP.every(p => p.stats.g <= gameNights * 0.6 && p.stats.g >= gameNights * 0.06)
+      && share(RP.filter(p => roles.get(p.id) === 'regular')) > share(RP.filter(p => roles.get(p.id) === 'bench')));
 
 // the level: close to ours (what they'd do against our clubs, most of the way)
 const tot = H.reduce((a, p) => { for (const k of ['ab', 'h', 'bb', 'hbp', 'tb', 'hr', 'sf']) a[k] = (a[k] || 0) + (p.stats[k] || 0); return a; }, {});

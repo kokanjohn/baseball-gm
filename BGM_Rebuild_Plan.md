@@ -19407,3 +19407,23 @@ A roster carries 14 hitters, so only five can come in: early in camp the regular
 **The records:** kept again (spring games play differently).
 
 **App:** `tfo-v2-r364`.
+
+---
+
+## §122.266 — r365: the unsigned's games, realistic all year: spring's ramp, regulars and bench (the GM's ask, Dec 10)
+
+**Asked:** the unsigned should follow spring's overall approach (r364) like the clubs' players, and the stats should feel real throughout; then, chosen: split them into regulars and bench by rating, like club players.
+
+**Spring, as the clubs' regulars** (`INDIE.springPaByExit`, by `PlayPlans.campExit` for how far through camp the night is):
+- **Hitters:** about two times up early in camp, three to four later, a full game's in the last week. In a new league's run: 2.3 a game in the first 30% of camp, 2.8 after it (bench players included).
+- **Starters:** built up as the clubs' are: two innings (6 outs) short of their season start early in camp, one (3) by the end (`springShortOuts`).
+- **What went:** `springPa` and `springSpOuts`, the fixed lines that ran the same all camp.
+
+**Regulars and bench** (`IndieLeague._roles`, each night):
+- **Hitters:** ranked by rating within their position; the top 60% are regulars (`regularShare`), playing 88% of the games with 3–5 times up. The rest come off the bench: 45% of the games (`benchPlay`), mostly 1–3 times up (`benchPa`).
+- **Relievers:** the better half work 42% of their rested days, the rest 25% (`rpUseLow`).
+- **Six weeks of a new league:** regulars played 78% of the nights (OVR 51.8 on average), the bench 41% (OVR 47.1), with samples more than 1.6 times the size. A good free agent builds a real line; a fringe one, a thin one.
+
+**Checks:** check-indie-league (19): spring's ramp for hitters and starters; regulars and bench (games, rating, sample); relievers, the better ones more. club-style, fa-report-numbers and play-plans pass. The season harness: 3,836 of 3,836. The records kept again.
+
+**App:** `tfo-v2-r365`.
