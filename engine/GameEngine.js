@@ -25,6 +25,7 @@
  *     game's plan (GameWeather), postponements, suspensions and resumptions.
  */
 
+import { nextIndieNight, playIndieNight } from './IndieLeague.js';   // r361 §122.262
 import { formDay } from './Form.js';   // r360 §122.261
 import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from './Seasons.js';   // r342 §122.243 the league's count
 import * as Retirement from './Retirement.js';   // r222 §122.101
@@ -3379,6 +3380,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
   // (rather than replaying every due moment since the save began as a new event).
   if (state.rosterStepAt == null) StateManager.mutate(s => { s.rosterStepAt = clockMs; });
   if (state.faLookAt == null) StateManager.mutate(s => { s.faLookAt = clockMs; });   // §122 daily looks count from here
+  if (state.indie?.at == null) StateManager.mutate(s => { s.indie = { ...(s.indie || {}), at: clockMs }; });   // r361 §122.262 its nights count from here
   if (state.staffLookAt == null) StateManager.mutate(s => { s.staffLookAt = clockMs; });   // r196 the staff's looks count from here
   // r336 §122.237 the other offices' people (a new game, or a save from before r336): named once the league is staffed
   if (!state.userTeam.supportStaff?.ticketOffice?.id) StateManager.mutate(s => { ensureSupportStaff(s); });
@@ -3411,6 +3413,9 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // §122.51 the grounds crew's word about our next home games' weather, each moment at its own time.
     const tellAt = _wxStoryNext(st, clockMs);
     const tell = tellAt != null ? { kind: 'wxtell', at: tellAt } : null;
+    // r361 §122.262 each night, the independent league's games (the unsigned keep playing)
+    const indAt = nextIndieNight(st, clockMs);
+    const indie = indAt != null ? { kind: 'indie', at: indAt } : null;
     // §122 each day, the CPU clubs look at the free agents.
     const lookAt = _nextFaLook(st, clockMs);
     const look = lookAt != null ? { kind: 'falook', at: lookAt } : null;
@@ -3429,7 +3434,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // r218 §122.97 the winter, a day at a time.
     const wtStep = nextWinterStep(st, clockMs);
     const winter = wtStep ? { kind: 'winter', at: wtStep.atMs } : null;
-    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
+    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, indie, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
     const next = cands.sort((a, b) => a.at - b.at)[0] || null;
     if (!next) break;
     // r139 §121 the cards due by this moment arrive before it (a card the event withdraws, after it, never does).
@@ -3460,6 +3465,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
       StateManager.mutate(s => { const p = (s.emergencies?.plan || []).find(x => !x.done && x.atMs === next.at); if (p) p.done = true; });
       CardEngine.deliverEmergency(next.at, buildCardContext());
     }
+    else if (next.kind === 'indie') StateManager.mutate(s => { playIndieNight(s, next.at); });   // r361 §122.262
     else if (next.kind === 'falook') {
       CardEngine.directorTips(next.at);   // §122.15 our scouting director hears first (or doesn't)
       StateManager.mutate(s => { s.faLookAt = next.at; events.push(...cpuFreeAgentLook(s, next.at)); });

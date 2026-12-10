@@ -78,7 +78,7 @@ export function statsFor(p, key) {
   if (key === 'spring') return p.springStats || {};
   if (key?.startsWith('y:')) {
     const y = Number(key.slice(2));
-    const es = (p.seasonLog || []).filter(e => e?.year === y && e.stats);
+    const es = (p.seasonLog || []).filter(e => e?.year === y && e.stats && !e.ind);   // (r361 the league's: not the independent league's)
     if (es.length <= 1) return es[0]?.stats || {};
     const sum = {};   // (two lines in one year: add them up)
     for (const e of es) for (const [k, v] of Object.entries(e.stats)) if (typeof v === 'number') sum[k] = (sum[k] || 0) + v;
@@ -90,4 +90,19 @@ export function statsFor(p, key) {
 /** Is the key one of today's choices (a held choice can age out: last spring, in the winter)? */
 export function validSource(state, key) {
   return !!key && statSources(state).options.some(o => o.key === key);
+}
+
+/**
+ * r361 §122.262 the line League → Players shows for a player: the chosen season's, and for a player no club has, this
+ * season's (or spring's) games in the independent league added in, so the unsigned can be read beside everyone else.
+ * → { stats, ind } (ind: how many of the games were there). The leaders and the club tables read statsFor alone.
+ */
+export function listLine(p, key) {
+  const st = statsFor(p, key);
+  if (p?.group !== 'freeAgent' || (key !== 'season' && key !== 'spring')) return { stats: st, ind: 0 };
+  const ind = key === 'spring' ? p.indSpringStats : p.indStats;
+  if (!(ind?.g > 0)) return { stats: st, ind: 0 };
+  const sum = { ...st };
+  for (const [k, v] of Object.entries(ind)) if (typeof v === 'number') sum[k] = (sum[k] || 0) + v;
+  return { stats: sum, ind: ind.g };
 }

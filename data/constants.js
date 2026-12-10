@@ -2540,3 +2540,19 @@ export const FORM = Object.freeze({
   fadeAge: 31, fadeChance: 0.12, fadePerYear: 1, fadeMax: 5,
   cap: 10,
 });
+
+/**
+ * r361 §122.262 the independent league (engine/IndieLeague.js): where the unsigned keep playing, off-screen, in spring
+ * and through the regular season. Its games are final at `hour` (local) each day; it's off on Mondays (the baseball
+ * calendar's). `level`: the level its players face, its own players' average a share of the way up to our league's (the
+ * unsigned are a step down from ours, and their numbers there run a little hot). A hitter plays `play` of the club's games, with `pa` plate appearances (spring
+ * `springPa`); a starter takes every fifth game (`spOuts` outs, spring `springSpOuts`, by stamina); a reliever works
+ * `rpUse` of the days when rested the day before (`rpOuts`). The rates for runs, RBI, steals and earned runs are the
+ * league history's (HISTORY).
+ */
+export const INDIE = Object.freeze({
+  hour: 23, offDay: 1, level: 0,
+  play: 0.88, pa: Object.freeze([[3, 0.2], [4, 0.55], [5, 0.25]]), springPa: Object.freeze([[2, 0.35], [3, 0.5], [4, 0.15]]),
+  spOuts: Object.freeze([12, 21]), springSpOuts: Object.freeze([6, 12]),
+  rpUse: 0.42, rpOuts: Object.freeze([[3, 0.7], [4, 0.08], [5, 0.04], [6, 0.08], [1, 0.05], [2, 0.05]]),
+});

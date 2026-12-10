@@ -163,6 +163,7 @@ const _binom = (n, p, rand) => { let x = 0; const q = Math.max(0, Math.min(1, p)
 const _gauss = (rand) => { let u = 0, v = 0; while (u === 0) u = rand(); while (v === 0) v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
 /** One plate appearance's outcome from the model's rates. */
+export function paOutcome(R, rand) { return _pa(R, rand); }   // r361 §122.262 (the independent league's games)
 function _pa(R, rand) {
   let r = rand();
   if (r < R.walk) return 'bb';

@@ -19267,3 +19267,34 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 **Testing:** the gate (`gate.mjs`) picks checks for `data/constants.js` by the constants a change touches (every check imports the file). For a change to every game it picks nearly every check, so the full run went to GitHub on a work branch first. `ci-status.sh` now resolves the commit locally (GitHub reads "HEAD" as its default branch, which is how an early look read main's run), and each GitHub part writes its counts as a notice.
 
 **App:** `tfo-v2-r360`.
+
+---
+
+## §122.262 — r361: the independent league (step 2 of 4, Dec 10)
+
+**What:** the players no club has keep playing, off-screen, in an independent league (no affiliation, no call-ups: not a minor league). Everyone unsigned plays there, whether never signed or let go by a club (ours or another), from the night after they become a free agent until a club signs them.
+
+**The league** (new `engine/IndieLeague.js`, `INDIE` in constants):
+- **Schedule:** its games are final each night at 11 PM (local), in spring and through the regular season (none in the postseason or the winter), and it's off on Mondays (the baseball calendar's).
+- **Hitters:** play 88% of its games, with 3–5 plate appearances (2–4 in spring).
+- **Starters:** each takes every fifth game, on a turn of their own. A start runs 12–21 outs by stamina (6–12 in spring), shorter when hit hard.
+- **Relievers:** work 42% of the days they're rested, never two days running, mostly one inning. The better arms get the saves and holds.
+- **How a game is played:** each line comes from the player's true ratings and form (r360), through the game's own plate-appearance model (`SimEngine.plateAppearanceRates`, `LeagueHistory.paOutcome`), against the league's own players: the opposition is the unsigned's average, so it reads like a league of its own. Over six weeks of a new league it hit .234/.312/.378 (ours: about .247/.322/.390), with a 4.6 ERA, and the best regulars hit .300–.330.
+- **Its own dice:** one stream per player and night from the save's seed, so nothing else's dice move.
+- **The event:** a new `indie` event in the clock loop (`nextIndieNight` / `playIndieNight`, `state.indie`).
+
+**Where the numbers go:**
+- **The lines:** `p.indStats` (the season) and `p.indSpringStats` (spring). `p.stats` stays the league's alone, so the leaders and the club tables are untouched.
+- **Impact:** a season game there goes in the player's game log (`ind: true`), and the player's Impact (7/15/30 days and the season) is worked out each night. Impact follows a player wherever they play; a player signed from there brings those games in their windows.
+- **At the season's end:** the line goes in the season log as its own entry (`ind: true`, no club), kept out of the career total and of a past season's line on League (`StatYears.statsFor`).
+
+**On screen:**
+- **League → Players:** an unsigned player's row reads this season's (or spring's) line with the games there added in (`StatYears.listLine`), marked "FA, Ind.", and sorts by it. Impact sorts too, the 7-day window included.
+- **The player card:** an "Independent League" block (spring: "Independent League · Spring"), with the season block only when the player also played for a club.
+- **The career table:** a season there is marked "Ind.", left out of the total, with a note.
+
+**The records:** the games are the same; what moved is what reads Impact (a player signed from there carries those games). Kept again; 14 messages of about 5,800 differ in the four runs.
+
+**Checks:** new check-indie-league (18), a new league through camp and six weeks: spring lines only in spring; off on Mondays, six games a week; most games for a hitter; a starter's turn; no reliever two days running; the level; the spread; players let go play there after their last club game, with their club line apart; Impact for the unsigned; the season's end. New test-indie-ui (8): the row, the card, the career table.
+
+**App:** `tfo-v2-r361`.

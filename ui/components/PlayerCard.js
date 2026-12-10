@@ -23,6 +23,7 @@
  *   openPlayerCard(playerId, state);
  */
 
+import { indieLine, playedIn } from '../../engine/IndieLeague.js';   // r361 §122.262
 import { seasonName, seasonShort, leagueSeason, seasonOfYear, seasonOfEntry } from '../../engine/Seasons.js';   // r342 §122.243 the league's count
 import { knownRetiring } from '../../engine/Retirement.js';   // r222 §122.101
 import { statusOf } from '../../engine/PlayerStatus.js';   // r253 §122.132
@@ -296,7 +297,7 @@ function _renderCareer(player, isPitcher) {
   const f3 = (x) => x.toFixed(3).replace(/^0/, '');
   const ipText = (ip) => `${Math.floor(ip + 1e-6)}.${Math.round(((ip + 1e-6) % 1) * 3)}`;
   const tot = {};
-  for (const e of log) for (const [k, v] of Object.entries(e.stats)) if (typeof v === 'number') tot[k] = (tot[k] || 0) + v;
+  for (const e of log) if (!e.ind) for (const [k, v] of Object.entries(e.stats)) if (typeof v === 'number') tot[k] = (tot[k] || 0) + v;   // (r361 the league's seasons: not the independent league's)
   const head = isPitcher ? ['Season', 'G', 'IP', 'W-L', 'ERA', 'K', 'SV'] : ['Season', 'G', 'AB', 'AVG', 'HR', 'RBI', 'SB', 'OPS'];   // (r342 §122.243 the league's count)
   const row = (label, st) => {
     if (isPitcher) {
@@ -307,17 +308,19 @@ function _renderCareer(player, isPitcher) {
     const ops = st.ab ? f3(((st.h || 0) + (st.bb || 0) + (st.hbp || 0)) / Math.max(1, pa) + (st.tb || 0) / st.ab) : '—';
     return [label, st.g || 0, st.ab || 0, st.ab ? f3((st.h || 0) / st.ab) : '—', st.hr || 0, st.rbi || 0, st.sb || 0, ops];
   };
-  const rows = [...log].reverse().map(e => row(`S${seasonOfEntry(StateManager.get(), e) ?? '—'}`, e.stats));
+  const rows = [...log].reverse().map(e => row(`S${seasonOfEntry(StateManager.get(), e) ?? '—'}${e.ind ? ' Ind.' : ''}`, e.stats));   // r361 §122.262 a season in the independent league
+  const lgSeasons = log.filter(e => !e.ind).length;
   const cells = (xs, cls = '') => `<tr class="${cls}">${xs.map(x => `<td>${_escape(String(x))}</td>`).join('')}</tr>`;
   return `
     <div class="pc-section">
-      <div class="pc-section-label">Career · ${log.length} season${log.length === 1 ? '' : 's'}</div>
+      <div class="pc-section-label">Career · ${lgSeasons} season${lgSeasons === 1 ? '' : 's'}</div>
       <div class="pc-career-wrap">
         <table class="pc-career">
           <thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
           <tbody>${rows.map(r => cells(r)).join('')}${cells(row('Total', tot), 'pc-career-tot')}</tbody>
         </table>
       </div>
+      ${log.some(e => e.ind) ? `<div class="pc-origin-note">Ind.: a season in the independent league (not in the total).</div>` : ''}
       ${note ? `<div class="pc-origin-note">${_escape(note)}</div>` : ''}
     </div>`;
 }
@@ -491,14 +494,21 @@ function _renderStats(player, isPitcher, state) {
   const springBadge = inSpring
     ? `<span style="display:inline-block;margin-left:8px;padding:2px 7px;border-radius:5px;background:#F5A524;color:#1a1a1a;font-size:9px;font-weight:800;letter-spacing:1px;vertical-align:middle;">SPRING TRAINING</span>`
     : '';
+  // r361 §122.262 the independent league: where the unsigned play (and a player let go goes on playing), its own block
+  const ind = indieLine(player, inSpring ? 'spring' : 'season');
+  const indBlock = playedIn(ind) ? _statsBlock(ind, isPitcher, `Independent League${inSpring ? ' · Spring' : ''}`, '') : '';
+  const own = (s.g || 0) > 0 || (s.ab || 0) > 0 || (s.ip || 0) > 0;
+  return (own || !indBlock ? _statsBlock(s, isPitcher, label, springBadge) : '') + indBlock;
+}
 
+function _statsBlock(s, isPitcher, label, badge) {
   if (isPitcher) {
     const era  = s.ip ? ((s.er||0) / s.ip * 9).toFixed(2) : '—';
     const whip = s.ip ? (((s.h_allowed||0) + (s.bb||0)) / s.ip).toFixed(2) : '—';
-    const ip   = s.ip ? `${Math.floor(s.ip)}.${Math.round((s.ip % 1) * 3)}` : '—';
+    const ip   = s.ip ? `${Math.floor(s.ip + 1e-6)}.${Math.round(((s.ip + 1e-6) % 1) * 3)}` : '—';
     return `
       <div class="pc-section">
-        <div class="pc-section-label">${label}${springBadge}</div>
+        <div class="pc-section-label">${label}${badge}</div>
         <div class="pc-stats-grid">
           ${_statCell('ERA', era)}
           ${_statCell('WHIP', whip)}
@@ -515,7 +525,7 @@ function _renderStats(player, isPitcher, state) {
   const ops = s.ab ? _calcOPS(s) : '---';
   return `
     <div class="pc-section">
-      <div class="pc-section-label">${label}${springBadge}</div>
+      <div class="pc-section-label">${label}${badge}</div>
       <div class="pc-stats-grid">
         ${_statCell('AVG', avg)}
         ${_statCell('OPS', ops)}

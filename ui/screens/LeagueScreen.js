@@ -25,7 +25,7 @@ import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
 import * as StateManager from '../../store/StateManager.js';
 import { getImpLeaderboard, lastSeasonIMP, impOfStats } from '../../engine/IMPEngine.js';
-import { statSources, statsFor, validSource } from '../../engine/StatYears.js';   // r339 §122.240
+import { statSources, statsFor, validSource, listLine } from '../../engine/StatYears.js';   // r339 §122.240
 import { openSignSheet } from '../components/SignSheet.js';
 import {
   formatRecord, formatGB, formatOVR,
@@ -584,6 +584,7 @@ function _renderPlayers(state) {
     const dtd = p.injury?.status === 'dtd' ? ' · <span class="lp-dtd">DTD</span>' : _ilEligible(p) ? ' · <span class="lp-il">IL</span>' : '';
     // §122.9 a player with nothing this season (a free agent, spring): last season's line, marked.
     const shown = _shownFor(p, src);
+    const tAbbr = shown.ind ? `${teamAbbr}, Ind.` : teamAbbr;   // r361 §122.262 the line is the independent league's (or partly)
     const statVals = statCols.map(c => {
       if (c.key === 'add') {
         const label = p.onWaivers ? (p._userClaim ? 'Claimed' : 'Claim') : p.group === 'freeAgent' ? 'Add' : '';
@@ -608,7 +609,7 @@ function _renderPlayers(state) {
         <div class="lp-td-name">
           <div class="lp-name-block">
             <div class="lp-name-line">${isStarred(state, p.id) ? _STAR : ''}${_escape(p.name)}${p.onWaivers ? ` <span class="lp-wv-left" title="Time left on waivers">${_waiverLeft(p)}</span>` : ''}${p.group === 'freeAgent' && FaWatch.isWatched(state, p.id, Date.now()) ? ' <span class="lp-wv-left">Watching</span>' : ''}</div>
-            <div class="lp-name-sub">${_escape(teamAbbr)} · ${posLabel(p)} · ${formatAge(p.dob, baseballYear(state))}${dtd}</div>
+            <div class="lp-name-sub">${_escape(tAbbr)} · ${posLabel(p)} · ${formatAge(p.dob, baseballYear(state))}${dtd}</div>
           </div>
           <div class="lp-ovr"><span class="rating-num ${_lpOvrClass(p.ovr)}">${formatOVR(p.ovr)}</span></div>
         </div>
@@ -654,12 +655,13 @@ function _statsShown(p) {
 
 /** r339 §122.240 a player with the chosen season's line (StatYears key). */
 function _shownFor(p, src) {
-  return { p: { ...p, stats: statsFor(p, src) }, year: null };
+  const L = listLine(p, src);   // r361 §122.262 an unsigned player: the independent league's games added in
+  return { p: { ...p, stats: L.stats }, year: null, ind: L.ind };
 }
 /** r339 §122.240 the chosen season's IMP: this season's from the running scores, any other from its line. */
 function _impFor(p, src, impScores) {
   if (src === 'season') return impScores[p.id]?.impS ?? impOfStats(p, p.stats);
-  return impOfStats(p, statsFor(p, src));
+  return impOfStats(p, listLine(p, src).stats);
 }
 
 /** §122.7 out long enough for the IL (not day-to-day). */
