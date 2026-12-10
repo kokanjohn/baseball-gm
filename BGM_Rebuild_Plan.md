@@ -19328,6 +19328,7 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 - New check-club-style (12): the rules; the styles spread; signings a week; hawks vs patient clubs; chasing numbers; no newcomer let go within two weeks; no player claimed back by a club that let them go; none claimed more than twice in eight weeks.
 - check-indie-league: a player signed from there and let go again has games there between club games, so the test is now never there and with a club the same day, and most let-go players playing there now.
 - sim-season prints a failing trade message whole with `FULL_BODY=1`.
+- check-lookahead: the new world had our first game stopped by the weather in its run (looked at 41 hours before, finished another day). The look-ahead's box is the first part; the kept box is the whole game. A suspended game now matches on its plays and the moment it stopped (`BOX_DIFF=1` prints where two boxes part).
 - New check-fa-report-numbers (10): none before the first spring day; spring; nine days in; six weeks in; the level; the lines; no gendered words.
 - The checks that touch the rules pass as they were: fa-watch, diamonds, compose-overlap, first-day, scouting-director, claim-lost, fa-heal, compose-replies.
 

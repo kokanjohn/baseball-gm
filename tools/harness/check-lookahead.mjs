@@ -82,7 +82,11 @@ for (let d = 0; d < DAYS; d++) {
   // The committed box is kept (plays are dropped at commit, §8.1): it must match in every mode;
   // the plays must match wherever the real run showed them before the commit.
   const boxSame = !!L.boxScore && JSON.stringify(L.boxScore) === JSON.stringify(gEnd?.boxScore);
-  const same = boxSame && (!real || (look.length === real.length && look.every((s, i) => s === real[i])));
+  const playsSame = !real || (look.length === real.length && look.every((s, i) => s === real[i]));
+  // r362 a game stopped by the weather and finished another day: the look-ahead sees its first part (and the
+  // suspension); the kept box is the whole game. The plays and the moment it stopped must match.
+  const suspendedBoth = !!L.suspended && !!real && playsSame && gEnd?.suspension?.atMs === L.suspended.atMs;
+  const same = (boxSame || suspendedBoth) && playsSame;
   // No game at all: both must be the same postponement, called at the same moment.
   const postponedBoth = (!L.plays.length && !real && L.wx?.outcome === gEnd?.wx?.outcome && L.wx?.decidedAt === gEnd?.wx?.decidedAt
     && (gEnd?.status === GAME_STATUS.POSTPONED || gEnd?.cancelled))
@@ -96,6 +100,7 @@ for (let d = 0; d < DAYS; d++) {
     const i = real ? look.findIndex((s, k) => s !== real[k]) : -1;
     bad.push(note);
     console.log(`  ✗ ${note} · box ${boxSame ? 'same' : 'differs'} · look-ahead ${look.length} plays, real ${real?.length ?? 'not seen'}${i >= 0 ? ` · first difference at play ${i}:\n      look: ${look[i]}\n      real: ${real[i]}` : ''}`);
+    if (!boxSame && process.env.BOX_DIFF) { const a = JSON.stringify(L.boxScore), b = JSON.stringify(gEnd?.boxScore); let k = 0; while (k < a.length && a[k] === b?.[k]) k++; console.log("      box look:", a.slice(Math.max(0, k - 300), k + 200)); console.log("      box real:", (b || "").slice(Math.max(0, k - 300), k + 200)); }
   }
 }
 
