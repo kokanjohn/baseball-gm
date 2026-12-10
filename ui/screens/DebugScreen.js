@@ -48,6 +48,7 @@ export function openDebug() {
 
   overlay.classList.add('open');
   _render(overlay);
+  for (const el of [overlay, ...overlay.querySelectorAll('*')]) if (el.scrollTop) el.scrollTop = 0;   // r358 §122.259 at the top, as Settings
 
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) overlay.classList.remove('open');

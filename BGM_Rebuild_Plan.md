@@ -19189,3 +19189,30 @@ A version marked for the situation (`when: { phase | stretch | travel }`), or a 
 - Screen tests: 75 of 75.
 
 **App:** `tfo-v2-r357`.
+
+---
+
+## §122.259 — r358: Settings opens at the top (the user's ask, Dec 10)
+
+**Ask (the user):** Settings should go back to the top when it's closed and opened again.
+
+**Why:** the Settings sheet is one element in the page, hidden when closed (`display: none`). Its scrolling list kept its place.
+
+**Checked the others** (each opened, scrolled, closed, opened again):
+- the developer menu kept its place too (its overlay is reused, and is the scroller);
+- the player card (reused, its content redrawn) and the Franchise Story (redrawn) already started at the top;
+- every other sheet is built fresh each time.
+
+**Change:**
+- Settings: on opening, every scrolled element in it goes back to the top. This has to happen after it's shown, since a hidden element can't be scrolled.
+- The developer menu does the same.
+
+**Checks:** test-settings-scroll-ui (new, 5): Settings closed by the × and by a tap outside, the developer menu, and the player card each reopen at the top.
+
+**Results:**
+- All 135 `check-*.mjs` pass; check-weather-story's timing line missed under load and passed alone.
+- The records match.
+- The season harness: 3,834 of 3,834.
+- Screen tests: 76 of 76.
+
+**App:** `tfo-v2-r358`.

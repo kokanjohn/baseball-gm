@@ -37,7 +37,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r357';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r358';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -450,6 +450,8 @@ function _wireShell() {
   if (gearBtn && settingsModal) {
     gearBtn.addEventListener('click', () => {
       settingsModal.classList.add('open');
+      // r358 §122.259 (the user's ask) it opens at the top, not where it was left (once shown: a hidden one can't be scrolled)
+      for (const el of [settingsModal, ...settingsModal.querySelectorAll('*')]) if (el.scrollTop) el.scrollTop = 0;
       // Re-populate swatches with current colors every time settings opens
       _refreshSettingsSwatches();
     });
