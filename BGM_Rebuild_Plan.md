@@ -19452,3 +19452,49 @@ A roster carries 14 hitters, so only five can come in: early in camp the regular
 - The records changed only in those messages' words, and were kept again.
 
 **App:** `tfo-v2-r366`.
+
+---
+
+## §122.268 — r367: after the game — what happened in it, the next morning (the GM's ask, Dec 10)
+
+**Asked:** how many messages come after a game because of something in it (the weather, the stats, the plays)? It should rarely be quiet after a home game. Measured first, over two new seasons' first 60 days (104 games):
+- after 21% of the games, nothing at all came by the next morning;
+- after 54% of the home games (64% on the road), nothing tied to that game came;
+- what did come was mostly routine (rest asks, roster advice, the day's field report).
+Proposed nine; the GM took all nine.
+
+**The messages** (new `data/cards-aftergame.js`; `engine/AfterGame.js` finds each in our last game's box score, weather and crowd; every one optional, as the around set's: in Important only the staff answer them):
+
+| Message | When | From | The GM's call |
+|---|---|---|---|
+| ag_big_night | one of ours: two homers, four hits, three hits and a homer, five RBI; nine strikeouts, seven scoreless innings, a shutout | Marketing | a limited shirt for the night (money: the print run, sales) |
+| ag_first | a debut, a first hit, homer, win or save (the league's games; spring and the off-screen games don't count) | Fan Relations | mark it at the next home game (fans) |
+| ag_late_finish | a home game's last out past 11:30 p.m. (extra innings, a delay) | Stadium Ops. | standing orders for late nights the rest of the season: garages staffed, stands open (money); once set, no more this season |
+| ag_rain_check | a rain delay of 45 minutes or more at home | Ticket Office | vouchers for those who left (money, fans) |
+| ag_foul_ball | a fan hurt by a foul ball at our park (one home game in twenty, by the game's own dice) | Guest Services | a gesture (fans; owner trust if not) |
+| ag_hbp | one of ours hit twice or more by the same club in a series | PR | a comment on the record: the players' morale up, rapport with that club down 3 |
+| ag_torched | a player of theirs: as a big night | Scouting | on the trade desk's list (deal) |
+| ag_errors | three errors or more by us | Bench coach | the main field early for infield work, the weakest glove first (ballpark: the crew's overtime; a glove plan for the player) |
+| ag_crowd_record | our biggest crowd of the season (after five home games), or the first sellout | Concessions | carts and cashiers for big nights (ballpark) |
+
+**Wording:** three were rewritten after the duplicate check read them as old messages. The big night as PR's media requests read 74% like ag_media_win; it's Marketing's shirt now. The late finish named the trains, like the city's city_late_trains; it's the garages and stands now. The crowd record's thank-you or price was mon_packed_thanks and ag_crowd_hot; it's the stands that couldn't keep up now.
+
+**Their own lane** (`Compose.deliverAfterGame`, called after each of our games but spring's):
+- **Timing:** the next morning from 9:00, an hour or so apart; at most two a night (`AFTER.perNight`), the most timely first.
+- **Limits:** each kind within its budget for the part of the year (`AROUND.budget`) and its gap (`AFTER.gapDays`), recorded in the around log, never twice for one thing (a key a game, a player, a series).
+- **Why a lane:** in the shared day plan they lost out to the day's other messages (three in thirty days).
+- **The answers' new actions:** club_rapport_down, glove_work, late_orders; scout_stay is reused.
+
+**After** (the same two seasons):
+- nothing at all after 18% of home games (from 21%);
+- nothing from the game after 44% of home games (from 54%) and 45% on the road (from 64%);
+- 0.9 game-tied messages a home game (from 0.68), about 1.0 on the road.
+- The most common: big nights (19), torched (11), errors, rain checks; firsts, the crowd, a late finish, a hit batter now and then.
+
+**Checks:**
+- New check-after-game (26): each finder on a game made to order, and not without the real thing; the words; the answers; two seasons (none in spring, never twice, at most two a night, after a good share of games a word).
+- duplicates, day-plan (Important only: the set the staff's), gm-line, message-parts, card-pools, varied-wording, field-messages, situations, callbacks and the look-ahead checks pass.
+- The season harness: 3,829 of 3,829.
+- The records kept again: contender 2,204 → 2,375, ember 1,080 → 1,137, hardcore 1,359 → 1,395, important 1,060 → 1,110.
+
+**App:** `tfo-v2-r367`.

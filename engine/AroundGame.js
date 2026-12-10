@@ -32,6 +32,7 @@
  * PURE: no StateManager.
  */
 import { AROUND, PHASE, PLAYER_GROUP } from '../data/constants.js';
+import { AFTER_POOL } from '../data/cards-aftergame.js';                             // r367 §122.268 (their own lane: Compose.deliverAfterGame)
 import { AROUND_POOL } from '../data/cards-around.js';
 import { CITY_POOL } from '../data/cards-city.js';                                  // r299 §122.187
 import { RIVAL_POOL } from '../data/cards-rivals.js';                               // r302 §122.193
@@ -74,7 +75,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  */
 const MERGED_IN = ['tier_media_feature'];
 /** The definitions, by id. */
-export const AROUND_DEFS = Object.freeze(Object.fromEntries([...AROUND_POOL, ...CITY_POOL, ...RIVAL_POOL.filter(d => d._around),
+export const AROUND_DEFS = Object.freeze(Object.fromEntries([...AROUND_POOL, ...AFTER_POOL, ...CITY_POOL, ...RIVAL_POOL.filter(d => d._around),
   ...DECISIONS_POOL.map(e => e?.card || e).filter(d => MERGED_IN.includes(d?.id))].map(d => [d.id, d])));
 /** The kinds a definition can come as (its own, and any angle's). */
 const kindsOf = (d) => [d._around, ...Object.values(d._angles || {}).map(a => a._around)].filter(Boolean);

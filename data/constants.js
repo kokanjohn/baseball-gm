@@ -1913,6 +1913,16 @@ export const AROUND = Object.freeze({
     // r328 §122.228 each department in the other half of the schedule
     gkAway:      Object.freeze({ spring: 0, season: 6, stretch: 2 }),   // the groundskeeper while we're on the road
     tcHome:      Object.freeze({ spring: 0, season: 6, stretch: 2 }),   // the Travel Coordinator during a homestand
+    // r367 §122.268 after the game (engine/AfterGame.js): what happened in our last game, the next morning
+    bigNight:    Object.freeze({ spring: 0, season: 24, stretch: 8 }),
+    firsts:      Object.freeze({ spring: 0, season: 10, stretch: 4 }),
+    lateFinish:  Object.freeze({ spring: 0, season: 3, stretch: 1 }),
+    rainCheck:   Object.freeze({ spring: 0, season: 4, stretch: 2 }),
+    foulBall:    Object.freeze({ spring: 0, season: 3, stretch: 1 }),
+    hbp:         Object.freeze({ spring: 0, season: 5, stretch: 2 }),
+    torched:     Object.freeze({ spring: 0, season: 16, stretch: 6 }),
+    errors:      Object.freeze({ spring: 0, season: 5, stretch: 2 }),
+    crowdRecord: Object.freeze({ spring: 0, season: 3, stretch: 1 }),
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,
@@ -2594,4 +2604,15 @@ export const PLAY_PLANS = Object.freeze({
   kidsMax: 3, kidsAge: 25, kidsOutInning: 6,
   parkWeight: 0.35, parkMinGain: 2,
   restOutInning: 6,
+});
+
+/**
+ * r367 §122.268 after the game (engine/AfterGame.js, data/cards-aftergame.js): a game counts the next morning for
+ * freshHours; at most perNight of these a night (the day plan's room permitting); each kind's gap (days); a late finish
+ * is past lateHour (local); a rain delay of delayMin minutes or more; a fan hit by a foul ball in foulChance of home
+ * games; errorsMin errors; a crowd record after recordAfter home games.
+ */
+export const AFTER = Object.freeze({
+  freshHours: 18, perNight: 2, lateHour: 23.5, delayMin: 45, foulChance: 0.05, errorsMin: 3, recordAfter: 5,
+  gapDays: Object.freeze({ bigNight: 1, firsts: 1, lateFinish: 10, rainCheck: 7, foulBall: 20, hbp: 10, torched: 2, errors: 10, crowdRecord: 20 }),
 });

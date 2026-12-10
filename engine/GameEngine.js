@@ -1165,6 +1165,8 @@ function _commitAt(gameIndex) {
   }
   // r222 §122.101 the plans to retire: one of ours tells the manager at their tell game.
   if (game.status !== GAME_STATUS.POSTPONED && !game.isPlayoff) CardEngine.deliverRetirePlans(endMs, buildCardContext());
+  // r367 §122.268 what happened in the game: a word or two the next morning (its own lane)
+  if (game.status !== GAME_STATUS.POSTPONED && !game.isSpring) CardEngine.deliverAfterGame(endMs, buildCardContext());
   // r220 §122.99 now and then, a word back about a decision the GM made (spring and the season).
   if (game.status !== GAME_STATUS.POSTPONED && !game.isPlayoff) CardEngine.deliverCallback(endMs, buildCardContext());
   // r221 §122.100 the story arcs: the next step of one running, or a new one when its situation is real.

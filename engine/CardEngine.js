@@ -44,7 +44,7 @@ export {
   setSeenMoments, seenMoments, deliverMomentCard, releaseDueCards, takeReleased, onRelease, getPushSchedule, gameReminders,
 } from './cards/FirstMoments.js';
 export {
-  deliverSeedTradeOffer, scheduleFirstDay, deliverEmergency, deliverDeadlineStep, deliverStretchStep, deliverWinterStep, deliverSituation, deliverRetirePlans, deliverCallback, advanceArcs, scheduleSpringGms, deliverSeedCards, deliverCardById, deliverComposeCard, pendingComposeReplies, inboxCounts, getInbox, markRead, getHistory, clearHistory, restoreHistory,
+  deliverSeedTradeOffer, scheduleFirstDay, deliverEmergency, deliverDeadlineStep, deliverStretchStep, deliverWinterStep, deliverSituation, deliverAfterGame, deliverRetirePlans, deliverCallback, advanceArcs, scheduleSpringGms, deliverSeedCards, deliverCardById, deliverComposeCard, pendingComposeReplies, inboxCounts, getInbox, markRead, getHistory, clearHistory, restoreHistory,
 } from './cards/Compose.js';
 export {
   resolveTokens, recentPoorCalls, profileWeightForChecks,

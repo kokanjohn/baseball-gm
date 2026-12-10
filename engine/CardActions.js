@@ -956,6 +956,10 @@ export const CARD_ACTIONS = Object.freeze({
   dl_room:       dlSet((dl, c, d) => { const k = c._dlMoneyK || 0; dl.room = k; if (d.userTeam.finances) d.userTeam.finances.payrollTarget = (d.userTeam.finances.payrollTarget || 0) + k; }),
   dl_shed:       dlSet((dl) => { dl.shed = true; }),
   st_push:       { feasible: () => true, apply(d) { d.stretch = { ...(d.stretch || {}), push: true }; return []; } },   // r216 §122.95 (r364: the rest watch stops asking: PlayPlans.pushing)
+  // r367 §122.268 after the game
+  club_rapport_down: { feasible: () => true, apply(d, c) { if (c._aroundClubId) adjustRapport(d, c._aroundClubId, -3); return []; } },
+  glove_work:    { feasible: () => true, apply(d, c, atMs) { const e = startPlan(d, c._aroundPlayerId, { gain: 1, focus: ['defense'], source: c.cardId }, atMs); return e ? [{ type: 'DEV_STARTED', playerId: c._aroundPlayerId }] : []; } },
+  late_orders:   { feasible: () => true, apply(d) { d.afterGame = { ...(d.afterGame || {}), lateOrders: d.seasonNum || 1 }; return []; } },
   lineup_kids:   { feasible: (st) => !!kidsPlan(st), apply: (d, c, atMs) => startKids(d, atMs) },        // r364 §122.265
   park_lineup:   { feasible: (st) => !!parkPlan(st), apply: (d, c, atMs) => parkLineup(d, atMs) },
   rest_rotation: { feasible: (st) => (st.userTeam?.lineupSlots || []).length > 0, apply: (d, c, atMs) => restRotation(d, atMs) },

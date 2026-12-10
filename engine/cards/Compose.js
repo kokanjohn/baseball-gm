@@ -17,7 +17,7 @@ import * as Retirement from '../Retirement.js';
 import { asResult } from '../Results.js';   // r329 §122.230
 import * as Callbacks from '../Callbacks.js';
 import * as Arcs from '../Arcs.js';
-import { PHASE, PLAYER_GROUP, LEAGUE_TRADES, COMPOSE_REPLY, COMPOSE_OVERLAP, STAFF_QUIET, CALLBACK, ARC, RETIRE_PLAN } from '../../data/constants.js';
+import { PHASE, PLAYER_GROUP, LEAGUE_TRADES, COMPOSE_REPLY, COMPOSE_OVERLAP, STAFF_QUIET, CALLBACK, ARC, RETIRE_PLAN, AROUND, AFTER } from '../../data/constants.js';
 import { formatK } from '../CardTokens.js';   // r330 §122.231
 import { generateCPUCashSale, tradeWindow, tradeBlockers, busyWithUs, adjustRapport, wouldStart, clubMode } from '../TradeEngine.js';
 import { selectCardVariant } from '../NarrativeEngine.js';
@@ -40,7 +40,8 @@ import { dice, diceId, diceSeed, eventRand } from '../Dice.js';
 import { _logDealt } from './CardLog.js';
 import { cityWinterCandidate } from '../City.js';
 import { recordHistory } from './RivalCards.js';   // r302 §122.193                       // r299 §122.187 the city in the winter
-import { aroundLog, noteAround, AROUND_DEFS } from '../AroundGame.js';
+import { aroundLog, noteAround, AROUND_DEFS, aroundSegment } from '../AroundGame.js';
+import { AFTER_FINDERS } from '../AfterGame.js';   // r367 §122.268
 import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
 import { releaseDueCards } from './FirstMoments.js';
 import { _uuid } from './Helpers.js';
@@ -399,6 +400,38 @@ export function deliverSituation(atMs, context = {}) {
     return card;
   }
   return null;
+}
+
+
+/**
+ * r367 §122.268 After one of our games (`atMs`, its final; the regular season and the postseason): what happened in it
+ * (AfterGame's finders), the next morning (9:00 on, an hour or so apart) — at most AFTER.perNight, most timely first,
+ * each kind within its budget for the part of the year and its gap (the around log). A lane of its own, apart from the
+ * day plan, so a night that called for a word gets it. Returns the cards parked.
+ */
+export function deliverAfterGame(atMs, context = {}) {
+  const st = StateManager.get();
+  if ([PHASE.SPRING_TRAINING, PHASE.OFFSEASON, PHASE.SEASON_SUMMARY, PHASE.SETUP].includes(st.phase)) return [];
+  const morning = new Date(atMs - 4 * 3_600_000); morning.setDate(morning.getDate() + 1); morning.setHours(9, 0, 0, 0);
+  const r = dice(diceSeed(st), 'after-game', atMs);
+  const log = aroundLog(st), segment = aroundSegment(st, context);
+  const cands = AFTER_FINDERS.map(f => f(st, context, atMs, log)).filter(Boolean)
+    .filter(c => (log.n[c.kind]?.[segment] || 0) < (AROUND.budget[c.kind]?.[segment] ?? 0))
+    .sort((a, b) => a.rank - b.rank);
+  const cards = [];
+  let at = morning.getTime() + Math.floor(r() * 60) * 60_000;
+  for (const c of cands) {
+    if (cards.length >= AFTER.perNight) break;
+    const def = AROUND_DEFS[c.id];
+    const inst = def && _createInstance(def, { ...context, ...(c.preset ? { _preset: c.preset } : {}), _facts: c.facts, _composeAt: at }, StateManager.get());
+    if (!inst || !cardFeasible(StateManager.get(), inst)) continue;
+    const card = _deliverAt({ ...inst, _rosterKey: `after:${c.key}`, _around: { kind: c.kind, key: c.key, also: c.also || [], segment }, _afterGame: true, ...(c.extra || {}) }, at);
+    if (!card) continue;
+    StateManager.mutate(s => noteAround(s, { ...c, segment }, at));
+    cards.push(card);
+    at += (45 + Math.floor(r() * 90)) * 60_000;
+  }
+  return cards;
 }
 
 
