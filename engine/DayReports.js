@@ -14,7 +14,8 @@
  *                                  the park rented out the day before: work on the infield; on the road, weather on a
  *                                  getaway day: the morning flight), else one suited to the day (the crew's lunch,
  *                                  walking the field; breakfast at the hotel, the per diem once a series, a late
- *                                  checkout on getaway day), not the same as last time.
+ *                                  checkout on getaway day; r356 a spring road day trip: breakfast before the bus,
+ *                                  food for the ride back), not the same as last time.
  *                                  → { key, label, costK, line } (`line`: the sender's offer, in the report)
  *   isLate(state, card, nowMs)     a home report still on its way past the 2-hour mark (Compose: "Where's the field
  *                                  report?")
@@ -26,6 +27,7 @@
  */
 import { DAY_REPORT as R } from '../data/constants.js';
 import { dice, diceSeed } from './Dice.js';
+import { gameDay, stretchWords } from './GameDay.js';   // r356 §122.257 the day's shape
 
 const H = 3_600_000, DAY = 86_400_000;
 const k = (n) => `$${n}K`;
@@ -63,15 +65,8 @@ export function isLate(state, card, nowMs) {
   return !!(d && V.lateMark && !d.update && !d.asked && card.deliverAtMs > nowMs && nowMs >= d.gameTime - V.lateMark * H && nowMs < d.gameTime);
 }
 
-/** Tomorrow's game is in another city (a getaway day). */
-function getaway(state, g) {
-  const s = ours(state), i = s.indexOf(g), n = s[i + 1];
-  if (!n || n.isSpring) return false;
-  const moving = n.opponentId !== g.opponentId || !!n.isHome !== !!g.isHome;
-  const d0 = new Date(g.gameTime); d0.setHours(0, 0, 0, 0);
-  const d1 = new Date(n.gameTime); d1.setHours(0, 0, 0, 0);
-  return moving && Math.round((d1 - d0) / DAY) === 1;
-}
+/** Tomorrow's game is in another city (a getaway day). r356 §122.257 GameDay says it (never in spring). */
+const getaway = (state, g) => !!gameDay(state, g)?.getaway;
 
 /** A pick from versions, by the report's own dice (`n` its slot). */
 const pick = (state, key, n, xs) => xs[Math.floor(rand(state, key, 'say', n) * xs.length) % xs.length];
@@ -117,18 +112,33 @@ export function reportOption(state, g, facts = {}) {
       line: pick(state, key, 'f', [`With the rain, we could be flying out at 2 or 3 in the morning. Another hotel night and a morning flight would be ${k(costK)}.`,
         `If the rain holds this one up, we'd land in the middle of the night. A hotel night and a morning flight instead: ${k(costK)}.`]) };
   }
+  // r356 §122.257 a spring road game is a bus day trip from our complex: no hotel, no series, no per diem for a stay
+  const gd = gameDay(state, g);
+  if (gd?.travel === 'bus') {
+    const spring = [
+      { key: 'breakfast', costK: R.breakfastK,
+        label: pick(state, key, 'sbl', [`Breakfast Before the Bus (${k(R.breakfastK)})`, `Cover Breakfast at the Complex (${k(R.breakfastK)})`]), line: null },
+      { key: 'busmeal', costK: R.busMealK,
+        label: pick(state, key, 'bml', [`Food for the Ride Back (${k(R.busMealK)})`, `A Real Spread on the Bus (${k(R.busMealK)})`]),
+        line: pick(state, key, 'bm', [`It's a long ride back after the game. ${k(R.busMealK)} would put a real meal on the bus instead of sandwiches.`,
+          `For ${k(R.busMealK)} the players get a proper meal for the ride home, not a cooler of sandwiches.`, null]) },
+    ];
+    return _rotate(state, key, spring, facts.lastKey);
+  }
+  const sw = stretchWords(gd);
   const day = [
     { key: 'breakfast', costK: R.breakfastK,
       label: pick(state, key, 'bl', [`Breakfast at the Hotel (${k(R.breakfastK)})`, `Cover the Team Breakfast (${k(R.breakfastK)})`]), line: null },
-    { key: 'perdiem', costK: R.perDiemK,
-      label: pick(state, key, 'pl', [`Raise the Per Diem This Series (${k(R.perDiemK)})`, `A Bigger Per Diem Here (${k(R.perDiemK)})`]),
-      line: pick(state, key, 'p', [`This is a pricey city. A bigger per diem for the series would be ${k(R.perDiemK)}, and the players notice.`,
-        `Meals here cost more than most stops. ${k(R.perDiemK)} would raise the per diem for the series.`, null]) },
+    // (the per diem is for a stay: a series or a round, never a lone game)
+    ...(gd?.stretch !== 'single' ? [{ key: 'perdiem', costK: R.perDiemK,
+      label: pick(state, key, 'pl', [`Raise the Per Diem ${sw.this.replace(/^this/, 'This').replace(/ (\w)/, (m, c) => ' ' + c.toUpperCase())} (${k(R.perDiemK)})`, `A Bigger Per Diem Here (${k(R.perDiemK)})`]),
+      line: pick(state, key, 'p', [`This is a pricey city. A bigger per diem ${sw.for} would be ${k(R.perDiemK)}, and the players notice.`,
+        `Meals here cost more than most stops. ${k(R.perDiemK)} would raise the per diem ${sw.for}.`, null]) }] : []),
     ...(getaway(state, g) ? [{ key: 'checkout', costK: R.checkoutK,
       label: pick(state, key, 'cl', [`Late Checkout for the Players (${k(R.checkoutK)})`, `Keep the Rooms Until the Bus (${k(R.checkoutK)})`]),
       line: pick(state, key, 'c', [`We leave town after the game. A late checkout keeps the players' rooms until the bus, for ${k(R.checkoutK)}.`,
         `It's getaway day. For ${k(R.checkoutK)} the hotel holds our rooms until the bus leaves, instead of everyone in the lobby by noon.`]) }] : []),
-  ].filter(o => !(o.key === 'perdiem' && facts.perDiemOffered));   // (once a series)
+  ].filter(o => !(o.key === 'perdiem' && facts.perDiemOffered));   // (once a series or a round)
   return _rotate(state, key, day, facts.lastKey);
 }
 

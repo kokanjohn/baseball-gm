@@ -183,7 +183,8 @@ const reportOption = {
       case 'walk': u.fieldWalk = { atMs }; return [];   // (the next extra crew costs less: WeatherCards.deliverFieldPrepCard)
       case 'flight': pay('A hotel night and a morning flight'); morale(R.flightMorale); return [];
       case 'breakfast': pay('Team breakfast on the road'); warmSender(d, { staff: 'travel' }, R.breakfastRel, R.treatCap); return [];
-      case 'perdiem': pay('A bigger per diem for the series'); morale(R.perDiemMorale); return [];
+      case 'perdiem': pay('A bigger per diem on the road'); morale(R.perDiemMorale); return [];
+      case 'busmeal': pay('A meal on the bus home'); morale(R.busMealMorale); return [];   // r356 §122.257
       case 'checkout': pay('A late checkout on getaway day'); morale(R.checkoutMorale); return [];
       default: return [];
     }

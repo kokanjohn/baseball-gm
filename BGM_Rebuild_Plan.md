@@ -19017,3 +19017,81 @@ Without the change the test fails: the win is red.
 - Screen tests: 75 of 75 (the new one included).
 
 **App:** `tfo-v2-r355`.
+
+---
+
+## §122.257 — r356: the shape of a game day, for every message (the user's report, Dec 9). Step 1 of 3.
+
+**Report (the user):** the Travel Coordinator's report before the first spring road game:
+- It said "After the game, home. Bags down in the lobby by 2:50 please." The line reads awkwardly, and the bags are no business of the GM's.
+- It offered to raise the per diem "this series", though a spring game is a one-off (series are the regular season's).
+- The user's ask: messages flexible and aware of the situation, at the base, for every message, not this one alone.
+
+**Why:**
+- The report had one template, the regular season's: buses from the hotel, a flight to the next city, the bags, a per diem for the series.
+- More broadly, no message knew the shape of the day it was sent on. Text already varied by the sender's history (`when:` on a message's versions) and by the club's situation (`_when`, Situation.js). Nothing said the time of year, whether our next game is a one-off, part of a series or a round, a bus trip or a flight, or a getaway day.
+- Each message guessed: three `gameWords`, two `seriesOpener`s, a private `getaway`.
+- The words that assume a part of the year come up often: "series" (~124 strings), "homestand" (~95), "tonight" (~84), "flight" (~76), "hotel" (~65), "road trip" (~46), "fly" (~43).
+
+**Decisions (the user):**
+1. Build all three layers:
+   - one description of the day;
+   - message conditions and tokens that read it;
+   - a check that composes every message in five situations and flags words that don't fit.
+   This release (step 1): the description, the conditions and tokens, and the travel report. Step 2: the check, and its first list. Step 3: the fixes the list calls for.
+2. The travel report keeps when we leave, the forecast, and the offer. "Where we go after" and the bags go.
+
+**Change:**
+- **engine/GameDay.js** (new, pure). `gameDay(state, g)`:
+  - `phase`: spring, season or postseason.
+  - `home`.
+  - `stretch`:
+    - 'single' for a one-off: every spring game, a lone makeup, the wild card's best of 1;
+    - 'series' for the season's two or more in a row;
+    - 'round' for a postseason series.
+    It reads the schedule's own `seriesGame` / `seriesLength`.
+  - `game` / `of` / `opener` / `finale`.
+  - `travel`: 'home', 'bus' (a spring road game: a day trip from our complex) or 'flight' (the season's and the postseason's road).
+  - `getaway`: never in spring.
+  - `doubleheader`, `dayGame`.
+
+  Also `stretchWords(day)` ('today' / 'this series' / 'this round', with 'the' and 'for' forms), `nextGameOf(state, atMs)`, and `phaseOf(state)` (spring, season incl. the break and the deadline, postseason, winter).
+- **MessageParts:** four new `when:` conditions on a version: `phase`, `stretch`, `travel`, `getaway`. They read the time of year and our next game's day (`h.phase`, `h.day`).
+- **CardTokens:** `{this_stretch}`, `{the_stretch}`, `{for_stretch}` from the next game.
+- **The Travel Coordinator's report** (ComposeReplies `tc_report`):
+  - spring road: "The bus to Tideland leaves the complex at 1:35" (2.5–3h before first pitch);
+  - the season's road: the buses from the hotel, as before;
+  - the forecast and the host club's word, as before;
+  - "where we go after" and the bags are gone;
+  - the city line ("Today in…") is gone too: the subject names the city.
+- **Its offers** (DayReports `reportOption`):
+  - a spring road day: breakfast before the bus, or a real meal on the bus home (new `busmeal`, $1K, morale +1, `DAY_REPORT.busMealK` / `busMealMorale`);
+  - the per diem only for a series or a round, worded for it ("Raise the Per Diem This Series / This Round");
+  - the getaway check is GameDay's;
+  - the replies don't assume a hotel ("Breakfast is on us").
+
+**Checks:** check-game-day (new, 17):
+- GameDay in spring (home, road), the season (opener, middle, every game's place, the road, a getaway day), the postseason and the wild card; the time of year;
+- the words and the tokens;
+- versions picked by `travel`, `stretch` and `phase`;
+- spring road reports: a bus from the complex, with no hotel, flight, series, lobby, bags, per diem, checkout, homestand or road trip;
+- season road reports: from the hotel, no bags;
+- the per diem only for a series, worded for it, and never for a lone road game.
+
+**Records kept again:**
+- the road reports' words;
+- the spring road offers (a meal on the bus raises morale where breakfast warmed the coordinator), and the snapshots and choices that follow from them.
+
+**Results:**
+- All 134 `check-*.mjs` pass (the new one included). The records match once kept.
+- The season harness, full season: 3,829 of 3,829.
+- Screen tests: 75 of 75.
+
+**App:** `tfo-v2-r356`.
+
+**Next (step 2, §122.258):** check-situation-words. Compose every message, every version, in five situations: a spring home game, a spring road game, a season series opener and getaway day, a postseason game, a winter day. Flag the words that don't fit:
+- spring: series, homestand, road trip, hotel, flight, standings, the race, pennant;
+- winter: tonight's game, the bus, first pitch;
+- and the like.
+
+A version marked for the situation (`when: { phase | stretch | travel }`), or a message only sent in it, passes. The first run is the list for step 3.

@@ -41,6 +41,7 @@ import { staffTone } from './Say.js';   // r306 §122.200
 import { dice, diceSeed } from './Dice.js';
 import { withHistory } from './MessageHistory.js';
 import { memoryOf } from './Memory.js';   // r298 §122.185
+import { gameDay, nextGameOf, phaseOf } from './GameDay.js';   // r356 §122.257
 
 const DAY = 86_400_000;
 
@@ -69,6 +70,11 @@ export const CONDITIONS = Object.freeze({
   angle:            "the message's angle, named by the situation it came from (`_angles`): 'owner', 'road', 'offday'…",
   // r306 §122.200 a staff sender's tone with the GM (Say.toneOf: 68 or more warm, 35 or less cool)
   tone:             "the sender's tone with the GM, for staff: 'warm', 'neutral' or 'cool' (or a list of them)",
+  // r356 §122.257 the shape of the day (GameDay): the time of year, and our next game's stretch, travel, getaway day
+  phase:            "the time of year: 'spring', 'season', 'postseason' or 'winter' (or a list of them)",
+  stretch:          "our next game: 'single' (a one-off, every spring game), 'series' or 'round' (or a list)",
+  travel:           "our next game: 'home', 'bus' (a spring road day trip) or 'flight' (the season's road) (or a list)",
+  getaway:          'our next game is the last in a city before the next is somewhere else the next day (true/false)',
 });
 
 /**
@@ -158,6 +164,10 @@ export function holds(when, h) {
       case 'partyKind': if (h.partyKind !== v) return false; break;
       case 'angle': if (!(Array.isArray(v) ? v : [v]).includes(h.angle ?? null)) return false; break;
       case 'tone': if (!(Array.isArray(v) ? v : [v]).includes(h.tone || 'neutral')) return false; break;
+      case 'phase': if (!(Array.isArray(v) ? v : [v]).includes(h.phase || 'winter')) return false; break;
+      case 'stretch': if (!(Array.isArray(v) ? v : [v]).includes(h.day?.stretch ?? null)) return false; break;
+      case 'travel': if (!(Array.isArray(v) ? v : [v]).includes(h.day?.travel ?? null)) return false; break;
+      case 'getaway': if (!!h.day?.getaway !== !!v) return false; break;
       case 'daysSinceAtLeast': if (h.daysSince != null && h.daysSince < v) return false; break;
       case 'daysSinceAtMost': if (h.daysSince == null || h.daysSince > v) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
@@ -241,6 +251,8 @@ export function compose(def, state, atMs, angle = null) {
   if (def.party) Object.assign(h, memoryOf(state, def.party, atMs));   // r298 §122.185 the party's standing
   h.angle = def._angle ?? null;
   h.tone = toneOfFrom(state, def.from);   // r306 §122.200
+  h.phase = phaseOf(state);   // r356 §122.257 the time of year, and the shape of our next game's day
+  h.day = gameDay(state, nextGameOf(state, atMs));
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;

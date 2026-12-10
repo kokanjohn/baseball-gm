@@ -47,6 +47,7 @@ import { cpuGmName } from './FirstDay.js';   // r217 §122.96
 import { seasonTotals } from './GMProfile.js';   // r219 §122.98
 import { opponentOf } from './Opponents.js';   // r282 §122.161
 import { partyName } from './Memory.js';   // r305 §122.198
+import { gameDay, stretchWords } from './GameDay.js';   // r356 §122.257
 
 // Matches any {token}. Digits are allowed (e.g. {sp2_items}, {bg11_team}).
 export const TOKEN_PATTERN = /\{([a-z0-9_]+)\}/gi;
@@ -146,6 +147,9 @@ export function buildTokenMap(cardDef, context, state) {
   const nextGame = ctx.nextGame || null;
   values.next_opponent    = nextGame?.opponent || 'the next opponent';
   values.road_trip_length = String(ctx.consecutiveRoadGames || 3);
+  // r356 §122.257 the day's stretch, in words that fit it: 'today' (a one-off: every spring game), 'this series', 'this round'
+  { const sw = stretchWords(gameDay(state, nextGame));
+    values.this_stretch = sw.this; values.the_stretch = sw.the; values.for_stretch = sw.for; }
   values.rival_team       = _teamName(_pick(teams)) || 'a rival club';
   values.bg11_team        = _teamName(_pick(teams)) || 'A division rival';
   values.next_home_opp    = _nextHomeOpponent(state) || values.next_opponent;

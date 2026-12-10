@@ -2004,6 +2004,7 @@ export const DAY_REPORT = Object.freeze({
   // on the road: the morning flight on a getaway day (a hotel night, by the traveling party), breakfast at the hotel
   // (the relationship), the per diem for the series (morale)
   flightK: [6, 10], breakfastK: 1, breakfastRel: 3, perDiemK: 3, perDiemMorale: 1, flightMorale: 1, checkoutK: 2, checkoutMorale: 1,
+  busMealK: 1, busMealMorale: 1,   // r356 §122.257 a spring road day trip: a real meal on the bus home (morale)
 });
 
 export const MESSAGE_MODES_SHOWN = Object.freeze(['important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered

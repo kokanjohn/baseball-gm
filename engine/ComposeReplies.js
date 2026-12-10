@@ -42,6 +42,7 @@ import { waiverEndsAt } from './FreeAgency.js';
 import { statusOf } from './PlayerStatus.js';
 import { withHistory } from './MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 import { rehabFits, rehabReport } from './Rehab.js';   // r305 §122.198
+import { gameDay } from './GameDay.js';   // r356 §122.257
 
 // ─────────────────────────────────────────────────────────────
 // SMALL WORDS
@@ -333,23 +334,24 @@ W.tc_report = (f, r, who, arg = {}) => {
   const out = [];
   const club = f.oppTeam(g.opponentId);
   const city = club?.city || (club?.name || g.opponent || '').split(' ').slice(0, -1).join(' ') || 'town';
-  const gw = gameWords(f, g);
-  out.push([`Today in ${city}: ${gw}.`, `The day in ${city}, ${gw}.`, `Here's the day: ${gw}.`, `The schedule for ${gw}.`][Math.floor(r() * 4)]);
-  const bus = g.gameTime - (3.5 + Math.floor(r() * 3) * 0.25) * MS_HOUR;
-  out.push([`The first bus leaves the hotel at ${f.clock(bus)}, the second an hour later.`, `Buses to the park at ${f.clock(bus)} and an hour after.`,
-            `We leave the hotel for the park at ${f.clock(bus)}; a second bus goes an hour later.`][Math.floor(r() * 3)]);
+  // r356 §122.257 (the user's report): the day's shape decides the words. A spring road game is a bus day trip from our
+  // complex (no hotel, no flight, no series); the season's road leaves from the hotel. What the GM needs: when we
+  // leave, the forecast, and the offer. (Where we go after, and the bags, were the coordinator's own business.)
+  const day = gameDay(f.state, g);
+  if (day?.travel === 'bus') {
+    const bus = g.gameTime - (2.5 + Math.floor(r() * 3) * 0.25) * MS_HOUR;
+    out.push([`The bus to ${city} leaves the complex at ${f.clock(bus)}.`, `We leave the complex for ${city} at ${f.clock(bus)}.`,
+              `The bus for ${city} goes at ${f.clock(bus)}.`][Math.floor(r() * 3)]);
+  } else {
+    const bus = g.gameTime - (3.5 + Math.floor(r() * 3) * 0.25) * MS_HOUR;
+    out.push([`The first bus leaves the hotel at ${f.clock(bus)}, the second an hour later.`, `Buses to the park at ${f.clock(bus)} and an hour after.`,
+              `We leave the hotel for the park at ${f.clock(bus)}; a second bus goes an hour later.`][Math.floor(r() * 3)]);
+  }
   const { fc, text } = forecastWords(f, g);
   if (fc) {
     const host = club?.name ? `the ${club.name}` : 'the home club';
     out.push(fc.chance >= 40 ? `The forecast at their park: ${text}. If it comes, whether and when we play is up to ${host}, and I'll pass along what they tell us.`
       : `The forecast at their park: ${text}.`);
-  }
-  const sched = (f.state.schedule || []).filter(x => Number.isFinite(x.gameTime) && !x.cancelled);
-  const n = sched[sched.indexOf(g) + 1];
-  if (n && (n.opponentId !== g.opponentId || !!n.isHome !== !!g.isHome)) {
-    const nt = f.oppTeam(n.opponentId), nc = nt?.city || (nt?.name || n.opponent || '').split(' ').slice(0, -1).join(' ') || null;
-    out.push(n.isHome ? [`We fly home after the game. Bags in the lobby by ${f.clock(bus - 30 * 60_000)}.`, `After the game, home. Bags down in the lobby by ${f.clock(bus - 30 * 60_000)}, please.`][Math.floor(r() * 2)]
-      : [`After the game we fly to ${nc || 'the next stop'}. Bags in the lobby by ${f.clock(bus - 30 * 60_000)}.`, `We leave for ${nc || 'the next stop'} after the game; bags in the lobby by ${f.clock(bus - 30 * 60_000)}.`][Math.floor(r() * 2)]);
   }
   for (const l of arg.lines || []) if (l?.text) out.push(l.text);
   if (arg.offer) out.push(arg.offer);

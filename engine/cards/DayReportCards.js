@@ -46,7 +46,7 @@ export function planDayReport(g) {
     cardId: S.cardId, tag: S.tag, sender: S.sender, avatar: S.avatar, type: 'normal',
     _rosterKey: key, _dayReport: { home, gameTime: first.gameTime, date: first.date, lines: [] },
     subject: home ? 'The field today' : 'Today on the road', preview: home ? 'The field report' : 'The day\'s schedule', body: '',
-    yesLabel: 'Thank You', noLabel: home ? 'Walk the Field With Them' : 'Breakfast at the Hotel', autoResolve: 'skip',
+    yesLabel: 'Thank You', noLabel: home ? 'Walk the Field With Them' : 'Cover Breakfast', autoResolve: 'skip',   // (r356 a placeholder: the written report names its offer)
     expiresAtMs: first.gameTime + V.expireH * H, _noRec: true, _gmReason: 'ballpark', _thanks: { staff: S.staff },
     _raw: { onYes: 'report_thanks', onNo: 'report_option' },
   }), Math.max(now, reportAt(state, first)));
@@ -70,8 +70,9 @@ const OPT_MSG = {
   lunch: ['Lunch is on us today. The crew says thanks.', 'Lunch is ordered for the crew.'],
   walk: ['We walked it together. A couple of spots to watch, written down.', 'A good walk: we know where to look next time.'],
   flight: ['A hotel night and a morning flight it is.', 'Morning flight. The players will sleep in a bed tonight.'],
-  breakfast: ['Breakfast is set for the morning.', 'Breakfast is on us at the hotel.'],
-  perdiem: ['The per diem is up for the series.', 'A bigger per diem for this stop. The players noticed.'],
+  breakfast: ['Breakfast is set for the morning.', 'Breakfast is on us.'],   // (r356 §122.257 spring has no hotel)
+  perdiem: ['The per diem is up for this stop.', 'A bigger per diem for this stop. The players noticed.'],
+  busmeal: ['A real meal on the bus home, set.', 'The ride back will be a good one.'],
   checkout: ['Late checkout, done. Rooms until the bus.', 'The hotel holds our rooms until we leave.'],
 };
 
