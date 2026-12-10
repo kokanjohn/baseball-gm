@@ -1,18 +1,19 @@
 /**
- * engine/IndieLeague.js — r361 §122.262 the independent league: where the players no club has keep playing, off-screen.
+ * engine/IndieLeague.js — r361 §122.262 where the players no club has keep playing, off-screen. r363 §122.264: never named
+ * anywhere the GM looks — their games are simply their games: their line is the season's line like anyone's.
  *
- * Every unsigned player (one never signed, or one a club let go) plays there in spring and through the regular season,
- * until a club signs them. Its games are final each night at INDIE.hour; it's off on Mondays. Not every player plays
- * every game: a hitter sits now and then; a starter takes every fifth game (each has a turn); a reliever works some
- * days, never two in a row. Each line is played from the player's true ratings and form (engine/Form.js) through the
- * game's own plate-appearance model, against a league a step below ours (INDIE.gap).
+ * Every unsigned player (one never signed, or one a club let go) plays in spring and through the regular season, until a
+ * club signs them. Its games are final each night at INDIE.hour, on the days our league plays (r363: a day most of our
+ * clubs have a game; its off days are ours). Not every player plays every game: a hitter sits now and then; a starter
+ * takes every fifth game (each has a turn); a reliever works some days, never two in a row. Each line is played from the
+ * player's true ratings and form (engine/Form.js) through the game's own plate-appearance model, against opposition
+ * most of the way (INDIE.level) from its own players' level up to ours: close to what they'd do against our league.
  *
- *   p.indStats       this season's line there (p.stats stays the league's: our club's and the other clubs')
- *   p.indSpringStats this spring's line there
- *   p._impGameLog    a regular-season game there is a game in the log ({ ind: true }), so Impact's 7/15/30-day windows
- *                    follow the player wherever they play
- *   p._indLastAt     a reliever's last outing there
- *   state.indie      { at: the last night played, year, games, springGames }
+ *   p.stats / p.springStats  the games go in the player's own season or spring line (r363: one line, wherever played)
+ *   p._impGameLog            a regular-season game is a game in the log ({ ind: true }, for the clubs' read of it), so
+ *                            Impact's 7/15/30-day windows follow the player wherever they play
+ *   p._indLastAt             a reliever's last outing
+ *   state.indie              { at: the last night played, year, games, springGames, meanOvr }
  *
  * The rolls: one stream per player and night (Dice), from the save's seed — nothing else's dice move.
  * PURE: takes the state (or a draft) and changes the draft it's given; no StateManager.
@@ -54,14 +55,6 @@ export function nextIndieNight(state, uptoMs) {
   if (t <= state.indie.at) { d.setDate(d.getDate() + 1); d.setHours(INDIE.hour, 0, 0, 0); t = d.getTime(); }
   return t <= uptoMs ? t : null;
 }
-
-/** A player's line there: 'season' or 'spring'. */
-export function indieLine(p, key = 'season') {
-  return (key === 'spring' ? p?.indSpringStats : p?.indStats) || null;
-}
-
-/** A line has games in it. */
-export const playedIn = (s) => (s?.g || 0) > 0;
 
 // ── One game ─────────────────────────────────────────────────
 
@@ -149,22 +142,24 @@ export function playIndieNight(draft, atMs) {
   const day = formDay(draft, atMs);
   if (!day) return { played: 0, games: 0 };
   if (ind.year !== day.year) { ind.year = day.year; ind.games = 0; ind.springGames = 0; }
-  if (ballDate(draft, atMs).getDay() === INDIE.offDay) return { played: 0, games: 0 };
+  _mergeOld(draft);   // (a save from r361–r362: the separate lines folded in)
+  const d = ballDate(draft, atMs);
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (!leagueDay(draft, date)) return { played: 0, games: 0 };
   const spring = draft.phase === PHASE.SPRING_TRAINING;
   const gameNo = spring ? (ind.springGames = (ind.springGames || 0) + 1) - 1 : (ind.games = (ind.games || 0) + 1) - 1;
   const N = leagueNorms([draft.userTeam, ...(draft.leagueTeams || [])].filter(Boolean), draft.players, { atMs }) || {};
-  // Its players face each other: the opposition is its own players' average. The rates are read against a level a
-  // share (INDIE.level) of the way from that average up to ours: 0 would make it a league like ours in its numbers;
-  // more, and its numbers run lower (the unsigned are a step down).
+  // The level they face: a share (INDIE.level) of the way from the unsigned's own average up to our league's. At 1 their
+  // numbers would be what they'd do against our clubs; at 0 a league of their own (numbers like ours, from weaker players).
   const pool = indiePlayers(draft), hitters = pool.filter(p => !isP(p)), arms = pool.filter(isP);
   const mean = (xs, k) => xs.length ? xs.reduce((a, p) => a + _eff(trueRatings(p)[k]), 0) / xs.length : (N[k] ?? 55);
-  const opp = { contact: mean(hitters, 'contact'), power: mean(hitters, 'power'), speed: mean(hitters, 'speed'), stuff: mean(arms, 'stuff'), control: mean(arms, 'control') };
-  const NI = Object.fromEntries(Object.entries(opp).map(([k, own]) => [k, own + ((N[k] ?? own) - own) * INDIE.level]));
+  const lift = (own, k) => own + ((N[k] ?? own) - own) * INDIE.level;
+  const opp = { contact: lift(mean(hitters, 'contact'), 'contact'), power: lift(mean(hitters, 'power'), 'power'), speed: lift(mean(hitters, 'speed'), 'speed'),
+                stuff: lift(mean(arms, 'stuff'), 'stuff'), control: lift(mean(arms, 'control'), 'control') };
+  const NI = opp;
   // r362 §122.263 its players' average rating, hitters and pitchers: a line there is read against its own level
   const avgOvr = (xs) => xs.length ? xs.reduce((a, p) => a + (p.ovr || 0), 0) / xs.length : null;
   ind.meanOvr = { h: avgOvr(hitters), p: avgOvr(arms) };
-  const d = ballDate(draft, atMs);
-  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   let played = 0;
   for (const p of indiePlayers(draft)) {
     const rand = dice(day.seed, 'indie', day.dayN, p.id);
@@ -172,13 +167,13 @@ export function playIndieNight(draft, atMs) {
     const line = isP(p) ? _pitcherGame(p, rand, NI, opp, spring, f.arm, gameNo, day.seed, atMs) : _hitterGame(p, rand, NI, opp, spring, f.bat);
     if (!line) continue;
     played++;
-    const key = spring ? 'indSpringStats' : 'indStats';
+    const key = spring ? 'springStats' : 'stats';   // r363 the player's own line
     p[key] = _add(p[key] || _freshStats(isP(p)), line);
     if (isP(p) && p.pos === 'RP') p._indLastAt = atMs;
     if (!spring) {
       const log = [...(p._impGameLog || []), { gameIndex: null, date, atMs, stats: _sparse(line), ind: true }];
       p._impGameLog = log.length > 45 ? log.slice(log.length - 45) : log;
-      const imp = computePlayerIMP({ ...p, stats: _add({ ...(p.stats || {}) }, p.indStats) }, null, atMs);
+      const imp = computePlayerIMP(p, null, atMs);
       if (imp) (draft.impScores || (draft.impScores = {}))[p.id] = { ...imp, updatedAtGame: null };
     }
   }
@@ -186,11 +181,34 @@ export function playIndieNight(draft, atMs) {
 }
 
 /**
- * The season's end (the rollover): a player's season there goes in their season log as its own line (`ind: true`, no
- * club), apart from the league's; the lines start again. Called for every player at the rollover.
+ * r363 §122.264 does the league play on this baseball date? When most of our clubs have a game (ours and the others'): its
+ * off days are our league's, so the unsigned's numbers move on the days everyone's do.
  */
-export function closeIndieSeason(p, { season, year }) {
-  const st = p.indStats;
-  if (playedIn(st)) p.seasonLog = [...(p.seasonLog || []), { season, year, teamId: null, ind: true, ovr: p.ovr, stats: { ...st }, postseason: null }];
-  delete p.indStats; delete p.indSpringStats; delete p._indLastAt;
+export function leagueDay(state, date) {
+  const clubs = new Set();
+  for (const g of state.leagueSchedule?.dayMap?.[date] || []) { if (g.isAllStar) continue; clubs.add(g.homeId); clubs.add(g.awayId); }
+  if ((state.schedule || []).some(g => g?.date === date && !g.isAllStar)) { clubs.add('user'); clubs.add('opp'); }
+  const all = (state.leagueTeams || []).length + 1;
+  return clubs.size * 2 >= all;
+}
+
+/** r363 a save from r361–r362 kept the games there apart (indStats, indSpringStats, ind season lines): fold them in, once. */
+function _mergeOld(draft) {
+  if (draft.indie?.merged) return;
+  for (const p of Object.values(draft.players || {})) {
+    if (!p) continue;
+    if (p.indStats) { p.stats = _add(p.stats || _freshStats(isP(p)), p.indStats); delete p.indStats; }
+    if (p.indSpringStats) { p.springStats = _add(p.springStats || _freshStats(isP(p)), p.indSpringStats); delete p.indSpringStats; }
+    if ((p.seasonLog || []).some(e => e?.ind)) {
+      const out = [];
+      for (const e of p.seasonLog) {
+        if (!e?.ind) { out.push(e); continue; }
+        const same = out.find(x => x && x.year === e.year && !x.ind) || null;
+        if (same) same.stats = _add({ ...(same.stats || {}) }, e.stats || {});
+        else { const { ind, ...rest } = e; out.push(rest); }
+      }
+      p.seasonLog = out;
+    }
+  }
+  draft.indie = { ...(draft.indie || {}), merged: true };
 }

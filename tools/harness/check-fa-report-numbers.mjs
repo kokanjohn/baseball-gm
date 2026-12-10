@@ -1,7 +1,7 @@
-// r363 §122.264 the scouting director's free-agent report reads the numbers: none before the first spring day is played
+// r362 §122.263 the scouting director's free-agent report reads the numbers: none before the first spring day is played
 // (the ratings and last year); then this spring's line (spring numbers, a small sample); in the season the season's
-// line, said where it came from (the independent league, a club and then there), how much to make of it (a small
-// sample, still early), the last couple of weeks when hot or cold, and the level there. A hot player can make the list.
+// line, how much to make of it (a small sample, still early), the last couple of weeks when hot or cold. r363 §122.264:
+// never where the games were played, and nothing about the level there.
 //   node tools/harness/check-fa-report-numbers.mjs
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
@@ -43,7 +43,6 @@ const springDays = [...new Set(S().schedule.filter(g => g.isSpring).map(g => g.g
 await liveUntil(springDays[4] + 6 * 3600_000);
 body = report();
 check('this spring\'s numbers, said as spring and a small sample', /This spring: /.test(body) && /(Spring numbers, and a small sample\.|It's spring, and a small sample\.)/.test(body), body.slice(0, 400));
-check('…from the independent league', /in the independent league\./.test(body));
 
 console.log('The season');
 const first = S().schedule.find(g => !g.isSpring).gameTime;
@@ -56,7 +55,8 @@ for (let i = 0; i < 4; i++) { bodies.push(report()); await liveUntil(clock.get()
 const all = bodies.join('\n');
 console.log(`    e.g. ${bodies[0].split('\n').find(l => NUM.test(l))?.slice(0, 300)}`);
 check('six weeks in: no small sample for a regular there (still early, or nothing)', bodies.some(b => /This season: [^\n]*(Still early\.|Still an early read\.)/.test(b) || (/This season: /.test(b) && !/small sample/i.test(b))));
-check('the level there is said (a step below ours)', /a step below ours/.test(all), all.slice(0, 300));
+// (a player's background, "out of independent ball", is their story before the league, and stays)
+check('never where the games were played, nor the level there', !/independent league|independent-league|step below|the level there/i.test(all + body));
 check('a hitter\'s line: average, homers, at-bats, OPS', /This season: \.\d{3} with \d+ homers? in \d+ at-bats?, an OPS of \.\d{3}/.test(all) || /This season: 1\.\d{3}/.test(all));
 check('a pitcher\'s line: ERA, innings, strikeouts, walks', /This season: a \d+\.\d{2} ERA in \d+(\.\d)? innings?, \d+ strikeouts? and \d+ walks?/.test(all), all.match(/This season: a [^\n]{0,80}/)?.[0]);
 check('no gendered words', !GEN.test(all));

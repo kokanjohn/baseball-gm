@@ -905,10 +905,10 @@ W.sc_prospect = (f, r, who) => {
 export const FA_REPORT_SIZE = 3;
 
 /**
- * r363 §122.264 the numbers in the free-agent report: once the first spring day is played (before it, the ratings and
- * last year are all there is). This spring's or this season's line, a club's games and the independent league's
- * together, said where they came from, with how much to make of it (a small sample; still early) and the last couple of
- * weeks when they run hot or cold. '' with nothing to say.
+ * r362 §122.263 the numbers in the free-agent report: once the first spring day is played (before it, the ratings and
+ * last year are all there is). This spring's or this season's line (r363 one line, wherever played, never said where),
+ * with how much to make of it (a small sample; still early) and the last couple of weeks when they run hot or cold.
+ * '' with nothing to say.
  */
 function _faNumbersOpen(st) {
   return st.phase !== PHASE.SPRING_TRAINING || firstSpringDayDone(st);
@@ -916,23 +916,19 @@ function _faNumbersOpen(st) {
 function _faNumbers(st, p, r) {
   if (!_faNumbersOpen(st)) return '';
   const spring = st.phase === PHASE.SPRING_TRAINING;
-  const club = (spring ? p.springStats : p.stats) || {}, ind = (spring ? p.indSpringStats : p.indStats) || {};
-  const sum = { ...club };
-  for (const [k, v] of Object.entries(ind)) if (typeof v === 'number') sum[k] = (sum[k] || 0) + v;
+  const sum = (spring ? p.springStats : p.stats) || {};
   const arm = ['SP', 'RP'].includes(p.pos);
   const n = arm ? (sum.ip || 0) : (sum.ab || 0) + (sum.bb || 0) + (sum.hbp || 0) + (sum.sf || 0);
   if (!(sum.g > 0) || n <= 0) return '';
-  const there = (ind.g || 0) > 0, withClub = (club.g || 0) > 0;
-  const where = there && !withClub ? ' in the independent league' : there ? ', with a club and then in the independent league' : '';
   const when = spring ? 'This spring' : 'This season';
   const pick = (xs) => xs[Math.floor(r() * xs.length)];
   let line;
   if (arm) {
     const outs = Math.round(n * 3), ip = `${Math.floor(outs / 3)}${outs % 3 ? `.${outs % 3}` : ''}`;
-    line = `${when}: a ${eraOf(sum.er || 0, sum.ip).toFixed(2)} ERA in ${ip} ${outs === 3 ? 'inning' : 'innings'}, ${plural(sum.k || 0, 'strikeout')} and ${plural(sum.bb || 0, 'walk')}${where}.`;
+    line = `${when}: a ${eraOf(sum.er || 0, sum.ip).toFixed(2)} ERA in ${ip} ${outs === 3 ? 'inning' : 'innings'}, ${plural(sum.k || 0, 'strikeout')} and ${plural(sum.bb || 0, 'walk')}.`;
   } else {
     const ab = sum.ab || 0, obp = ((sum.h || 0) + (sum.bb || 0) + (sum.hbp || 0)) / Math.max(1, n), slg = ab ? (sum.tb || 0) / ab : 0;
-    line = `${when}: ${fmtAvg(avgOf(sum.h || 0, ab))} with ${plural(sum.hr || 0, 'homer')} in ${plural(ab, 'at-bat')}, an OPS of ${fmtAvg(obp + slg)}${where}.`;
+    line = `${when}: ${fmtAvg(avgOf(sum.h || 0, ab))} with ${plural(sum.hr || 0, 'homer')} in ${plural(ab, 'at-bat')}, an OPS of ${fmtAvg(obp + slg)}.`;
   }
   const small = arm ? n < 12 : n < 50, early = arm ? n < 30 : n < 120;
   const sample = spring ? pick(['Spring numbers, and a small sample.', 'It\'s spring, and a small sample.'])
@@ -942,8 +938,7 @@ function _faNumbers(st, p, r) {
   const form = spring || small ? ''
     : turn >= 3 ? pick(['Hot over the last two weeks.', 'The last couple of weeks have been the best of it.'])
     : turn <= -3 ? pick(['Cooled off lately.', 'The last couple of weeks have been quieter.']) : '';
-  const level = there && !withClub && !small && !spring ? pick([`That's against independent-league ${arm ? 'hitters' : 'pitching'}, a step below ours.`, 'The level there is a step below ours.']) : '';
-  return [line, sample, form, level].filter(Boolean).join(' ');
+  return [line, sample, form].filter(Boolean).join(' ');
 }
 export function faLooks(state, atMs) {
   const week = (state.composeLog || []).filter(x => x.topicId === 'sc_free_agents' && x.atMs < atMs && atMs - x.atMs < 7 * MS_DAY);

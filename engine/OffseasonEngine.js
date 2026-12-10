@@ -28,7 +28,6 @@
  * GM's cards through the apply* functions here.
  */
 
-import { closeIndieSeason } from './IndieLeague.js';   // r361 §122.262
 import { dice, diceId, diceSeed, eventRand, inEvent } from './Dice.js';
 import { profile as gmProfile } from './GMProfile.js';   // r219 §122.98
 import {
@@ -529,7 +528,6 @@ function _archiveStats(draft) {
         stats: { ...st }, postseason: (ps.g || 0) > 0 ? { ...ps } : null,
       }];
     }
-    closeIndieSeason(p, { season, year });   // r361 §122.262 a season in the independent league, its own line
     p.stats           = _freshStats(pit);
     p.springStats     = _freshStats(pit);
     p.postseasonStats = _freshStats(pit);

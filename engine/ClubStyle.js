@@ -17,7 +17,7 @@
  *
  * PURE: no StateManager.
  */
-import { CLUB_STYLE, PLAYER_GROUP } from '../data/constants.js';
+import { CLUB_STYLE, PLAYER_GROUP, INDIE } from '../data/constants.js';
 import { cpuView } from './Diamonds.js';
 import { primaryPos } from './Positions.js';
 import { diceSeed, dice } from './Dice.js';
@@ -36,23 +36,24 @@ const _pa = (s) => (s.ab || 0) + (s.bb || 0) + (s.hbp || 0) + (s.sf || 0);
 const _n = (p, s) => isP(p) ? (s?.ip || 0) : _pa(s || {});
 
 /**
- * What Impact the rating predicts (CLUB_STYLE.expect: a straight line through the league's own players). Games in the
- * independent league are read against its own level (its players' average rating, state.indie.meanOvr): an average
- * player there is average there, which is well below average here.
+ * What Impact the rating predicts (CLUB_STYLE.expect: a straight line through the league's own players). The games an
+ * unsigned player plays off-screen (the log's `ind` games) face a level a little below ours (INDIE.level of the way up
+ * from the unsigned's own average, state.indie.meanOvr): read against that, by their share of the recent games.
  */
 function _expected(state, p) {
   const [mid, per] = isP(p) ? CLUB_STYLE.expectP : CLUB_STYLE.expectH;
   const here = ((p.ovr || 0) - mid) * per;
-  const indMid = state.indie?.meanOvr?.[isP(p) ? 'p' : 'h'];
-  const nInd = _n(p, p.indStats), nAll = _n(p, p.stats) + nInd;
-  if (!nInd || !Number.isFinite(indMid)) return here;
+  const own = state.indie?.meanOvr?.[isP(p) ? 'p' : 'h'];
+  const log = p._impGameLog || [], share = log.length ? log.filter(e => e.ind).length / log.length : 0;
+  if (!share || !Number.isFinite(own)) return here;
+  const indMid = own + (mid - own) * INDIE.level;
   const there = ((p.ovr || 0) - indMid) * per;
-  return here + (there - here) * (nInd / nAll);
+  return here + (there - here) * share;
 }
 
-/** The player's sample this season (club and independent league together): PA or IP. */
+/** The player's sample this season (wherever played): PA or IP. */
 function _sample(p) {
-  return _n(p, p.stats) + _n(p, p.indStats);
+  return _n(p, p.stats);
 }
 
 /**

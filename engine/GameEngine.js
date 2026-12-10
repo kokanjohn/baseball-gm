@@ -3413,7 +3413,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // §122.51 the grounds crew's word about our next home games' weather, each moment at its own time.
     const tellAt = _wxStoryNext(st, clockMs);
     const tell = tellAt != null ? { kind: 'wxtell', at: tellAt } : null;
-    // r361 §122.262 each night, the independent league's games (the unsigned keep playing)
+    // r361 §122.262 each night, the unsigned's games (they keep playing, off-screen; engine/IndieLeague.js)
     const indAt = nextIndieNight(st, clockMs);
     const indie = indAt != null ? { kind: 'indie', at: indAt } : null;
     // §122 each day, the CPU clubs look at the free agents.

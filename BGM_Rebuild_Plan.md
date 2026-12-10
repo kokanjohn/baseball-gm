@@ -19335,3 +19335,30 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 **The records:** kept again (the clubs sign different players, so the games and messages move): contender 2,276 → 2,343, ember 1,063 → 1,140, hardcore 1,384 → 1,338, important 1,065 → 1,042. The season harness: 3,831 of 3,831.
 
 **App:** `tfo-v2-r362`.
+
+---
+
+## §122.264 — r363: the unsigned's games are just their games (the GM's calls, Dec 10)
+
+**Asked:** don't fix the off day on Mondays (the GM would notice the numbers never move after a Monday); bring the unsigned's numbers closer to what they'd do against our league, because the GM *does* want them to be viable pickups; never say where those games are played: one line, wherever played, everywhere; take "independent" and "a step below ours" out of the scouting director's report. Assumed, and said: the league leaders stay the players on a club.
+
+**The days** (`IndieLeague.leagueDay`): they play on a baseball date when most of our clubs have a game that day (ours and the others'), so their off days are our league's. Six weeks of a new league: 36 nights in 48 days, the 12 off days on 6 different weekdays. `INDIE.offDay` is gone.
+
+**The level** (`INDIE.level` 0.8, a new meaning): the opposition they face is 80% of the way from the unsigned's own average up to our league's (at 1, exactly what they'd do against our clubs). It was 0: a league of their own, whose numbers looked like ours from much weaker players. Six weeks: the unsigned hit .182/.263/.249 as a group (most are weak: median OVR about 50) with a 6.7 ERA. By rating: OVR 55–62, .253 with a .671 OPS (the clubs' players of that rating: .597); OVR 48–54, a .521 OPS (the clubs': .574). The best regulars still hit .29–.33 in a hot stretch. `ClubStyle` reads those games against that level (`INDIE.level` of the way up from `state.indie.meanOvr`), by their share of the player's recent games.
+
+**One line, never named:**
+- Their games go into the player's own `p.stats` / `p.springStats`: the League list, the player card's ordinary Season Stats (or Spring Training Stats) block, the Team tables once signed, the season log at the rollover and the career total. `indStats`, `indSpringStats`, `StatYears.listLine`, the "FA, Ind." mark, the "Independent League" block, the career table's "Ind." rows and note, and `closeIndieSeason` are gone.
+- The game log keeps `ind: true` on those games, internally, for the clubs' read of them.
+- **The leaders:** the League's stat leaders and Impact leaders already read only players on a club (unchanged).
+- **The report** (`sc_free_agents`): the line, the sample and the last couple of weeks; never where the games were, never the level. A player's background ("Out of independent ball, so the ratings are mostly our scouts' estimate") is their story before the league, and stays.
+- **An old save** (r361–r362): its separate lines are folded into the player's own the first night (`state.indie.merged`).
+
+**Checks:**
+- check-indie-league (15), reworked: spring lines; nothing in the season's line in spring; our league's days and only then; no fixed off day; most games; a starter's turn; no reliever two days running; like for like with the clubs' players by rating; the spread; players let go, never the same day, one line; Impact; an old save folded in.
+- test-indie-ui (6): the row marked just "FA"; the ordinary Season Stats block; no "independent" or "Ind." anywhere.
+- check-fa-report-numbers (9): never where, nor the level.
+- club-style, stat-years, fa-watch and compose-replies pass.
+
+**The records:** kept again (contender 2,343 → 2,222, ember 1,140 → 1,087, hardcore 1,338 → 1,371, important 1,042 → 1,056).
+
+**App:** `tfo-v2-r363`.
