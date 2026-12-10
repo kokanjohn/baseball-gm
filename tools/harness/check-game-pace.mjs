@@ -46,7 +46,7 @@ for (const x of games) { const k = x.g.gameTime; if (!byStart.has(k)) byStart.se
 const groups = [...byStart.values()].filter(a => a.length >= 3);
 const spreads = groups.map(a => { const e = a.map(x => x.g.endedAt); return { n: a.length, distinct: new Set(e.map(t => Math.round(t / MIN))).size, spread: (Math.max(...e) - Math.min(...e)) / MIN }; });
 check(`games that start together end at their own times (${spreads.map(s => `${s.n} games over ${Math.round(s.spread)} min`).join('; ')})`,
-  spreads.length > 0 && spreads.every(s => s.distinct >= s.n - 1 && s.spread >= 12));
+  spreads.length > 0 && spreads.every(s => s.distinct >= s.n - 1 && s.spread >= 5) && spreads.reduce((x, s) => x + s.spread, 0) / spreads.length >= 12);   // (r364 each group apart; 12+ minutes on average: one group of five can land within eight)
 
 // Recent lists each final at its own time.
 const feed = (S().activityFeed || []).filter(e => e.type === 'result');

@@ -19399,6 +19399,10 @@ A roster carries 14 hitters, so only five can come in: early in camp the regular
 - New check-play-plans (18): spring by camp; a planned change in a game; the kids start and the regulars come in, the lineup back after, the GM's change kept; the park's bats for the series and back; the rest rotation; the last week's rest; pushing.
 - Away-days, card-pools, card-work, duplicates, gm-line, the lineup checks, rest-watch, road-sets, the spring checks, stretch-story, varied-wording, wear-today and field-messages pass.
 - The season harness: 3,836 of 3,836 (its compose timing line missed once under load and passed alone).
+- The new world (spring plays differently) moved three tests that leaned on the old one, loosened to what they mean:
+  - check-club-style: signings run above the pool's numbers (not a full point above), and a player claimed at most three times in eight weeks (two weeks a club);
+  - check-indie-league: compares a rating band only with five players and 500 at-bats on each side (three club hitters made one band);
+  - check-game-pace: games that start together end at least five minutes apart, and twelve on average (one group of five landed within eight).
 
 **The records:** kept again (spring games play differently).
 

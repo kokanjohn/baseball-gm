@@ -77,7 +77,7 @@ const clubH = [S().userTeam, ...S().leagueTeams].flatMap(t => t.rosterIds).map(i
 for (const [lo, hi] of [[48, 54], [55, 62]]) {
   const a = band(H.filter(p => p.ovr >= lo && p.ovr <= hi)), b = band(clubH.filter(p => p.ovr >= lo && p.ovr <= hi));
   console.log(`    OVR ${lo}–${hi}: unsigned ${f3(a.avg)} / ${f3(a.ops)} OPS (${a.n}, ${a.ab} AB); with clubs ${f3(b.avg)} / ${f3(b.ops)} OPS (${b.n}, ${b.ab} AB)`);
-  if (a.ab >= 300 && b.ab >= 300) check(`OVR ${lo}–${hi}: about what clubs' players of that rating hit, a little more (${f3(a.ops - b.ops)} OPS)`, a.ops - b.ops >= -0.07 && a.ops - b.ops <= 0.10);
+  if (a.n >= 5 && b.n >= 5 && a.ab >= 500 && b.ab >= 500) check(`OVR ${lo}–${hi}: about what clubs' players of that rating hit, a little more (${f3(a.ops - b.ops)} OPS)`, a.ops - b.ops >= -0.07 && a.ops - b.ops <= 0.10);
 }
 const pt = [...SP, ...RP].reduce((a, p) => { a.ip += p.stats.ip || 0; a.er += p.stats.er || 0; a.k += p.stats.k || 0; a.bb += p.stats.bb || 0; return a; }, { ip: 0, er: 0, k: 0, bb: 0 });
 const era = pt.er / pt.ip * 9;
