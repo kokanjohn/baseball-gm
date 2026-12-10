@@ -11,6 +11,7 @@
  *   → { sender, subject, body, memo }   (memo: what to remember of this reply)
  */
 
+import { metBefore } from './MessageParts.js';   // r366 §122.267
 import { statPoints } from './ClubStyle.js';   // r363 §122.264
 import { firstSpringDayDone } from './StatYears.js';   // r363
 import { supportPerson } from './SupportStaff.js';   // r336 §122.237
@@ -1970,9 +1971,8 @@ export function writeComposeReply(state, { topicId, channelId, atMs, subject = n
   const by = res.who || who;   // r212 §122.90 someone outside the club answering (another club's GM)
   // r238 §122.117 the scouting director's first word to this GM (the GM wrote first): who they are, before the answer.
   // (Their first-day introduction isn't sent once the GM has asked them for the free agents.)
-  const first = channelId === 'scouting' && !res.who && who.name
-    && !withHistory(state).some(c => c.cardId === 'fd_scout_market')   // (the introduction itself; Scouting's read on a trade isn't one)
-    && !(state.composeLog || []).some(x => x.channelId === 'scouting' && x.atMs < atMs);
+  // (r366 §122.267 only if the GM hasn't heard from scouting at all: a trade read, a tip, the first-day note)
+  const first = channelId === 'scouting' && !res.who && who.name && !metBefore(state, 'scouting', atMs);
   const open = by.noOpen ? null : first ? `I run our scouting, and I'm looking forward to working with you. Here's what you asked for.`
     : _open(by.rel, r, res.topic || TOPIC_LABELS[topicId] || 'that');
   const body = [open, ...paras, _sign(by)].filter(Boolean).join('\n\n');

@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { metBefore } from '../MessageParts.js';   // r366 §122.267
 import { managerRead, leagueRead } from '../GmMeetings.js';   // r338 §122.239
 import * as StateManager from '../../store/StateManager.js';
 import { PERSONAL_LEAVE_POOL, DECISIONS_POOL, FOLLOWUP_POOL, PREGAME_POOL, PREGAME30_POOL, INGAME_POOL, BETWEEN_GAMES_POOL, COMPOSE_RESPONSE_POOL } from '../../data/cards-pool.js';
@@ -190,8 +191,9 @@ export function scheduleFirstDay(context) {
   const core = CORE_SLOTS.slice(0, plan.core).map(slot => pick(FIRST_DAY_CORE[slot].filter(c => !c._retired)));   // r318 never a retired one
   const second = [...FIRST_DAY_SECONDARY].filter(c => !c._retired).map(c => ({ c, k: r() })).sort((a, b) => a.k - b.k).map(o => o.c);
   // Other GMs: three clubs (not one already on the phone with us).
-  const busy = new Set((st.inbox || []).map(c => c.sender || ''));
-  const clubs = (st.leagueTeams || []).filter(t => ![...busy].some(s => s.includes(t.name)))
+  // (r366 §122.267 nor one we've heard from at all: a hello is a first contact)
+  const busy = new Set([...withHistory(st), ...(st.scheduledCards || [])].map(c => c.sender || ''));
+  const clubs = (st.leagueTeams || []).filter(t => ![...busy].some(s => s.includes(t.name)) && !metBefore(st, `club:${t.id}`, now + 7 * 86_400_000))
     .map(t => ({ t, k: r() })).sort((a, b) => a.k - b.k).map(o => o.t).slice(0, FIRST_DAY.gmHellos);
   const hellos = [...GM_HELLOS].map(c => ({ c, k: r() })).sort((a, b) => a.k - b.k).map(o => o.c);
   const hello = (t, def) => _gmHelloDef(st, t, def);
@@ -206,7 +208,7 @@ export function scheduleFirstDay(context) {
   plan.times.forEach((at, ix) => {
     const def = slots.get(ix) || fill[f++];
     if (!def) return;
-    const inst = _createInstance(def, context || {}, StateManager.get());
+    const inst = _createInstance(def, { ...(context || {}), _composeAt: at }, StateManager.get());   // r366 §122.267 as of when it lands
     if (!inst) return;
     // r233 §122.112 a message about the first game is due before its first pitch (not in two games)
     if (def._beforeFirstGame) { inst.expiresAt = null; inst.expiresAtMs = first.gameTime - 10 * 60_000; }
@@ -604,7 +606,7 @@ export function scheduleSpringGms(atMs = clockNow(), context = {}) {
   const parked = [];
   who.forEach(({ t, def, kind }, i) => {
     const d = _gmHelloDef(st, t, def);
-    const inst = _createInstance(d, context || {}, StateManager.get());
+    const inst = Number.isFinite(times[i]) ? _createInstance(d, { ...(context || {}), _composeAt: times[i] }, StateManager.get()) : null;   // r366
     if (!inst || !Number.isFinite(times[i])) return;
     const card = _deliverAt({ ...inst, _gmTeamId: t.id, _gmSeason: season, _gmKind: kind, _rosterKey: `gmhello:${season}:${t.id}` }, times[i]);
     if (card) parked.push(card);

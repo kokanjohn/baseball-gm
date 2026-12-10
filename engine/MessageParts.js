@@ -62,6 +62,9 @@ export const CONDITIONS = Object.freeze({
   seasonAtMost:     '…at most',
   daysSinceAtLeast: 'days since their last message, at least',
   daysSinceAtMost:  '…at most',
+  // r366 §122.267 first contact: the GM has heard from this office before (any message from it, the person's or the
+  // department's, one still on its way that lands first, or a Compose reply) — an introduction only when not
+  met:              'the GM has heard from this office before (true), or not (false): an introduction only when not',
   // r298 §122.185 memory: a message that names its party (`party`) reads the club's standing with it
   standing:         "the standing with the message's party: 'warm', 'neutral', 'cool' or 'sour' (or a list of them)",
   recall:           'a moment with the party fits the standing (true), so a version may call back to it ({party_moment})',
@@ -175,10 +178,43 @@ export function holds(when, h) {
       case 'legOut': if (!(Array.isArray(v) ? v : [v]).includes(h.day?.legOut?.by ?? null)) return false; break;
       case 'daysSinceAtLeast': if (h.daysSince != null && h.daysSince < v) return false; break;
       case 'daysSinceAtMost': if (h.daysSince == null || h.daysSince > v) return false; break;
+      case 'met': if (!!h.met !== !!v) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
     }
   }
   return true;
+}
+
+/**
+ * r366 §122.267 the office a message comes from: one key for a person and their department (the scouting director and
+ * Scouting are one office), and for a message with no `from` (written in code), its sender. An other club's GM: club:<id>.
+ */
+const OFFICE_ALIAS = Object.freeze({ 'staff:scoutingDirector': 'scouting', 'dept:scouting': 'scouting' });
+const SENDER_OFFICES = Object.freeze([
+  [/Scouting/i, 'scouting'], [/Trainer|training room/i, 'trainers'], [/Physician/i, 'physician'], [/\(Manager\)|^Manager\b/, 'manager'],
+  [/Pitching Coach/i, 'pitchingCoach'], [/Hitting Coach/i, 'hittingCoach'], [/Bench Coach/i, 'benchCoach'], [/\bOwner\b/, 'owner'],
+  [/Ticket Office/i, 'ticket_office'], [/Finance/i, 'finance'], [/Equipment/i, 'equipment'], [/Grounds/i, 'grounds'], [/Travel/i, 'travel'],
+]);
+export function officeOf(c) {
+  const f = c?._from ?? c?.from;
+  if (typeof f === 'string' && f && f !== 'party:other_gms') {
+    if (f.startsWith('gm:')) return `club:${f.slice(3)}`;
+    return OFFICE_ALIAS[f] || f.replace(/^(staff|dept):/, '');
+  }
+  if (c?._gmTeamId) return `club:${c._gmTeamId}`;
+  const s = String(c?.sender || '');
+  for (const [re, o] of SENDER_OFFICES) if (re.test(s)) return o;
+  return null;
+}
+/** Has the GM heard from this office before `atMs`: a message in Messages (or on its way, landing first), or a reply? */
+export function metBefore(state, office, atMs) {
+  if (!office || !state) return false;
+  const when = (c) => c.arrivedAtMs ?? c.deliverAtMs ?? c.deliveredAtMs ?? null;
+  for (const c of [...withHistory(state), ...(state.scheduledCards || [])]) {
+    const t = when(c);
+    if (Number.isFinite(t) && t < atMs && officeOf(c) === office) return true;
+  }
+  return (state.composeLog || []).some(x => x.atMs < atMs && (x.channelId === office || OFFICE_ALIAS[`staff:${x.channelId}`] === office));
 }
 
 const _versions = (x) => (Array.isArray(x) ? x : [x]).map(v => (typeof v === 'string' ? { text: v } : v));
@@ -258,6 +294,7 @@ export function compose(def, state, atMs, angle = null) {
   h.tone = toneOfFrom(state, def.from);   // r306 §122.200
   h.phase = phaseOf(state);   // r356 §122.257 the time of year, and the shape of our next game's day
   h.day = gameDay(state, nextGameOf(state, atMs));
+  h.met = metBefore(state, officeOf(def), atMs);   // r366 §122.267
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;

@@ -19427,3 +19427,28 @@ A roster carries 14 hitters, so only five can come in: early in camp the regular
 **Checks:** check-indie-league (19): spring's ramp for hitters and starters; regulars and bench (games, rating, sample); relievers, the better ones more. club-style, fa-report-numbers and play-plans pass. The season harness: 3,836 of 3,836. The records kept again. GitHub: every check and two screen parts passed; the first screen part stopped before running a test (its setup), and its 26 tests passed here.
 
 **App:** `tfo-v2-r365`.
+
+---
+
+## §122.267 — r366: first contact — an introduction only as an office's first word (the GM's report, Dec 10)
+
+**Reported:** a new team; Scouting had already written about a possible trade, and then the first-day note came: "We'll do introductions later." The cause: whether to introduce was decided by the message alone. The first-day messages were also written all at once when the team was made, before the trade note existed. Swept for every first-contact line ("introductions", "I run our…", "Hello from…", "Welcome aboard", "glad to meet you", another GM's "I make a point of meeting every new GM", the scouting director's first Compose reply).
+
+**The office** (`MessageParts.officeOf`): one key for a person and their department. The scouting director and Scouting are one office. A message written in code (no `from`) goes by its sender ("Scouting", "Head Trainer", "(Manager)", "Owner", …), and another club's GM by the club (`club:<id>`).
+
+**Heard from** (`MessageParts.metBefore(state, office, atMs)`): a message from the office in Messages or its history, one on its way that lands first, or a Compose reply from that channel.
+
+**A new condition, `met`:** the GM has heard from this office before.
+- **Introductions:** the first-day and takeover messages' introductions are now `when: { met: false }`, each with versions for an office the GM already knows: Scouting's two first-day notes, the trainer's two, equipment, the pitching coach, the ticket office, the owner's dinner, finance's thin books.
+- **Subjects and previews:** an introduction's subject or preview only at first contact, and the plain ones either way (so the variety stays).
+- **Planned messages:** a message planned for later is written as of when it lands (`_createInstance` takes `_composeAt`). The first-day plan and the spring GM hellos pass it.
+- **Other clubs' GMs:** the first-day hellos skip a club we've heard from at all (in Messages or planned).
+- **The scouting director's first Compose reply** opens with the introduction only if the GM hasn't heard from Scouting at all.
+
+**Checks:**
+- New check-first-contact (5): the office; heard-from; four new teams through their first ten days of spring: no introduction after an office's first word, and introductions still come as a first word (14 in the run). Without the fix it fails on Scouting's market note after a trade note.
+- message-parts, first-day, gm-meetings, card-pools, duplicates, varied-wording, compose-replies, scouting-director, compose-overlap, field-messages and the look-ahead checks pass.
+- The season harness: 3,836 of 3,836.
+- The records changed only in those messages' words, and were kept again.
+
+**App:** `tfo-v2-r366`.

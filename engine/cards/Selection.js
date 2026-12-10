@@ -172,7 +172,7 @@ export function _createInstance(cardDef, context, state) {
   // r294 §122.177 a message in parts is put together first (MessageParts); any other comes back as it is
   // r303 §122.195 the situation's angle (r304 or the one a list sends it with; r305 or what the state says, `_pickAngle`)
   const angle = context?._angle ?? cardDef._useAngle ?? (cardDef._pickAngle ? ANGLE_PICKERS[cardDef._pickAngle]?.(state) : null) ?? null;
-  cardDef = composeParts(cardDef, state, clockNow(), angle);
+  cardDef = composeParts(cardDef, state, context?._composeAt ?? clockNow(), angle);   // (r366 §122.267 a message planned for later: as of when it lands)
   if (!cardDef) return null;
   const gameIdx   = state.currentGameIndex || 0;
   const ttl       = cardDef._ttl ?? 3;
