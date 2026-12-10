@@ -19309,7 +19309,8 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 - **Which numbers:** the last couple of weeks (the 15-day window, at most 60% of the sample's weight) as much as the style; the season's for the rest.
 - **The independent league's games** are read against its own level (its players' average rating, `state.indie.meanOvr`, kept each night): an average player there is average there, which is well below average here. Without this every unsigned player looked ~5 points better than their rating.
 - **The margin it wants:** `FA_CPU_UPGRADE_MARGIN` (5) ± 2.5 by style (7.5 patient, 2.5 a hawk); waiver claims the same around `WAIVER_CLAIM_MIN_UPGRADE`.
-- **The weakest in the role** is the weakest as the club sees them. A player it signed in the last 14 days isn't judged yet (`_joinedAtMs`, set at a signing).
+- **The weakest in the role** is the weakest as the club sees them. A player it signed, claimed or traded for in the last 14 days isn't judged yet (`_joinedAtMs`, set at a signing and a claim; `_acquiredAtMs` at a trade).
+- **No ping-pong:** a club doesn't claim back off waivers a player it let go in the last 30 days (`_letGoBy`, set when a club lets a player go). The first GitHub run found a player passed between two clubs eleven times in a season (the season harness: a player in a box score for a club before reporting).
 - **Our watch:** a club moving on a player we watch still puts in a claim and our director's warning comes first (§122.82, unchanged), so hawks now take some of the players we watch.
 - **Eight weeks of a new league:** 33 CPU signings (about 4 a week); patient clubs 0–2 each, hawks 6–8; the players they signed ran 1.2 points further above their ratings than the pool did.
 
@@ -19321,11 +19322,15 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 - **For a line all from there:** the level ("That's against independent-league pitching, a step below ours."). Each line has two or three wordings.
 - **The pick:** the season's numbers count too (half a point a point), and a player whose numbers run 3+ points over the rating can make the list even when the scouts' read alone wouldn't.
 
+**Also:** the shop reply ("what we could get for X") named the player in its opening and again in "N clubs could use X": now "could use this player" (§122.72, the name once). A new world showed it in the season harness.
+
 **Checks:**
-- New check-club-style (10): the rules; the styles spread; signings a week; hawks vs patient clubs; chasing numbers; no newcomer let go within two weeks.
+- New check-club-style (12): the rules; the styles spread; signings a week; hawks vs patient clubs; chasing numbers; no newcomer let go within two weeks; no player claimed back by a club that let them go; none claimed more than twice in eight weeks.
+- check-indie-league: a player signed from there and let go again has games there between club games, so the test is now never there and with a club the same day, and most let-go players playing there now.
+- sim-season prints a failing trade message whole with `FULL_BODY=1`.
 - New check-fa-report-numbers (10): none before the first spring day; spring; nine days in; six weeks in; the level; the lines; no gendered words.
 - The checks that touch the rules pass as they were: fa-watch, diamonds, compose-overlap, first-day, scouting-director, claim-lost, fa-heal, compose-replies.
 
-**The records:** kept again (the clubs sign different players, so the games and messages move): contender 2,276 → 2,212, ember 1,063 → 1,095, hardcore 1,384 → 1,397, important 1,065 → 1,065.
+**The records:** kept again (the clubs sign different players, so the games and messages move): contender 2,276 → 2,343, ember 1,063 → 1,140, hardcore 1,384 → 1,338, important 1,065 → 1,042. The season harness: 3,831 of 3,831.
 
 **App:** `tfo-v2-r362`.

@@ -83,9 +83,13 @@ for (const p of best) console.log(`      ${p.name} (${p.pos}, OVR ${p.ovr}): ${a
 
 // players let go this season (by any club): their club games first, then games there, the club's line kept
 const letGo = fas.filter(p => (p.stats?.g || 0) > 0 && (p.indStats?.g || 0) > 0);
-// (never there while with a club: no game there between a club's first and last game; some were signed from there first)
-const order = letGo.filter(p => { const log = (p._impGameLog || []).filter(e => e.atMs); const club = log.filter(e => !e.ind).map(e => e.atMs); const a = Math.min(...club), b = Math.max(...club); return !log.some(e => e.ind && e.atMs > a && e.atMs < b) && log.some(e => e.ind && e.atMs > b); });
-check(`players let go play there after their last club game (${letGo.length}: ${letGo.slice(0, 3).map(p => `${p.name} ${p.stats.g} + ${p.indStats.g}`).join(', ')})`, letGo.length > 0 && order.length === letGo.length);
+// (never there and with a club the same day; the latest games there, now that no club has them. Some went there, were
+// signed from there, and let go again: games there between club games are theirs too.)
+const sameDay = letGo.filter(p => { const log = (p._impGameLog || []).filter(e => e.atMs); const clubDays = new Set(log.filter(e => !e.ind).map(e => e.date));
+  return log.some(e => e.ind && clubDays.has(e.date)); });
+const after = letGo.filter(p => (p._impGameLog || []).at(-1)?.ind);   // (one let go in the last few days may not have played there yet: waivers, an off day)
+check(`players let go play there, never the same day as for a club (${letGo.length}: ${letGo.slice(0, 3).map(p => `${p.name} ${p.stats.g} + ${p.indStats.g}`).join(', ')})`,
+      letGo.length > 0 && sameDay.length === 0 && after.length >= letGo.length * 0.7, `${sameDay.length} the same day; ${after.length} playing there now`);
 const sumG = (p) => (p._impGameLog || []).filter(e => !e.ind).length;
 check('…their club line kept apart from it', letGo.every(p => p.stats.g >= Math.min(sumG(p), 45) - 0 && p.indStats.g > 0));
 

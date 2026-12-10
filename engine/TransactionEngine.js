@@ -412,6 +412,8 @@ export function releasePickups(draft, playerIds, teamId, atMs) {
  * @returns {Object} the event
  */
 export function dropPlayer(draft, playerId, teamId, atMs, { reason = null } = {}) {
+  // r362 §122.263 who let the player go, and when: a club doesn't claim back one it let go (CLUB_STYLE.reclaimDays)
+  if (draft.players[playerId] && teamId) draft.players[playerId]._letGoBy = { ...(draft.players[playerId]._letGoBy || {}), [teamId]: atMs };
   const p = draft.players[playerId];
   if (!p) return null;
   if (draft.phase === PHASE.OFFSEASON || draft.phase === PHASE.SEASON_SUMMARY) {
@@ -862,7 +864,7 @@ function _resolveWaiver(draft, player, atMs, events, touched) {
     }
     const { tx, patch } = makeArrival({ player, teamId: claimant, fromTeamId: player._waivedBy || null,
                                         reason: 'waiver', atMs, by: claimant === 'user' ? 'gm' : 'cpu' });
-    Object.assign(player, patch, { onWaivers: false, waiverStartTime: null, _waivedBy: null, _waiveReason: null });
+    Object.assign(player, patch, { onWaivers: false, waiverStartTime: null, _waivedBy: null, _waiveReason: null, _joinedAtMs: atMs });   // r362 (a newcomer gets time)
     draft.transactions.push(tx);
     touched.add(claimant);   // "the claiming team must immediately drop a player"
     events.push({ type: 'WAIVER_CLAIMED', playerId: player.id, teamId: claimant, atMs, userClaimed });

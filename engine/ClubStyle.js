@@ -90,6 +90,7 @@ export function weakestFor(state, team, player, atMs) {
   const peers = (team.rosterIds || []).map(id => state.players[id]).filter(p =>
     p && p.id !== player.id && p.group !== PLAYER_GROUP.IL && !p.isInjured
     && !(Number.isFinite(p._joinedAtMs) && atMs - p._joinedAtMs < CLUB_STYLE.settleDays * DAY)
+    && !(Number.isFinite(p._acquiredAtMs) && atMs - p._acquiredAtMs < CLUB_STYLE.settleDays * DAY)   // (signed, claimed or traded for)
     && (P ? p.pos === player.pos : !isP(p) && primaryPos(p) === primaryPos(player)));
   let best = null;
   for (const p of peers) { const v = clubValue(state, team, p, atMs); if (!best || v < best.v) best = { p, v }; }

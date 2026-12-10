@@ -10,6 +10,7 @@
  */
 
 import { clubStyle, clubValue, weakestFor, upgradeMargin } from './ClubStyle.js';   // r362 §122.263
+import { CLUB_STYLE } from '../data/constants.js';
 import {
   SIM_BASE_WIN_PROB,
   SIM_OVR_DIFF_WEIGHT,
@@ -111,6 +112,9 @@ export function cpuWaiverClaimant(state, playerId, atMs = null) {
     // reverse order of the standings — worst record first.
     if (entry.id === 'user') { if (player._userClaim) return 'user'; continue; }
     const team = state.leagueTeams.find(t => t.id === entry.id);
+    // r362 §122.263 not back to a club that let the player go lately
+    const gone = player._letGoBy?.[entry.id];
+    if (Number.isFinite(gone) && Number.isFinite(atMs) && atMs - gone < CLUB_STYLE.reclaimDays * 86_400_000) continue;
     // §78.5 a claim takes on his contract: only a club whose owner can carry it.
     if (team && _isUpgradeFor(team, player, state.players, atMs, state)
         && canAddSalary(state, player.contractSalary || 0, 0, team.id)

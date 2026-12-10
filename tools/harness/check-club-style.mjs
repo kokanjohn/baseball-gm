@@ -74,5 +74,12 @@ for (const p of Object.values(S().players)) {
 }
 check('a club doesn\'t let a newcomer go for an upgrade within two weeks', early === 0, `${early}`);
 
+// no ping-pong: a player isn't passed back and forth on waivers (a club doesn't claim back one it let go lately)
+const moves = new Map();
+for (const tx of S().transactions || []) if (tx.reason === 'waiver' && tx.by === 'cpu') moves.set(tx.playerId, [...(moves.get(tx.playerId) || []), tx.teamId]);
+const back = [...moves.entries()].filter(([, ts]) => ts.some((t, i) => ts.indexOf(t) < i));
+check(`no player claimed back by a club that let them go (${moves.size} claimed)`, back.length === 0, back.slice(0, 2).map(([id, ts]) => `${S().players[id]?.name}: ${ts.join('→')}`).join('; '));
+check('no player claimed more than twice in eight weeks', [...moves.values()].every(ts => ts.length <= 2), Math.max(0, ...[...moves.values()].map(t => t.length)) + ' at most');
+
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

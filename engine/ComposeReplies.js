@@ -1602,7 +1602,8 @@ W.sc_shop = (f, r, who, arg) => {
       : `I looked around the league, and nobody needs ${p.name} right now: no club has a hole there, and nobody would play this one over who they have.`);
     return { body: out, memo: { playerId: p.id, shopId: p.id }, topic };
   }
-  out.push(`${shop.interested === 1 ? 'One club' : `${Cap(num(shop.interested))} clubs`} could use ${p.name}. I called ${shop.called === shop.interested ? (shop.called === 1 ? 'it' : `all ${num(shop.called)}`) : `the ${num(shop.called)} most likely to bite`}.`);
+  // (r362 the opening names the player: here, "this player", so the name comes once — §122.72)
+  out.push(`${shop.interested === 1 ? 'One club' : `${Cap(num(shop.interested))} clubs`} could use this player. I called ${shop.called === shop.interested ? (shop.called === 1 ? 'it' : `all ${num(shop.called)}`) : `the ${num(shop.called)} most likely to bite`}.`);
   if (!shop.bids.length) {
     out.push(shop.key
       ? `Nobody would come close to what this one is worth to us. On a call like this, clubs offer the players they can spare, and for a regular that isn't enough — it would take one of their own regulars, and that's a deal to build ourselves in the trade composer (Compose → Other GMs).`

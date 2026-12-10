@@ -2563,10 +2563,11 @@ export const INDIE = Object.freeze({
  * regulars). A point of Impact above that is ptsPerImp rating points, shrunk by the season's sample (fullPA plate
  * appearances, fullIP innings to count in full; the recent window at most recentShrink). How much a club goes by the
  * numbers: trust[0] (patient) … trust[1] (a hawk); how often it looks: look[0] … look[1] of the days; it moves for a
- * player FA_CPU_UPGRADE_MARGIN better, ± margin by style. A player it just signed isn't judged for settleDays.
+ * player FA_CPU_UPGRADE_MARGIN better, ± margin by style. A player it just signed, claimed or traded for isn't judged for
+ * settleDays; a club doesn't claim back off waivers a player it let go in the last reclaimDays.
  */
 export const CLUB_STYLE = Object.freeze({
   expectH: Object.freeze([63, 0.25]), expectP: Object.freeze([60, 0.23]),
   ptsPerImp: 4, fullPA: 150, fullIP: 40, recentShrink: 0.6,
-  trust: Object.freeze([0.25, 0.85]), look: Object.freeze([0.3, 1]), margin: 2.5, settleDays: 14,
+  trust: Object.freeze([0.25, 0.85]), look: Object.freeze([0.3, 1]), margin: 2.5, settleDays: 14, reclaimDays: 30,
 });

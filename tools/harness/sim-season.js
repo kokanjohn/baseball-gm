@@ -1541,7 +1541,7 @@ function checkMessageVoice(st) {
     const trade = mail.filter(c => c.tag === 'TRADE' && dealPlayerIds(c).length);
     const twice = trade.map(c => [c, namedTwice(c.body, dealPlayerIds(c).map(id => st.players[id]))]).filter(([, ps]) => ps.length);
     check(`messages: a trade message names each player in the deal once (${trade.length} with a deal)`, twice.length === 0,
-      twice.slice(0, 4).map(([c, ps]) => `${c.cardId} ${ps.map(p => p.name).join('/')}: ${c.body.slice(0, 160)}`).join(' || '));
+      twice.slice(0, 4).map(([c, ps]) => `${c.cardId} ${ps.map(p => p.name).join('/')}: ${process.env.FULL_BODY ? c.body : c.body.slice(0, 160)}`).join(' || '));
   }
 }
 
