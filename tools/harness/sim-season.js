@@ -15,6 +15,7 @@
 
 import { clock, seedRandom } from './shims.js';           // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
+import { clubLine } from '../../engine/IndieLeague.js';   // r363 §122.264
 import { startNewGame, tick, commitGame, buildCardContext, advanceClock } from '../../engine/GameEngine.js';
 import { getRosterNeeds, auditRosters, rankPickups, signPickup, fillShortRosters } from '../../engine/TransactionEngine.js';
 import { CARD_ACTIONS } from '../../engine/CardActions.js';
@@ -2457,7 +2458,7 @@ async function main() {
     const startGames = games.filter(g => !g.isSpring && !g.isPlayoff && g.played).length
                      + st.schedule.filter(g => !g.isSpring && !g.isPlayoff && g._committed).length;
     const allP = Object.values(st.players);
-    const gsSum = allP.reduce((x, p) => x + (p.stats?.gs || 0), 0), qsSum = allP.reduce((x, p) => x + (p.stats?.qs || 0), 0);
+    const gsSum = allP.reduce((x, p) => x + (clubLine(p).gs || 0), 0), qsSum = allP.reduce((x, p) => x + (clubLine(p).qs || 0), 0);   // (r363 the league's own games)
     // Everyone who started one of our games (first pitcher on each side) has a start.
     const rotNoStart = [...new Set(st.schedule.filter(g => !g.isSpring && !g.isPlayoff && g._committed && g.boxScore)
       .flatMap(g => [g.boxScore.away.pitchers[0]?.id, g.boxScore.home.pitchers[0]?.id]))]
@@ -2531,7 +2532,7 @@ async function main() {
       const mp = st.players[most[0]];
       check(`pitching: relief work spread over the pen (median ${med(relG)} G; most relief IP ${(most[1] / 3).toFixed(0)}: ${mp?.name} ${mp?.pos} ${reliefGBy.get(most[0])} G)`,
             med(relG) >= 25 && most[1] / 3 <= 120);   // spring + season + postseason: a long man can reach ~110
-      const sv = allP.map(p => p.stats?.sv || 0).sort((a, b) => b - a);
+      const sv = allP.map(p => clubLine(p).sv || 0).sort((a, b) => b - a);
       const svTot = sv.reduce((a, b) => a + b, 0), top = sv.slice(0, st.leagueTeams.length + 1).reduce((a, b) => a + b, 0);
       check(`pitching: closers collect the saves (top ${st.leagueTeams.length + 1}: ${top}/${svTot})`, svTot > 0 && top >= svTot * 0.5);
       const ipgs = startOuts / 3 / Math.max(1, starts);
@@ -2556,8 +2557,8 @@ async function main() {
           bad.map(t => `${t.abbr} ${t.wins}-${t.losses} vs ${regPlayed(t.id)}`).join(', '));
     const cpuPlayers = Object.values(st.players).filter(p => p.teamId && p.teamId !== 'user');
     const ab = cpuPlayers.reduce((a, p) => a + (p.stats?.ab || 0), 0);
-    const ws = Object.values(st.players).reduce((a, p) => a + (p.stats?.w || 0), 0);
-    const ls = Object.values(st.players).reduce((a, p) => a + (p.stats?.l || 0), 0);
+    const ws = Object.values(st.players).reduce((a, p) => a + (clubLine(p).w || 0), 0);
+    const ls = Object.values(st.players).reduce((a, p) => a + (clubLine(p).l || 0), 0);
     const regGames = games.filter(g => !g.isSpring && g.played).length + st.schedule.filter(g => !g.isSpring && g._committed).length;
     check(`league: CPU players accumulate real stats (${ab} AB)`, ab > regGames * 25);
     check(`league: one W and one L per game (${ws} W / ${ls} L / ${regGames} games)`,

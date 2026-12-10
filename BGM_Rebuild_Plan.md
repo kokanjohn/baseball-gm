@@ -19352,6 +19352,7 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 - **The leaders:** the League's stat leaders and Impact leaders already read only players on a club (unchanged).
 - **The report** (`sc_free_agents`): the line, the sample and the last couple of weeks; never where the games were, never the level. A player's background ("Out of independent ball, so the ratings are mostly our scouts' estimate") is their story before the league, and stays.
 - **An old save** (r361–r362): its separate lines are folded into the player's own the first night (`state.indie.merged`).
+- **Kept apart, never shown:** the same games again in `p._offStats` / `p._offSpring` (cleared at the rollover), so the league's own totals can leave them out (`IndieLeague.clubLine`). The first GitHub run found the season harness counting them: more starts than two a game, more W than L, the saves spread thin. The harness's league totals now read `clubLine`; the game's own league figures come from club rosters and the season log by club.
 
 **Checks:**
 - check-indie-league (15), reworked: spring lines; nothing in the season's line in spring; our league's days and only then; no fixed off day; most games; a starter's turn; no reliever two days running; like for like with the clubs' players by rating; the spread; players let go, never the same day, one line; Impact; an old save folded in.
@@ -19359,6 +19360,6 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 - check-fa-report-numbers (9): never where, nor the level.
 - club-style, stat-years, fa-watch and compose-replies pass.
 
-**The records:** kept again (contender 2,343 → 2,222, ember 1,140 → 1,087, hardcore 1,338 → 1,371, important 1,042 → 1,056).
+**The records:** kept again (contender 2,343 → 2,222, ember 1,140 → 1,087, hardcore 1,338 → 1,371, important 1,042 → 1,056). The season harness: 3,830 of 3,830.
 
 **App:** `tfo-v2-r363`.

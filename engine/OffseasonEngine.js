@@ -530,6 +530,7 @@ function _archiveStats(draft) {
     }
     p.stats           = _freshStats(pit);
     p.springStats     = _freshStats(pit);
+    delete p._offStats; delete p._offSpring;   // r363 §122.264 (the off-screen games, kept apart for the league's totals)
     p.postseasonStats = _freshStats(pit);
     p._impGameLog     = [];
   }

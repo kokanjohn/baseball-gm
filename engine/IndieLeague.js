@@ -10,6 +10,7 @@
  * most of the way (INDIE.level) from its own players' level up to ours: close to what they'd do against our league.
  *
  *   p.stats / p.springStats  the games go in the player's own season or spring line (r363: one line, wherever played)
+ *   p._offStats / _offSpring the same games again, apart (never shown): what the league's own totals leave out
  *   p._impGameLog            a regular-season game is a game in the log ({ ind: true }, for the clubs' read of it), so
  *                            Impact's 7/15/30-day windows follow the player wherever they play
  *   p._indLastAt             a reliever's last outing
@@ -169,6 +170,8 @@ export function playIndieNight(draft, atMs) {
     played++;
     const key = spring ? 'springStats' : 'stats';   // r363 the player's own line
     p[key] = _add(p[key] || _freshStats(isP(p)), line);
+    const off = spring ? '_offSpring' : '_offStats';   // (apart, never shown: the league's own totals leave them out)
+    p[off] = _add(p[off] || {}, line);
     if (isP(p) && p.pos === 'RP') p._indLastAt = atMs;
     if (!spring) {
       const log = [...(p._impGameLog || []), { gameIndex: null, date, atMs, stats: _sparse(line), ind: true }];
@@ -197,8 +200,8 @@ function _mergeOld(draft) {
   if (draft.indie?.merged) return;
   for (const p of Object.values(draft.players || {})) {
     if (!p) continue;
-    if (p.indStats) { p.stats = _add(p.stats || _freshStats(isP(p)), p.indStats); delete p.indStats; }
-    if (p.indSpringStats) { p.springStats = _add(p.springStats || _freshStats(isP(p)), p.indSpringStats); delete p.indSpringStats; }
+    if (p.indStats) { p.stats = _add(p.stats || _freshStats(isP(p)), p.indStats); p._offStats = _add(p._offStats || {}, p.indStats); delete p.indStats; }
+    if (p.indSpringStats) { p.springStats = _add(p.springStats || _freshStats(isP(p)), p.indSpringStats); p._offSpring = _add(p._offSpring || {}, p.indSpringStats); delete p.indSpringStats; }
     if ((p.seasonLog || []).some(e => e?.ind)) {
       const out = [];
       for (const e of p.seasonLog) {
@@ -211,4 +214,12 @@ function _mergeOld(draft) {
     }
   }
   draft.indie = { ...(draft.indie || {}), merged: true };
+}
+
+/** r363 a player's line in the league's own games (club games only): `stats` less the off-screen games. For totals. */
+export function clubLine(p, key = 'stats') {
+  const s = { ...((key === 'springStats' ? p?.springStats : p?.stats) || {}) };
+  const off = key === 'springStats' ? p?._offSpring : p?._offStats;
+  for (const [k, v] of Object.entries(off || {})) if (typeof v === 'number' && typeof s[k] === 'number') s[k] -= v;
+  return s;
 }
