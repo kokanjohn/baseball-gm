@@ -25,6 +25,8 @@ for n in $(grep " EXIT " "$OUT/ci.txt" | grep -v " EXIT 0" | cut -d' ' -f1); do
 done
 FAILED=$(grep " EXIT " "$OUT/ci.txt" | grep -v " EXIT 0" | cut -d' ' -f1)
 RERUN=$(grep -c "EXIT 0 (rerun alone)" "$OUT/ci.txt")
+SUM="$(grep -c ' EXIT 0' "$OUT/ci.txt") passed ($RERUN on a rerun alone), $(grep -c ' SKIP' "$OUT/ci.txt") skipped, $(echo -n "$FAILED" | grep -c .) failed"
+[ -n "$GITHUB_ACTIONS" ] && echo "::notice title=checks ${SHARD:-all}::$SUM: $(grep -v ' EXIT 0$' "$OUT/ci.txt" | tr '\n' ';')"
 echo "$(grep -c ' EXIT 0' "$OUT/ci.txt") passed ($RERUN on a rerun alone), $(grep -c ' SKIP' "$OUT/ci.txt") skipped (known), $(echo -n "$FAILED" | grep -c .) failed"
 for n in $FAILED; do
   echo "── $n"; grep -E "FAIL|Error" "$OUT/$n.txt" | head -12

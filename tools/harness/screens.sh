@@ -23,6 +23,7 @@ for n in $LIST; do
     if run "$n"; then echo "$n EXIT 0 (rerun)" >> "$OUT/ui.txt"; else echo "$n EXIT 1" >> "$OUT/ui.txt"; FAILED="$FAILED $n"; fi
   fi
 done
+[ -n "$GITHUB_ACTIONS" ] && echo "::notice title=screens ${SHARD:-all}::$(grep -c ' EXIT 0' "$OUT/ui.txt") passed, $(echo -n "$FAILED" | wc -w) failed: $(grep -v ' EXIT 0$' "$OUT/ui.txt" | tr '\n' ';')"
 echo "$(grep -c ' EXIT 0' "$OUT/ui.txt") passed ($(grep -c '(rerun)' "$OUT/ui.txt") on a rerun), $(echo -n "$FAILED" | wc -w) failed"
 for n in $FAILED; do
   echo "── $n"; grep -E "FAIL|Error" "$OUT/$n.log" | head -8
