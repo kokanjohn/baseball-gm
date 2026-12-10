@@ -153,7 +153,7 @@ export function signToClub(draft, playerId, teamId, atMs, { displaceId = null, t
     // next day — and (signed to start) takes the spot he was signed for then.
     const { tx, patch } = makeArrival({ player: p, teamId, fromTeamId: null, reason: 'signing', atMs, by: by || (teamId === 'user' ? 'gm' : 'cpu') });
     draft.transactions = [...(draft.transactions || []), tx];
-    Object.assign(p, patch, { _faFrom: null, _faSince: null });
+    Object.assign(p, patch, { _faFrom: null, _faSince: null, _joinedAtMs: atMs });   // r362 §122.263 (a newcomer gets time)
   } else {
     t.rosterIds = [...(t.rosterIds || []), playerId];
     Object.assign(p, { teamId, group: defaultActiveGroup(p), tier: 'active', _faFrom: null, _faSince: null });

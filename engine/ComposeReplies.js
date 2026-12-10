@@ -11,6 +11,8 @@
  *   → { sender, subject, body, memo }   (memo: what to remember of this reply)
  */
 
+import { statPoints } from './ClubStyle.js';   // r363 §122.264
+import { firstSpringDayDone } from './StatYears.js';   // r363
 import { supportPerson } from './SupportStaff.js';   // r336 §122.237
 import { notesBonus, notesCover } from './GmMeetings.js';   // r338 §122.239
 import { composeFacts, avgOf, fmtAvg, eraOf } from './ComposeFacts.js';
@@ -23,7 +25,7 @@ import { scoutEye as directorEye, scoutLooks } from './CoachEngine.js';
 import { dealByKey, fieldRead, suggestCounter, COUNTER_MARGIN, shopPlayer } from './TradeAdvice.js';
 import { evaluateTrade, remainingShare, yearsAfterThis, rapportGrade, rapportOf, wouldStart, scoutRead, tradeBlockers, ourSideBlocker } from './TradeEngine.js';
 import { coachRead, programRead, restRead, healthRead, isPitcher as isArm, teachRead, stretchRead, whoRead, WHO_SKILLS } from './PlayerWork.js';
-import { PLAYER_WORK, POSITION_RULES } from '../data/constants.js';
+import { PLAYER_WORK, POSITION_RULES, PHASE } from '../data/constants.js';
 import { posLabel, pitchRoles, primaryPos } from './Positions.js';   // r163 §122.35, r206
 import { strategyOf, recommendOrder, penRolesOf } from './Strategy.js';   // r169
 import * as Managers from './ManagerEngine.js';   // §122.64
@@ -901,6 +903,48 @@ W.sc_prospect = (f, r, who) => {
  * look left at once): a few players a time, a few times a week. A report that found nobody uses none.
  */
 export const FA_REPORT_SIZE = 3;
+
+/**
+ * r363 §122.264 the numbers in the free-agent report: once the first spring day is played (before it, the ratings and
+ * last year are all there is). This spring's or this season's line, a club's games and the independent league's
+ * together, said where they came from, with how much to make of it (a small sample; still early) and the last couple of
+ * weeks when they run hot or cold. '' with nothing to say.
+ */
+function _faNumbersOpen(st) {
+  return st.phase !== PHASE.SPRING_TRAINING || firstSpringDayDone(st);
+}
+function _faNumbers(st, p, r) {
+  if (!_faNumbersOpen(st)) return '';
+  const spring = st.phase === PHASE.SPRING_TRAINING;
+  const club = (spring ? p.springStats : p.stats) || {}, ind = (spring ? p.indSpringStats : p.indStats) || {};
+  const sum = { ...club };
+  for (const [k, v] of Object.entries(ind)) if (typeof v === 'number') sum[k] = (sum[k] || 0) + v;
+  const arm = ['SP', 'RP'].includes(p.pos);
+  const n = arm ? (sum.ip || 0) : (sum.ab || 0) + (sum.bb || 0) + (sum.hbp || 0) + (sum.sf || 0);
+  if (!(sum.g > 0) || n <= 0) return '';
+  const there = (ind.g || 0) > 0, withClub = (club.g || 0) > 0;
+  const where = there && !withClub ? ' in the independent league' : there ? ', with a club and then in the independent league' : '';
+  const when = spring ? 'This spring' : 'This season';
+  const pick = (xs) => xs[Math.floor(r() * xs.length)];
+  let line;
+  if (arm) {
+    const outs = Math.round(n * 3), ip = `${Math.floor(outs / 3)}${outs % 3 ? `.${outs % 3}` : ''}`;
+    line = `${when}: a ${eraOf(sum.er || 0, sum.ip).toFixed(2)} ERA in ${ip} ${outs === 3 ? 'inning' : 'innings'}, ${plural(sum.k || 0, 'strikeout')} and ${plural(sum.bb || 0, 'walk')}${where}.`;
+  } else {
+    const ab = sum.ab || 0, obp = ((sum.h || 0) + (sum.bb || 0) + (sum.hbp || 0)) / Math.max(1, n), slg = ab ? (sum.tb || 0) / ab : 0;
+    line = `${when}: ${fmtAvg(avgOf(sum.h || 0, ab))} with ${plural(sum.hr || 0, 'homer')} in ${plural(ab, 'at-bat')}, an OPS of ${fmtAvg(obp + slg)}${where}.`;
+  }
+  const small = arm ? n < 12 : n < 50, early = arm ? n < 30 : n < 120;
+  const sample = spring ? pick(['Spring numbers, and a small sample.', 'It\'s spring, and a small sample.'])
+    : small ? pick(['A small sample.', 'Too small a sample to lean on.', 'A small sample, so far.'])
+    : early ? pick(['Still early.', 'Still an early read.']) : '';
+  const pts = statPoints(st, p), turn = pts.recent - pts.season;
+  const form = spring || small ? ''
+    : turn >= 3 ? pick(['Hot over the last two weeks.', 'The last couple of weeks have been the best of it.'])
+    : turn <= -3 ? pick(['Cooled off lately.', 'The last couple of weeks have been quieter.']) : '';
+  const level = there && !withClub && !small && !spring ? pick([`That's against independent-league ${arm ? 'hitters' : 'pitching'}, a step below ours.`, 'The level there is a step below ours.']) : '';
+  return [line, sample, form, level].filter(Boolean).join(' ');
+}
 export function faLooks(state, atMs) {
   const week = (state.composeLog || []).filter(x => x.topicId === 'sc_free_agents' && x.atMs < atMs && atMs - x.atMs < 7 * MS_DAY);
   const seen = week.flatMap(x => x.memo?.playerIds || []);
@@ -922,10 +966,12 @@ W.sc_free_agents = (f, r, who) => {
   const sigmaOf = (p) => 4 / scoutEye(f, p);
   const pool = (st.freeAgentPool || []).map(f.P).filter(p => p && p.group === 'freeAgent' && !p.isInjured && !recent.has(p.id) && !cutBy(p, 'user'));
   if (!pool.length) return { body: ['There\'s nobody new on the market worth the trip right now.'], memo: { playerIds: [] } };
+  // r363 §122.264 the numbers count too, once there are any (the season's, read against the rating and the sample)
+  const nums = (p) => (_faNumbersOpen(st) ? statPoints(st, p).season : 0);
   const seen = pool.map(p => ({ p, worth: worthOf(p) + gauss(r) * sigmaOf(p) }))
-    .map(x => ({ ...x, edge: x.worth - (x.p.ovr || 0) }))
-    .filter(x => x.worth - level >= 42)
-    .sort((a, b) => (b.edge + 0.3 * (b.worth - level)) - (a.edge + 0.3 * (a.worth - level)))
+    .map(x => ({ ...x, edge: x.worth - (x.p.ovr || 0), pts: nums(x.p) }))
+    .filter(x => x.worth - level >= 42 || x.pts >= 3)
+    .sort((a, b) => (b.edge + 0.3 * (b.worth - level) + 0.5 * b.pts) - (a.edge + 0.3 * (a.worth - level) + 0.5 * a.pts))
     .slice(0, FA_REPORT_SIZE);   // r265 a few players a look
   if (!seen.length) return { body: ['We looked. Nobody out there is better than the ratings say right now.'], memo: { playerIds: [] } };
   const out = [`We looked at ${list(seen.map(x => x.p.name))}.`];
@@ -951,6 +997,8 @@ W.sc_free_agents = (f, r, who) => {
         : glovePos ? `About what the rating says, and the glove carries it (defense ${sr.defense}): a player for the field more than the bat.`
         : 'About what the rating says: a useful depth piece, not more.');
     }
+    const n = _faNumbers(st, p, r);   // r363 §122.264 what the player has done this year, and how much to make of it
+    if (n) lines.push(n);
     out.push(lines.join(' '));
   }
   // Whether the rest of the league has caught on (the sharper our scouts, the surer we are). r258 §122.137 not a

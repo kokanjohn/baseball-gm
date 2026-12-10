@@ -19298,3 +19298,34 @@ No marks or emoji (r157 took them out): a streak shows in the numbers and in **I
 **Checks:** new check-indie-league (18), a new league through camp and six weeks: spring lines only in spring; off on Mondays, six games a week; most games for a hitter; a starter's turn; no reliever two days running; the level; the spread; players let go play there after their last club game, with their club line apart; Impact for the unsigned; the season's end. New test-indie-ui (8): the row, the card, the career table.
 
 **App:** `tfo-v2-r361`.
+
+---
+
+## §122.263 — r362: CPU clubs by style; the free-agent report reads the numbers (steps 3 and 4 of 4, Dec 10)
+
+**CPU clubs by style** (new `engine/ClubStyle.js`, `CLUB_STYLE` in constants). Each club has its own style with the free agents and the waiver wire, from patient (0) to a hawk (1): a pure function of the save's seed and the club, spread over the league. A new league's run: MBY 0.04, RMD 0.29, CLP 0.34 … CHP 0.87, LSH 0.98.
+- **How often it looks:** a hawk every day, a patient club about one day in three (`look` 0.3–1).
+- **How much it goes by the numbers:** a club sees a player as the rating (or the worth, once word is out: `cpuView`) plus how far their Impact runs above or below what the rating predicts, in rating points (4 a point of Impact; the prediction is a line fitted to the league's regulars: hitters 0.25 a point of OVR from 63, pitchers 0.23 from 60). That is shrunk by the season's sample (150 PA or 40 IP to count in full) and weighed by trust: 0.25 for a patient club, 0.85 for a hawk.
+- **Which numbers:** the last couple of weeks (the 15-day window, at most 60% of the sample's weight) as much as the style; the season's for the rest.
+- **The independent league's games** are read against its own level (its players' average rating, `state.indie.meanOvr`, kept each night): an average player there is average there, which is well below average here. Without this every unsigned player looked ~5 points better than their rating.
+- **The margin it wants:** `FA_CPU_UPGRADE_MARGIN` (5) ± 2.5 by style (7.5 patient, 2.5 a hawk); waiver claims the same around `WAIVER_CLAIM_MIN_UPGRADE`.
+- **The weakest in the role** is the weakest as the club sees them. A player it signed in the last 14 days isn't judged yet (`_joinedAtMs`, set at a signing).
+- **Our watch:** a club moving on a player we watch still puts in a claim and our director's warning comes first (§122.82, unchanged), so hawks now take some of the players we watch.
+- **Eight weeks of a new league:** 33 CPU signings (about 4 a week); patient clubs 0–2 each, hawks 6–8; the players they signed ran 1.2 points further above their ratings than the pool did.
+
+**The free-agent report** (`sc_free_agents`):
+- **Before the first spring day is played** (`StatYears.firstSpringDayDone`): the ratings and last year, as before.
+- **Then each player's line:** this spring's ("This spring: … Spring numbers, and a small sample.") or this season's, a club's games and the independent league's together, said where they came from ("in the independent league"; "with a club and then in the independent league"). Hitters: average, homers, at-bats, OPS. Pitchers: ERA, innings, strikeouts, walks.
+- **How much to make of it:** a small sample under 50 PA or 12 IP; "Still early" under 120 PA or 30 IP.
+- **The last couple of weeks** when they run 3+ points from the season ("Hot over the last two weeks."; "Cooled off lately.").
+- **For a line all from there:** the level ("That's against independent-league pitching, a step below ours."). Each line has two or three wordings.
+- **The pick:** the season's numbers count too (half a point a point), and a player whose numbers run 3+ points over the rating can make the list even when the scouts' read alone wouldn't.
+
+**Checks:**
+- New check-club-style (10): the rules; the styles spread; signings a week; hawks vs patient clubs; chasing numbers; no newcomer let go within two weeks.
+- New check-fa-report-numbers (10): none before the first spring day; spring; nine days in; six weeks in; the level; the lines; no gendered words.
+- The checks that touch the rules pass as they were: fa-watch, diamonds, compose-overlap, first-day, scouting-director, claim-lost, fa-heal, compose-replies.
+
+**The records:** kept again (the clubs sign different players, so the games and messages move): contender 2,276 → 2,212, ember 1,063 → 1,095, hardcore 1,384 → 1,397, important 1,065 → 1,065.
+
+**App:** `tfo-v2-r362`.

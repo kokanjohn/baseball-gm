@@ -9,6 +9,7 @@
  *   - Does NOT generate inbox cards. Does NOT touch user team directly.
  */
 
+import { clubStyle, clubValue, weakestFor, upgradeMargin } from './ClubStyle.js';   // r362 §122.263
 import {
   SIM_BASE_WIN_PROB,
   SIM_OVR_DIFF_WEIGHT,
@@ -111,7 +112,7 @@ export function cpuWaiverClaimant(state, playerId, atMs = null) {
     if (entry.id === 'user') { if (player._userClaim) return 'user'; continue; }
     const team = state.leagueTeams.find(t => t.id === entry.id);
     // §78.5 a claim takes on his contract: only a club whose owner can carry it.
-    if (team && _isUpgradeFor(team, player, state.players, atMs)
+    if (team && _isUpgradeFor(team, player, state.players, atMs, state)
         && canAddSalary(state, player.contractSalary || 0, 0, team.id)
         && _worthTheWait(state, player, contender.has(team.id), atMs)) return team.id;
   }
@@ -153,8 +154,14 @@ export function weakestPeer(team, player, players) {
 }
 
 /** Would this player be a real upgrade over the weakest active player he'd replace? */
-function _isUpgradeFor(team, player, players, atMs = null) {
+function _isUpgradeFor(team, player, players, atMs = null, state = null) {
   const isP = ['SP', 'RP'].includes(player.pos);
+  // r362 §122.263 the club's style: the numbers as much as it trusts them, and the margin it wants
+  if (state && Number.isFinite(atMs)) {
+    const w = weakestFor(state, team, player, atMs);
+    if (!w) return !isP || player.pos === 'SP';
+    return clubValue(state, team, player, atMs) >= w.v + upgradeMargin(clubStyle(state, team), WAIVER_CLAIM_MIN_UPGRADE);
+  }
   const weakest = weakestPeer(team, player, players);
   if (!weakest) return !isP || player.pos === 'SP';   // a hole at his position
   const seen = Number.isFinite(atMs) ? cpuView(player, atMs) : (player.ovr || 0);   // §122.9

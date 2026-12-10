@@ -160,6 +160,9 @@ export function playIndieNight(draft, atMs) {
   const mean = (xs, k) => xs.length ? xs.reduce((a, p) => a + _eff(trueRatings(p)[k]), 0) / xs.length : (N[k] ?? 55);
   const opp = { contact: mean(hitters, 'contact'), power: mean(hitters, 'power'), speed: mean(hitters, 'speed'), stuff: mean(arms, 'stuff'), control: mean(arms, 'control') };
   const NI = Object.fromEntries(Object.entries(opp).map(([k, own]) => [k, own + ((N[k] ?? own) - own) * INDIE.level]));
+  // r362 §122.263 its players' average rating, hitters and pitchers: a line there is read against its own level
+  const avgOvr = (xs) => xs.length ? xs.reduce((a, p) => a + (p.ovr || 0), 0) / xs.length : null;
+  ind.meanOvr = { h: avgOvr(hitters), p: avgOvr(arms) };
   const d = ballDate(draft, atMs);
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   let played = 0;

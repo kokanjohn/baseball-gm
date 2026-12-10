@@ -2556,3 +2556,17 @@ export const INDIE = Object.freeze({
   spOuts: Object.freeze([12, 21]), springSpOuts: Object.freeze([6, 12]),
   rpUse: 0.42, rpOuts: Object.freeze([[3, 0.7], [4, 0.08], [5, 0.04], [6, 0.08], [1, 0.05], [2, 0.05]]),
 });
+
+/**
+ * r362 §122.263 each CPU club's style with the free agents and the waiver wire (engine/ClubStyle.js), from patient (0)
+ * to a hawk (1). Impact the rating predicts: (ovr − mid) × per (expectH hitters, expectP pitchers; fitted to the league's
+ * regulars). A point of Impact above that is ptsPerImp rating points, shrunk by the season's sample (fullPA plate
+ * appearances, fullIP innings to count in full; the recent window at most recentShrink). How much a club goes by the
+ * numbers: trust[0] (patient) … trust[1] (a hawk); how often it looks: look[0] … look[1] of the days; it moves for a
+ * player FA_CPU_UPGRADE_MARGIN better, ± margin by style. A player it just signed isn't judged for settleDays.
+ */
+export const CLUB_STYLE = Object.freeze({
+  expectH: Object.freeze([63, 0.25]), expectP: Object.freeze([60, 0.23]),
+  ptsPerImp: 4, fullPA: 150, fullIP: 40, recentShrink: 0.6,
+  trust: Object.freeze([0.25, 0.85]), look: Object.freeze([0.3, 1]), margin: 2.5, settleDays: 14,
+});

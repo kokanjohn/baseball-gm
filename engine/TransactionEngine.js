@@ -31,6 +31,7 @@
  *   - All times are real ms. Callers pass them in; nothing here reads Date.now().
  */
 
+import { clubStyle, clubValue, weakestFor, looksToday, upgradeMargin } from './ClubStyle.js';   // r362 §122.263
 import { dice, diceSeed, diceId } from './Dice.js';
 import { clockNow } from './Clock.js';
 import {
@@ -464,20 +465,25 @@ export function cpuFreeAgentLook(draft, atMs) {
   const order = [...(draft.leagueTeams || [])].sort((a, b) =>
     ((a.wins || 0) - (a.losses || 0)) - ((b.wins || 0) - (b.losses || 0)) || String(a.id).localeCompare(String(b.id)));
   for (const team of order) {
+    // r362 §122.263 the club's style: a hawk looks every day and reads the last couple of weeks; a patient club looks
+    // now and then, goes by the ratings, and wants a clearer upgrade
+    if (!looksToday(draft, team, atMs)) continue;
+    const margin = upgradeMargin(clubStyle(draft, team), FA_CPU_UPGRADE_MARGIN);
     let best = null;
     for (const fa of _healthyFreeAgents(draft)) {
       if (cutBy(fa, team.id)) continue;   // r200 not back to the club that let the player go
       if (held(fa)) continue;             // r204 §122.82 a club has moved to sign this one: it waits on us
-      const weak = weakestPeer(team, fa, draft.players);
-      const seen = cpuView(fa, atMs);   // §122.9 his rating — or his worth, once word has got around
-      if (!weak || seen < (weak.ovr || 0) + FA_CPU_UPGRADE_MARGIN) continue;
+      const w = weakestFor(draft, team, fa, atMs);
+      const weak = w?.p;
+      const seen = clubValue(draft, team, fa, atMs);   // §122.9 the rating (or the worth, once word is out); r362 and the numbers
+      if (!weak || seen < w.v + margin) continue;
       // An upgrade is a choice, not a hole: it fits under the season's payroll target (or saves
       // money) — not the owner's stretch past it, nor the league-minimum allowance that lets
       // any club fill an empty spot.
       const net = (signingTerms(draft, fa).salary || 0) - (weak.contractSalary || 0);
       if (net > 0 && net > seasonTarget(team.finances || {}) - payrollOf(draft, team.id)) continue;
-      const gain = seen - (weak.ovr || 0);
-      if (!best || gain > best.gain || (gain === best.gain && seen > cpuView(best.fa, atMs))) best = { fa, weak, gain };
+      const gain = seen - w.v;
+      if (!best || gain > best.gain || (gain === best.gain && seen > best.seen)) best = { fa, weak, gain, seen };
     }
     if (!best) continue;
     // r204 §122.82 a player we watch: the club moves to sign, and we hear first (it signs at the deadline)
