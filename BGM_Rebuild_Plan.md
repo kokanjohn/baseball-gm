@@ -19619,3 +19619,13 @@ From the user's play:
 **Checks:** check-relative-times (a deadline: the time today, "in 1d", "in 3d"); duplicates, varied-wording, message-parts and gm-line pass; the records unchanged (4 of 4: the wording isn't in them).
 
 **App:** `tfo-v2-r372`.
+
+---
+
+## §122.274 — r373: the first game's empty seats, said right
+
+From the user's play: fd_tickets_opener ("Seats left for the first game") said full price "keeps the money", but an unsold seat earns nothing either way. What half price really costs is the full-price money on the seats that would have sold anyway; what full price really gets is more a seat, with empty ones on TV. The ask and the stakes now say that (three versions each); the choice, cost and effects are unchanged. No other message had the slip (the other "keep the money" lines are spending choices, where it's true).
+
+**Checks:** duplicates, varied-wording, message-parts, first-contact pass.
+
+**App:** `tfo-v2-r373`.
