@@ -19526,6 +19526,6 @@ The user's ask: it should rarely be completely quiet after a home game. Of the p
 
 **After** (check-after-game's two seasons, first 60 days): a word from the game after 78 of 104 games; at home 44 of 49 (about 10% quiet, from 18%).
 
-**Checks:** check-after-game 26 → 47 (each new finder, with and without the real thing; complaints likelier with a full house; the rating up often, not always; the answers' edges, crowd and season settings). gm-line, message-parts, card-pools, varied-wording, duplicates, day-plan, important-only, first-contact and memory pass. The records kept again: contender 2,375 → 2,556, ember 1,137 → 1,224, hardcore 1,395 → 1,485, important 1,110 → 1,117.
+**Checks:** check-after-game 26 → 47 (each new finder, with and without the real thing; complaints likelier with a full house; the rating up often, not always; the answers' edges, crowd and season settings). gm-line, message-parts, card-pools, varied-wording, duplicates, day-plan, important-only, first-contact and memory pass; check-offday-sets moved to seed 18 (its season draw left the three out on 17, as r349 noted it might). The records kept again: contender 2,375 → 2,556, ember 1,137 → 1,224, hardcore 1,395 → 1,485, important 1,110 → 1,117.
 
 **App:** `tfo-v2-r368`.
