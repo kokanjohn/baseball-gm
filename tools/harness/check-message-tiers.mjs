@@ -79,10 +79,10 @@ const ui = ['ui', 'ui/screens', 'ui/components'].flatMap(d => fs.readdirSync(pat
   + fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const names = Object.values(MESSAGE_MODE_NAMES);
 // ('Normal' is also the setup screen's difficulty group, so the names only the modes use are looked for)
-const own = [MESSAGE_MODE_NAMES.important, MESSAGE_MODE_NAMES.hardcore];
+const own = [MESSAGE_MODE_NAMES.fantasy, MESSAGE_MODE_NAMES.important, MESSAGE_MODE_NAMES.normal, MESSAGE_MODE_NAMES.hardcore];   // (r369 the new names: none the setup screen uses)
 check(`the mode's names are kept in one place (${names.join(' / ')}): the screens write none of them`, !own.some(x => ui.includes(x)));
 check(`…Settings offers ${MESSAGE_MODES_SHOWN.map(m => MESSAGE_MODE_NAMES[m]).join(', ')}`,
-  JSON.stringify(MESSAGE_MODES_SHOWN) === JSON.stringify(['important', 'normal', 'hardcore']) && /MESSAGE_MODES_SHOWN/.test(ui));
+  JSON.stringify(MESSAGE_MODES_SHOWN) === JSON.stringify(['fantasy', 'important', 'normal', 'hardcore']) && /MESSAGE_MODES_SHOWN/.test(ui));
 
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

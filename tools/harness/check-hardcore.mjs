@@ -70,7 +70,7 @@ console.log('\nWhen');
 }
 
 console.log('\nSettings');
-check('offers Important only, Normal and Hardcore, with Hardcore\'s words', MESSAGE_MODES_SHOWN.join() === 'important,normal,hardcore' && /more often/.test(MESSAGE_MODE_ABOUT.hardcore) && /winter/.test(MESSAGE_MODE_ABOUT.hardcore));
+check('offers Fantasy, Essentials, Full GM and Hardcore, with Hardcore\'s words', MESSAGE_MODES_SHOWN.join() === 'fantasy,important,normal,hardcore' && /more often/.test(MESSAGE_MODE_ABOUT.hardcore) && /winter/.test(MESSAGE_MODE_ABOUT.hardcore));
 
 console.log('\nThe four new sets: the definitions');
 {

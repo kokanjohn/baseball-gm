@@ -15,7 +15,7 @@
  *
  * PURE: no StateManager.
  */
-import { MESSAGE_TIERS, MESSAGE_MODES } from '../data/constants.js';
+import { MESSAGE_TIERS, MESSAGE_MODES, FANTASY } from '../data/constants.js';
 
 export const TIERS = Object.freeze({ IMPORTANT: 'important', OPTIONAL: 'optional' });
 const IMPORTANT_TAGS = new Set(MESSAGE_TIERS.importantTags);
@@ -51,4 +51,34 @@ export const tierOf = (c) => tierWhy(c)[0];
  */
 export const importantOnly = (state) => state?.settings?.messageMode === MESSAGE_MODES.IMPORTANT;
 export const staffHandles = (c) => !!c?._staffHandle;
-export const staffWillHandle = (state, c) => !!c && (staffHandles(c) || (importantOnly(state) && (c._tier || tierOf(c)) === TIERS.OPTIONAL));
+export const fantasyMode = (state) => state?.settings?.messageMode === MESSAGE_MODES.FANTASY;
+
+/** r369 §122.270 Fantasy: does this message reach the GM (it touches the roster)? */
+const KEEP_TAGS = new Set(FANTASY.keepTags), DROP_IDS = new Set(FANTASY.dropIds);
+export function fantasyKeeps(c) {
+  if (!c) return false;
+  if (c.isCompose || ASKED.has(c.cardId)) return true;
+  if (c._dayReport || c._wxDecision || c._wxGameTime != null || DROP_IDS.has(c.cardId)) return false;
+  if (c._tradeOffer || c._talkId || c._tradeKind || c._injury) return true;
+  return ROUTINE.has(c.cardId) || KEEP_TAGS.has(c.tag);
+}
+/** The staff take this one in the mode now set (Essentials: the optional ones; Fantasy: what isn't the roster's). */
+export const staffTakes = (state, c) => importantOnly(state) ? (c._tier || tierOf(c)) === TIERS.OPTIONAL
+  : fantasyMode(state) ? !fantasyKeeps(c) : false;
+export const staffWillHandle = (state, c) => !!c && (staffHandles(c) || staffTakes(state, c));
+
+/**
+ * r369 §122.270 Fantasy: how the staff answer one of theirs, as a change to the message before it's answered (or null:
+ * its usual answer). A hire: the candidate who fits the need (the first). Money: the cheaper side (the side that costs
+ * nothing, or the one that brings money in when the other costs nothing).
+ */
+const HIRE_IDS = new Set(FANTASY.hireIds);
+export function fantasyAnswer(c) {
+  if (HIRE_IDS.has(c.cardId) && c._raw?.onYes) return (x) => ({ _raw: { ...x._raw, onAuto: x._raw.onYes } });
+  if (c.autoResolve === 'roster' || c.autoResolve === 'skip') return null;
+  const n = (v) => Number(v) || 0;
+  const yesCosts = n(c._budgetCost) > 0 || n(c.yesEffect?.budget) < 0, noCosts = n(c._budgetCostNo) > 0 || n(c.noEffect?.budget) < 0;
+  const yesEarns = n(c._revenueK) > 0 || n(c.yesEffect?.budget) > 0;
+  const pick = yesCosts && !noCosts ? 'no' : noCosts && !yesCosts ? 'yes' : yesEarns && !noCosts ? 'yes' : null;
+  return pick ? () => ({ autoResolve: pick }) : null;
+}

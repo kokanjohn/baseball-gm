@@ -19529,3 +19529,42 @@ The user's ask: it should rarely be completely quiet after a home game. Of the p
 **Checks:** check-after-game 26 → 47 (each new finder, with and without the real thing; complaints likelier with a full house; the rating up often, not always; the answers' edges, crowd and season settings). gm-line, message-parts, card-pools, varied-wording, duplicates, day-plan, important-only, first-contact and memory pass; check-offday-sets moved to seed 18 (its season draw left the three out on 17, as r349 noted it might). The records kept again: contender 2,375 → 2,556, ember 1,137 → 1,224, hardcore 1,395 → 1,485, important 1,110 → 1,117.
 
 **App:** `tfo-v2-r368`.
+
+---
+
+## §122.270 — r369: Fantasy mode, and the modes renamed (the user's choices, Dec 10)
+
+The user's ask: a mode for players who only want the fantasy side (who plays, injuries, trades), with even fewer messages than Important only. And names a new user would understand at once.
+
+**The names** (the user's pick of four sets): **Fantasy · Essentials · Full GM · Hardcore**, lightest first. Essentials was Important only, Full GM was Normal. The saved values stay `important` and `normal` (old saves keep their mode). Settings' words:
+- Fantasy: only your roster: lineups, rest, injuries, trades, signings and contracts. The staff run everything else and keep the budget steady, and the owner judges you on results.
+- Essentials: the decisions that matter. The staff answer the rest for you.
+- Full GM: every decision a GM makes.
+- Hardcore: everything in Full GM, more often (the winter at Full GM's pace).
+
+**What reaches the GM in Fantasy** (`MessageTiers.fantasyKeeps`, `FANTASY` in constants): what the GM asked for, trades, injuries, the staff's routine lineup check-ins (rest asks, lineup advice, a return to the lineup), and the roster's tags (LINEUP, ROSTER, ROTATION, BULLPEN, INJURY, IL_RETURN, MEDICAL, HEALTH, TRADE, SIGNING, CONTRACT, FREE_AGENT, SCOUTING). Not: the day reports, the weather's calls, discipline, the coaching hires, and a few ids whose tag reads as roster but isn't (a rival's word, the owner's deadline view, an injury leak to the press, the advance scout's reports, the around set's health money, a golf day). Fantasy isn't a subset of Essentials: the routine lineup check-ins Essentials gives the staff reach the GM in Fantasy.
+
+**The user's rulings:**
+- **Discipline:** the staff handle all of it, suspensions too; the GM sees the result.
+- **Rain calls:** the staff decide; the owner doesn't count weather calls in Fantasy (`_noteWeatherCall` skips).
+- **Money:** the staff take the cheaper side (`fantasyAnswer`): the side that costs nothing, or the one that brings money in when the other costs nothing; money both ways or none, the message's usual answer.
+- **Hires:** the staff fill the job with the candidate who fits the need (os_coach_hire, os_mgr_hire: the first candidate).
+- **The owner:** judges roster results only. The staff's answers leave owner trust and the win target as they were (FirstMoments' staff answer restores both); wins, payroll and the GM's own moves count as before.
+
+**Built on Essentials' machinery:** `staffTakes(state, card)` (Essentials: the optional ones; Fantasy: what isn't the roster's) marks a message the staff's at Entry (`_staffHandle`, and `_fantasyStaff`), answered at once and shown nowhere; the look-ahead and pushes leave them out as before. The day plan is Full GM's.
+
+**Measured** (two seasons, contender seed 1, the GM answering; what reaches the GM a day):
+
+| Kind of day | Fantasy | Essentials | Full GM |
+|---|---|---|---|
+| Home game | 2.1 | 4.2 | 8.1 |
+| Road game | 2.5 | 3.1 | 6.9 |
+| Off day | 1.4 | 1.6 | 3.5 |
+| Stretch run | 2.2 | 3.2 | 6.4 |
+| Postseason | 0.6 | 3.1 | 3.6 |
+
+The most common in Fantasy: lineup advice, rest asks, open roster spots, the trainer's flags, injuries, the manager's fill-ins, a player of theirs who hurt us (for the trade desk), IL returns, roster needs, trade offers. Road days sit near Essentials because the routine lineup check-ins come on every kind of day.
+
+**Checks:** check-fantasy-mode (new, 18): the names and words; the rule on 18 kinds; the staff's answers (money, hires); the owner's trust and win target held, weather calls not counted; 45 days played (everything that reached the GM is the roster's, the staff's all answered, fewer than Essentials: 87 to 138). check-message-tiers, check-hardcore and test-message-mode-ui updated for four modes and the names. The records unchanged (4 of 4 match): Fantasy changes nothing in the other modes.
+
+**App:** `tfo-v2-r369`.

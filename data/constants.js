@@ -1803,7 +1803,7 @@ export const MESSAGE_HISTORY = Object.freeze({ keepAnswered: 100, seasons: 3 });
  * shown are kept here alone, so they can change. Normal plays as it always has; Important only and Hardcore come in
  * the next releases (the choice stays hidden in Settings until Important only works).
  */
-export const MESSAGE_MODES = Object.freeze({ IMPORTANT: 'important', NORMAL: 'normal', HARDCORE: 'hardcore' });
+export const MESSAGE_MODES = Object.freeze({ FANTASY: 'fantasy', IMPORTANT: 'important', NORMAL: 'normal', HARDCORE: 'hardcore' });   // (r369 §122.270 Fantasy)
 
 /**
  * r297 §122.183 the day plan (§122.182): the messages a day, everything counted (injuries, trades and the weather too),
@@ -1987,12 +1987,31 @@ export const AROUND = Object.freeze({
   rivalWord: Object.freeze({ call: 3, mend: 2, pressAtmo: 2, pressRapport: -1, wish: 1 }),   // (r331 wish a traded player well: their new club)
 });
 
-export const MESSAGE_MODE_NAMES = Object.freeze({ important: 'Important only', normal: 'Normal', hardcore: 'Hardcore' });
-/** r296 §122.180 what Settings says of each, and the ones it offers (r322 §122.221 Hardcore too). */
+// r369 §122.270 the names (the user's choice): Fantasy, Essentials (was Important only), Full GM (was Normal), Hardcore.
+// The saved values stay 'important' and 'normal'.
+export const MESSAGE_MODE_NAMES = Object.freeze({ fantasy: 'Fantasy', important: 'Essentials', normal: 'Full GM', hardcore: 'Hardcore' });
+/** r296 §122.180 what Settings says of each, and the ones it offers (r322 §122.221 Hardcore too; r369 Fantasy). */
 export const MESSAGE_MODE_ABOUT = Object.freeze({
-  important: 'The messages that matter. The staff answer the rest for you.',
-  normal:    'Every message the club sends your way.',
-  hardcore:  'Everything in Normal, more often: about a third more messages a day through spring, the season and the playoffs. The winter runs at Normal\'s pace.',
+  fantasy:   'Only your roster: lineups, rest, injuries, trades, signings and contracts. The staff run everything else and keep the budget steady, and the owner judges you on results.',
+  important: 'The decisions that matter. The staff answer the rest for you.',
+  normal:    'Every decision a GM makes.',
+  hardcore:  'Everything in Full GM, more often: about a third more messages a day through spring, the season and the playoffs. The winter runs at Full GM\'s pace.',
+});
+/**
+ * r369 §122.270 Fantasy (the user's choices, Dec 10): only what touches the roster reaches the GM. Kept: what the GM
+ * asked for, trades, injuries, the staff's routine lineup check-ins, and these tags; never the day reports, the
+ * weather's calls, discipline or the coaching hires (the staff), nor these ids (a tag that reads as roster but isn't:
+ * a rival's word, the owner's deadline view, an injury leak to the press, the around set's health money, a golf day, the
+ * advance scout's report on the next club and the rivals' history: the manager's game, not the roster).
+ * The staff answer the rest: the cheaper side of a money decision, the candidate who fits the need (`hireIds`), and
+ * the owner's trust doesn't move on their answers.
+ */
+export const FANTASY = Object.freeze({
+  keepTags: Object.freeze(['LINEUP', 'ROSTER', 'ROTATION', 'BULLPEN', 'INJURY', 'IL_RETURN', 'MEDICAL', 'HEALTH', 'TRADE', 'SIGNING',
+                           'CONTRACT', 'FREE_AGENT', 'SCOUTING']),
+  dropIds: Object.freeze(['riv_new', 'deadline_owner', 'ig_injury_report_leak', 'ag_recovery', 'ag_il_travel', 'stretch_preview_scout',
+                          'od6', 'od7', 'ag_scout', 'ag_scout_stay', 'riv_series']),   // (the advance scout's reports: the manager's)
+  hireIds: Object.freeze(['os_coach_hire', 'os_mgr_hire']),
 });
 /**
  * r325 §122.225 the same party named again and again (the user's worry: a sponsor, the network): a new message that
@@ -2031,7 +2050,7 @@ export const DAY_REPORT = Object.freeze({
 // a bus, and a flight only for a leg of flyKm or more (about 250 miles). Spring road games are day trips by bus.
 export const TRAVEL = Object.freeze({ flyKm: 400 });
 
-export const MESSAGE_MODES_SHOWN = Object.freeze(['important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered
+export const MESSAGE_MODES_SHOWN = Object.freeze(['fantasy', 'important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered; r369 Fantasy
 
 /**
  * r295 §122.178 the message tiers (engine/MessageTiers.js), decided with the user. Important: what's in importantTags,

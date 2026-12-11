@@ -6,6 +6,7 @@
  */
 import { say, wordsFor, staffTone } from '../Say.js';   // r307 §122.201
 import { composeText } from '../MessageParts.js';   // r317 §122.212
+import { fantasyMode } from '../MessageTiers.js';   // r369 §122.270
 import * as StateManager from '../../store/StateManager.js';
 import { GAME_WEATHER, FIELD_CARE, DAY_REPORT, OWNER_ORDER_TARGET_PENALTY } from '../../data/constants.js';
 import * as When from '../When.js';
@@ -312,6 +313,7 @@ function _applyWeatherDecision(kind, choice, instance, atMs) {
 export function noteWeatherCall(call, atMs) { _noteWeatherCall(call, atMs); }
 
 function _noteWeatherCall(call, atMs) {
+  if (fantasyMode(StateManager.get())) return;   // r369 §122.270 Fantasy: the staff make the weather calls; the owner doesn't count them
   StateManager.mutate(s => { s.userTeam.wxCalls = [...(s.userTeam.wxCalls || []), { atMs, ...call }].slice(-40); });
   const st = StateManager.get();
   const poor = (st.userTeam.wxCalls || []).filter(c => c.poor && !c.counted && c.atMs > atMs - WX_CALLS.windowDays * 86_400_000);

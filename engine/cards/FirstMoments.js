@@ -21,7 +21,7 @@ import { list } from './ScoutingTips.js';
 import { _createInstance } from './Selection.js';
 import { toInbox, VIA } from './Entry.js';   // r291 §122.172
 import { trimDue, trimAnswered } from '../MessageHistory.js';   // r292 §122.174
-import { staffHandles, staffWillHandle } from '../MessageTiers.js';   // r296 §122.180
+import { staffHandles, staffWillHandle, fantasyAnswer } from '../MessageTiers.js';   // r296 §122.180 (r369 Fantasy's)
 import { expire } from './Promises.js';
 import { foldDayReports, writeDayReport } from './DayReportCards.js';   // r328 §122.228 the day reports
 
@@ -188,7 +188,16 @@ const _released = [];
 /** r296 §122.180 the optional messages the staff took in Important only (marked at Entry): answered as at their deadline. */
 function _staffAnswer() {
   const mine = (StateManager.get().inbox || []).filter(c => staffHandles(c) && !c.resolved);
-  for (const c of mine) expire(c.instanceId, c.arrivedAtMs ?? clockNow(), { staff: true });
+  for (const c of mine) {
+    if (!c._fantasyStaff) { expire(c.instanceId, c.arrivedAtMs ?? clockNow(), { staff: true }); continue; }
+    // r369 §122.270 Fantasy: the staff's own answer (the cheaper side of money, the candidate who fits), and the owner
+    // judges the GM on results, not on the staff's answers: owner trust and the win target as they were
+    const set = fantasyAnswer(c);
+    const u0 = StateManager.get().userTeam, trust = u0.ownerTrust, target = u0._ownerWinTarget;
+    if (set) StateManager.mutate(s => { const x = (s.inbox || []).find(y => y.instanceId === c.instanceId); if (x) Object.assign(x, set(x)); });
+    expire(c.instanceId, c.arrivedAtMs ?? clockNow(), { staff: true });
+    StateManager.mutate(s => { s.userTeam.ownerTrust = trust; s.userTeam._ownerWinTarget = target; });
+  }
 }
    // r139 released since the app last looked (never by a look-ahead)
 /** r139 the cards released since the last call — by the app's tick or inside the clock — for the app to announce. */

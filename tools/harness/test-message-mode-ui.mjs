@@ -30,14 +30,14 @@ await page.waitForTimeout(800);
 const openSettings = async () => { await page.tap('#settings-btn'); await page.waitForTimeout(300); };
 await openSettings();
 const row = async () => page.evaluate(() => document.getElementById('settings-mode-value')?.textContent.trim());
-check(`Settings: the Messages row reads “${await row()}”`, (await row()) === 'Normal');
+check(`Settings: the Messages row reads “${await row()}”`, (await row()) === 'Full GM');
 await page.evaluate(() => document.getElementById('settings-mode-row')?.scrollIntoView({ block: 'center' }));
 await page.tap('#settings-mode-row'); await page.waitForTimeout(250);
 const opts = await page.evaluate(() => [...document.querySelectorAll('#settings-mode-options [data-mode]')].map(b => ({ m: b.dataset.mode, t: b.textContent.trim(), on: b.classList.contains('active') })));
-check(`…it opens to ${opts.map(o => o.t).join(', ')} (Normal chosen)`,
-  opts.length === 3 && opts[0].t === 'Important only' && opts[1].t === 'Normal' && opts[2].t === 'Hardcore' && opts[1].on);
+check(`…it opens to ${opts.map(o => o.t).join(', ')} (Full GM chosen)`,
+  opts.length === 4 && opts.map(o => o.t).join() === 'Fantasy,Essentials,Full GM,Hardcore' && opts[2].on);   // (r369 §122.270)
 const fit = await page.evaluate(() => { const r = document.getElementById('settings-mode-options')?.getBoundingClientRect(); return [...document.querySelectorAll('#settings-mode-options [data-mode]')].every(b => { const x = b.getBoundingClientRect(); return x.right <= r.right + 1 && x.left >= r.left - 1 && b.scrollWidth <= b.clientWidth + 1; }); });
-check('…the three choices fit the row', fit);
+check('…the four choices fit the row', fit);
 await page.screenshot({ path: `${out}/message-mode-${theme}.png` });
 // r322 §122.221 Hardcore: saved, with its words
 await page.tap('#settings-mode-options [data-mode="hardcore"]'); await page.waitForTimeout(300);
@@ -45,14 +45,20 @@ const hard = await page.evaluate(async () => { const SM = await import('/basebal
 const hardAbout = await page.evaluate(() => document.getElementById('settings-mode-about')?.textContent.trim());
 check(`choosing Hardcore saves it (${hard}); the row says so (“${await row()}”) with its words (“${hardAbout}”)`, hard === 'hardcore' && (await row()) === 'Hardcore' && /more often/.test(hardAbout) && /winter/.test(hardAbout));
 await page.screenshot({ path: `${out}/message-mode-hardcore-${theme}.png` });
+// r369 §122.270 Fantasy: saved, with its words
+await page.tap('#settings-mode-options [data-mode="fantasy"]'); await page.waitForTimeout(300);
+const fan = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); return SM.get().settings.messageMode; });
+const fanAbout = await page.evaluate(() => document.getElementById('settings-mode-about')?.textContent.trim());
+check(`choosing Fantasy saves it (${fan}); the row says so (“${await row()}”) with its words (“${fanAbout}”)`, fan === 'fantasy' && (await row()) === 'Fantasy' && /roster/.test(fanAbout));
+await page.screenshot({ path: `${out}/message-mode-fantasy-${theme}.png` });
 await page.tap('#settings-mode-options [data-mode="important"]'); await page.waitForTimeout(300);
 const saved = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); return SM.get().settings.messageMode; });
 const about = await page.evaluate(() => document.getElementById('settings-mode-about')?.textContent.trim());
-check(`choosing Important only saves it (${saved}); the row says so (“${await row()}”) with its words (“${about}”)`, saved === 'important' && (await row()) === 'Important only' && /staff answer the rest/.test(about));
+check(`choosing Essentials saves it (${saved}); the row says so (“${await row()}”) with its words (“${about}”)`, saved === 'important' && (await row()) === 'Essentials' && /staff answer the rest/.test(about));
 await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); await SM.save(); });
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
 await openSettings();
-check(`…and holds after a reload (“${await row()}”)`, (await row()) === 'Important only');
+check(`…and holds after a reload (“${await row()}”)`, (await row()) === 'Essentials');
 await page.evaluate(() => document.getElementById('settings-close')?.click());
 
 // An optional message and an important one arrive.
