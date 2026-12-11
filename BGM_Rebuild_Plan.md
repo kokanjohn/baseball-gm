@@ -19582,4 +19582,6 @@ The user's ask: a last step in team creation, like the team-type step, to choose
 
 **Checks:** test-setup-name-ui walks step 4 (the label, the four choices with Full GM chosen, nothing scrolls at 390×844 and 375×667; Fantasy chosen; the club starts in Fantasy, in the region chosen). test-setup-notify-ui takes the extra step. test-message-mode-ui passes as before.
 
+- test-forecast-ui timed out once on GitHub (it never reaches setup); it passed alone here and on the rerun.
+
 **App:** `tfo-v2-r370`.
