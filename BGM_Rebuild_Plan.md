@@ -19642,4 +19642,6 @@ The user's ask: the Dashboard's Around the league row showed only the league gam
 
 **Checked** on a played day: noon (three to come, times shown), 1:30 PM (one live, ▲2, the rest to come), the evening (the finals). (A game postponed that day moves to its new date and leaves the row.)
 
+**Also:** test-forecast-ui timed out on GitHub a third time (passed on the rerun; 7.5 s here). screens.sh's GitHub notes now carry what a timed-out wait was waiting for (lines with "Timeout …ms" or "waiting for"), so the next one says where.
+
 **App:** `tfo-v2-r374`.

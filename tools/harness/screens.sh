@@ -27,6 +27,6 @@ done
 echo "$(grep -c ' EXIT 0' "$OUT/ui.txt") passed ($(grep -c '(rerun)' "$OUT/ui.txt") on a rerun), $(echo -n "$FAILED" | wc -w) failed"
 for n in $FAILED; do
   echo "── $n"; grep -E "FAIL|Error" "$OUT/$n.log" | head -8
-  [ -n "$GITHUB_ACTIONS" ] && grep -E "FAIL|Error" "$OUT/$n.log" | head -6 | sed 's/\x1b\[[0-9;]*m//g' | while read -r l; do echo "::error title=$n::$l"; done
+  [ -n "$GITHUB_ACTIONS" ] && grep -E "FAIL|Error|Timeout [0-9]+ms|waiting for" "$OUT/$n.log" | head -8 | sed 's/\x1b\[[0-9;]*m//g' | while read -r l; do echo "::error title=$n::$l"; done
 done
 [ -z "$FAILED" ]
