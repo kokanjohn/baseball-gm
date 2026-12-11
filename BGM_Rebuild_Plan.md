@@ -19568,3 +19568,18 @@ The most common in Fantasy: lineup advice, rest asks, open roster spots, the tra
 **Checks:** check-fantasy-mode (new, 18): the names and words; the rule on 18 kinds; the staff's answers (money, hires); the owner's trust and win target held, weather calls not counted; 45 days played (everything that reached the GM is the roster's, the staff's all answered, fewer than Essentials: 87 to 138). check-message-tiers, check-hardcore and test-message-mode-ui updated for four modes and the names. The records unchanged (4 of 4 match): Fantasy changes nothing in the other modes.
 
 **App:** `tfo-v2-r369`.
+
+---
+
+## §122.271 — r370: the message mode at team creation
+
+The user's ask: a last step in team creation, like the team-type step, to choose the message mode, with the steps renumbered.
+
+**Step 4 of 4, Messages** (`SetupScreen._renderMessagesStep`): the four modes as cards in Settings' order (Fantasy, Essentials, Full GM, Hardcore), each with its name and Settings' words (`MESSAGE_MODE_NAMES`, `MESSAGE_MODE_ABOUT`); Full GM chosen to start. The line under the title: how much of the front office comes to you, changeable any time in Settings. Back returns to the name and colors.
+- Steps 1–3 read "of 4". Step 3's button reads Continue once the club is named (Name Your Club before, as it was); Take the Job moves to step 4, where it starts the club and asks for notifications on that tap, as before.
+- `startNewGame` takes `messageMode` and sets it first, before the first day's messages are made, so a Fantasy club's first messages follow Fantasy.
+- Found: the region step's card listener matched any `.region-card`, which the mode cards reuse for their look; it now matches only `[data-region]` (otherwise a mode tap cleared the region).
+
+**Checks:** test-setup-name-ui walks step 4 (the label, the four choices with Full GM chosen, nothing scrolls at 390×844 and 375×667; Fantasy chosen; the club starts in Fantasy, in the region chosen). test-setup-notify-ui takes the extra step. test-message-mode-ui passes as before.
+
+**App:** `tfo-v2-r370`.

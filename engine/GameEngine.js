@@ -183,7 +183,7 @@ import { nextStepAt as nextDeadlineStep } from './DeadlineStory.js';   // r215 �
 import { nextStepAt as nextStretchStep } from './StretchStory.js';   // r216 §122.95
 import { nextStepAt as nextWinterStep } from './WinterStory.js';   // r218 §122.97
 import { cityTerms } from './City.js';                                // r299 §122.187
-import { GM_RELATIONSHIP_DEFAULT } from '../data/constants.js';
+import { GM_RELATIONSHIP_DEFAULT, MESSAGE_MODES_SHOWN } from '../data/constants.js';
 import { naturalFor, seedSwingman } from './Positions.js';
 import * as Teaching from './PlayerWork.js';   // r166 the Bench Coach's position work
 import { nextRehabAt } from './Rehab.js';   // r305 §122.198
@@ -343,6 +343,8 @@ export async function startNewGame(config) {
 
   // Apply everything to state in one batch
   StateManager.mutate(s => {
+    // r370 §122.271 the message mode chosen at team creation (set first: the first day's messages follow it)
+    if (config.messageMode && MESSAGE_MODES_SHOWN.includes(config.messageMode)) s.settings.messageMode = config.messageMode;
     // Players registry
     Object.assign(s.players, league.players);
 

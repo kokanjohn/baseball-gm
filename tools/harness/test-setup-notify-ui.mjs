@@ -35,7 +35,8 @@ for (const [perm, answer] of [['default', 'granted'], ['default', 'denied'], ['g
   await page.tap('#start-btn'); await page.waitForTimeout(250);
   await page.keyboard.type('Harbor City'); await page.keyboard.press('Enter');
   await page.keyboard.type('Nighthawks'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
-  await page.tap('#start-btn');
+  await page.tap('#start-btn'); await page.waitForTimeout(250);   // (r370 §122.271 on to the messages step)
+  await page.tap('#mode-start-btn');
   await page.waitForFunction(() => !!document.querySelector('.nav-item[data-tab="dashboard"]'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const r = await page.evaluate(() => ({ asked: window.__asked, pref: localStorage.getItem('bgm_notif_enabled'), club: !!document.querySelector('.nav-item[data-tab="dashboard"]') }));

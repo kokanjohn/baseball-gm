@@ -2,11 +2,12 @@
  * ui/screens/SetupScreen.js
  * New game creation flow rendered into #setup-content.
  *
- * Flow (3 steps):
+ * Flow (4 steps):
  *   Step 1 — Archetype selection (6 cards, grouped by difficulty)
  *   Step 2 — Region selection (4 cards)
  *   Step 3 — Name and Colors: a live preview of the club (tap it to name the club in a sheet that sits
- *            on the keyboard — r171) + primary/secondary hue sliders that color the preview
+ *            on the keyboard — r171) + primary/secondary hue sliders that color the preview; "Continue"
+ *   Step 4 — Messages (r370 §122.271): the message mode, Settings' four choices and words (Full GM chosen)
  *   → "Take the Job" → GameEngine.startNewGame() → App.init()
  *
  * Rules:
@@ -23,7 +24,7 @@
 
 import * as App          from '../App.js';
 import { applyTeamColors, applyTheme } from '../formatters.js';
-import { REGIONS, REGION_DEFAULT }     from '../../data/constants.js';
+import { REGIONS, REGION_DEFAULT, MESSAGE_MODES, MESSAGE_MODES_SHOWN, MESSAGE_MODE_NAMES, MESSAGE_MODE_ABOUT } from '../../data/constants.js';
 
 // ─────────────────────────────────────────────────────────────
 // ARCHETYPE DEFINITIONS (display layer — plan Section 16)
@@ -63,6 +64,7 @@ let _teamCity       = '';
 let _teamNick       = '';
 let _primaryColor   = PRIMARY_DEFAULT;
 let _secondaryColor = SECONDARY_DEFAULT;
+let _messageMode    = MESSAGE_MODES.NORMAL;   // r370 §122.271 step 4
 
 // ─────────────────────────────────────────────────────────────
 // MOUNT
@@ -82,6 +84,7 @@ export async function mount() {
   _teamNick       = '';
   _primaryColor   = PRIMARY_DEFAULT;
   _secondaryColor = SECONDARY_DEFAULT;
+  _messageMode    = MESSAGE_MODES.NORMAL;
 
   applyTheme('dark', _primaryColor, _secondaryColor);
 
@@ -105,6 +108,7 @@ async function _renderStep() {
     case 1: return await _renderArchetypeStep();
     case 2: return _renderRegionStep();
     case 3: return _renderNameColorsStep();
+    case 4: return _renderMessagesStep();
     default: return '';
   }
 }
@@ -163,7 +167,7 @@ async function _renderArchetypeStep() {
   return `
     <div class="arch-layout">
       <div class="step-header-block">
-        <div class="step-label">Step 1 of 3</div>
+        <div class="step-label">Step 1 of 4</div>
         <div class="step-title">Team Type</div>
         <div class="step-sub">Decides roster strength, expectations, and budget</div>
       </div>
@@ -207,7 +211,7 @@ function _renderRegionStep() {
   return `
     <div class="step-layout">
       <div class="step-header-block">
-        <div class="step-label">Step 2 of 3</div>
+        <div class="step-label">Step 2 of 4</div>
         <div class="step-title">Home Region</div>
         <div class="step-sub">Shapes your weather, travel, and ballpark character</div>
       </div>
@@ -216,6 +220,34 @@ function _renderRegionStep() {
         <div style="display:flex;gap:10px;">
           <button class="btn-back" id="region-back-btn">Back</button>
           <button class="btn-primary" id="region-next-btn" style="flex:1;">CONTINUE</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ─────────────────────────────────────────────────────────────
+// STEP 4 — MESSAGES (r370 §122.271: the message mode, as in Settings; changeable there any time)
+// ─────────────────────────────────────────────────────────────
+
+function _renderMessagesStep() {
+  const cards = MESSAGE_MODES_SHOWN.map(m => `
+      <div class="region-card mode-card${_messageMode === m ? ' selected' : ''}" data-mode="${m}">
+        <div class="arch-name">${MESSAGE_MODE_NAMES[m]}</div>
+        <div class="region-desc">${MESSAGE_MODE_ABOUT[m]}</div>
+      </div>`).join('');
+  return `
+    <div class="step-layout">
+      <div class="step-header-block">
+        <div class="step-label">Step 4 of 4</div>
+        <div class="step-title">Messages</div>
+        <div class="step-sub">How much of the front office comes to you. You can change it any time in Settings.</div>
+      </div>
+      <div class="region-grid">${cards}</div>
+      <div class="step-footer">
+        <div style="display:flex;gap:10px;">
+          <button class="btn-back" id="mode-back-btn">Back</button>
+          <button id="mode-start-btn" class="nc-start">TAKE THE JOB</button>
         </div>
       </div>
     </div>
@@ -236,7 +268,7 @@ function _renderNameColorsStep() {
   return `
     <div class="step-layout">
       <div class="step-header-block nc-header">
-        <div class="step-label">Step 3 of 3</div>
+        <div class="step-label">Step 3 of 4</div>
         <div class="step-title">Name and Colors</div>
       </div>
 
@@ -288,7 +320,7 @@ function _renderNameColorsStep() {
       <div class="step-footer">
         <div style="display:flex;gap:10px;">
           <button class="btn-back" id="namecolors-back-btn">Back</button>
-          <button id="start-btn" class="nc-start">${_named() ? 'TAKE THE JOB' : 'NAME YOUR CLUB'}</button>
+          <button id="start-btn" class="nc-start">${_named() ? 'CONTINUE' : 'NAME YOUR CLUB'}</button>
         </div>
       </div>
 
@@ -367,10 +399,10 @@ function _attachListeners() {
   });
 
   // ── Step 2: region cards ──────────────────────────────────
-  document.querySelectorAll('.region-card').forEach(card => {
+  document.querySelectorAll('.region-card[data-region]').forEach(card => {   // (r370 the mode cards share the look, not this)
     card.addEventListener('click', () => {
       _region = card.dataset.region;
-      document.querySelectorAll('.region-card').forEach(c => c.classList.remove('selected'));
+      document.querySelectorAll('.region-card[data-region]').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
     });
   });
@@ -398,7 +430,7 @@ function _attachListeners() {
       if (names) names.innerHTML = _previewNames();
       const edit = document.querySelector('.nc-edit');
       if (edit) edit.textContent = _teamCity.trim() || _teamNick.trim() ? 'Edit name' : 'Tap to name';
-      if (startBtn) startBtn.textContent = _named() ? 'TAKE THE JOB' : 'NAME YOUR CLUB';
+      if (startBtn) startBtn.textContent = _named() ? 'CONTINUE' : 'NAME YOUR CLUB';
       const mini = document.getElementById('nc-sheet-preview');
       if (mini) mini.innerHTML = _sheetPreview();
     };
@@ -435,11 +467,27 @@ function _attachListeners() {
     _render();
   });
 
-  // (not named yet: the button opens the sheet)
+  // (not named yet: the button opens the sheet; named, on to the messages)
   document.getElementById('start-btn')?.addEventListener('click', () => {
-    if (_named()) _handleStart();
-    else _openSheet(_teamCity.trim() ? nickInput : cityInput);
+    if (!_named()) { _openSheet(_teamCity.trim() ? nickInput : cityInput); return; }
+    _closeSheet();
+    _step = 4;
+    _render();
   });
+
+  // ── r370 §122.271 Step 4: the message mode ────────────────
+  document.querySelectorAll('.mode-card').forEach(card => {
+    card.addEventListener('click', () => {
+      _messageMode = card.dataset.mode;
+      document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+    });
+  });
+  document.getElementById('mode-back-btn')?.addEventListener('click', () => {
+    _step = 3;
+    _render();
+  });
+  document.getElementById('mode-start-btn')?.addEventListener('click', _handleStart);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -517,7 +565,7 @@ function _turnOnNotifications(asked) {
 
 async function _handleStart() {
   const asked = _askNotifications();   // r337 §122.238 first, while it's still the tap
-  const btn = document.getElementById('start-btn');
+  const btn = document.getElementById('mode-start-btn');
   if (btn) { btn.disabled = true; btn.textContent = 'Building franchise…'; }
 
   // Capture final field values
@@ -536,6 +584,7 @@ async function _handleStart() {
       primaryColor:   _primaryColor,   // hex string, e.g. '#F5D253'
       secondaryColor: _secondaryColor, // hex string, e.g. '#22C55E'
       region:         _region,
+      messageMode:    _messageMode,    // r370 §122.271 step 4
       gameMode:       'live',          // Section 2.1 — always live mode
     });
 

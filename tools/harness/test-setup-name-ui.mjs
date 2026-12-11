@@ -47,7 +47,7 @@ for (const [w, h] of [[390, 844], [375, 667]]) {
   await page.screenshot({ path: `${out}/setup-sheet-${w}.png` });
   await page.keyboard.press('Enter'); await page.waitForTimeout(250);
   const s3 = await page.evaluate(() => ({ sheet: document.getElementById('nc-sheet').hidden, btn: document.getElementById('start-btn').textContent.trim(), edit: document.querySelector('.nc-edit').textContent }));
-  check(`Enter on the nickname closes the sheet; "${s3.btn}", "${s3.edit}"`, s3.sheet && s3.btn === 'TAKE THE JOB' && s3.edit === 'Edit name');
+  check(`Enter on the nickname closes the sheet; "${s3.btn}", "${s3.edit}"`, s3.sheet && s3.btn === 'CONTINUE' && s3.edit === 'Edit name');   // (r370 §122.271 then the messages step)
   await page.tap('#nc-preview'); await page.waitForTimeout(200);
   await page.tap('#nc-scrim', { position: { x: 20, y: 20 } }); await page.waitForTimeout(200);
   check('tapping the preview reopens it; tapping outside closes it', await page.evaluate(() => document.getElementById('nc-sheet').hidden));
@@ -57,11 +57,18 @@ for (const [w, h] of [[390, 844], [375, 667]]) {
   const s4 = await page.evaluate(() => ({ bg: getComputedStyle(document.getElementById('nc-band')).backgroundColor, ink: getComputedStyle(document.getElementById('nc-band')).color }));
   check(`the primary slider colors the preview (${bg0} → ${s4.bg}), its text readable (${s4.ink})`, s4.bg !== bg0 && /255, 255, 255/.test(s4.ink));
   await page.screenshot({ path: `${out}/setup-named-${w}.png` });
-  await page.tap('#start-btn');
+  await page.tap('#start-btn'); await page.waitForTimeout(250);
+  // r370 §122.271 step 4: the message mode, Full GM chosen; Fantasy picked
+  const m0 = await page.evaluate(() => ({ label: document.querySelector('.step-label')?.textContent.trim(), cards: [...document.querySelectorAll('.mode-card')].map(c => c.querySelector('.arch-name').textContent.trim() + (c.classList.contains('selected') ? '*' : '')),
+    scroll: document.documentElement.scrollHeight > innerHeight + 1 }));
+  check(`"Continue" opens step 4, the messages: ${m0.label}; ${m0.cards.join(', ')}; nothing scrolls`, m0.label === 'Step 4 of 4' && m0.cards.join() === 'Fantasy,Essentials,Full GM*,Hardcore' && !m0.scroll);
+  await page.tap('.mode-card[data-mode="fantasy"]'); await page.waitForTimeout(150);
+  await page.screenshot({ path: `${out}/setup-messages-${w}.png` });
+  await page.tap('#mode-start-btn');
   await page.waitForFunction(() => !!document.querySelector('.nav-item[data-tab="dashboard"]') && document.querySelector('#app')?.offsetParent !== null, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
-  const club = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); const st = SM.get(), u = st?.userTeam; return u ? { city: u.city, nick: u.nickname, color: st.settings?.primaryColor, region: u.region } : null; });
-  check(`"Take the Job": the club is the Harbor City Nighthawks, in the chosen color (${JSON.stringify(club)})`, club?.city === 'Harbor City' && club?.nick === 'Nighthawks' && /^#/.test(club?.color || '') && club.color.toUpperCase() !== '#F5D253');
+  const club = await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); const st = SM.get(), u = st?.userTeam; return u ? { city: u.city, nick: u.nickname, color: st.settings?.primaryColor, region: st.settings?.region, mode: st.settings?.messageMode } : null; });
+  check(`"Take the Job": the club is the Harbor City Nighthawks, in the chosen color (${JSON.stringify(club)})`, club?.city === 'Harbor City' && club?.nick === 'Nighthawks' && /^#/.test(club?.color || '') && club.color.toUpperCase() !== '#F5D253' && club.region === 'south' && club.mode === 'fantasy');
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
