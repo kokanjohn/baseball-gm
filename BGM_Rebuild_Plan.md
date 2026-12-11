@@ -19585,3 +19585,21 @@ The user's ask: a last step in team creation, like the team-type step, to choose
 - test-forecast-ui timed out once on GitHub (it never reaches setup); it passed alone here and on the rerun.
 
 **App:** `tfo-v2-r370`.
+
+---
+
+## §122.272 — r371: Compose in Fantasy
+
+The user's choice: Compose in Fantasy offers nothing about the jobs the staff run there. The other modes keep every option (Compose only answers what the GM asks, so it adds nothing to the day).
+
+**Hidden in Fantasy** (`FANTASY.composeHideChannels`, `composeHideTopics`; InboxScreen's recipient list and `_topicState`):
+- the Head Groundskeeper (field conditions, weather impact, getting the field ready, the late field report): the field and the rain calls are the staff's;
+- the Ticket Office (attendance, a promotion): the crowds and the money are the staff's;
+- the Travel Coordinator's "Where's the road report?" (the road report is the staff's); the next road trip stays;
+- Other GMs' "Welcome a new GM" (relations); trade talk stays.
+
+Everything about the players stays: the manager, the three coaches, the scouting director, the team physician.
+
+**Checks:** test-message-mode-ui: Compose in Essentials has every recipient; in Fantasy, no Groundskeeper or Ticket Office, Other GMs without the welcome, the Travel Coordinator without the road-report ask. check-message-tiers and test-compose-ui pass.
+
+**App:** `tfo-v2-r371`.

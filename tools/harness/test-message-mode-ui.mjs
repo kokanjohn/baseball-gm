@@ -82,6 +82,24 @@ await page.evaluate(async (id) => { const CE = await import('/baseball-gm/engine
 await page.tap('#itab-completed'); await page.waitForTimeout(500);
 const done = await page.evaluate(() => document.body.innerText);
 check('…Completed shows the one answered, and not the staff\'s', done.includes('The scoreboard is out') && !done.includes('A mural for the concourse'));
+// r371 §122.272 Compose: every recipient in Essentials; in Fantasy, none about the staff's jobs
+const people = () => page.evaluate(() => [...document.querySelectorAll('.compose-person')].map(b => b.dataset.channel || b.textContent.trim().split('\n')[0]));
+const topicsOf = async (ch) => { await page.click(`.compose-person[data-channel="${ch}"]`); await page.waitForSelector('.compose-to', { timeout: 5000 });
+  const t = await page.evaluate(() => [...document.querySelectorAll('.compose-topic-btn')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
+  await page.tap('#itab-completed'); await page.waitForTimeout(200); await page.tap('#itab-compose'); await page.waitForTimeout(300); return t; };
+await page.tap('#itab-compose'); await page.waitForTimeout(400);
+const essPeople = await people();
+check(`Compose in Essentials: everyone (${essPeople.length})`, essPeople.includes('groundskeeper') && essPeople.includes('ticket_office'));
+await page.evaluate(async () => { const SM = await import('/baseball-gm/store/StateManager.js'); SM.mutate(s => { s.settings.messageMode = 'fantasy'; }); });
+await page.tap('#itab-completed'); await page.waitForTimeout(200); await page.tap('#itab-compose'); await page.waitForTimeout(400);
+const fanPeople = await people();
+await page.screenshot({ path: `${out}/compose-fantasy-${theme}.png` });
+check(`Compose in Fantasy: no Head Groundskeeper or Ticket Office (${fanPeople.join(', ')})`, !fanPeople.includes('groundskeeper') && !fanPeople.includes('ticket_office')
+  && ['other_gms', 'manager', 'scouting', 'travel'].every(c => fanPeople.some(x => x.startsWith(c.slice(0, 5)))));
+const gms = await topicsOf('other_gms');
+check(`…Other GMs: trade talk, no welcome (${gms.join(' / ').slice(0, 80)})`, gms.some(t => /Talk trade/.test(t)) && !gms.some(t => /Welcome a new GM/.test(t)));
+const trip = await topicsOf(fanPeople.find(x => x.startsWith('travel')));
+check(`…Travel Coordinator: the road trip, no road-report ask (${trip.join(' / ').slice(0, 80)})`, trip.some(t => /road trip/.test(t)) && !trip.some(t => /road report/.test(t)));
 check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();
 process.exit(ok ? 0 : 1);

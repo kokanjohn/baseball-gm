@@ -38,7 +38,8 @@ import { dealOfCard } from '../../engine/TradeEngine.js';   // r198 the deal tab
 import * as FaWatch from '../../engine/FaWatch.js';   // r204 §122.82
 import * as FreeAgency from '../../engine/FreeAgency.js';
 import { formatK } from '../../engine/CardTokens.js';
-import { FA_WATCH, PHASE } from '../../data/constants.js';
+import { FA_WATCH, PHASE, FANTASY } from '../../data/constants.js';
+import { fantasyMode } from '../../engine/MessageTiers.js';   // r371 §122.272
 import { askScoutingButton, askScouting } from '../components/AskScouting.js';   // r208 §122.86
 import { senderLabel, fromScouting, viewOf } from '../../engine/Senders.js';
 import { supportPerson } from '../../engine/SupportStaff.js';   // r336 §122.237   // r212 §122.90, r235 §122.114, r283 §122.162
@@ -760,6 +761,7 @@ function _faRowsHtml(card, state) {
 }
 
 function _topicState(t, state) {
+  if (fantasyMode(state) && FANTASY.composeHideTopics.includes(t.id)) return { hidden: true };   // r371 §122.272
   if (t.opens) return {};
   // r328 §122.228 the late field report: there only while it's late (asked: on its way)
   if (t.late) {   // (r336 §122.237 'home': the field report; 'road': the Travel Coordinator's)
@@ -850,7 +852,7 @@ function _composeRecipients(state) {
     }).join('')}</div>` : '';
 
   const STAFF_KEY = { pitching_coach: 'pitchingCoach', hitting_coach: 'hittingCoach', bench_coach: 'benchCoach', scouting: 'scoutingDirector' };
-  const rows = COMPOSE_CHANNELS.map(ch => {
+  const rows = COMPOSE_CHANNELS.filter(ch => !(fantasyMode(state) && FANTASY.composeHideChannels.includes(ch.id))).map(ch => {   // (r371 Fantasy: fewer)
     // §112.2 an empty chair on the staff: nobody to write to until someone's hired.
     if (state.userTeam?.coachingStaff?.[STAFF_KEY[ch.id]]?.vacant) {
       return `<div class="compose-person" aria-disabled="true" style="opacity:.55">

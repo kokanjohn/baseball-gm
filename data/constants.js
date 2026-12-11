@@ -2012,6 +2012,11 @@ export const FANTASY = Object.freeze({
   dropIds: Object.freeze(['riv_new', 'deadline_owner', 'ig_injury_report_leak', 'ag_recovery', 'ag_il_travel', 'stretch_preview_scout',
                           'od6', 'od7', 'ag_scout', 'ag_scout_stay', 'riv_series']),   // (the advance scout's reports: the manager's)
   hireIds: Object.freeze(['os_coach_hire', 'os_mgr_hire']),
+  // r371 §122.272 Compose in Fantasy (the user's choice): no one to write to about the staff's jobs. Gone: the Head
+  // Groundskeeper and the Ticket Office (the field, the weather, the crowds, a promotion's money), the late road report
+  // (the staff's) and welcoming a new GM (relations). The road trip, trade talk and everything about the players stay.
+  composeHideChannels: Object.freeze(['groundskeeper', 'ticket_office']),
+  composeHideTopics: Object.freeze(['tc_late', 'gm_welcome']),
 });
 /**
  * r325 §122.225 the same party named again and again (the user's worry: a sponsor, the network): a new message that
