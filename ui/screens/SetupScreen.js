@@ -7,7 +7,7 @@
  *   Step 2 — Region selection (4 cards)
  *   Step 3 — Name and Colors: a live preview of the club (tap it to name the club in a sheet that sits
  *            on the keyboard — r171) + primary/secondary hue sliders that color the preview; "Continue"
- *   Step 4 — Messages (r370 §122.271): the message mode, Settings' four choices and words (Full GM chosen)
+ *   Step 4 — Messages (r370 §122.271): the message mode, Settings' four choices and words (the default mode chosen)
  *   → "Take the Job" → GameEngine.startNewGame() → App.init()
  *
  * Rules:
