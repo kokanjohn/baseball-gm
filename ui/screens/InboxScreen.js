@@ -852,7 +852,7 @@ function _composeRecipients(state) {
     }).join('')}</div>` : '';
 
   const STAFF_KEY = { pitching_coach: 'pitchingCoach', hitting_coach: 'hittingCoach', bench_coach: 'benchCoach', scouting: 'scoutingDirector' };
-  const rows = COMPOSE_CHANNELS.filter(ch => !(fantasyMode(state) && FANTASY.composeHideChannels.includes(ch.id))).map(ch => {   // (r371 Fantasy: fewer)
+  const rows = COMPOSE_CHANNELS.filter(ch => !(fantasyMode(state) && FANTASY.composeHideChannels.includes(ch.id))).map(ch => {   // (r371 §122.272 the roster-only mode: fewer)
     // §112.2 an empty chair on the staff: nobody to write to until someone's hired.
     if (state.userTeam?.coachingStaff?.[STAFF_KEY[ch.id]]?.vacant) {
       return `<div class="compose-person" aria-disabled="true" style="opacity:.55">

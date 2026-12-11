@@ -19600,6 +19600,6 @@ The user's choice: Compose in Fantasy offers nothing about the jobs the staff ru
 
 Everything about the players stays: the manager, the three coaches, the scouting director, the team physician.
 
-**Checks:** test-message-mode-ui: Compose in Essentials has every recipient; in Fantasy, no Groundskeeper or Ticket Office, Other GMs without the welcome, the Travel Coordinator without the road-report ask. check-message-tiers and test-compose-ui pass.
+**Checks:** test-message-mode-ui: Compose in Essentials has every recipient; in Fantasy, no Groundskeeper or Ticket Office, Other GMs without the welcome, the Travel Coordinator without the road-report ask. check-message-tiers (a comment in InboxScreen named the mode; the check keeps names out of screens, comments too) and test-compose-ui pass.
 
 **App:** `tfo-v2-r371`.
