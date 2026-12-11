@@ -19602,4 +19602,6 @@ Everything about the players stays: the manager, the three coaches, the scouting
 
 **Checks:** test-message-mode-ui: Compose in Essentials has every recipient; in Fantasy, no Groundskeeper or Ticket Office, Other GMs without the welcome, the Travel Coordinator without the road-report ask. check-message-tiers (a comment in InboxScreen named the mode; the check keeps names out of screens, comments too) and test-compose-ui pass.
 
+**The screen tests' clock** (found on this release's run: 12 screen tests failed on GitHub and here, r370's code too). The tests pin the page's time at Nov 16 2026 with Playwright's `setFixedTime`, which breaks once the pinned moment is more than 2^31 ms (24.9 days) from the real time: its timers overflow, and the page ran a new club 20 seasons on. That line was crossed the morning of Dec 11 (24.9 days after the pin); a pin one day later passed, which confirmed it. `ui-env.mjs` now pins the page's Date with its own init script (Date.now and `new Date()` at the pinned moment; timers the browser's own), and each page's `clock.setFixedTime` is ours, holding across reloads, so the 29 tests are unchanged and any pin works at any real date.
+
 **App:** `tfo-v2-r371`.

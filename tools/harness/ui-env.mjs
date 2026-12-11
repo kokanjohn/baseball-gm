@@ -26,8 +26,39 @@ if (!globalThis.__tfoPinned) {
   Date.now = () => PIN;
 }
 
+// r371 §122.272 the page's clock is our own, not Playwright's: Playwright's setFixedTime breaks once the pinned moment
+// is more than 2^31 ms (24.9 days) from the real time (its timers overflow: the page ran a club 20 seasons ahead, Dec 11
+// 2026, 25 days past PIN). The page's Date stands at PIN (Date.now, new Date()); timers are the browser's own, real.
+// A test moves it as before, page.clock.setFixedTime(t): each page's setFixedTime is ours (pinPage), the moment holding
+// across reloads (an init script added per move; the last one wins).
+async function _setTime(ctx, page, t) {
+  const ms = typeof t === 'number' ? t : t instanceof Date ? t.getTime() : Date.parse(t);
+  await ctx.addInitScript((ms) => { window.__tfoNowInit = ms; }, ms);
+  if (page) { try { await page.evaluate((ms) => { window.__tfoNow = ms; }, ms); } catch { /* not loaded yet: the init script has it */ } }
+}
+function _pinPage(ctx, page) {
+  if (page.__tfoPinned) return page;
+  page.__tfoPinned = true;
+  page.clock.setFixedTime = (t) => _setTime(ctx, page, t);
+  return page;
+}
+
 export async function pinEnv(ctx, { seed = SEED } = {}) {
-  await ctx.clock.setFixedTime(PIN);
+  await ctx.addInitScript((pin) => {
+    const O = Date;
+    const now = () => window.__tfoNow ?? window.__tfoNowInit ?? pin;
+    function D(...a) {
+      if (!new.target) return new O(now()).toString();
+      return a.length ? new O(...a) : new O(now());
+    }
+    D.prototype = O.prototype;
+    D.now = now; D.UTC = O.UTC; D.parse = O.parse;
+    Object.setPrototypeOf(D, O);
+    window.Date = D;
+  }, PIN);
+  ctx.on('page', (pg) => _pinPage(ctx, pg));
+  for (const pg of ctx.pages()) _pinPage(ctx, pg);
+  ctx.clock.setFixedTime = (t) => _setTime(ctx, null, t);
   await ctx.addInitScript((seed) => {
     let a = seed >>> 0;
     Math.random = function () {
