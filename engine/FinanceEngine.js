@@ -446,8 +446,10 @@ export function crowdFor(state, teamId, { atMs, playoff = false, atmosphere = nu
   const night = teamId === 'user' && !playoff ? fin.promoNights?.[atMs]?.fill || 0 : 0;
   // r299 §122.187 transit's late trains (or their absence) at our night games, by its standing with the club
   const trains = teamId === 'user' && !playoff && new Date(atMs).getHours() >= 18 ? cityTerms(state, atMs).nightFill : 0;
+  // r368 §122.269 a flash sale for this game (the Ticket Office's, after a light crowd): its crowd
+  const flash = teamId === 'user' && !playoff ? fin.flashSales?.[atMs] || 0 : 0;
   let fill = clamp((A.base + A.perAtmo * (atmosphere ?? t.atmosphere ?? 60)) * form * dayMult * noise * wf
-                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains + lot + rivalry + night, A.min, 1);
+                   * (1 - FIN_PRICE_ELASTICITY * (tp - 1)) + camp + comfort + trains + lot + rivalry + night + flash, A.min, 1);
   if (playoff) fill = Math.min(1, fill + A.playoffLift);
   // A ticket promotion (§78.8): its price and its crowd, regular-season home games.
   const promo = !playoff && fin.promo?.gamesLeft > 0 ? fin.promo : null;

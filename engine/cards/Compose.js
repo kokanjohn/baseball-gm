@@ -423,7 +423,7 @@ export function deliverAfterGame(atMs, context = {}) {
   for (const c of cands) {
     if (cards.length >= AFTER.perNight) break;
     const def = AROUND_DEFS[c.id];
-    const inst = def && _createInstance(def, { ...context, ...(c.preset ? { _preset: c.preset } : {}), _facts: c.facts, _composeAt: at }, StateManager.get());
+    const inst = def && _createInstance(def, { ...context, ...(c.preset ? { _preset: c.preset } : {}), _facts: c.facts, _angle: c.angle || null, _composeAt: at }, StateManager.get());
     if (!inst || !cardFeasible(StateManager.get(), inst)) continue;
     const card = _deliverAt({ ...inst, _rosterKey: `after:${c.key}`, _around: { kind: c.kind, key: c.key, also: c.also || [], segment }, _afterGame: true, ...(c.extra || {}) }, at);
     if (!card) continue;

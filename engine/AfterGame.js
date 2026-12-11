@@ -20,6 +20,9 @@
 import { AFTER } from '../data/constants.js';
 import { dice, diceSeed } from './Dice.js';
 import { clubLine } from './IndieLeague.js';
+import { crowdFor } from './FinanceEngine.js';   // r368
+import { dayWords } from './Calendar.js';
+import { partyName } from './Memory.js';
 
 const DAY = 86_400_000, MIN = 60_000;
 const isP = (p) => p?.pos === 'SP' || p?.pos === 'RP';
@@ -196,6 +199,161 @@ export function crowdRecordCandidate(state, context, atMs, log) {
            facts: { values: { crowd_line: line, crowd_line_cap: cap(line) }, amountsK: {} } };
 }
 
+// ── r368 §122.269 ordinary games, and the morning after a home game ─────────────────────────────
+
+const _ip = (outs) => `${word(Math.floor(outs / 3))}${outs % 3 ? ` and ${outs % 3 === 1 ? 'a third' : 'two thirds'}` : ''} ${Math.floor(outs / 3) === 1 && !(outs % 3) ? 'inning' : 'innings'}`;
+const _runs = (n) => n === 0 ? 'no runs' : n === 1 ? 'one run' : `${word(n)} runs`;
+
+/** Our starter's solid start (6+ innings, 3 runs or fewer): the trainer's recovery program. */
+export function recoveryCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || !gapOk(log.done.recovery, atMs, AFTER.gapDays.recovery)) return null;
+  const x = (L.ours.pitchers || [])[0], p = x && state.players?.[x.id];
+  if (!p || p.teamId !== 'user' || !(x.ipOuts >= 18 && x.er <= 3)) return null;
+  const line = `${_ip(x.ipOuts)} and ${_runs(x.er)}`;
+  return { id: 'ag_recovery', kind: 'recovery', key: `recovery:${L.g.gameTime}`, also: ['recovery'], rank: 2.5, preset: { active_pitcher: p.id },
+           facts: { values: { rec_player: p.name, rec_line: line, rec_line_cap: cap(line) }, amountsK: {} }, extra: { _aroundPlayerId: p.id } };
+}
+
+/** Our current run of wins or losses (the regular season's games, in order): { n, win, from } */
+export function currentStreak(state) {
+  const gs = (state.schedule || []).filter(g => g._committed && !g.isSpring && !g.isPlayoff && g.score && g.result !== 'postponed');
+  if (!gs.length) return null;
+  const win = gs.at(-1).result === 'win';
+  let n = 0;
+  for (let i = gs.length - 1; i >= 0 && (gs[i].result === 'win') === win && gs[i].result !== 'tie'; i--) n++;
+  return { n, win, from: gs[gs.length - n].gameTime };
+}
+
+/** Four in a row (or seven, ten), either way. */
+export function streakCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || L.g.isPlayoff || !gapOk(log.done.streak, atMs, AFTER.gapDays.streak)) return null;
+  const s = currentStreak(state);
+  if (!s || !AFTER.streakAt.includes(s.n)) return null;
+  const key = `streak:${s.win ? 'w' : 'l'}:${s.from}:${s.n}`;
+  if (log.done[key] != null) return null;
+  return { id: s.win ? 'ag_streak_win' : 'ag_streak_loss', kind: 'streak', key, also: ['streak'], rank: 2, preset: null,
+           facts: { values: { streak_n: word(s.n), streak_n_cap: cap(word(s.n)) }, amountsK: {} } };
+}
+
+/** How far we were down at our worst, by the half-innings of the line score. */
+function _worstDeficit(b) {
+  const ls = b.linescore || {}, home = b.userIsHome;
+  let us = 0, them = 0, worst = 0;
+  for (const k of Object.keys(ls).map(Number).filter(Number.isFinite).sort((a, c) => a - c)) {
+    const top = ls[k].top || 0, bot = ls[k].bot || 0;
+    if (home) them += top; else us += top;
+    worst = Math.max(worst, them - us);
+    if (home) us += bot; else them += bot;
+    worst = Math.max(worst, them - us);
+  }
+  return worst;
+}
+
+/** A win from three runs down or more. */
+export function comebackCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || L.g.result !== 'win' || !gapOk(log.done.comeback, atMs, AFTER.gapDays.comeback)) return null;
+  const down = _worstDeficit(L.b);
+  if (down < AFTER.comebackFrom) return null;
+  return { id: 'ag_comeback', kind: 'comeback', key: `comeback:${L.g.gameTime}`, also: ['comeback'], rank: 1.6, preset: null,
+           facts: { values: { down_by: word(down) }, amountsK: {} } };
+}
+
+/** Three games of a run or none. */
+export function quietBatsCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || L.g.isPlayoff || !gapOk(log.done.quietBats, atMs, AFTER.gapDays.quietBats)) return null;
+  const gs = (state.schedule || []).filter(g => g._committed && !g.isSpring && !g.isPlayoff && g.score).slice(-3);
+  if (gs.length < 3 || gs.at(-1) !== L.g || gs.some(g => g.score.us > 1)) return null;
+  const runs = gs.reduce((a, g) => a + g.score.us, 0);
+  const line = runs === 0 ? 'no runs in our last three games' : `${_runs(runs)} in our last three games`;
+  return { id: 'ag_quiet_bats', kind: 'quietBats', key: `quietBats:${L.g.gameTime}`, also: ['quietBats'], rank: 2.2, preset: null,
+           facts: { values: { quiet_line: line, quiet_line_cap: cap(line) }, amountsK: {} } };
+}
+
+/** A home crowd well under the forecast, with a home game coming: a flash sale for it. */
+export function flashSaleCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || !L.g.isHome || L.g.isPlayoff || !L.g.attendance || !gapOk(log.done.flashSale, atMs, AFTER.gapDays.flashSale)) return null;
+  const fc = crowdFor(state, 'user', { atMs: L.g.gameTime, expected: true })?.attendance;
+  if (!fc || L.g.attendance >= fc * AFTER.underForecast) return null;
+  const next = (state.schedule || []).find(g => g.isHome && !g._committed && !g.isPlayoff && g.gameTime > L.g.gameTime);
+  if (!next) return null;
+  const f = (n) => Math.round(n).toLocaleString('en-US');
+  return { id: 'ag_flash_sale', kind: 'flashSale', key: `flashSale:${L.g.gameTime}`, also: ['flashSale'], rank: 2.1, preset: null,
+           facts: { values: { gate_now: f(L.g.attendance), gate_fc: f(fc), gate_short: f(fc - L.g.attendance), next_home: `the ${dayWords(state, next.gameTime)} game` }, amountsK: {} },
+           extra: { _flashAt: next.gameTime } };
+}
+
+const _temp = (g) => g.weather?.tempF ?? g.wxResult?.conditions?.[0]?.tempF ?? null;
+
+/** A hot or cold night at home (once set up for the season, that kind no more). */
+export function weatherNightCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || !L.g.isHome || !gapOk(log.done.weatherNight, atMs, AFTER.gapDays.weatherNight)) return null;
+  const t = _temp(L.g);
+  if (!Number.isFinite(t)) return null;
+  const angle = t >= AFTER.hotF ? 'hot' : t <= AFTER.coldF ? 'cold' : null;
+  if (!angle || state.afterGame?.[angle] === (state.seasonNum || 1)) return null;
+  const r = dice(diceSeed(state), 'weather-night', L.g.gameTime);
+  return { id: 'ag_weather_night', kind: 'weatherNight', key: `weatherNight:${L.g.gameTime}`, also: ['weatherNight'], rank: 2.3, preset: null, angle,
+           facts: { values: { temp_f: String(Math.round(t)), aid_n: word(3 + Math.floor(r() * 6)) }, amountsK: {} }, extra: { _weatherKind: angle } };
+}
+
+const PROMO_ITEMS = Object.freeze(['a free taco', 'a free order of fries', 'half-price wings', 'a free burger', 'a free milkshake']);
+/** Ten strikeouts at home set off the sponsor's promotion. */
+export function sponsorKsCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || !L.g.isHome || !gapOk(log.done.sponsorKs, atMs, AFTER.gapDays.sponsorKs)) return null;
+  const k = (L.ours.pitchers || []).reduce((a, x) => a + (x.k || 0), 0);
+  if (k < AFTER.sponsorK) return null;
+  const r = dice(diceSeed(state), 'sponsor-ks', state.seasonNum || 1);
+  return { id: 'ag_sponsor_ks', kind: 'sponsorKs', key: `sponsorKs:${L.g.gameTime}`, also: ['sponsorKs'], rank: 2.4, preset: null,
+           facts: { values: { k_n: String(k), sponsor: partyName(state, 'restaurants') || 'our restaurant partner', promo_item: PROMO_ITEMS[Math.floor(r() * PROMO_ITEMS.length)] }, amountsK: {} } };
+}
+
+const COMPLAINTS = Object.freeze([
+  { complaint: 'the restroom lines on the upper deck', short: 'the restrooms', fix: 'two more restroom trailers on the upper concourse' },
+  { complaint: 'the sound system in the outfield seats', short: 'the sound', fix: 'new speakers in the outfield sections' },
+  { complaint: 'the exits from the parking garage', short: 'parking', fix: 'two more attendants and a second exit lane after the game' },
+  { complaint: 'the Wi-Fi going down in the seventh', short: 'the Wi-Fi', fix: 'a second network on the concourse' },
+  { complaint: 'the lines at the gates before first pitch', short: 'the gates', fix: 'two more scanners at the main gate' },
+  { complaint: 'the beer lines on the main concourse', short: 'the beer lines', fix: 'a portable bar on the main concourse' },
+  { complaint: 'the seats in the sun with no shade', short: 'the sun seats', fix: 'shade sails over the worst rows' },
+]);
+/** Fans' complaints from a home game: likelier with a big crowd. */
+export function complaintsCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || !L.g.isHome || !L.g.attendance || !gapOk(log.done.complaints, atMs, AFTER.gapDays.complaints)) return null;
+  const capacity = state.userTeam?.finances?.market?.capacity || 0;
+  const fill = capacity ? L.g.attendance / capacity : 0.6;
+  const r = dice(diceSeed(state), 'complaints', L.g.gameTime);
+  if (r() >= AFTER.complaintBase + AFTER.complaintPerFill * Math.max(0, fill - 0.7)) return null;
+  const used = new Set(Object.keys(log.done).filter(k => k.startsWith('complaint:')).map(k => k.slice(10)));
+  const left = COMPLAINTS.filter(c => !used.has(c.short));
+  const c = (left.length ? left : COMPLAINTS)[Math.floor(r() * (left.length || COMPLAINTS.length))];
+  return { id: 'ag_complaints', kind: 'complaints', key: `complaints:${L.g.gameTime}`, also: ['complaints', `complaint:${c.short}`], rank: 2.2, preset: null,
+           facts: { values: { complaint: c.complaint, complaint_short: c.short, fix: c.fix, fix_cap: cap(c.fix) }, amountsK: {} } };
+}
+
+/** The broadcast's rating: up after a big win or a big crowd, down in a losing run. */
+export function tvRatingCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || L.g.isPlayoff || !gapOk(log.done.tvRating, atMs, AFTER.gapDays.tvRating)) return null;
+  const s = currentStreak(state), sc = L.g.score || { us: 0, them: 0 };
+  const angle = L.g.result === 'win' && (sc.us - sc.them >= 5 || L.g.sellout || _worstDeficit(L.b) >= 3) ? 'up'
+    : L.g.result === 'loss' && s && !s.win && s.n >= 3 ? 'down' : null;
+  if (!angle) return null;
+  if (dice(diceSeed(state), 'tv-rating', L.g.gameTime)() >= AFTER.tvChance) return null;
+  return { id: 'ag_tv_rating', kind: 'tvRating', key: `tvRating:${L.g.gameTime}`, also: ['tvRating'], rank: 2.6, preset: null, angle,
+           facts: { values: {}, amountsK: {} } };
+}
+
 export const AFTER_FINDERS = Object.freeze([bigNightCandidate, firstsCandidate, hbpCandidate, rainCheckCandidate, lateFinishCandidate,
-  foulBallCandidate, torchedCandidate, errorsCandidate, crowdRecordCandidate]);
-export const AFTER_KINDS = Object.freeze(new Set(['bigNight', 'firsts', 'lateFinish', 'rainCheck', 'foulBall', 'hbp', 'torched', 'errors', 'crowdRecord']));
+  foulBallCandidate, torchedCandidate, errorsCandidate, crowdRecordCandidate,
+  comebackCandidate, streakCandidate, flashSaleCandidate, quietBatsCandidate, complaintsCandidate, weatherNightCandidate,   // r368 §122.269
+  sponsorKsCandidate, recoveryCandidate, tvRatingCandidate]);
+export const AFTER_KINDS = Object.freeze(new Set(['bigNight', 'firsts', 'lateFinish', 'rainCheck', 'foulBall', 'hbp', 'torched', 'errors', 'crowdRecord',
+  'recovery', 'streak', 'comeback', 'quietBats', 'flashSale', 'weatherNight', 'sponsorKs', 'complaints', 'tvRating']));

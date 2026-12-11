@@ -17,6 +17,8 @@
  * Pure: never imports StateManager. CardEngine applies inside mutate().
  */
 
+import { addEdge } from './PlayEdges.js';   // r368 §122.269
+import { AFTER as AFTER_C } from '../data/constants.js';
 import { kidsPlan, startKids, parkPlan, parkLineup, restRotation, restRegulars } from './PlayPlans.js';   // r364 §122.265
 import { recordGmPromise } from './GmMeetings.js';   // r338 §122.239
 import { PLAYER_GROUP, PHASE, ROSTER_LIMITS } from '../data/constants.js';
@@ -960,6 +962,11 @@ export const CARD_ACTIONS = Object.freeze({
   club_rapport_down: { feasible: () => true, apply(d, c) { if (c._aroundClubId) adjustRapport(d, c._aroundClubId, -3); return []; } },
   glove_work:    { feasible: () => true, apply(d, c, atMs) { const e = startPlan(d, c._aroundPlayerId, { gain: 1, focus: ['defense'], source: c.cardId }, atMs); return e ? [{ type: 'DEV_STARTED', playerId: c._aroundPlayerId }] : []; } },
   late_orders:   { feasible: () => true, apply(d) { d.afterGame = { ...(d.afterGame || {}), lateOrders: d.seasonNum || 1 }; return []; } },
+  // r368 §122.269
+  fresh_arm:     { feasible: () => true, apply(d, c, atMs) { if (c._aroundPlayerId) addEdge(d, { kind: 'fresh', who: c._aroundPlayerId, games: AFTER_C.freshArmGames, source: c.cardId, atMs }); return []; } },
+  bat_edge:      { feasible: () => true, apply(d, c, atMs) { for (const s of d.userTeam.lineupSlots || []) if (s.playerId) addEdge(d, { kind: 'fresh', who: s.playerId, games: AFTER_C.batEdgeGames, source: c.cardId, atMs }); return []; } },
+  flash_sale:    { feasible: () => true, apply(d, c) { const f = d.userTeam.finances; if (f && Number.isFinite(c._flashAt)) f.flashSales = { ...(f.flashSales || {}), [c._flashAt]: AFTER_C.flashFill }; return []; } },
+  weather_comfort: { feasible: () => true, apply(d, c) { if (c._weatherKind) d.afterGame = { ...(d.afterGame || {}), [c._weatherKind]: d.seasonNum || 1 }; return []; } },
   lineup_kids:   { feasible: (st) => !!kidsPlan(st), apply: (d, c, atMs) => startKids(d, atMs) },        // r364 §122.265
   park_lineup:   { feasible: (st) => !!parkPlan(st), apply: (d, c, atMs) => parkLineup(d, atMs) },
   rest_rotation: { feasible: (st) => (st.userTeam?.lineupSlots || []).length > 0, apply: (d, c, atMs) => restRotation(d, atMs) },

@@ -65,6 +65,10 @@ export const CONDITIONS = Object.freeze({
   // r366 §122.267 first contact: the GM has heard from this office before (any message from it, the person's or the
   // department's, one still on its way that lands first, or a Compose reply) — an introduction only when not
   met:              'the GM has heard from this office before (true), or not (false): an introduction only when not',
+  // r368 §122.269 this same message before (not the sender's others): "the flash sale worked last time" only after one
+  againAtLeast:     'this same message before this one, at least (from anyone)',
+  againLast:        "how the last of this same message was answered: 'yes', 'no' or 'ignored'",
+  againDaysAtMost:  'days since this same message last came, at most',
   // r298 §122.185 memory: a message that names its party (`party`) reads the club's standing with it
   standing:         "the standing with the message's party: 'warm', 'neutral', 'cool' or 'sour' (or a list of them)",
   recall:           'a moment with the party fits the standing (true), so a version may call back to it ({party_moment})',
@@ -154,6 +158,14 @@ export function historyWith(state, from, atMs) {
   };
 }
 
+/** r368 §122.269 this same message's history at `atMs` (by its id): { times, last, daysSince }. */
+export function sameBefore(state, id, atMs) {
+  const mine = withHistory(state).filter(c => (c._partsId || c.cardId) === id && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs < atMs)
+    .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
+  const last = mine[mine.length - 1] || null;
+  return { times: mine.length, last: last ? _answer(last) : null, daysSince: last ? (atMs - last.arrivedAtMs) / DAY : null };
+}
+
 /** Does `when` hold for history `h`? An unknown condition throws (partsProblems finds it first). */
 export function holds(when, h) {
   for (const [k, v] of Object.entries(when || {})) {
@@ -179,6 +191,9 @@ export function holds(when, h) {
       case 'daysSinceAtLeast': if (h.daysSince != null && h.daysSince < v) return false; break;
       case 'daysSinceAtMost': if (h.daysSince == null || h.daysSince > v) return false; break;
       case 'met': if (!!h.met !== !!v) return false; break;
+      case 'againAtLeast': if ((h.again?.times || 0) < v) return false; break;
+      case 'againLast': if ((h.again?.last ?? null) !== v) return false; break;
+      case 'againDaysAtMost': if (h.again?.daysSince == null || h.again.daysSince > v) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
     }
   }
@@ -295,6 +310,7 @@ export function compose(def, state, atMs, angle = null) {
   h.phase = phaseOf(state);   // r356 §122.257 the time of year, and the shape of our next game's day
   h.day = gameDay(state, nextGameOf(state, atMs));
   h.met = metBefore(state, officeOf(def), atMs);   // r366 §122.267
+  h.again = sameBefore(state, def.id, atMs);   // r368 §122.269
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;

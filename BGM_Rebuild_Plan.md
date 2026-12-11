@@ -19498,3 +19498,34 @@ Proposed nine; the GM took all nine.
 - The records kept again: contender 2,204 → 2,375, ember 1,080 → 1,137, hardcore 1,359 → 1,395, important 1,060 → 1,110.
 
 **App:** `tfo-v2-r367`.
+
+---
+
+## §122.269 — r368: more after the game, and the morning after a home game
+
+The user's ask: it should rarely be completely quiet after a home game. Of the proposals, all but a short signing (not something a club does mid-season). The ones that come back often need enough versions that they don't read alike.
+
+**Nine new situations, ten messages** (all `_tier:'optional'`, each with its GM reason):
+
+| id | when | from | the answer |
+|---|---|---|---|
+| ag_recovery | our starter's solid start (6+ innings, 3 runs or fewer) | Head Trainer | a recovery program (money): a fresh edge for the pitcher for about six games |
+| ag_streak_win | four wins in a row (again at seven, ten) | Marketing | ride it at the next homestand (fans: the atmosphere) |
+| ag_streak_loss | four losses in a row (seven, ten) | PR | the GM speaks to the writers, or the manager keeps handling it (press) |
+| ag_comeback | a win from three runs down or more (by the line score) | Manager | a team dinner on the club (money: morale) |
+| ag_quiet_bats | three games of a run or none | Hitting coach | a month of an outside pitch-tracking service (money): a fresh edge for the lineup's hitters for ten games |
+| ag_flash_sale | a home crowd under 92% of the forecast, with a home game coming | Ticket Office | a flash sale for that game (money): +6% of capacity that night (`fin.flashSales`, read in `crowdFor`) |
+| ag_weather_night | a home game at 85°F or more, or 50°F or less | Guest Services | cooling or warming for the season (fans); once set, that kind no more this season |
+| ag_sponsor_ks | ten strikeouts by our pitchers at home (the restaurant partner's promotion) | Partnerships | renew at a better rate for more signs (money, a touch of atmosphere) |
+| ag_complaints | fans' complaints after a home game, likelier the fuller the park; seven kinds, each once before any repeats | Guest Services | fix it before the next homestand (fans) |
+| ag_tv_rating | the rating up (a big win, a sellout, a comeback) or down (a third loss in a row), 60% of the time | the broadcaster | promo spots with two players, or a make-good of free ad time (press) |
+
+**Variety:** the frequent ones (recovery, the flash sale, complaints, the weather, the sponsor) have five to eight versions of their opening and ask, angles for hot and cold, up and down, and versions that know this same message's history. **New conditions** in MessageParts: `againAtLeast`, `againLast`, `againDaysAtMost` — this same message before, by its id (the sender's `last` and `times` count all of the sender's messages, so "the flash sale worked last time" could follow an unrelated one). The after-game lane now passes a candidate's angle.
+
+**New actions:** fresh_arm, bat_edge, flash_sale, weather_comfort. **Constants:** AROUND.budget entries for each kind; `AFTER.gapDays` for each; `AFTER.streakAt` [4, 7, 10], comebackFrom 3, underForecast .92, hotF 85, coldF 50, sponsorK 10, complaintBase .06, complaintPerFill .5, tvChance .6, flashFill .06, freshArmGames 6, batEdgeGames 10.
+
+**After** (check-after-game's two seasons, first 60 days): a word from the game after 78 of 104 games; at home 44 of 49 (about 10% quiet, from 18%).
+
+**Checks:** check-after-game 26 → 47 (each new finder, with and without the real thing; complaints likelier with a full house; the rating up often, not always; the answers' edges, crowd and season settings). gm-line, message-parts, card-pools, varied-wording, duplicates, day-plan, important-only, first-contact and memory pass. The records kept again: contender 2,375 → 2,556, ember 1,137 → 1,224, hardcore 1,395 → 1,485, important 1,110 → 1,117.
+
+**App:** `tfo-v2-r368`.
