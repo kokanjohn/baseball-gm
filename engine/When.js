@@ -115,6 +115,15 @@ export function dateTimeShort(ms, fromMs) {
   return `${shortDate(ms) || untilDay(ms, fromMs)} ${clockText(ms)}`;
 }
 
+/**
+ * r372 §122.273 a deadline on a screen: the time today ("7:05 PM"), else how many days off ("in 3d"), never the
+ * season's date (the user's choice: a game date near the real one confuses).
+ */
+export function dueShort(ms, fromMs) {
+  const days = dayDiff(ms, fromMs);
+  return days <= 0 ? clockText(ms) : `in ${days}d`;
+}
+
 /** Either way, as a day (a list's date heading): "Today", "Yesterday", "3 days ago", "Tomorrow", then (r345) "3/16", "In 3 weeks". */
 export function relDay(ms, fromMs) {
   const days = dayDiff(ms, fromMs);

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" id="app-favicon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 
 /* ═══════════════════════════════════════════════════════════════
@@ -632,7 +632,7 @@ button.staff-card:active{background:var(--surface2);}
 .standing-row{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid var(--border);gap:8px;font-size:14px;}
 .standing-row:last-child{border-bottom:none;}
 .standing-row.player-row{background:var(--chip-accent-bg);}
-.pos-num{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);width:16px;flex-shrink:0;}
+.pos-num{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);width:16px;flex-shrink:0;}
 .s-name{font-weight:600;flex:1;min-width:0;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .wl{font-size:13px;color:var(--soft);min-width:38px;flex-shrink:0;text-align:right;}
 .gb{font-size:12px;color:var(--muted);width:28px;flex-shrink:0;text-align:right;}
@@ -793,7 +793,7 @@ button.staff-card:active{background:var(--surface2);}
 .playoff-series-chip:active{opacity:.8;}
 .playoff-series-chip.user-involved{border-color:var(--accent);}
 .playoff-chip-teams{font-size:13px;font-weight:600;color:var(--text);}
-.playoff-chip-record{font-size:11px;color:var(--muted);margin-top:2px;font-family:'DM Mono',monospace;}
+.playoff-chip-record{font-size:11px;color:var(--muted);margin-top:2px;font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;}
 .playoff-chip-status{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
   margin-top:4px;color:var(--muted);}
 .playoff-chip-status.live{color:var(--danger);}
@@ -1066,7 +1066,7 @@ button.staff-card:active{background:var(--surface2);}
 
 .imp-hot{display:inline-block;font-size:11px;flex-shrink:0;}
 .imp-cold{display:inline-block;font-size:11px;flex-shrink:0;}
-.imp-score{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);}
+.imp-score{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;font-size:11px;color:var(--muted);}
 .imp-score.positive{color:var(--accent2-ink);}
 .imp-score.negative{color:var(--danger);}
 

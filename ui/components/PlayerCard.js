@@ -726,7 +726,7 @@ function _injectCSS() {
       text-transform:uppercase;color:var(--muted);margin-top:2px;}
     .pc-imp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
     .pc-imp-cell{background:var(--surface2);border-radius:8px;padding:8px;text-align:center;}
-    .pc-imp-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:700;color:var(--text);}
+    .pc-imp-val{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;color:var(--text);}
     .pc-imp-val.positive{color:var(--text);}
     .pc-imp-val.negative{color:var(--danger);}
     .pc-imp-val.muted{color:var(--muted);}

@@ -395,13 +395,13 @@ function _labels(card) {
 
 /**
  * A real-time deadline on a decision (roster decisions §65, pre-game cards §74,
- * All-Star week §75, the offseason §70): "Due 7:05 PM" / "Due Tue 7:05 PM".
+ * All-Star week §75, the offseason §70): "Due 7:05 PM" today, else "Due in 3d" (r372 §122.273).
  * A notice (nothing to decide) just leaves when it's stale: no label.
  */
 function _dueText(card) {
   if (Number.isFinite(card.expiresAtMs) && card.autoResolve !== 'skip') {
     const left = card.expiresAtMs - Date.now();
-    const at   = When.dateTimeShort(card.expiresAtMs, Date.now());   // r345 §122.246 "Due 7:05 PM" today, else "Due 3/16 7:05 PM"
+    const at   = When.dueShort(card.expiresAtMs, Date.now());   // r372 §122.273 "Due 7:05 PM" today, else "Due in 3d" (r345 had the date)
     return { text: `Due ${at}`, soon: left < 3 * 3600_000 };
   }
   if (!card.expiresAt) return null;
@@ -891,7 +891,7 @@ function _composeTopics(state, ch) {
     const deals = isSel && !off && st.deals ? `<div class="compose-h compose-deal-h">${t.deal === 'gms' ? 'Which GM?' : 'Which deal?'}</div>
       <div class="compose-deals">${st.deals.map(d => `<button type="button" class="compose-deal${_composeDeal === d.key ? ' selected' : ''}" data-deal="${_escape(d.key)}">
         <span class="cd-label">${_escape(d.label)}</span>
-        ${d.expiresAtMs ? `<span class="cd-due">Answer due ${_escape(When.untilFull(d.expiresAtMs, Date.now(), { ui: true }))}</span>` : ''}</button>`).join('')}</div>` : '';
+        ${d.expiresAtMs ? `<span class="cd-due">Answer due ${_escape(When.dueShort(d.expiresAtMs, Date.now()))}</span>` : ''}</button>`).join('')}</div>` : '';
     // r151 shopping: which player (hitters, then pitchers, best first).
     const byOvr = (a, b) => (b.ovr || 0) - (a.ovr || 0);
     const opt = (p) => `<option value="${p.id}"${_composeDeal === p.id ? ' selected' : ''}>${_escape(p.name)} — ${_escape(posLabel(p))}, OVR ${p.ovr}</option>`;

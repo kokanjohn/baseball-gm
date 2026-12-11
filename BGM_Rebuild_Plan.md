@@ -19605,3 +19605,17 @@ Everything about the players stays: the manager, the three coaches, the scouting
 **The screen tests' clock** (found on this release's run: 12 screen tests failed on GitHub and here, r370's code too). The tests pin the page's time at Nov 16 2026 with Playwright's `setFixedTime`, which breaks once the pinned moment is more than 2^31 ms (24.9 days) from the real time: its timers overflow, and the page ran a new club 20 seasons on. That line was crossed the morning of Dec 11 (24.9 days after the pin); a pin one day later passed, which confirmed it. `ui-env.mjs` now pins the page's Date with its own init script (Date.now and `new Date()` at the pinned moment; timers the browser's own), and each page's `clock.setFixedTime` is ours, holding across reloads, so the 29 tests are unchanged and any pin works at any real date. With it every screen test passes on GitHub; test-forecast-ui timed out once more there (as on r370; 7.5 s here) and passed on the rerun: a slow GitHub runner, still to look at if it keeps happening.
 
 **App:** `tfo-v2-r371`.
+
+---
+
+## §122.273 — r372: one font for numbers, deadlines in days, fans meet the GM
+
+From the user's play:
+
+- **The Impact numbers' font.** The player card's Impact values (and five other places: the lineup's spot numbers, a playoff chip's record, the lineup's impact score, the league leaders' rank and stat) used DM Mono, whose zero is slashed and whose bold (700, not loaded) the browser faked: it read as an old system font. All six now use DM Sans, the app's text font, with `font-variant-numeric: tabular-nums` so columns still line up; DM Mono is no longer loaded.
+- **Deadlines in days.** A message's deadline in the inbox no longer shows the season's date ("Due 3/17 7:05 PM"), which could be mistaken for the real date: today it's the time ("Due 7:05 PM"), else how many days off ("Due in 3d"). The same for "Answer due" in Compose's open decisions. `When.dueShort`.
+- **Fans waiting to meet you** (mo_take_fans): a GM doesn't sign autographs. The ask is now an hour out front shaking hands and taking the fans' questions (three versions). No other message had the GM signing.
+
+**Checks:** check-relative-times (a deadline: the time today, "in 1d", "in 3d"); duplicates, varied-wording, message-parts and gm-line pass; the records unchanged (4 of 4: the wording isn't in them).
+
+**App:** `tfo-v2-r372`.

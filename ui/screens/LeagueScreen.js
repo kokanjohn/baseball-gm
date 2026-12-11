@@ -1102,10 +1102,10 @@ function _injectCSS() {
       border-bottom:1px solid var(--border);font-size:12px;}
     .stat-leader-row:last-child{border-bottom:none;}
     .stat-leader-row.user-player{background:var(--chip-accent-bg);}
-    .slr-rank{font-size:10px;color:var(--muted);width:12px;flex-shrink:0;font-family:'DM Mono',monospace;}
+    .slr-rank{font-size:10px;color:var(--muted);width:12px;flex-shrink:0;font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;}
     .slr-name{flex:1;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .slr-team{font-size:10px;color:var(--muted);flex-shrink:0;width:24px;text-align:center;}
-    .slr-stat{font-family:'DM Mono',monospace;font-size:12px;font-weight:700;color:var(--text);
+    .slr-stat{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--text);
       flex-shrink:0;min-width:32px;text-align:right;}
 
     /* Position filter bar — 2 rows */
