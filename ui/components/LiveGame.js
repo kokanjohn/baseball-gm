@@ -3,7 +3,8 @@
  * Live CPU games (§67, plan §28.4): every league game is a real simulated game
  * whose plays reveal on the real clock. This module renders
  *   - renderLeagueLiveRow(state)   — the row of small square cards on the
- *                                    Dashboard (one per CPU game in progress)
+ *                                    Dashboard (r374: one per CPU game that day:
+ *                                    live, still to come, final)
  *   - openLeagueGame(date, id)     — the viewer sheet: score, diamond, outs,
  *                                    linescore, play-by-play, box score.
  *                                    Opened from the Dashboard cards and from
@@ -15,6 +16,7 @@
 
 import * as StateManager from '../../store/StateManager.js';
 import { GAME_STATUS } from '../../data/constants.js';
+import { dayDiff, clockText } from '../../engine/When.js';   // r374 §122.275
 import { accumulateBox, liveSituation, playRuns } from '../../engine/SimEngine.js';
 import { renderBoxScore } from './BoxScore.js';
 import { clubFor } from '../../engine/AllStarEngine.js';
@@ -72,15 +74,55 @@ export function leagueGameState(g, nowMs = Date.now()) {
 // DASHBOARD ROW
 // ─────────────────────────────────────────────────────────────
 
-/** The compact row of live league games (empty string when none). */
+/**
+ * r374 §122.275 the day's league games, every one (the user's ask: not only the live ones): live first, then the ones
+ * still to come by first pitch, then the finals; a postponed game says so. (The All-Star Game has the Dashboard's
+ * game area to itself, §75.)
+ */
+export function todaysLeagueGames(state, nowMs = Date.now()) {
+  const out = [];
+  for (const [date, games] of Object.entries(state?.leagueSchedule?.dayMap || {})) {
+    for (const g of games) if (!g.isAllStar && Number.isFinite(g.gameTime) && dayDiff(g.gameTime, nowMs) === 0) out.push({ date, game: g });
+  }
+  const stage = ({ game: g }) => {
+    if (g.played || g.status === GAME_STATUS.FINAL) return 2;
+    if (g.status === GAME_STATUS.POSTPONED) return 3;
+    return g.status === GAME_STATUS.LIVE && g.plays?.length && (g.plays[0]._timestamp || 0) <= nowMs ? 0 : 1;
+  };
+  return out.sort((a, b) => stage(a) - stage(b) || a.game.gameTime - b.game.gameTime);
+}
+
+/** The compact row of the day's league games (empty string when none). */
 export function renderLeagueLiveRow(state, nowMs = Date.now()) {
   _injectCSS();
-  const live = liveLeagueGames(state, nowMs);
-  if (!live.length) return '';
+  const games = todaysLeagueGames(state, nowMs);
+  if (!games.length) return '';
   const abbr = (id) => _abbr(state, id);
-  const cards = live.map(({ date, game: g }) => {
+  let anyLive = false;
+  const cards = games.map(({ date, game: g }) => {
+    const final = g.played || g.status === GAME_STATUS.FINAL;
+    const ppd = !final && g.status === GAME_STATUS.POSTPONED;
+    const started = !final && !ppd && g.status === GAME_STATUS.LIVE && g.plays?.length && (g.plays[0]._timestamp || 0) <= nowMs;
+    if (!final && !started) {
+      // still to come (its first pitch's time) or postponed: no score yet
+      return `
+      <button class="lg-mini lg-mini-pre" data-lg-date="${date}" data-lg-id="${g.id}" aria-label="${abbr(g.awayId)} at ${abbr(g.homeId)}">
+        <div class="lg-mini-row"><span>${abbr(g.awayId)}</span></div>
+        <div class="lg-mini-row"><span>${abbr(g.homeId)}</span></div>
+        <div class="lg-mini-foot"><span class="lg-mini-inn lg-mini-time">${ppd ? 'PPD' : g.status === GAME_STATUS.SUSPENDED ? 'SUSP' : clockText(g.gameTime)}</span></div>
+      </button>`;
+    }
     const ls = leagueGameState(g, nowMs);
     const lead = (a, b) => (a > b ? ' lg-lead' : '');
+    if (final) {
+      return `
+      <button class="lg-mini lg-mini-final" data-lg-date="${date}" data-lg-id="${g.id}" aria-label="${abbr(g.awayId)} at ${abbr(g.homeId)}, final">
+        <div class="lg-mini-row${lead(ls.awayScore, ls.homeScore)}"><span>${abbr(g.awayId)}</span><b>${ls.awayScore}</b></div>
+        <div class="lg-mini-row${lead(ls.homeScore, ls.awayScore)}"><span>${abbr(g.homeId)}</span><b>${ls.homeScore}</b></div>
+        <div class="lg-mini-foot"><span class="lg-mini-inn">F${ls.inning > 9 ? `/${ls.inning}` : ''}</span></div>
+      </button>`;
+    }
+    anyLive = true;
     return `
       <button class="lg-mini" data-lg-date="${date}" data-lg-id="${g.id}" aria-label="${abbr(g.awayId)} at ${abbr(g.homeId)}">
         <div class="lg-mini-row${lead(ls.awayScore, ls.homeScore)}"><span>${abbr(g.awayId)}</span><b>${ls.awayScore}</b></div>
@@ -93,7 +135,7 @@ export function renderLeagueLiveRow(state, nowMs = Date.now()) {
   }).join('');
   return `
     <div class="lg-row-wrap">
-      <div class="lg-row-head">Around the league <span class="lg-live-dot">● LIVE</span></div>
+      <div class="lg-row-head">Around the league${anyLive ? ' <span class="lg-live-dot">● LIVE</span>' : ''}</div>
       <div class="lg-row">${cards}</div>
     </div>`;
 }
@@ -269,6 +311,7 @@ function _injectCSS() {
     .lg-mini-row.lg-lead,.lg-mini-row.lg-lead b{color:var(--text);}
     .lg-mini-foot{display:flex;justify-content:space-between;align-items:center;}
     .lg-mini-inn{font-size:10px;font-weight:700;color:var(--text);}
+    .lg-mini-time{color:var(--muted);font-weight:600;}
     .lg-sheet{max-height:calc(88 * var(--vh));overflow-y:auto;padding-bottom:max(16px,env(safe-area-inset-bottom));}
     .lg-head{display:flex;align-items:flex-start;gap:10px;padding:6px 16px 12px;border-bottom:1px solid var(--border);}
     .lg-teams{flex:1;min-width:0;}

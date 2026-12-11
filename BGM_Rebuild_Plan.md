@@ -19626,6 +19626,20 @@ From the user's play:
 
 From the user's play: fd_tickets_opener ("Seats left for the first game") said full price "keeps the money", but an unsold seat earns nothing either way. What half price really costs is the full-price money on the seats that would have sold anyway; what full price really gets is more a seat, with empty ones on TV. The ask and the stakes now say that (three versions each); the choice, cost and effects are unchanged. No other message had the slip (the other "keep the money" lines are spending choices, where it's true).
 
-**Checks:** duplicates, varied-wording, message-parts, first-contact pass.
+**Checks:** duplicates, varied-wording, message-parts, first-contact pass. The records kept again on the next push (GitHub caught it: the message's text is in two of the records; nothing else moved).
 
 **App:** `tfo-v2-r373`.
+
+---
+
+## §122.275 — r374: Around the league shows the whole day
+
+The user's ask: the Dashboard's Around the league row showed only the league games in progress; it should show the day's other games, finished ones too.
+
+- `LiveGame.todaysLeagueGames`: every league game whose first pitch is today (not the All-Star Game), in order: live, then still to come by first pitch, then the finals, then postponed.
+- A game still to come shows the two clubs and its first pitch's time ("7:05 PM"); a final, the score and "F" ("F/11" past nine); postponed "PPD", suspended "SUSP"; a live one as before (the inning, the bases, a delay). Every card opens the game's viewer, as before.
+- The red ● LIVE beside the heading only while a game is in progress. The row refreshes as it did, so a game moves from to-come to live to final on its own.
+
+**Checked** on a played day: noon (three to come, times shown), 1:30 PM (one live, ▲2, the rest to come), the evening (the finals). (A game postponed that day moves to its new date and leaves the row.)
+
+**App:** `tfo-v2-r374`.
