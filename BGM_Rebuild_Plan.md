@@ -19677,4 +19677,6 @@ The user's choices (Dec 11): a cap on starred players; Scouting's news of them, 
 
 **Records:** kept again (the new look at :30 four times a day moves when unanswered messages lapse and what follows: contender 2,556 → 2,480 messages, ember 1,224 → 1,268, Essentials 1,117 → 1,182, Hardcore 1,485 → 1,525; none of the record runs stars anyone, and no feat came up in them).
 
+**Found on the way:** the first look at a new club came from six hours before it began, which moved where the follow-ups' "new messages" start (check-follow-ups); a new club now starts the look at its own creation (`starNews.at`). The season sim judged every yes on whether it happened, even one the world had overtaken since the message came (a training trip when the bench had grown too thin to spare the player): by design those do nothing (PlayerCards._applyCardAction), so the sim now judges the yeses that could still happen when tapped.
+
 **App:** `tfo-v2-r375`.

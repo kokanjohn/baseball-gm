@@ -281,8 +281,12 @@ function gmActs() {
     if (PLAYER_CARD_ACTIONS.has(c._raw?.onYes)) {
       gm.seen.add(c.instanceId);
       const yes = Math.random() < 0.7;
+      // (r375 judged only when it could still happen at the tap: a yes the world has since overtaken — a bench too thin
+      // to spare the player now — does nothing, by design, PlayerCards._applyCardAction)
+      const could = CARD_ACTIONS[c._raw.onYes]?.feasible?.(SM.get(), { ...c, choice: 'yes' }) !== false;
       resolveCard(c.instanceId, yes ? 'yes' : 'no');
-      if (yes) gm.playerCards.push({ action: c._raw.onYes, ok: cardDidIt(c._raw.onYes, c, SM.get()), id: c._targetPlayerId });
+      if (yes && could) gm.playerCards.push({ action: c._raw.onYes, ok: cardDidIt(c._raw.onYes, c, SM.get()), id: c._targetPlayerId });
+      if (yes && !could) gm.overtaken = (gm.overtaken || 0) + 1;
       continue;
     }
     const isTrade  = !!c._tradeOffer && !c._seed;

@@ -345,6 +345,7 @@ export async function startNewGame(config) {
   StateManager.mutate(s => {
     // r370 §122.271 the message mode chosen at team creation (set first: the first day's messages follow it)
     if (config.messageMode && MESSAGE_MODES_SHOWN.includes(config.messageMode)) s.settings.messageMode = config.messageMode;
+    s.starNews = { at: clockNow() };   // r375 §122.276 Scouting's first look comes at the next of its hours, not before the club began
     // Players registry
     Object.assign(s.players, league.players);
 
