@@ -37,7 +37,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r378';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r379';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -508,6 +508,18 @@ function _wireShell() {
       if (!('serviceWorker' in navigator)) { set('Reloading…'); setTimeout(() => location.reload(), 300); return; }
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg) await reg.update();
+      // r379 §122.280 a new build still downloading (update() returns once the new worker is found, while it is still
+      // saving the app's files): wait for it, rather than reloading into the old build and saying "Up to date"
+      const inst = reg?.installing;
+      if (inst && !reg.waiting) {
+        set('Downloading the update…');
+        await new Promise(res => {
+          const done = () => { if (inst.state === 'installed' || inst.state === 'redundant' || inst.state === 'activated') res(); };
+          inst.addEventListener('statechange', done);
+          setTimeout(res, 45_000);
+          done();
+        });
+      }
       if (reg?.waiting) {
         // A newer build is downloaded and waiting — activate it; controllerchange reloads.
         set('Updating to latest…');

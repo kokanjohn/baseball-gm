@@ -19714,3 +19714,11 @@ The user's choice (of a slim ticker, square cards only when live, or one line th
 **Checks:** test-dashboard-radar, test-weather-ui, test-weather-screens-ui.
 
 **App:** `tfo-v2-r378`.
+
+---
+
+## §122.280 — r379: "Check for updates" waits for the download
+
+From the user's play: r378 was live (the deployed sw.js said `tfo-v2-r378`), but the app wouldn't show it. Settings' "Check for updates & refresh" called `registration.update()`, which returns as soon as the new service worker is found, while it is still saving the app's files (about 200). With nothing yet waiting, the button said "Up to date — reloading…" and reloaded into the old build; only a later tap found the new one waiting. It now waits for a new build that's still downloading ("Downloading the update…", up to 45 seconds), then switches to it.
+
+**App:** `tfo-v2-r379`.
