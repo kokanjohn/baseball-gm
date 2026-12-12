@@ -19680,3 +19680,13 @@ The user's choices (Dec 11): a cap on starred players; Scouting's news of them, 
 **Found on the way:** the first look at a new club came from six hours before it began, which moved where the follow-ups' "new messages" start (check-follow-ups); a new club now starts the look at its own creation (`starNews.at`). The season sim judged every yes on whether it happened, even one the world had overtaken since the message came (a training trip when the bench had grown too thin to spare the player): by design those do nothing (PlayerCards._applyCardAction), so the sim now judges the yeses that could still happen when tapped.
 
 **App:** `tfo-v2-r375`.
+
+---
+
+## §122.277 — r376: one way to say a deadline
+
+From the user's play: the inbox list said "Due in 3d" while the open message's decision heading, set in capitals, said "DUE IN 3D". The user's wording: **"Due in 3 Days"** ("Due in 1 Day"; today still the time, "Due 7:05 PM"), in the list, in the decision heading (its label no longer set in capitals) and in Compose's "Answer due". `When.dueShort`.
+
+**Checks:** check-relative-times.
+
+**App:** `tfo-v2-r376`.

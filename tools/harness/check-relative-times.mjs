@@ -34,8 +34,8 @@ W.useCalendar((ms) => new Date(ms + 120 * D));
         W.untilDay(now + 3 * D, now, { ui: true }) === `${d3.getMonth() + 1}/${d3.getDate()}` && W.dateTimeShort(now + 3 * D + 2.5 * 3600_000, now) === `${d3.getMonth() + 1}/${d3.getDate()} 7:00 PM`
         && W.dateTimeShort(now + 2.5 * 3600_000, now) === '7:00 PM' && W.relDay(now + 3 * D, now) === `${d3.getMonth() + 1}/${d3.getDate()}`);
   // r372 §122.273 a deadline: the time today, else the days off, never the date
-  check(`a deadline: "7:00 PM" today, "in 1d" tomorrow, "in 3d" (${W.dueShort(now + 2.5 * 3600_000, now)}, ${W.dueShort(now + D, now)}, ${W.dueShort(now + 3 * D + 2.5 * 3600_000, now)})`,
-        W.dueShort(now + 2.5 * 3600_000, now) === '7:00 PM' && W.dueShort(now + D, now) === 'in 1d' && W.dueShort(now + 3 * D + 2.5 * 3600_000, now) === 'in 3d');
+  check(`a deadline: "7:00 PM" today, "in 1 Day" tomorrow, "in 3 Days" (${W.dueShort(now + 2.5 * 3600_000, now)}, ${W.dueShort(now + D, now)}, ${W.dueShort(now + 3 * D + 2.5 * 3600_000, now)})`,
+        W.dueShort(now + 2.5 * 3600_000, now) === '7:00 PM' && W.dueShort(now + D, now) === 'in 1 Day' && W.dueShort(now + 3 * D + 2.5 * 3600_000, now) === 'in 3 Days');
   check('today and tomorrow stay words', W.untilDay(now, now) === 'today' && W.untilDay(now + D, now) === 'tomorrow' && W.relDay(now + D, now) === 'Tomorrow');
 }
 W.useCalendar(null);

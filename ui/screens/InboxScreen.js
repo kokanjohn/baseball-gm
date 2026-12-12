@@ -395,13 +395,13 @@ function _labels(card) {
 
 /**
  * A real-time deadline on a decision (roster decisions §65, pre-game cards §74,
- * All-Star week §75, the offseason §70): "Due 7:05 PM" today, else "Due in 3d" (r372 §122.273).
+ * All-Star week §75, the offseason §70): "Due 7:05 PM" today, else "Due in 3 Days" (r372 §122.273, r376).
  * A notice (nothing to decide) just leaves when it's stale: no label.
  */
 function _dueText(card) {
   if (Number.isFinite(card.expiresAtMs) && card.autoResolve !== 'skip') {
     const left = card.expiresAtMs - Date.now();
-    const at   = When.dueShort(card.expiresAtMs, Date.now());   // r372 §122.273 "Due 7:05 PM" today, else "Due in 3d" (r345 had the date)
+    const at   = When.dueShort(card.expiresAtMs, Date.now());   // r372 §122.273 "Due 7:05 PM" today, else "Due in 3 Days" (r376; r345 had the date)
     return { text: `Due ${at}`, soon: left < 3 * 3600_000 };
   }
   if (!card.expiresAt) return null;
