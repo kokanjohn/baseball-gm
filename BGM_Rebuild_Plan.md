@@ -19690,3 +19690,13 @@ From the user's play: the inbox list said "Due in 3d" while the open message's d
 **Checks:** check-relative-times.
 
 **App:** `tfo-v2-r376`.
+
+---
+
+## §122.278 — r377: game-count deadlines in days too; the league row in one line
+
+- From the user's play: some messages said "Due in 2 games" (those that lapse with a game, `expiresAt`, a game index) beside "Due in 3 Days". They now read the same way, by that game's first pitch (`FollowUps.deadlineMs`): "Due 7:05 PM" today, else "Due in N Days"; "Due now" once it's passed. Before, they showed only within two games; now always, like the rest.
+- Around the league (r374) wrapped the whole day's games onto several rows; it's now one row that scrolls sideways.
+- **Open:** with the whole day's games, the row shows when nothing is live, and the idle Dashboard no longer fits the screen without scrolling (test-dashboard-radar: 90px over at 640px tall, 30px at 700, 40px at 760). r374's run passed only because no league game fell on its day. Asked the user how to make room.
+
+**App:** `tfo-v2-r377`.

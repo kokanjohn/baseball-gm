@@ -28,6 +28,7 @@ import { last as impactLast } from '../../engine/DecisionImpact.js';
 import { getInbox, getHistory, clearHistory, restoreHistory, markRead, inboxCounts, lateDayReport } from '../../engine/CardEngine.js';
 import { snapshotMetrics, formatMoney } from '../formatters.js';
 import * as When from '../../engine/When.js';
+import { deadlineMs } from '../../engine/FollowUps.js';   // r377 §122.278
 import { dealsFor, shoppable, SHOP_AGAIN_MS, scoutingAsked, scoutingDeal } from '../../engine/TradeAdvice.js';
 import { namedPlayers, faLooks } from '../../engine/ComposeReplies.js';
 import { starredIds } from '../../engine/Starred.js';   // r275 §122.154
@@ -405,10 +406,12 @@ function _dueText(card) {
     return { text: `Due ${at}`, soon: left < 3 * 3600_000 };
   }
   if (!card.expiresAt) return null;
+  // r377 §122.278 one that lapses with a game: the same words, by that game's first pitch (it said "Due in 2 games")
+  const ms = deadlineMs(card, StateManager.get());
   const gamesLeft = card.expiresAt - (StateManager.get()?.currentGameIndex || 0);
-  if (gamesLeft <= 0) return { text: 'Due now', soon: true };
-  if (gamesLeft <= 2) return { text: `Due in ${gamesLeft} game${gamesLeft === 1 ? '' : 's'}`, soon: gamesLeft <= 1 };
-  return null;
+  if (gamesLeft <= 0 || (Number.isFinite(ms) && ms <= Date.now())) return { text: 'Due now', soon: true };
+  if (!Number.isFinite(ms)) return null;
+  return { text: `Due ${When.dueShort(ms, Date.now())}`, soon: ms - Date.now() < 3 * 3600_000 };
 }
 
 function _renderRow(card) {

@@ -302,7 +302,10 @@ function _injectCSS() {
     .lg-row-wrap{margin:10px 0 4px;}
     .lg-row-head{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:0 2px 6px;display:flex;gap:8px;align-items:center;}
     .lg-live-dot{color:var(--danger);font-size:9px;letter-spacing:.5px;}
-    .lg-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;}
+    /* r377 §122.278 one row that scrolls sideways (the whole day's games wrapped to three rows and pushed the dashboard past the screen) */
+    .lg-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;}
+    .lg-row::-webkit-scrollbar{display:none;}
+    .lg-row>.lg-mini{flex:0 0 74px;width:74px;}
     .lg-mini{aspect-ratio:1/1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px 7px;
       display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--text);font-family:inherit;cursor:pointer;min-width:0;}
     .lg-mini:active{transform:scale(.97);}
