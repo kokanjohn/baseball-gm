@@ -770,6 +770,12 @@ button.staff-card:active{background:var(--surface2);}
 .fp-card.fp-hot{background:rgba(240,82,82,.12);border-color:rgba(240,82,82,.4);animation:fp-pulse .9s ease-in-out infinite;}
 .fp-label{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
 .fp-time{font-family:'Bebas Neue',sans-serif;font-size:40px;line-height:1;color:var(--text);letter-spacing:2px;transition:color .4s;}
+/* r378 §122.279 the countdown in one slim row: what and against whom on the left, the time on the right (room for the league ticker) */
+#fp-card{display:grid;grid-template-columns:1fr auto;grid-template-areas:'l t' 's t';align-items:center;column-gap:12px;text-align:left;padding:6px 16px;}
+#fp-card .fp-label{grid-area:l;margin-bottom:1px;}
+#fp-card .fp-sub{grid-area:s;margin-top:0;}
+#fp-card .fp-time{grid-area:t;font-size:30px;}
+.advance-section:has(.lg-ticker){padding-bottom:4px;}
 .fp-card.fp-warm .fp-time{color:#f97316;}
 .fp-card.fp-hot  .fp-time{color:var(--danger);}
 .fp-sub{font-size:10px;color:var(--muted);margin-top:2px;}

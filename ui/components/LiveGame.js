@@ -98,6 +98,23 @@ export function renderLeagueLiveRow(state, nowMs = Date.now()) {
   const games = todaysLeagueGames(state, nowMs);
   if (!games.length) return '';
   const abbr = (id) => _abbr(state, id);
+  const isStarted = (g) => !(g.played || g.status === GAME_STATUS.FINAL) && g.status === GAME_STATUS.LIVE && g.plays?.length && (g.plays[0]._timestamp || 0) <= nowMs;
+  // r378 §122.279 nothing live: one slim ticker line of chips (the user's choice; the square cards only while a game is on)
+  if (!games.some(({ game: g }) => isStarted(g))) {
+    const chips = games.map(({ date, game: g }) => {
+      const final = g.played || g.status === GAME_STATUS.FINAL;
+      const ppd = !final && g.status === GAME_STATUS.POSTPONED;
+      let mid;
+      if (final) { const ls = leagueGameState(g, nowMs); mid = `${abbr(g.awayId)} ${ls.awayScore}–${ls.homeScore} ${abbr(g.homeId)} <span class="lg-chip-tag">F${ls.inning > 9 ? `/${ls.inning}` : ''}</span>`; }
+      else mid = `${abbr(g.awayId)}–${abbr(g.homeId)} <span class="lg-chip-tag">${ppd ? 'PPD' : g.status === GAME_STATUS.SUSPENDED ? 'SUSP' : clockText(g.gameTime)}</span>`;
+      return `<button class="lg-chip" data-lg-date="${date}" data-lg-id="${g.id}" aria-label="${abbr(g.awayId)} at ${abbr(g.homeId)}">${mid}</button>`;
+    }).join('');
+    return `
+    <div class="lg-row-wrap lg-ticker">
+      <div class="lg-row-head">Around the league</div>
+      <div class="lg-row">${chips}</div>
+    </div>`;
+  }
   let anyLive = false;
   const cards = games.map(({ date, game: g }) => {
     const final = g.played || g.status === GAME_STATUS.FINAL;
@@ -305,6 +322,11 @@ function _injectCSS() {
     /* r377 §122.278 one row that scrolls sideways (the whole day's games wrapped to three rows and pushed the dashboard past the screen) */
     .lg-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;}
     .lg-row::-webkit-scrollbar{display:none;}
+    .lg-ticker{margin:6px 0 0;}
+    .lg-ticker .lg-row-head{margin-bottom:3px;}
+    .lg-chip{flex:0 0 auto;white-space:nowrap;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 10px;
+      font:600 11px 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;color:var(--text);cursor:pointer;}
+    .lg-chip-tag{color:var(--muted);font-weight:600;margin-left:2px;}
     .lg-row>.lg-mini{flex:0 0 74px;width:74px;}
     .lg-mini{aspect-ratio:1/1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px 7px;
       display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--text);font-family:inherit;cursor:pointer;min-width:0;}
