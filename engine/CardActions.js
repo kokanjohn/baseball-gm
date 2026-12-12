@@ -42,7 +42,7 @@ import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the
 import { startPromo, post as postMoney, canSpend } from './FinanceEngine.js';   // r169
 import { PROMOTIONS, PROFILE, AROUND as AROUND_C, HOMESTAND_PREP, DAY_REPORT, OWNER_ANSWER } from '../data/constants.js';
 import { REL_FIELD } from './Say.js';   // r328 §122.228 (Thank You)
-import { toggleStar } from './Starred.js';   // r329 §122.230   // r169, r219, r319, r320
+import { toggleStar, canAddStar } from './Starred.js';   // r329 §122.230   // r169, r219, r319, r320
 import { drainageLevel, startDrainage } from './FieldCare.js';   // r170
 import { homeMorning } from './AwayDays.js';   // r217 §122.96
 import { isRetiring, oneMoreOdds, stayOneMore } from './Retirement.js';   // r222 §122.101
@@ -960,6 +960,9 @@ export const CARD_ACTIONS = Object.freeze({
   st_push:       { feasible: () => true, apply(d) { d.stretch = { ...(d.stretch || {}), push: true }; return []; } },   // r216 §122.95 (r364: the rest watch stops asking: PlayPlans.pushing)
   // r367 §122.268 after the game
   club_rapport_down: { feasible: () => true, apply(d, c) { if (c._aroundClubId) adjustRapport(d, c._aroundClubId, -3); return []; } },
+  // r375 §122.276 star a player the news named (room permitting), or take one off the list
+  star_on:       { feasible: (st, c) => canAddStar(st, c._targetPlayerId), apply(d, c, atMs) { toggleStar(d, c._targetPlayerId, atMs); return []; } },
+  star_off:      { feasible: () => true, apply(d, c) { if (d.starred?.[c._targetPlayerId]) delete d.starred[c._targetPlayerId]; return []; } },
   glove_work:    { feasible: () => true, apply(d, c, atMs) { const e = startPlan(d, c._aroundPlayerId, { gain: 1, focus: ['defense'], source: c.cardId }, atMs); return e ? [{ type: 'DEV_STARTED', playerId: c._aroundPlayerId }] : []; } },
   late_orders:   { feasible: () => true, apply(d) { d.afterGame = { ...(d.afterGame || {}), lateOrders: d.seasonNum || 1 }; return []; } },
   // r368 §122.269

@@ -2240,6 +2240,36 @@ export const FA_ASK = Object.freeze({
 // moving to sign one gives us `warnMs` (half a day) to sign first.
 export const FA_WATCH = Object.freeze({ max: 3, days: 30, warnMs: 12 * 3600_000 });
 
+/**
+ * r375 §122.276 starred players (engine/Starred.js) and Scouting's news of them (engine/StarredNews.js,
+ * engine/cards/StarredCards.js), and the rare feats around the league (the user's choices, Dec 11).
+ *   maxHitters/maxPitchers   the cap (one shared pool later, for a free/premium split)
+ *   sweepHours               when Scouting looks (each a clock event at :30): what changed, the games since
+ *   statHour                 the daily look at form, streaks, milestones and the leaders (the morning's sweep)
+ *   perDay / gapDays         starred news a day (the stat notes; availability, a move, an injury and a rare feat
+ *                            always come), and a week between stat notes on one player
+ *   leagueFeatsPerDay        the rare feats of another club's players, a day
+ *   big / feat               a big game; the rare feats (from the box score)
+ *   streak / slumpAb / scoreless   a hitting streak's marks; a hitless run in at-bats; scoreless innings' marks
+ *   milestones               the season's round numbers
+ *   leadersFrom              team games before the leaders count; qualifying AVG/ERA per team game
+ *   formGap / formDays       Impact over the last 15 days against the season's, and days between form notes
+ *   hurtDays                 days out before an injury is news
+ */
+export const STARRED = Object.freeze({
+  maxHitters: 10, maxPitchers: 10,
+  sweepHours: Object.freeze([1, 7, 13, 19]), statHour: 7,
+  perDay: 2, gapDays: 7, leagueFeatsPerDay: 1,
+  big: Object.freeze({ hits: 4, hr: 2, rbi: 5, ipOuts: 24, er: 1, k: 10 }),
+  feat: Object.freeze({ hr: 3, k: 15, noHitOuts: 24 }),
+  streak: Object.freeze([15, 20, 25, 30, 35, 40]), slumpAb: 20, scoreless: Object.freeze([12, 18, 24, 30]),
+  milestones: Object.freeze({ hr: Object.freeze([20, 30, 40, 50]), rbi: Object.freeze([100]), h: Object.freeze([200]), sb: Object.freeze([30, 50]),
+                              w: Object.freeze([15, 20]), k: Object.freeze([200, 250]), sv: Object.freeze([30, 40]) }),
+  leadersFrom: 20, qualAb: 3.1, qualIp: 1.0,
+  formGap: 2.5, formDays: 21, hurtDays: 10,
+  closerLookK: 6,
+});
+
 // r201 §122.78 an agent asks to redo a deal after a breakout (at the All-Star break and at season's end):
 // the player plays at least `minShift` OVR better than the rating and the market price is at least
 // `minRaise`× (and `minRaiseK` more than) the salary. The deal runs the market's length past the current

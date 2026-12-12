@@ -3431,6 +3431,9 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // r361 §122.262 each night, the unsigned's games (they keep playing, off-screen; engine/IndieLeague.js)
     const indAt = nextIndieNight(st, clockMs);
     const indie = indAt != null ? { kind: 'indie', at: indAt } : null;
+    // r375 §122.276 Scouting's look at our starred players and the games since (a few times a day)
+    const starAt = CardEngine.nextStarredSweep(st, clockMs);
+    const starLook = starAt != null ? { kind: 'starred', at: starAt } : null;
     // §122 each day, the CPU clubs look at the free agents.
     const lookAt = _nextFaLook(st, clockMs);
     const look = lookAt != null ? { kind: 'falook', at: lookAt } : null;
@@ -3449,7 +3452,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // r218 §122.97 the winter, a day at a time.
     const wtStep = nextWinterStep(st, clockMs);
     const winter = wtStep ? { kind: 'winter', at: wtStep.atMs } : null;
-    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, indie, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
+    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, indie, starLook, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
     const next = cands.sort((a, b) => a.at - b.at)[0] || null;
     if (!next) break;
     // r139 §121 the cards due by this moment arrive before it (a card the event withdraws, after it, never does).
@@ -3481,6 +3484,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
       CardEngine.deliverEmergency(next.at, buildCardContext());
     }
     else if (next.kind === 'indie') StateManager.mutate(s => { playIndieNight(s, next.at); });   // r361 §122.262
+    else if (next.kind === 'starred') CardEngine.starredSweep(next.at);   // r375 §122.276
     else if (next.kind === 'falook') {
       CardEngine.directorTips(next.at);   // §122.15 our scouting director hears first (or doesn't)
       StateManager.mutate(s => { s.faLookAt = next.at; events.push(...cpuFreeAgentLook(s, next.at)); });

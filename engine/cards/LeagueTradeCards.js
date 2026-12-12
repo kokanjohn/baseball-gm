@@ -496,6 +496,28 @@ export function _applyLeagueTradeAction(action, instance, atMs) {
     _workThePhones({ key: `lt:rp:${instance.instanceId}`, what: 'a reliever', atMs, spec: { type: 'rp' } });
     return;
   }
+  if (action === 'lt_ask_player') {
+    // r375 §122.276 a starred player: Scouting asks their club what it would take (an offer a few hours later, to make,
+    // adjust or pass; or word that they won't move the player now)
+    const st = StateManager.get(), p = st.players[instance._targetPlayerId];
+    if (!p || !p.teamId || p.teamId === 'user') return;
+    const at = atMs + Math.round((3 + eventRand() * 4) * 3600_000);
+    const t = (st.leagueTeams || []).find(x => x.id === p.teamId);
+    const deal = LeagueTrades.movable(p, at, st) ? LeagueTrades.scoutPackage(st, p.teamId, p.id, at) : null;
+    if (deal) {
+      _deliverIdea(st, { key: `lt:ask:${instance.instanceId}`, teamId: p.teamId, deal, atMs: at,
+        subject: `What it would take: ${p.name}`, preview: `We asked ${t?.name || 'their club'} about ${p.name}.`,
+        lead: `We asked ${t?.name || 'their club'} about ${_dealRef(st, p)}${isRental(p, st) ? ', in the last year of the contract' : ''}.` });
+    } else {
+      _deliverNotice(`lt:ask:${instance.instanceId}:no`, {
+        cardId: 'lt_ask_no', tag: 'TRADE', sender: 'Scouting', avatar: '📞',
+        subject: `${t?.name || 'Their club'} won't move ${p.name}`,
+        preview: `We asked about ${p.name}; not now.`,
+        body: `We asked ${t?.name || 'their club'} about ${p.name}. They aren't moving ${p.name} now at a price our owner would carry. We'll keep watching.`,
+      }, at);
+    }
+    return;
+  }
   if (action === 'lt_watch') {
     // §99 Pro Scouting keeps watching: checked at each day's trade desk.
     const w = instance._watch;

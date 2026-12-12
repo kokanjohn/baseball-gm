@@ -19495,7 +19495,7 @@ Proposed nine; the GM took all nine.
 - New check-after-game (26): each finder on a game made to order, and not without the real thing; the words; the answers; two seasons (none in spring, never twice, at most two a night, after a good share of games a word).
 - duplicates, day-plan (Important only: the set the staff's), gm-line, message-parts, card-pools, varied-wording, field-messages, situations, callbacks and the look-ahead checks pass.
 - The season harness: 3,829 of 3,829.
-- The records kept again: contender 2,204 → 2,375, ember 1,080 → 1,137, hardcore 1,359 → 1,395, important 1,060 → 1,110.
+- XX 2,204 → 2,375, ember 1,080 → 1,137, hardcore 1,359 → 1,395, important 1,060 → 1,110.
 
 **App:** `tfo-v2-r367`.
 
@@ -19526,7 +19526,7 @@ The user's ask: it should rarely be completely quiet after a home game. Of the p
 
 **After** (check-after-game's two seasons, first 60 days): a word from the game after 78 of 104 games; at home 44 of 49 (about 10% quiet, from 18%).
 
-**Checks:** check-after-game 26 → 47 (each new finder, with and without the real thing; complaints likelier with a full house; the rating up often, not always; the answers' edges, crowd and season settings). gm-line, message-parts, card-pools, varied-wording, duplicates, day-plan, important-only, first-contact and memory pass; check-offday-sets moved to seed 18 (its season draw left the three out on 17, as r349 noted it might). The records kept again: contender 2,375 → 2,556, ember 1,137 → 1,224, hardcore 1,395 → 1,485, important 1,110 → 1,117.
+**Checks:** check-after-game 26 → 47 (each new finder, with and without the real thing; complaints likelier with a full house; the rating up often, not always; the answers' edges, crowd and season settings). gm-line, message-parts, card-pools, varied-wording, duplicates, day-plan, important-only, first-contact and memory pass; check-offday-sets moved to seed 18 (its season draw left the three out on 17, as r349 noted it might). XX 2,375 → 2,556, ember 1,137 → 1,224, hardcore 1,395 → 1,485, important 1,110 → 1,117.
 
 **App:** `tfo-v2-r368`.
 
@@ -19645,3 +19645,36 @@ The user's ask: the Dashboard's Around the league row showed only the league gam
 **Also:** test-forecast-ui timed out on GitHub a third time (passed on the rerun; 7.5 s here). screens.sh's GitHub notes now carry what a timed-out wait was waiting for (lines with "Timeout …ms" or "waiting for"), so the next one says where.
 
 **App:** `tfo-v2-r374`.
+
+---
+
+## §122.276 — r375: starred players' news, and the rare feats
+
+The user's choices (Dec 11): a cap on starred players; Scouting's news of them, each its own message, in every mode; the rare feats around the league; the answers varied.
+
+**The cap** (`STARRED.maxHitters`, `maxPitchers`: 10 and 10; Starred.js `starGroup`, `starRoom`, `canAddStar`): a player's group by their listed role (SP or RP: a pitcher). A full group stars no one more; the player card's star says "10 of 10 hitters starred: unstar one to add X." A save already past it keeps its stars, and adds none to that group until it's under. (Later, for a free/premium split: one shared pool, 10 free and 50 premium, the user's choice; the limits sit in one place.)
+
+**What Scouting tells us** (engine/StarredNews.js reads it; engine/cards/StarredCards.js writes and delivers it), from what really happened:
+- **Available:** a starred player on waivers (claim, or pass; with no room on the roster, it says so) or a free agent (sign at the ask, with the usual choice of who goes when the side is full; or pass).
+- **Gone:** signed or claimed by another club. The player stays starred (the user's change).
+- **Hurt:** about how long; at a club well out of the race, the price may come down later.
+- **A big game:** a hitter's 4 hits, 2 home runs or 5 RBI; a pitcher's 8 innings with a run or none, or 10 strikeouts. Against us too ("hurt us last night").
+- **A rare feat:** a perfect game, a no-hitter (alone or combined), the cycle (singles, doubles, triples and home runs from the box's hits, doubles, home runs and total bases), three home runs, 15 strikeouts.
+- **Streaks:** a hitting streak at 15, 20, 25… games (a walk-only game doesn't break it); a slump of 20 hitless at-bats (with the small-sample caution); a pitcher's scoreless run at 12, 18, 24, 30 innings. From each player's game log.
+- **Milestones:** 20, 30, 40, 50 home runs; 100 RBI; 200 hits; 30 and 50 steals; 15 and 20 wins; 200 and 250 strikeouts; 30 and 40 saves.
+- **The leaders:** into the league's top three in a League screen category (AVG and ERA among the qualified: 3.1 at-bats and 1 inning a team game), from the 20th team game; again on reaching first.
+- **Form:** Impact over the last 15 days 2.5 or more above or below the season's (the small-sample caution), at most every 21 days a player.
+
+**The rare feats beyond our starred players:** one of ours, in every mode (PR: a press conference with the GM and the player, or the manager handles it); a no-hitter against us, in every mode (PR: the press wants the front office); another club's player, in Fantasy, Full GM and Hardcore (Scouting: star the player, room permitting, or Noted), at most one a day.
+
+**The answers on a stat note vary**, never the same set twice running for a player: ask their club about a trade (`lt_ask_player`: Scouting asks; a few hours later an offer to make, adjust or pass, or word they won't move the player now), send a scout for a closer look ($6K; the player goes on the list the trade desk works from), or keep watching (or take the player off the list: `star_off`). A move or an injury: keep watching or take them off.
+
+**How and when:** a clock event at 1:30, 7:30, 13:30 and 19:30 looks at what changed since the last look. A status change lands within the hour (the morning, at night); a game's news the morning after or a while after a day game; the daily look (7:30) at streaks, milestones, the leaders and form lands mid-morning. Limits: stat notes at most two a day and one a player a week; availability, a move, an injury and the feats always come. Starred news is important (`_starNews`): Essentials' staff never take it, and Fantasy keeps it.
+
+**Measured** (45 days, 20 starred, the top ten hitters and pitchers): 34 messages (big games 15, the leaders 11, injuries 3, form 3, a streak, a feat of ours); most in a day 2 stat notes; the answers: keep watching 15, a closer look 9, a trade ask 9.
+
+**Checks:** check-starred-news (new, 27): the cap; the feats and big games from box scores, the cycle's arithmetic; streaks, slumps, milestones; status news forced (sign, claim, hurt, gone and still starred, nothing twice); the trade ask; 45 days played (two a day, a week apart, answers never repeated, every decision's reason, no gendered words); Essentials gets starred news and no other club's feats.
+
+**Records:** kept again (the new look at :30 four times a day moves when unanswered messages lapse and what follows: contender 2,556 → 2,480 messages, ember 1,224 → 1,268, Essentials 1,117 → 1,182, Hardcore 1,485 → 1,525; none of the record runs stars anyone, and no feat came up in them).
+
+**App:** `tfo-v2-r375`.

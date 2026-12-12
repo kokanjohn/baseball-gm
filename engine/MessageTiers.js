@@ -57,7 +57,7 @@ export const fantasyMode = (state) => state?.settings?.messageMode === MESSAGE_M
 const KEEP_TAGS = new Set(FANTASY.keepTags), DROP_IDS = new Set(FANTASY.dropIds);
 export function fantasyKeeps(c) {
   if (!c) return false;
-  if (c.isCompose || ASKED.has(c.cardId)) return true;
+  if (c.isCompose || ASKED.has(c.cardId) || c._starNews) return true;   // (r375 §122.276 starred news, and the rare feats)
   if (c._dayReport || c._wxDecision || c._wxGameTime != null || DROP_IDS.has(c.cardId)) return false;
   if (c._tradeOffer || c._talkId || c._tradeKind || c._injury) return true;
   return ROUTINE.has(c.cardId) || KEEP_TAGS.has(c.tag);

@@ -182,7 +182,7 @@ export function list(xs) { return xs.length <= 1 ? xs.join('') : `${xs.slice(0, 
 export const HANDLED_CARD_ACTIONS = Object.freeze(new Set([
   'talk_finalize', 'talk_backout', 'talk_take_counter', 'talk_walk', 'talk_ask', 'talk_move_on', 'talk_keep_open',
   // §90 league trades that touch us
-  'lt_offer_send', 'lt_pass', 'lt_scout', 'lt_find_rp', 'lt_watch',
+  'lt_offer_send', 'lt_pass', 'lt_scout', 'lt_find_rp', 'lt_watch', 'lt_ask_player',   // (r375 §122.276 a starred player)
   'fin_call_club',
   'il_return_activate',
   'rehab_game', 'rehab_skip',   // r305 §122.198

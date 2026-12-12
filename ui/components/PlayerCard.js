@@ -37,7 +37,7 @@ import * as StateManager from '../../store/StateManager.js';
 import { baseballYear } from '../../engine/PlayerFactory.js';
 import { wearToday } from '../../engine/DevelopmentEngine.js';
 import { primaryPos, eligibleAt, keepNeed, familiarity, pitchRoles, stretchOf } from '../../engine/Positions.js';   // r164
-import { isStarred, toggleStar, canStar } from '../../engine/Starred.js';   // r274 §122.153
+import { isStarred, toggleStar, canStar, starGroup, starRoom } from '../../engine/Starred.js';   // r274 §122.153 (r375 the cap)
 import * as EventBus from '../EventBus.js';
 import { captainOf } from '../../engine/cards/Captain.js';   // r355 §122.256 the captain's C
 
@@ -96,8 +96,15 @@ export function openPlayerCard(playerId, state) {
   document.getElementById('player-card-close')?.addEventListener('click', closePlayerCard);
   // r274 §122.153 star / unstar: the League list marks the player and can show only the starred
   const star = document.getElementById('pc-star');
-  star?.addEventListener('click', () => {
+  star?.addEventListener('click', async () => {
     let on = false;
+    // r375 §122.276 a full group: say so, star no one
+    const st0 = StateManager.get(), grp = starGroup(st0.players[playerId]), room = starRoom(st0, grp);
+    if (!isStarred(st0, playerId) && room.full) {
+      const { showToast } = await import('../App.js');
+      showToast(`${room.n} of ${room.max} ${grp} starred: unstar one to add ${st0.players[playerId]?.name || 'this player'}.`, 'neutral', 4500);
+      return;
+    }
     StateManager.mutate(s => { on = toggleStar(s, playerId, Date.now()); });
     star.classList.toggle('on', on);
     star.setAttribute('aria-pressed', String(on));
