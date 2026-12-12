@@ -40,6 +40,11 @@ Date.now = () => nextAt - 3 * 3600_000;   // (the test's own "now" with the page
 await page.evaluate(async () => { const App = await import('/baseball-gm/ui/App.js'); await App.init(); });
 await page.waitForSelector('#ngc-fc', { state: 'attached', timeout: 20000 });
 const t0 = performance.now();
+// (a timeout says which wait: GitHub's runner has run out of time on this test now and then)
+const _wait = async (label, fn, timeout) => {
+  try { await page.waitForFunction(fn, null, { timeout }); }
+  catch (e) { console.log(`FAIL  timed out waiting for ${label} (${timeout / 1000}s)`); throw e; }
+};
 await page.waitForFunction(() => document.getElementById('ngc-fc')?.textContent !== 'Forecast…', null, { timeout: 30000 });
 const ms = Math.round(performance.now() - t0);
 const line = (await page.textContent('#ngc-fc')).trim();
@@ -74,7 +79,7 @@ check(`…hour by hour through the game (${direct.f.hours.length} hours), the fi
       (await page.$$('#fc-sheet .fc-hour')).length === direct.f.hours.length && direct.f.hours[0]?.tempF === direct.f.tempF);
 // 3b: the 10-day outlook — every day filled in, the engine's numbers, our game under its day with the same line.
 const t1 = performance.now();
-await page.waitForFunction(() => document.querySelectorAll('#fc-sheet .fc-d-main').length === 10, null, { timeout: 60000 });
+await _wait('the 10-day sheet', () => document.querySelectorAll('#fc-sheet .fc-d-main').length === 10, 60000);
 const outlookMs = Math.round(performance.now() - t1);
 const shown = await page.$$eval('#fc-sheet .fc-day', rows => rows.map(r => ({ label: r.querySelector('.fc-d-label')?.textContent, temp: r.querySelector('.fc-d-temp')?.textContent.replace(/\s+/g, ''), pct: r.querySelector('.fc-d-pct')?.textContent })));
 const eng = await page.evaluate(async () => {
@@ -107,7 +112,7 @@ await page.screenshot({ path: `${out}/fc-sheet-${theme}.png` });
 if (await page.$('#fc-sheet .fc-park:not(.on)')) {
   const other = await page.$eval('#fc-sheet .fc-park:not(.on)', b => b.textContent);
   await page.click('#fc-sheet .fc-park:not(.on)');
-  await page.waitForFunction(() => document.querySelectorAll('#fc-sheet .fc-d-main').length === 10, null, { timeout: 60000 });
+  await _wait('the 10-day sheet again', () => document.querySelectorAll('#fc-sheet .fc-d-main').length === 10, 60000);
   check(`switching to ${other} shows that park's outlook`, (await page.textContent('#fc-city')).length > 0 && !!(await page.$('#fc-sheet .fc-park.on')));
 }
 // 3c: the schedule — upcoming games within ten days, each with the engine's line for that game.
@@ -115,7 +120,7 @@ await page.click('#fc-close');
 await page.evaluate(async () => { const App = await import('/baseball-gm/ui/App.js'); App.switchTab('schedule'); });
 await page.waitForSelector('#schedule-content .game-fc', { timeout: 20000 });
 const t2 = performance.now();
-await page.waitForFunction(() => [...document.querySelectorAll('#schedule-content .game-fc')].every(b => b.textContent !== 'Forecast…'), null, { timeout: 60000 });
+await _wait("the schedule's forecasts", () => [...document.querySelectorAll('#schedule-content .game-fc')].every(b => b.textContent !== 'Forecast…'), 60000);
 const schedMs = Math.round(performance.now() - t2);
 const rows = await page.$$eval('#schedule-content .game-fc', bs => bs.map(b => ({ idx: +b.dataset.fcIdx, text: b.textContent })));
 const want = await page.evaluate(async (idxs) => {
