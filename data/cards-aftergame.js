@@ -647,4 +647,38 @@ export const AFTER_POOL = [
     yesEffect: { atmo: 1, morale: -1 }, noEffect: {},
     _angles: { up: { yesEffect: { atmo: 2, morale: -1 }, noEffect: {} }, down: { yesEffect: { budget: -0.015 }, noEffect: { atmo: -1 } } },
   },
+
+  // ── r382 §122.283 a standout spring game: the beat writers want the player ──
+  { id: 'ag_spring_star', _around: 'springStar', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '📰', type: 'normal',
+    parts: {
+      open: [
+        '{star_player} had {star_line} yesterday, and the beat writers noticed.',
+        '{star_line_cap} from {star_player} has the writers talking about camp.',
+        'The beat writers want to know more about {star_player} after {star_line} yesterday.',
+        '{star_player}\'s day ({star_line}) made this morning\'s papers.',
+        { text: 'Another big day in camp: {star_player} had {star_line}, and the writers want more.', when: { againAtLeast: 1 } },
+      ],
+      ask: [
+        'They\'d like ten minutes with {star_player} before workouts today.',
+        'A short session with {star_player} and the writers would make a good spring story.',
+        'They\'re asking for {star_player} after practice.',
+        'We could set up {star_player} with the beat writers this afternoon.',
+      ],
+      stakes: [
+        'It\'s good press for the club; it costs the player a little quiet in camp.',
+        'A spring story like this helps sell tickets. Some players would rather keep their heads down.',
+        'Good attention in spring is easy to come by. It\'s still attention.',
+        'Fans like meeting the new names early. The player gives up some practice time.',
+      ],
+      close: ['Your call.', 'Do we set it up?', 'Okay to arrange it?', 'Should we?'],
+    },
+    subject: ['The writers want {star_player}', 'A big day in camp', '{star_player}\'s spring day', 'A request from the beat writers'],
+    preview: ['{star_player} had {star_line}…', 'The beat writers want {star_player}…', 'After yesterday in camp…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Set It Up', 'Make the Time', 'Yes'],
+    noLabel: ['Let Them Work', 'Not in Camp', 'Not Now'],
+    yesMsg: ['The writers had their story.', 'Ten minutes, and a good story.'],
+    noMsg: ['Back to work in camp.', 'The writers will wait.'],
+    yesEffect: { atmo: 2, morale: 1 }, noEffect: {},
+  },
 ];

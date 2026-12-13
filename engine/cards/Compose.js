@@ -41,7 +41,7 @@ import { _logDealt } from './CardLog.js';
 import { cityWinterCandidate } from '../City.js';
 import { recordHistory } from './RivalCards.js';   // r302 §122.193                       // r299 §122.187 the city in the winter
 import { aroundLog, noteAround, AROUND_DEFS, aroundSegment } from '../AroundGame.js';
-import { AFTER_FINDERS } from '../AfterGame.js';   // r367 §122.268
+import { AFTER_FINDERS, SPRING_FINDERS } from '../AfterGame.js';   // r367 §122.268
 import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
 import { releaseDueCards } from './FirstMoments.js';
 import { _uuid } from './Helpers.js';
@@ -411,11 +411,12 @@ export function deliverSituation(atMs, context = {}) {
  */
 export function deliverAfterGame(atMs, context = {}) {
   const st = StateManager.get();
-  if ([PHASE.SPRING_TRAINING, PHASE.OFFSEASON, PHASE.SEASON_SUMMARY, PHASE.SETUP].includes(st.phase)) return [];
+  if ([PHASE.OFFSEASON, PHASE.SEASON_SUMMARY, PHASE.SETUP].includes(st.phase)) return [];
+  const finders = st.phase === PHASE.SPRING_TRAINING ? SPRING_FINDERS : AFTER_FINDERS;   // (r382 §122.283 spring: its own)
   const morning = new Date(atMs - 4 * 3_600_000); morning.setDate(morning.getDate() + 1); morning.setHours(9, 0, 0, 0);
   const r = dice(diceSeed(st), 'after-game', atMs);
   const log = aroundLog(st), segment = aroundSegment(st, context);
-  const cands = AFTER_FINDERS.map(f => f(st, context, atMs, log)).filter(Boolean)
+  const cands = finders.map(f => f(st, context, atMs, log)).filter(Boolean)
     .filter(c => (log.n[c.kind]?.[segment] || 0) < (AROUND.budget[c.kind]?.[segment] ?? 0))
     .sort((a, b) => a.rank - b.rank);
   const cards = [];

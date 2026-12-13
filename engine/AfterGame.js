@@ -33,8 +33,8 @@ const times = (n) => n === 1 ? 'once' : n === 2 ? 'twice' : `${word(n)} times`;
 const gapOk = (at, atMs, days) => at == null || atMs - at >= days * DAY;
 
 /** Our last game, if it ended in the last AFTER.freshHours (the regular season or the postseason), with its box. */
-export function lastGame(state, atMs) {
-  const g = (state.schedule || []).filter(x => x._committed && x.boxScore && !x.isSpring && Number.isFinite(x.endedAt) && x.endedAt <= atMs + 3_600_000).at(-1);   // (planned at the commit: its clock may trail the last out)
+export function lastGame(state, atMs, spring = false) {
+  const g = (state.schedule || []).filter(x => x._committed && x.boxScore && !!x.isSpring === spring && Number.isFinite(x.endedAt) && x.endedAt <= atMs + 3_600_000).at(-1);   // (planned at the commit: its clock may trail the last out)
   if (!g || atMs - g.endedAt > AFTER.freshHours * 3_600_000) return null;
   const b = g.boxScore;
   return { g, ours: b.userIsHome ? b.home : b.away, theirs: b.userIsHome ? b.away : b.home, b };
@@ -66,6 +66,37 @@ export function bigNightCandidate(state, context, atMs, log) {
   return { id: 'ag_big_night', kind: 'bigNight', key, also: ['bigNight', `bigNight:${best.p.id}`], rank: 1.1, preset: { [best.role]: best.p.id },
            facts: { values: { night_player: best.p.name, night_line: best.line, night_line_cap: cap(best.line) }, amountsK: {} }, extra: { _aroundPlayerId: best.p.id } };
 }
+
+/**
+ * r382 §122.283 a standout spring game (the user's note: two homers and 5 RBI in the first spring game, and no word):
+ * the beat writers want the player. Same marks as a big night (2 homers, 4 hits, 3 hits with a homer, 5 RBI; a pitcher's
+ * 9 strikeouts or 7 scoreless innings). PR, the morning after; spring only.
+ */
+export function springStarCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs, true);
+  if (!L || !gapOk(log.done.springStar, atMs, AFTER.gapDays.springStar)) return null;
+  const key = `springStar:${L.g.gameTime}`;
+  if (log.done[key] != null) return null;
+  let best = null;
+  const n = (k, one, many) => k === 1 ? one : `${word(k)} ${many}`;
+  for (const h of L.ours.hitters || []) {
+    const p = _played(h, state); if (!p) continue;
+    const s = (h.hr >= 2 ? 3 + h.hr : 0) + (h.h >= 4 ? 2 + h.h : 0) + (h.h >= 3 && h.hr >= 1 ? 3 : 0) + (h.rbi >= 5 ? 3 : 0);
+    const bits = [h.hr ? n(h.hr, 'a home run', 'home runs') : h.h ? n(h.h, 'a hit', 'hits') : null, h.rbi ? `${word(h.rbi)} RBI` : null].filter(Boolean);
+    if (s > (best?.s || 0)) best = { s, p, role: 'active_hitter', line: bits.join(' and ') };
+  }
+  for (const x of L.ours.pitchers || []) {
+    const p = _played(x, state); if (!p) continue;
+    const s = (x.k >= 9 ? x.k - 4 : 0) + (x.ipOuts >= 21 && x.er === 0 ? 5 : 0);
+    const line = x.ipOuts >= 21 && x.er === 0 ? `${word(Math.floor(x.ipOuts / 3))} scoreless innings` : `${x.k} strikeouts`;
+    if (s > (best?.s || 0)) best = { s, p, role: 'active_pitcher', line };
+  }
+  if (!best) return null;
+  return { id: 'ag_spring_star', kind: 'springStar', key, also: ['springStar', `springStar:${best.p.id}`], rank: 1.0, preset: { [best.role]: best.p.id },
+           facts: { values: { star_player: best.p.name, star_line: best.line, star_line_cap: cap(best.line) }, amountsK: {} }, extra: { _aroundPlayerId: best.p.id } };
+}
+/** The spring's after-game kinds (the rest are the season's). */
+export const SPRING_FINDERS = Object.freeze([springStarCandidate]);
 
 /** A first in the league: a debut, a first hit, homer, win or save. */
 export function firstsCandidate(state, context, atMs, log) {
@@ -356,4 +387,4 @@ export const AFTER_FINDERS = Object.freeze([bigNightCandidate, firstsCandidate, 
   comebackCandidate, streakCandidate, flashSaleCandidate, quietBatsCandidate, complaintsCandidate, weatherNightCandidate,   // r368 §122.269
   sponsorKsCandidate, recoveryCandidate, tvRatingCandidate]);
 export const AFTER_KINDS = Object.freeze(new Set(['bigNight', 'firsts', 'lateFinish', 'rainCheck', 'foulBall', 'hbp', 'torched', 'errors', 'crowdRecord',
-  'recovery', 'streak', 'comeback', 'quietBats', 'flashSale', 'weatherNight', 'sponsorKs', 'complaints', 'tvRating']));
+  'recovery', 'streak', 'comeback', 'quietBats', 'flashSale', 'weatherNight', 'sponsorKs', 'complaints', 'tvRating', 'springStar']));

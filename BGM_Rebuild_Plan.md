@@ -19745,3 +19745,15 @@ From the user's play:
 **Checks:** test-dashboard-radar, test-forecast-ui (its forecast-line pattern without the dot), test-weather-ui; the row checked in a browser (scrolled, still there 3.5 seconds later, the fades both sides).
 
 **App:** `tfo-v2-r381`.
+
+---
+
+## §122.283 — r382: a standout spring game gets the beat writers
+
+From the user's play: a player hit two homers with 5 RBI in the first spring game, and nothing came of it. The after-game lane (r367) skipped spring entirely. Now spring has its own kind in that lane (`SPRING_FINDERS`; the season's kinds still skip spring):
+- **ag_spring_star** (PR, press, optional): the morning after a spring game with a standout line — the big night's marks (2 homers, 4 hits, 3 hits with a homer, 5 RBI; a pitcher's 9 strikeouts or 7 scoreless innings) — the beat writers want the player. Set it up (atmosphere +2, morale +1) or let them work. Five openings (one for a second standout in camp), four asks, four stakes, four closes.
+- Budget: four a spring, three days apart (`AROUND.budget.springStar`, `AFTER.gapDays.springStar`).
+
+**Checks:** check-after-game (50: the spring line found, not an ordinary spring game nor a season one, the season's big night skips spring; two springs: 3 of these and nothing else in spring), duplicates, gm-line, message-parts, day-plan. The records kept again (the spring messages: contender 2,480 → 2,482, ember 1,268 → 1,231, Essentials 1,182 → 1,184, Hardcore 1,525 → 1,494).
+
+**App:** `tfo-v2-r382`.

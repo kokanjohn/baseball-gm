@@ -1933,6 +1933,7 @@ export const AROUND = Object.freeze({
     sponsorKs:    Object.freeze({ spring: 0, season: 5, stretch: 2 }),
     complaints:   Object.freeze({ spring: 0, season: 12, stretch: 4 }),
     tvRating:     Object.freeze({ spring: 0, season: 6, stretch: 2 }),
+    springStar:   Object.freeze({ spring: 4, season: 0, stretch: 0 }),   // r382 §122.283
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,
@@ -2679,7 +2680,8 @@ export const PLAY_PLANS = Object.freeze({
 export const AFTER = Object.freeze({
   freshHours: 18, perNight: 2, lateHour: 23.5, delayMin: 45, foulChance: 0.05, errorsMin: 3, recordAfter: 5,
   gapDays: Object.freeze({ bigNight: 1, firsts: 1, lateFinish: 10, rainCheck: 7, foulBall: 20, hbp: 10, torched: 2, errors: 10, crowdRecord: 20,
-                           recovery: 6, streak: 7, comeback: 10, quietBats: 14, flashSale: 6, weatherNight: 10, sponsorKs: 14, complaints: 6, tvRating: 10 }),
+                           recovery: 6, streak: 7, comeback: 10, quietBats: 14, flashSale: 6, weatherNight: 10, sponsorKs: 14, complaints: 6, tvRating: 10,
+                           springStar: 3 }),
   // r368 §122.269 the streak's moments (in a row); a comeback from this many down; a crowd under this share of the forecast; a
   // hot or cold night (°F at first pitch); the sponsor's strikeouts; the complaints' chance (base, and per point of fill
   // over 70%); the rating's chance; a flash sale's crowd (share of capacity) and the edges' games
