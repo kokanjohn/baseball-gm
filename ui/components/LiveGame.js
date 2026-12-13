@@ -111,8 +111,8 @@ export function renderLeagueLiveRow(state, nowMs = Date.now()) {
     }).join('');
     return `
     <div class="lg-row-wrap lg-ticker">
-      <div class="lg-row-head">Around the league</div>
-      <div class="lg-row">${chips}</div>
+      <div class="lg-row-head">Around the league <span class="lg-count">${games.length} today</span></div>
+      <div class="lg-row lg-fade">${chips}</div>
     </div>`;
   }
   let anyLive = false;
@@ -152,8 +152,8 @@ export function renderLeagueLiveRow(state, nowMs = Date.now()) {
   }).join('');
   return `
     <div class="lg-row-wrap">
-      <div class="lg-row-head">Around the league${anyLive ? ' <span class="lg-live-dot">● LIVE</span>' : ''}</div>
-      <div class="lg-row">${cards}</div>
+      <div class="lg-row-head">Around the league${anyLive ? ' <span class="lg-live-dot">● LIVE</span>' : ''} <span class="lg-count">${games.length} today</span></div>
+      <div class="lg-row lg-fade">${cards}</div>
     </div>`;
 }
 
@@ -164,6 +164,16 @@ export function wireLeagueGameTaps(root) {
       e.stopPropagation();
       openLeagueGame(el.dataset.lgDate, el.dataset.lgId);
     });
+  });
+  // r381 §122.282 the fades say there's more to either side (none when it all fits)
+  root?.querySelectorAll('.lg-fade').forEach(row => {
+    const edges = () => {
+      const more = row.scrollWidth - row.clientWidth > 2;
+      row.classList.toggle('lg-more-r', more && row.scrollLeft < row.scrollWidth - row.clientWidth - 2);
+      row.classList.toggle('lg-more-l', more && row.scrollLeft > 2);
+    };
+    row.addEventListener('scroll', edges, { passive: true });
+    requestAnimationFrame(edges);
   });
 }
 
@@ -318,10 +328,17 @@ function _injectCSS() {
   st.textContent = `
     .lg-row-wrap{margin:10px 0 4px;}
     .lg-row-head{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:0 2px 6px;display:flex;gap:8px;align-items:center;}
+    .lg-row-head .lg-count{margin-left:auto;text-transform:none;letter-spacing:0;}
     .lg-live-dot{color:var(--danger);font-size:9px;letter-spacing:.5px;}
     /* r377 §122.278 one row that scrolls sideways (the whole day's games wrapped to three rows and pushed the dashboard past the screen) */
     .lg-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;}
     .lg-row::-webkit-scrollbar{display:none;}
+    /* r381 §122.282 more to the right: the row fades out at its right edge (and at the left once scrolled), with
+       the count in the heading; the fade goes at an end (wireLeagueGameTaps keeps it in step) */
+    .lg-count{color:var(--muted);font-weight:600;letter-spacing:.04em;margin-left:4px;}
+    .lg-fade.lg-more-r{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent);}
+    .lg-fade.lg-more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 18%);mask-image:linear-gradient(to right,transparent,#000 18%);}
+    .lg-fade.lg-more-l.lg-more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(to right,transparent,#000 18%,#000 82%,transparent);}
     .lg-ticker{margin:6px 0 0;}
     .lg-ticker .lg-row-head{margin-bottom:3px;}
     .lg-chip{flex:0 0 auto;white-space:nowrap;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 10px;

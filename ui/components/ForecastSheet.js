@@ -23,7 +23,7 @@ export function forecastLine(f) {
   if (!f) return '';
   const pct = f.chance >= 10 ? ` ${f.chance}%` : '';
   const when = f.whenHour && f.chance >= 30 && f.whenHour > f.gameTime ? ` · after ${_hourLabel(f.whenHour)}` : '';
-  return `${f.tempF}° · ${f.label}${pct}${when}`;
+  return `${f.tempF}° ${f.label}${pct}${when}`;   // (r381 §122.282 "42° Mostly Sunny", as a played game's weather reads)
 }
 
 const _hourLabel = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric' });

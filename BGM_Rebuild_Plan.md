@@ -19732,3 +19732,16 @@ From the user's play: once the day's game was played, its schedule row dropped t
 **Checked:** a played game beside the next one, at 390 wide; test-weather-screens-ui.
 
 **App:** `tfo-v2-r380`.
+
+---
+
+## §122.282 — r381: one way to write the weather; the league row easier to scroll
+
+From the user's play:
+- **The weather's words:** a played game's weather read "44° Sunny", a forecast "42° · Mostly Sunny". Forecasts now drop that dot too ("42° Mostly Sunny"; a later rain hour still follows "· after 3 PM"). `ForecastSheet.forecastLine`, wherever it shows (the schedule, the Dashboard's next game, the forecast sheet).
+- **The league row snapped back:** the Dashboard redrew it every second, which put it back at the start. It now redraws only when something in it changed, and keeps where the user scrolled it.
+- **Nothing said it scrolls:** the heading now counts the day's games ("4 today", on the right), and the row fades out at the edge where there's more (the right at first, both sides once scrolled, none when it all fits).
+
+**Checks:** test-dashboard-radar, test-forecast-ui (its forecast-line pattern without the dot), test-weather-ui; the row checked in a browser (scrolled, still there 3.5 seconds later, the fades both sides).
+
+**App:** `tfo-v2-r381`.

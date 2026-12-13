@@ -1541,7 +1541,15 @@ function _refreshLeagueRow() {
   const el = document.getElementById('dash-league-live');
   const st = StateManager.get();
   if (!el || !st) return;
-  el.innerHTML = renderLeagueLiveRow(st);
+  // r381 §122.282 redraw only when something changed, and keep the row where the user scrolled it (it snapped back
+  // to the start every second)
+  const html = renderLeagueLiveRow(st);
+  if (html === el._lgHtml) return;
+  const left = el.querySelector('.lg-row')?.scrollLeft || 0;
+  el.innerHTML = html;
+  el._lgHtml = html;
+  const row = el.querySelector('.lg-row');
+  if (row) row.scrollLeft = left;
   wireLeagueGameTaps(el);
 }
 

@@ -48,7 +48,7 @@ const _wait = async (label, fn, timeout) => {
 await page.waitForFunction(() => document.getElementById('ngc-fc')?.textContent !== 'Forecast…', null, { timeout: 30000 });
 const ms = Math.round(performance.now() - t0);
 const line = (await page.textContent('#ngc-fc')).trim();
-check(`the next game's forecast line fills in (${ms} ms): “${line}”`, /^\d+° · .+/.test(line));
+check(`the next game's forecast line fills in (${ms} ms): “${line}”`, /^\d+° [A-Z].+/.test(line));
 // The same numbers as the engine, worked out directly here.
 const direct = await page.evaluate(async () => {
   const SM = await import('/baseball-gm/store/StateManager.js');
