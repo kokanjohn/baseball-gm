@@ -20,7 +20,7 @@ import { clock, seedRandom } from './shims.js';            // MUST be first (ins
 import * as SM from '../../store/StateManager.js';
 import * as CE from '../../engine/CardEngine.js';
 import { startNewGame } from '../../engine/GameEngine.js';
-import { castOf, partyName, partyTags, standingOf, memoryOf, recordOf, STANDINGS } from '../../engine/Memory.js';
+import { castOf, partyName, partyTags, standingOf, memoryOf, recordOf, STANDINGS, kindOf } from '../../engine/Memory.js';
 import { PARTIES, PARTY_ASK, MEMORY } from '../../data/parties.js';
 import { ALL_POOLS } from '../../engine/cards/Pools.js';
 import { AROUND_POOL } from '../../data/cards-around.js';
@@ -150,10 +150,14 @@ const taggedIds = new Set(tagged.map(d => d.id));
 // (r332 one id was two definitions, a follow-up's subtypes; r333 each has its own now, and this still holds)
 const arrivedTagged = msgs.filter(c => taggedIds.has(c.cardId) && (!c._from || tagged.some(d => d.id === c.cardId && d.from === c._from)));
 const gmMsgs = msgs.filter(c => c._gmTeamId || c._proposingTeamId);
+// (r384 a message with a memory version, a warm party's favor, comes from the party remembered: any of the same kind,
+// the feature's from the broadcaster as well as the outlet)
+const partyOk = (c) => { const d = tagged.find(x => x.id === c.cardId && (!c._from || x.from === c._from)) || tagged.find(x => x.id === c.cardId);
+  return c._party === d.party || (Object.values(d._angles || {}).some(a => a._around === 'memory') && kindOf(c._party) === kindOf(d.party)); };
 check(`played: the tagged messages arrive with their party (${arrivedTagged.length}), and a club's GM's with the club (${gmMsgs.length})`,
-  arrivedTagged.length > 0 && arrivedTagged.every(c => c._party === (tagged.find(d => d.id === c.cardId && (!c._from || d.from === c._from)) || tagged.find(d => d.id === c.cardId)).party && c._partyW)
+  arrivedTagged.length > 0 && arrivedTagged.every(c => partyOk(c) && c._partyW)
   && gmMsgs.every(c => c._party === `club:${c._gmTeamId || c._proposingTeamId}`),
-  [...arrivedTagged.filter(c => !(c._party === tagged.find(d => d.id === c.cardId).party && c._partyW)).map(c => `${c.cardId}: ${c._party}`),
+  [...arrivedTagged.filter(c => !(partyOk(c) && c._partyW)).map(c => `${c.cardId}: ${c._party}`),
    ...gmMsgs.filter(c => c._party !== `club:${c._gmTeamId || c._proposingTeamId}`).map(c => `${c.cardId}: ${c._party} (club ${c._gmTeamId || c._proposingTeamId})`)].slice(0, 4).join('; '));
 const parties = new Set(msgs.map(c => c._party).filter(Boolean));
 check(`…a record builds (${parties.size} parties: ${[...parties].map(p => `${p.startsWith('club:') ? 'club' : p} ${standingOf(S(), p, now()).standing}`).slice(0, 8).join(', ')})`, parties.size >= 2 && [...parties].every(p => STANDINGS.includes(standingOf(S(), p, now()).standing)));

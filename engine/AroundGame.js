@@ -338,7 +338,7 @@ function rivalSeriesCandidate(state, context, atMs, log) {
     ? { _rivalWord: 'press', yesLabel: ['Talk It Up With the Press', 'Give the Writers Something', 'Let the Press Play It Up'][Math.floor(wr() * 3)],
         yesMsg: ['The writers have their angle. The crowd will be loud.', 'The press ran with it.'][Math.floor(wr() * 2)] }
     : { _rivalWord: 'call' };
-  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle: angle || (so_far ? 'again' : null), extra: { _aroundClubId: g.opponentId, ...word },
+  return { id: 'riv_series', kind: 'rivalSeries', key, rank: 0.5, preset: null, angle: angle || (so_far ? 'again' : null), extra: { _aroundClubId: g.opponentId, _rivalLevel: level, _rivalAt: atMs, ...word },
            facts: { values: { club, club_cap: cap(club), come_words: g.isHome ? 'are in town' : 'are next, at their place', where_short: g.isHome ? 'at home' : 'at their place', history_line: line, history_line_cap: cap(line), series_line: pick + raceLine, series_line_lc: (pick + raceLine).charAt(0).toLowerCase() + (pick + raceLine).slice(1), season_line: so_far || '', season_line_lc: so_far ? so_far.charAt(0).toLowerCase() + so_far.slice(1) : '' }, amountsK: {} } };
 }
 

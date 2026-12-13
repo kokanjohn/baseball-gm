@@ -215,7 +215,10 @@ export function sponsorHostCandidate(state, context, atMs, log) {
   if (!g || g.isPlayoff || !gapOk(log.done.sponsorHost, atMs, pacedGap(state, V.gapDays))) return null;
   const key = `sponsorHost:${g.gameTime}`;
   if (log.done[key] != null) return null;
-  const road = !g.isHome && !g.isSpring;
+  // r384 §122.285 a spring game away is a day trip, not a series in a city: no suite and no client dinner (it read as
+  // the home suite before, the user's report Dec 13)
+  if (!g.isHome && g.isSpring) return null;
+  const road = !g.isHome;
   const party = SPONSORS[Math.floor(roll(state, key, 'party') * SPONSORS.length)];
   const name = partyName(state, party);
   const p = bestKnown(state);

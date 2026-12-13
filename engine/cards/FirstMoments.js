@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { levelWith } from '../Rivals.js';   // r384 §122.285
 import * as StateManager from '../../store/StateManager.js';
 import { GAME_REMINDER, MESSAGE_HISTORY } from '../../data/constants.js';
 import { writeComposeReply } from '../ComposeReplies.js';
@@ -210,7 +211,13 @@ function _releaseDue(nowMs) {
   if (!due.length) return [];
   // r238 §122.117 the crew's message about a game the GM already has a decision on (asked in Compose): not sent.
   const fieldAsked = new Set((state.inbox || []).filter(c => Number.isFinite(c._fieldGameTime)).map(c => c._fieldGameTime));
-  const moot = due.filter(c => c.cardId === 'field_prep' && fieldAsked.has(c._fieldGameTime));
+  // r384 §122.285 a series reminder written as one level with a club ("These are never quiet") whose history moved
+  // before it arrived (a moment faded, or a trade with them since, which the history notes later): not sent
+  const tradedSince = (club, since) => Object.values(state.players || {}).some(p => p && Number.isFinite(p._acquiredAtMs) && p._acquiredAtMs >= since
+    && ((p.teamId === 'user' && p._tradedFrom === club) || (p._tradedFrom === 'user' && p.teamId === club)));
+  const moot = due.filter(c => (c.cardId === 'field_prep' && fieldAsked.has(c._fieldGameTime))
+    || (c._rivalLevel && c._aroundClubId && (levelWith(state, c._aroundClubId, c.deliverAtMs) !== c._rivalLevel
+        || tradedSince(c._aroundClubId, c._rivalAt ?? Infinity))));
   if (moot.length) {
     const gone = new Set(moot.map(c => c.instanceId));
     StateManager.mutate(s => { s.scheduledCards = (s.scheduledCards || []).filter(c => !gone.has(c.instanceId)); });

@@ -19800,3 +19800,18 @@ The user's report (Dec 13): three players sent to a high-school career day broug
 **Checks:** check-condition-notes (33) now walks every message file and every angle, plus a default's effects (`_expireFx`, `_staffBad`). It covers a quiet dip (on the card, no note), an unnamed dip (no note), and three players sharing a cause (one note). Records updated: the career day's three notes are gone.
 
 **App:** `tfo-v2-r384`.
+
+---
+
+## §122.286 r385 — no sponsor suite on a spring road day; a series reminder that no longer fits isn't sent
+
+**The sponsor's suite (the user's report, Dec 13).** "Fizzline's suite" asked for a player in the suite after a spring away game. `sponsorHostCandidate` set `road = !g.isHome && !g.isSpring`, so a spring away game counted as home and got the home suite version. A spring away game is a day trip, not a series in another city, so it gets neither the suite nor the client dinner now. Spring home games still get the suite, and season road series still get the client dinner. Every other around and after-game message whose words assume our park was checked: each already requires a home game (or the season).
+
+**The series reminder (CI red on r384, check-rivals).** A rivalry reminder ("These are never quiet") is written ahead and arrives later. In between, a trade with that club or a faded moment can change how things stand. The history notes a trade only later, dated back to when it happened. The reminder carries the club's level when it was written (`_rivalLevel`, `_rivalAt`), and at release (`_releaseDue`) it isn't sent if the level is different by then or we've traded with that club since.
+
+**Checks:**
+- check-road-sets (28): the suite at a spring home game, none on a spring road day, the suite at home and the dinner on the road in the season.
+- check-memory: a message with a memory version comes from the remembered party, any of the same kind (the feature's favor from the broadcaster as well as the outlet).
+- Records updated.
+
+**App:** `tfo-v2-r385`.

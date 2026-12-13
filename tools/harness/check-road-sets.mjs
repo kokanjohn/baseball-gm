@@ -14,7 +14,7 @@ import { CARD_ACTIONS } from '../../engine/CardActions.js';
 import { partsProblems } from '../../engine/MessageParts.js';
 import { gmReason, isDecision } from '../../engine/GmLine.js';
 import { aroundCandidates } from '../../engine/AroundGame.js';
-import { getawayCandidate, familyTripCandidate, roadTicketsCandidate, hostsCandidate } from '../../engine/AroundSets.js';
+import { getawayCandidate, familyTripCandidate, roadTicketsCandidate, hostsCandidate, sponsorHostCandidate } from '../../engine/AroundSets.js';
 import { sameOpponent } from '../../engine/Opponents.js';
 import { hometownPlayer } from '../../engine/AwayDays.js';
 import { ballDate } from '../../engine/BallDate.js';
@@ -118,6 +118,21 @@ console.log('\nThe four together');
   const at = R[60].gameTime;
   const st = base('hardcore'); st.around = { season: st.seasonNum || 1, done: {}, n: { familyTrip: { spring: 0, season: 1, stretch: 0 } } };
   check('the family trip once a season in Hardcore too (its budget isn\'t paced)', !aroundCandidates(st, { nextGame: st.schedule.find(x => x.gameTime === R[61].gameTime) }, at).some(c => c.kind === 'familyTrip'));
+}
+
+// r384 §122.285 the sponsor's suite (the user's report, Dec 13: asked on a spring road day): home, its road version on a
+// road series, none on a spring road day
+{
+  const st = base(); st.phase = PHASE.SPRING_TRAINING;
+  const sp = st.schedule.find(g => g.isSpring && !g.isHome), sh = st.schedule.find(g => g.isSpring && g.isHome);
+  const rh = st.schedule.find(g => !g.isSpring && g.isHome), rr = st.schedule.find(g => !g.isSpring && !g.isHome);
+  const at = (g) => g.gameTime - 20 * 3600e3;
+  check('the sponsor\'s suite: none on a spring road day', !!sp && !tries(sponsorHostCandidate, st, sp, at(sp)));
+  const h = sh && tries(sponsorHostCandidate, st, sh, at(sh));
+  check('…the suite at a spring home game', !!h && h.angle == null);
+  const st2 = base();
+  check('…the suite at home in the season', tries(sponsorHostCandidate, st2, rh, at(rh))?.angle == null);
+  check('…the client dinner on the road', tries(sponsorHostCandidate, st2, rr, at(rr))?.angle === 'road');
 }
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);
