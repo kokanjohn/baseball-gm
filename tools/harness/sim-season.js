@@ -1484,8 +1484,8 @@ function checkLeagueTrades(st) {
   check(`league trades: "around the league" only when it touches us, and says why (${news.length})`,
         news.every(c => /division|series|play them|history|again\.|good to deal with|watching|on our list/.test(c.body)), news.slice(0, 2).map(c => c.body).join(' | '));
   check('league trades: no card for a trade that doesn\'t touch us without a decision',
-        cards.every(c => ['lt_offer', 'lt_scout', 'lt_beaten', 'lt_unsent', 'lt_noscout', 'lt_none', 'lt_news'].includes(c.cardId)),
-        cards.filter(c => ['lt_unsent', 'lt_none'].includes(c.cardId)).map(c => c.preview).join(' | '));
+        cards.every(c => ['lt_offer', 'lt_scout', 'lt_beaten', 'lt_unsent', 'lt_noscout', 'lt_none', 'lt_news', 'lt_ask_player'].includes(c.cardId)),   // (r375 a starred player: a trade ask)
+        cards.filter(c => !['lt_offer', 'lt_scout', 'lt_beaten', 'lt_noscout', 'lt_news', 'lt_ask_player'].includes(c.cardId)).map(c => `${c.cardId}: ${c.preview}`).join(' | '));
   const bad = s1.filter(e => !e.text.includes(' acquire '));
   check('league trades: every trade reads as who acquired whom', bad.length === 0, bad.slice(0, 2).map(e => e.text).join(' | '));
   const reports = Object.entries(st.userTeam.advanceReports || {});
@@ -2612,10 +2612,10 @@ async function main() {
     // §80 game-day moments: every moment of a game day gets its cards, the
     // first game day included (no game before it to plan it), spring too.
     const mom = {};
-    for (const c of allMail(st)) if (c._moment) mom[c._moment] = (mom[c._moment] || 0) + 1;
+    for (const c of allMail(st)) if (c._moment || c._live) { const k = c._live ? 'live' : c._moment; mom[k] = (mom[k] || 0) + 1; }   // (r383 §122.284 in-game: the live ones)
     check(`card moments: game days bring pre-game, in-game and between-games cards (${JSON.stringify(mom)})`,
-          (mom.pregame || 0) >= 20 && (mom.ingame || 0) >= 15 && (mom.between || 0) >= 60);
-    const inGame = allMail(st).filter(c => c._moment === 'ingame');
+          (mom.pregame || 0) >= 20 && (mom.ingame || 0) + (mom.live || 0) >= 15 && (mom.between || 0) >= 60);
+    const inGame = allMail(st).filter(c => c._moment === 'ingame' || c._live);
     check('card moments: in-game cards arrive while the game is on',
           inGame.every(c => (c.arrivedAtMs ?? c.deliverAtMs) <= c.expiresAtMs));
     // §80 first moments: the takeover and Opening Day bring their own card;

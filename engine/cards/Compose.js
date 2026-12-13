@@ -1040,8 +1040,8 @@ const LIVE_DEFS = Object.freeze(Object.fromEntries([...LIVE_POOL, ...INGAME_POOL
 /**
  * At first pitch of one of our games (its plays now simulated): the moments that call for a quick decision, each parked
  * to land as its play is shown, with a few minutes to answer (LIVE.window) and a small loss if left (autoResolveTax).
- * Full GM and Hardcore only (in Essentials and Fantasy the staff have these). None for a moment already past on the real
- * clock (a game caught up while the app was closed). Returns the cards parked.
+ * Full GM and Hardcore only (in Essentials and Fantasy the staff have these). A game played while the app was closed
+ * brings them too, each settled at its deadline (the staff's way): the look-ahead foresees them alike. Returns the cards parked.
  */
 export function deliverLiveMoments(gameIndex, context = {}) {
   const st = StateManager.get();
@@ -1050,9 +1050,8 @@ export function deliverLiveMoments(gameIndex, context = {}) {
   const r = dice(diceSeed(st), 'live', game.gameTime);
   const g = { ...game, _rival: !game.isSpring && game.opponentId && levelWith(st, game.opponentId, game.gameTime) !== 'neutral' };
   const picks = pickMoments([...playMoments(st, g), ...parkMoments(st, g, r)], st, g, r);
-  const real = Date.now(), cards = [];
+  const cards = [];
   for (const m of picks) {
-    if (m.at < real - 60_000) continue;
     const def = LIVE_DEFS[LIVE_IDS[m.kind] || m.kind];
     if (!def) continue;
     const values = Object.fromEntries(Object.entries(m.facts || {}).map(([k, v]) => [`lv_${k}`, String(v)]));
