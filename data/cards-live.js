@@ -18,7 +18,7 @@
  *   lv_fan_on_field   a fan on the field: a lifetime ban, or the usual ejection
  *   lv_celebrity      a celebrity in the stands: the video board, or an invitation to the booth
  *   lv_video_board    the video board goes down: the emergency crew, or the backup
- *   lv_weather        a cold or hot night: free hot chocolate, or the cooling stations
+ *   lv_weather        a cold or hot game: free hot chocolate, or the cooling stations
  *   lv_last_train     a long game and the last train: ask the transit authority to hold it
  *   lv_rival_fans     the rivals' fans out in force: more security in those sections
  */
@@ -133,13 +133,13 @@ export const LIVE_POOL = Object.freeze([
 
   { id: 'lv_crowd', _live: 'crowd', _gmReason: 'money', _tier: 'optional', from: 'dept:concessions', sender: 'Concessions', tag: 'OPERATIONS', avatar: '🌭', type: 'urgent',
     parts: {
-      open: ['{lv_crowd} here tonight, and the concession lines are out the door.', 'A full house ({lv_crowd}), and every line on the concourse is long.', 'With {lv_crowd} in the park, people are missing innings in line.',
+      open: ['{lv_crowd} in the park, and the concession lines are out the door.', 'A full house ({lv_crowd}), and every line on the concourse is long.', 'With {lv_crowd} in the park, people are missing innings in line.',
              { text: 'Another big crowd ({lv_crowd}), and the lines are backing up again.', when: { againAtLeast: 1 } }],
       ask: ['We can roll out the extra carts and staff them for {misc_cost_xs}.', 'Extra carts and staff would cost {misc_cost_xs} and move the lines.', 'The spare carts are ready; staffing them is {misc_cost_xs}.'],
       close: ['Roll them out?', 'Your call.', 'Now?'],
     },
-    subject: ['Long lines tonight', 'A full house, long lines', 'Open the extra carts?'],
-    preview: ['The lines are out the door…', '{lv_crowd} tonight…'],
+    subject: ['Long lines on the concourse', 'A full house, long lines', 'Open the extra carts?'],
+    preview: ['The lines are out the door…', '{lv_crowd} in the park…'],
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Open the Carts', 'Roll Them Out', 'Yes'], noLabel: ['Make Do', 'No', 'Leave It'],
     yesMsg: ['Lines moving; the carts sold out.', 'The carts paid for themselves.'], noMsg: ['The lines stayed long.', 'We made do.'],
@@ -191,9 +191,9 @@ export const LIVE_POOL = Object.freeze([
 
   { id: 'lv_proposal', _live: 'proposal', _gmReason: 'fans', _tier: 'optional', from: 'dept:guest_services', sender: 'Guest Services', tag: 'OPERATIONS', avatar: '💍', type: 'urgent',
     parts: {
-      open: ['A fan is about to propose on the video board during the 7th-inning stretch.', 'We have a proposal on the board at the stretch, starting in a few minutes.', 'Someone\'s proposing at the 7th-inning stretch tonight.',
-             { text: 'Another proposal at the stretch tonight.', when: { againAtLeast: 1 } }],
-      ask: ['We could comp the couple: champagne at their seats and tickets to a game this summer.', 'A bottle of champagne and two tickets would make it a night they tell everyone about.', 'We\'d like to send champagne and a pair of tickets down to them.'],
+      open: ['A fan is about to propose on the video board during the 7th-inning stretch.', 'We have a proposal on the board at the stretch, starting in a few minutes.', 'Someone\'s proposing at the 7th-inning stretch.',
+             { text: 'Another proposal at the stretch.', when: { againAtLeast: 1 } }],
+      ask: ['We could comp the couple: champagne at their seats and tickets to a game this summer.', 'A bottle of champagne and two tickets would make it a day they tell everyone about.', 'We\'d like to send champagne and a pair of tickets down to them.'],
       close: ['Send it?', 'Your call.', 'Yes?'],
     },
     subject: ['A proposal at the stretch', 'Comp the couple?', 'Love at the ballpark'],
@@ -235,11 +235,11 @@ export const LIVE_POOL = Object.freeze([
 
   { id: 'lv_celebrity', _live: 'celebrity', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '⭐', type: 'urgent',
     parts: {
-      open: ['A famous face is sitting behind home plate tonight, and fans have noticed.', 'We have a celebrity in the stands, and phones are out all around them.', 'Someone everyone recognizes is at the game tonight.'],
+      open: ['A famous face is sitting behind home plate, and fans have noticed.', 'We have a celebrity in the stands, and phones are out all around them.', 'Someone everyone recognizes is at the game.'],
       ask: ['We could put them on the video board, or invite them up to the broadcast booth for an inning.', 'An inning in the booth would make the highlights. The video board is the simple version.', 'The board, or the booth?'],
       close: ['Your call, quickly.', 'Which?', 'Now?'],
     },
-    subject: ['A celebrity in the stands', 'The board or the booth?', 'A famous face tonight'],
+    subject: ['A celebrity in the stands', 'The board or the booth?', 'A famous face behind the plate'],
     preview: ['A famous face is here…', 'A celebrity in the stands…'],
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Invite Them to the Booth', 'The Booth', 'Invite Them'], noLabel: ['Just the Video Board', 'The Board', 'Leave Them Be'],
@@ -251,14 +251,14 @@ export const LIVE_POOL = Object.freeze([
     parts: {
       open: ['The main video board just went dark.', 'We lost the video board mid-inning.', 'The big board is down: no replays, no scores.',
              { text: 'The board is down again.', when: { againAtLeast: 1 } }],
-      ask: ['The emergency crew can have it back in an inning for {misc_cost_xs}, or we run the small backup boards the rest of the night.', 'We can pay the emergency crew ({misc_cost_xs}) or make do with the backup.', 'Emergency repair now is {misc_cost_xs}; the backup is free and small.'],
+      ask: ['The emergency crew can have it back in an inning for {misc_cost_xs}, or we run the small backup boards the rest of the game.', 'We can pay the emergency crew ({misc_cost_xs}) or make do with the backup.', 'Emergency repair now is {misc_cost_xs}; the backup is free and small.'],
       close: ['Fix it?', 'Your call.', 'Now?'],
     },
     subject: ['The video board is down', 'Board down mid-game', 'Fix the board?'],
     preview: ['The video board went dark…', 'Board down…'],
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Call the Crew', 'Fix It Now', 'Yes'], noLabel: ['Run the Backup', 'Backup', 'No'],
-    yesMsg: ['The board was back by the next inning.', 'Fixed.'], noMsg: ['The backup boards for the night.', 'We made do.'],
+    yesMsg: ['The board was back by the next inning.', 'Fixed.'], noMsg: ['The backup boards for the rest of the game.', 'We made do.'],
     yesEffect: { atmo: 1 }, noEffect: { atmo: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
   },
 
@@ -280,8 +280,8 @@ export const LIVE_POOL = Object.freeze([
       ],
       close: ['Do it?', 'Your call.', 'Now?'],
     },
-    subject: [{ text: 'A cold night in the stands', when: { angle: 'cold' } }, { text: 'Hot chocolate on the house?', when: { angle: 'cold' } },
-              { text: 'A hot night in the stands', when: { angle: 'hot' } }, { text: 'Free water now?', when: { angle: 'hot' } }],
+    subject: [{ text: 'Cold in the stands', when: { angle: 'cold' } }, { text: 'Hot chocolate on the house?', when: { angle: 'cold' } },
+              { text: 'Hot in the stands', when: { angle: 'hot' } }, { text: 'Free water now?', when: { angle: 'hot' } }],
     preview: ['It\'s {lv_temp}°F…'],
     body: '{@open} {@ask} {@close}',
     yesLabel: ['On the House', 'Do It', 'Yes'], noLabel: ['Not Tonight', 'No', 'Leave It'],
@@ -305,9 +305,9 @@ export const LIVE_POOL = Object.freeze([
 
   { id: 'lv_rival_fans', _live: 'rivalFans', _gmReason: 'fans', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🛡️', type: 'urgent',
     parts: {
-      open: ['{lv_opp} fans came out in force tonight, and two sections are getting heated.', 'There are a lot of {lv_opp} fans here, and words are being exchanged.', 'The {lv_opp} crowd is loud, and our fans don\'t like it.',
+      open: ['{lv_opp} fans came out in force, and two sections are getting heated.', 'There are a lot of {lv_opp} fans here, and words are being exchanged.', 'The {lv_opp} crowd is loud, and our fans don\'t like it.',
              { text: '{lv_opp} fans again, and the same sections are heating up.', when: { againAtLeast: 1 } }],
-      ask: ['More security in those sections would cost {misc_cost_xs}.', 'We can move extra security over for {misc_cost_xs}.', 'Extra security there tonight: {misc_cost_xs}.'],
+      ask: ['More security in those sections would cost {misc_cost_xs}.', 'We can move extra security over for {misc_cost_xs}.', 'Extra security in those sections: {misc_cost_xs}.'],
       close: ['Send them?', 'Your call.', 'Now?'],
     },
     subject: ['{lv_opp} fans in force', 'Heated sections', 'More security?'],
