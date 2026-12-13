@@ -363,6 +363,8 @@ export const CITY_POOL = [
         yesMsg: ['{group_players} are going. They\'ll miss the workout, but they\'re looking forward to it.', 'Done; {group_players} will be at the school.'],
         noMsg: ['Declined. The players who wanted to go are quietly disappointed.', 'Not this time.'],
         _budgetCost: null, yesEffect: { morale: 2, atmo: 3, ovr: -1 }, noEffect: { morale: -2, atmo: -2 },
+        // r384 §122.285 the missed workout: on each player's card, not a trainer's note (this message already said it)
+        _dip: { what: 'the missed workout', lead: 'Missed a workout', quiet: true },
       },
     } }),
 

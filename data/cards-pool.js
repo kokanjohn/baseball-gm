@@ -1489,7 +1489,7 @@ export const DECISIONS_POOL = [
    yesLabel:'Sign Them',noLabel:'Pass',
    yesEffect:{morale:7},noEffect:{morale:-2},
    onYes:'sign_intl_player',_usesSignToken:true,_ttl:3,_intlFollowupOnly:true,
-   _expireMsg:'Exclusive window expired — {intl_player_name} signed with a rival.',_expireFx:{morale:-4,ovr:-1},_rosterContract:'roster:acquire:intl'},
+   _expireMsg:'Exclusive window expired — {intl_player_name} signed with a rival.',_expireFx:{morale:-4},_rosterContract:'roster:acquire:intl'},
   {id:'sc3_fail',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:scouting",
@@ -1795,7 +1795,7 @@ export const DECISIONS_POOL = [
    noMsg:["Repairs delayed. Heat complaints are rolling in from all sides.", "Delayed. The heat complaints are coming from everywhere."],_hosting:{yes:15,no:-10},autoResolve:'no',_requiresRegular:true,_minGames:55,autoResolveTax:{morale:-2},_requiresHome:true,type:'urgent',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'✈️',
    yesLabel:'Fix It Now',noLabel:'Delay the Repairs',
    yesEffect:{morale:4,atmo:5},noEffect:{morale:-8,atmo:-8},
-   _budgetCost:'misc_cost_lg',_ttl:1,_expireMsg:'Repairs ignored — summer home stand played in dangerous heat. Players and fans furious.',_expireFx:{morale:-10,atmo:-14,ovr:-3},
+   _budgetCost:'misc_cost_lg',_ttl:1,_expireMsg:'Repairs ignored — summer home stand played in dangerous heat. Players and fans furious.',_expireFx:{morale:-10,atmo:-14},
    _followup:{on:"no",chance:0.50,delayMin:8,delayMax:19}},
   {id:'op3',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)

@@ -154,7 +154,7 @@ export const EMERGENCIES = Object.freeze([
    yesLabel:'Book the Charter',noLabel:'First Commercial Flights',
    yesEffect:{morale:1},noEffect:{teamTired:1,morale:-2},
    _staffGood:"No answer, so I booked the morning commercial flights. Everyone made it with time to spare.",
-   _staffBad:{p:0.45,effect:{morale:-3,ovr:-1},msg:"No answer, so I booked the morning commercial flights. The second plane sat on the runway for two hours. Half the team got to the park at batting practice, and it showed."}},
+   _staffBad:{p:0.45,effect:{morale:-3},msg:"No answer, so I booked the morning commercial flights. The second plane sat on the runway for two hours. Half the team got to the park at batting practice, and it showed."}},
 
   {id:'em_flight_bus',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -184,7 +184,7 @@ export const EMERGENCIES = Object.freeze([
    yesLabel:'Send Another Coach',noLabel:'Wait for the Repair',
    yesEffect:{morale:1},noEffect:{teamTired:1,morale:-2},
    _staffGood:"No answer, so we waited for the repair. It was quick, and we were in by two.",
-   _staffBad:{p:0.45,effect:{morale:-3,ovr:-1},msg:"No answer, so we waited for the repair. The part had to come from two towns over; we got in after five, and it showed on the field."}},
+   _staffBad:{p:0.45,effect:{morale:-3},msg:"No answer, so we waited for the repair. The part had to come from two towns over; we got in after five, and it showed on the field."}},
 
   {id:'em_bus_snow',
    from:"dept:travel",

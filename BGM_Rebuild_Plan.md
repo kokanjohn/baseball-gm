@@ -19781,3 +19781,22 @@ The user's note: keep the GM glued to the phone during a live home game, with qu
 **Checks:** new check-live-moments (45: each moment on plays made to order, the park's, the pick's limits, the messages, twelve real days, none in Essentials or Fantasy); check-after-game (51: 26 messages; after 6 of 10 spring home games a word); check-relative-times ("in 8 min"); check-duplicates (four declared pairs); check-game-day-cards (the repeat rule tested on a pregame card: the in-game ones are live now); sim-season (in-game moments counted from the live ones; a starred player's trade ask and its answer touch us); check-situation-words (no "tonight" in the live messages: day games too); check-indie-league (the by-rating comparison needs eight players and 1,000 AB a side: five and 516 swung it by .19); records updated.
 
 **App:** `tfo-v2-r383`.
+
+---
+
+## §122.285 r384 — a cost the message already told isn't told again
+
+The user's report (Dec 13): three players sent to a high-school career day brought three separate Head Trainer notes, each "dealing with a knock". The user asked for a root-cause fix.
+
+**The cause.** An answer whose effect lowers a rating (`ovr` < 0) puts each player it names in a short dip (`setCondition`), and since r352 every such dip asked for a note (`tell: true`). When the message gave no cause (`_dip`), the note made one up ("a knock") and the Head Trainer sent it, once per player. The rule that every such message names its cause (check-condition-notes) only looked at three message files and their top-level answers. The career day is an angle in `cards-city.js`, so it was never checked.
+
+**The fix (engine-wide):**
+- `Resolution`: a dip asks for a note only when it names its cause and isn't `quiet`. `_dip.quiet` is for a cost the message already said, like the career day's missed workout: it shows on the player's card ("Missed a workout: contact down a little…") and isn't told again.
+- `ConditionNotes`: no fallback cause (no note without `what`). Players with the same cause at the same moment get one note naming them all. One answer draws one dip length for everyone it touches.
+- `PlayerStatus`: an unnamed dip reads "A little off", not "Playing through it".
+- The career-day angle: `_dip: { what: 'the missed workout', lead: 'Missed a workout', quiet: true }`.
+- Four effects that could never land were removed: they named no player of ours, so their `ovr` was dead (sc3_sign and op2's `_expireFx`, em_flight and em_bus_down's `_staffBad`).
+
+**Checks:** check-condition-notes (33) now walks every message file and every angle, plus a default's effects (`_expireFx`, `_staffBad`). It covers a quiet dip (on the card, no note), an unnamed dip (no note), and three players sharing a cause (one note). Records updated: the career day's three notes are gone.
+
+**App:** `tfo-v2-r384`.

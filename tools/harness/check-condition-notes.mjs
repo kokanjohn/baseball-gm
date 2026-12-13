@@ -8,6 +8,9 @@
  *   - A promise's "step slow" (its own message tells it): speed, no second note.
  *   - What Changed covers a group message's players.
  *   - The rule: every live message whose answer dips a player names its hurt.
+ *   - r384 §122.285 (three "dealing with a knock" notes after a career day): every message file, every angle, and a
+ *     default's effects too (`_expireFx`, an emergency's `_staffBad`); a cost the message already told (`quiet`) is
+ *     on the player's card with no note; no note without a named cause; one note for players sharing a cause.
  */
 import { clock, seedRandom } from './shims.js';
 import * as SM from '../../store/StateManager.js';
@@ -21,6 +24,10 @@ import * as Impact from '../../engine/DecisionImpact.js';
 import { FIRST_DAY_CORE, FIRST_DAY_SECONDARY } from '../../data/cards-first-day.js';
 import * as POOL from '../../data/cards-pool.js';
 import * as MOMENTS from '../../data/cards-moments.js';
+import { readdirSync } from 'fs';
+import { withAngle } from '../../engine/MessageParts.js';
+const ALL = [];
+for (const f of readdirSync(new URL('../../data/', import.meta.url)).filter(f => /^cards.*\.js$/.test(f))) ALL.push(await import(`../../data/${f}`));
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? `\n      ${info}` : ''}`); };
@@ -38,7 +45,9 @@ const walk = (v) => { if (!v || typeof v !== 'object' || seen.has(v)) return; se
   if (Array.isArray(v)) return v.forEach(walk);
   if (typeof v.id === 'string' && (v.yesEffect || v.noEffect)) cards.push(v);
   Object.values(v).forEach(walk); };
-walk([FIRST_DAY_CORE, FIRST_DAY_SECONDARY, Object.values(POOL), Object.values(MOMENTS)]);
+walk([FIRST_DAY_CORE, FIRST_DAY_SECONDARY, Object.values(POOL), Object.values(MOMENTS), ...ALL.map(m => Object.values(m))]);
+// (r384 each angle as it reads: its own effects and its own `_dip`)
+for (const c of [...cards]) for (const a of Object.keys(c._angles || {})) { const v = withAngle(c, a); if (v.yesEffect || v.noEffect) cards.push({ ...v, id: `${c.id}:${a}`, _group: v._group }); }
 const live = cards.filter(c => !c._retired);
 const byId = (id) => live.find(c => c.id === id);
 
@@ -66,6 +75,11 @@ for (const c of live) for (const ch of ['yes', 'no']) if ((c[`${ch}Effect`]?.ovr
 check(`the live answers that leave a player Limited (${dips.map(([c, ch]) => `${c.id}/${ch}`).join(', ')})`, dips.length >= 6);
 for (const [c, ch] of dips) {
   const d = c._dip || {};
+  if (d.quiet) {   // (r384 a cost the message told: on the card, no note)
+    const x = answer(c, ch, hitter, { group: !!c._group });
+    check(`${c.id}/${ch}: on the player's card ("${x.status}"), no note`, !!x.c && x.status.startsWith(`${d.lead}:`) && x.sent === 0 && x.notes.length === 0);
+    continue;
+  }
   const x = answer(c, ch, hitter, { group: !!c._group });
   const skill = d.skill || 'contact';
   const n = x.c?.gamesLeft;
@@ -114,9 +128,27 @@ check(`a promise's step slow: speed, "${promise.c.lead}", no note (${promise.sen
 const snap = Impact.snapshot(S(), { _groupPlayerIds: [hitter.id] });
 check('What Changed covers a group message\'s players', !!snap.players[hitter.id]);
 
-// 5. The rule.
+// 5. The rule (r384: a default's effects too: `_expireFx`, an emergency's `_staffBad`).
+for (const c of live) for (const [ch, fx] of [['expire', c._expireFx], ['staffBad', c._staffBad?.effect]]) if ((fx?.ovr || 0) < 0) dips.push([c, ch]);
 const bare = dips.filter(([c]) => !c._dip?.what || !c._dip?.lead).map(([c, ch]) => `${c.id}/${ch}`);
 check(`every live answer that dips a player names its hurt (${bare.length ? bare.join(', ') : 'all do'})`, bare.length === 0);
+
+// 6. r384 no named cause: no note (no stand-in hurt); players sharing a cause: one note naming them all.
+{
+  const three = ours().filter(p => !['SP', 'RP'].includes(p.pos) && !p.condition).slice(0, 3);
+  const r = SM.speculate(() => {
+    const at = clock.get(), n0 = notes().length;
+    SM.mutate(d => _applySoftEffects(d, { ovr: -1 }, 'yes', { cardId: 'test_bare', instanceId: 't-bare', _raw: {}, _groupPlayerIds: three.map(p => p.id) }));
+    const bare = tellConditions(at);
+    SM.mutate(d => { for (const p of three) delete d.players[p.id].condition; });
+    SM.mutate(d => _applySoftEffects(d, { ovr: -1 }, 'yes', { cardId: 'test_shared', instanceId: 't-shared', _raw: { _dip: { what: 'a stomach bug', lead: 'Getting over a stomach bug' } }, _groupPlayerIds: three.map(p => p.id) }));
+    const shared = tellConditions(at + 60_000);
+    return { bare, shared, notes: notes().slice(n0), status: statusOf(S(), S().players[three[0].id])?.full };
+  });
+  check(`a dip with no named cause: no note (${r.bare})`, r.bare === 0);
+  const n = r.notes[0] || {};
+  check(`three players, one cause: one note naming all three: "${n.subject}" — ${n.body}`, r.shared === 1 && r.notes.length === 1 && three.every(p => n.body.includes(p.name)) && !/\bknock\b/.test(n.body));
+}
 
 console.log(`\n${fail ? `${fail} FAILED — ` : 'ALL PASSED — '}${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
