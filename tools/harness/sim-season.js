@@ -1484,8 +1484,8 @@ function checkLeagueTrades(st) {
   check(`league trades: "around the league" only when it touches us, and says why (${news.length})`,
         news.every(c => /division|series|play them|history|again\.|good to deal with|watching|on our list/.test(c.body)), news.slice(0, 2).map(c => c.body).join(' | '));
   check('league trades: no card for a trade that doesn\'t touch us without a decision',
-        cards.every(c => ['lt_offer', 'lt_scout', 'lt_beaten', 'lt_unsent', 'lt_noscout', 'lt_none', 'lt_news', 'lt_ask_player'].includes(c.cardId)),   // (r375 a starred player: a trade ask)
-        cards.filter(c => !['lt_offer', 'lt_scout', 'lt_beaten', 'lt_noscout', 'lt_news', 'lt_ask_player'].includes(c.cardId)).map(c => `${c.cardId}: ${c.preview}`).join(' | '));
+        cards.every(c => ['lt_offer', 'lt_scout', 'lt_beaten', 'lt_unsent', 'lt_noscout', 'lt_none', 'lt_news', 'lt_ask_player', 'lt_ask_no'].includes(c.cardId)),   // (r375 a starred player: our ask, and their answer)
+        cards.filter(c => !['lt_offer', 'lt_scout', 'lt_beaten', 'lt_noscout', 'lt_news', 'lt_ask_player', 'lt_ask_no'].includes(c.cardId)).map(c => `${c.cardId}: ${c.preview}`).join(' | '));
   const bad = s1.filter(e => !e.text.includes(' acquire '));
   check('league trades: every trade reads as who acquired whom', bad.length === 0, bad.slice(0, 2).map(e => e.text).join(' | '));
   const reports = Object.entries(st.userTeam.advanceReports || {});
