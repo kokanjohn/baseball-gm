@@ -389,9 +389,9 @@ function _renderGameRow(game, idx, currentIdx, state, isPlayoff) {
         </div>
         <div class="game-loc">
           ${locLabel}
-          ${game.gameTime && !isCommitted ? ` · <span style="font-weight:600;color:var(--soft)">${_scheduledTime(game)}</span>` : ''}
-          ${wxPlayed ? ` · <span class="game-weather">${_escape(wxPlayed)}</span>` : ''}
+          ${game.gameTime ? ` · <span style="font-weight:600;color:var(--soft)">${_scheduledTime(game)}</span>` : ''}
         </div>
+        ${wxPlayed ? `<div class="game-played-wx">${_escape(wxPlayed)}</div>` : ''}
         ${notes.length ? `<div class="game-wx-notes">${notes.map(n => _escape(n)).join(' · ')}</div>` : ''}
         ${_forecastButton(game, idx, state)}
       </div>
@@ -1082,6 +1082,8 @@ function _injectCSS() {
     .sg-row-ppd { opacity:.8; }
     .game-weather { font-weight:500;color:var(--muted); }
     .sched-head-btns { display:flex;gap:8px; }
+    /* r380 §122.281 a played game's weather: the forecast line's place and shape (its line, left), not a button */
+    .game-played-wx { margin-top:2px;font-size:10px;font-weight:700;color:var(--soft);text-align:left; }
     .game-fc { display:block;margin-top:2px;padding:0;border:0;background:none;font:inherit;font-size:10px;font-weight:700;color:#3b82f6;text-align:left;cursor:pointer; }
     .game-wx-notes { font-size:10px;font-weight:600;color:#f97316;margin-top:2px;line-height:1.3; }
     .sg-final-pill { font-size:9px;font-weight:700;color:var(--muted); }

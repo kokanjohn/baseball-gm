@@ -19722,3 +19722,13 @@ The user's choice (of a slim ticker, square cards only when live, or one line th
 From the user's play: r378 was live (the deployed sw.js said `tfo-v2-r378`), but the app wouldn't show it. Settings' "Check for updates & refresh" called `registration.update()`, which returns as soon as the new service worker is found, while it is still saving the app's files (about 200). With nothing yet waiting, the button said "Up to date — reloading…" and reloaded into the old build; only a later tap found the new one waiting. It now waits for a new build that's still downloading ("Downloading the update…", up to 45 seconds), then switches to it.
 
 **App:** `tfo-v2-r379`.
+
+---
+
+## §122.281 — r380: a played game on the schedule keeps its look
+
+From the user's play: once the day's game was played, its schedule row dropped the time after "Home ·" and put the weather on the same line in a span with the class `game-weather` (the weather icon cell's class elsewhere: a centered flex box), so "44° Sunny" sat oddly instead of on its own line, left. Now a played game keeps "Home · 1:05 PM" and its weather on the line below, left, where the forecast line was (the same size and weight, in the muted text color: it's what the weather was, not a button to the forecast).
+
+**Checked:** a played game beside the next one, at 390 wide; test-weather-screens-ui.
+
+**App:** `tfo-v2-r380`.
