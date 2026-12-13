@@ -47,6 +47,7 @@ export {
   deliverSeedTradeOffer, scheduleFirstDay, deliverEmergency, deliverDeadlineStep, deliverStretchStep, deliverWinterStep, deliverSituation, deliverAfterGame, deliverRetirePlans, deliverCallback, advanceArcs, scheduleSpringGms, deliverSeedCards, deliverCardById, deliverComposeCard, pendingComposeReplies, inboxCounts, getInbox, markRead, getHistory, clearHistory, restoreHistory,
 } from './cards/Compose.js';
 export { starredSweep, nextStarredSweep } from './cards/StarredCards.js';   // r375 §122.276
+export { deliverLiveMoments } from './cards/Compose.js';   // r383 §122.284
 export {
   resolveTokens, recentPoorCalls, profileWeightForChecks,
 } from './cards/Selection.js';

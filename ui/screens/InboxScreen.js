@@ -257,14 +257,24 @@ export function mount() {
   wire('inbox:changed',    () => refresh());   // roster clock: new or withdrawn cards (§65)
   wire('nav:tabActivated', ({ tab }) => { if (tab === 'decisions') refresh(); });
   wire('roster:changed',   () => { if (_activeTab === 'todo') refresh(); });   // r204 §122.82 a signing from the free-agent report's sheet
+  // r383 §122.284 a live message's minutes count down ("Due in 8 min"): its label redrawn every 15 seconds
+  _dueTimer = setInterval(() => {
+    const now = Date.now();
+    for (const el of document.querySelectorAll('#inbox-content [data-due-ms]')) {
+      const ms = Number(el.dataset.dueMs);
+      if (ms - now < 3_600_000) el.textContent = ms > now ? `Due ${When.dueShort(ms, now)}` : 'Due now';
+    }
+  }, 15_000);
 
   refresh();
 }
+let _dueTimer = null;
 
 export function unmount() {
   _listeners.forEach(({ event, handler }) => EventBus.off(event, handler));
   _listeners = [];
   _mounted   = false;
+  clearInterval(_dueTimer); _dueTimer = null;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -391,7 +401,7 @@ function _avatar(sender, cls = 'ml-av', { me = false } = {}) {
  */
 function _labels(card) {
   const due = _dueText(card);
-  return due ? `<span class="ml-label ${due.soon ? 'lbl-red' : 'lbl-amber'}">${_escape(due.text)}</span>` : '';
+  return due ? `<span class="ml-label ${due.soon ? 'lbl-red' : 'lbl-amber'}"${due.ms ? ` data-due-ms="${due.ms}"` : ''}>${_escape(due.text)}</span>` : '';
 }
 
 /**
@@ -403,7 +413,7 @@ function _dueText(card) {
   if (Number.isFinite(card.expiresAtMs) && card.autoResolve !== 'skip') {
     const left = card.expiresAtMs - Date.now();
     const at   = When.dueShort(card.expiresAtMs, Date.now());   // r372 §122.273 "Due 7:05 PM" today, else "Due in 3 Days" (r376; r345 had the date)
-    return { text: `Due ${at}`, soon: left < 3 * 3600_000 };
+    return { text: `Due ${at}`, soon: left < 3 * 3600_000, ms: card.expiresAtMs };
   }
   if (!card.expiresAt) return null;
   // r377 §122.278 one that lapses with a game: the same words, by that game's first pitch (it said "Due in 2 games")
@@ -535,7 +545,7 @@ function _renderReading(card, inbox, state) {
       <div class="mr-reply">
         <div class="mr-reply-h">
           <span>Your decision</span>
-          ${due ? `<span class="ml-label ${due.soon ? 'lbl-red' : 'lbl-amber'}">${_escape(due.text)}</span>` : ''}
+          ${due ? `<span class="ml-label ${due.soon ? 'lbl-red' : 'lbl-amber'}"${due.ms ? ` data-due-ms="${due.ms}"` : ''}>${_escape(due.text)}</span>` : ''}
         </div>
         ${card._faRows ? _faRowsHtml(card, state) : ''}
         ${reply}

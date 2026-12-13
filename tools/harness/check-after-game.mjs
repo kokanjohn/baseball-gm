@@ -114,7 +114,7 @@ check('…and nothing after a close loss', !find(AG.tvRatingCandidate, won(game(
 
 console.log('The words');
 const parts = AFTER_POOL.flatMap(d => [d.subject, d.preview, ...Object.values(d.parts)].flat()).map(v => typeof v === 'string' ? v : v.text).join(' ');
-check(`twenty messages, every one the GM's for a reason, no gendered words (${AFTER_POOL.length})`, AFTER_POOL.length === 20 && AFTER_POOL.every(d => d._gmReason) && !GEN.test(parts));
+check(`twenty-six messages, every one the GM's for a reason, no gendered words (${AFTER_POOL.length})`, AFTER_POOL.length === 26 && AFTER_POOL.every(d => d._gmReason) && !GEN.test(parts));
 check('every part has two versions or more', AFTER_POOL.every(d => Object.values(d.parts).every(v => v.length >= 2)));
 
 console.log('The answers');
@@ -148,15 +148,20 @@ SM.mutate(d => { CARD_ACTIONS.weather_comfort.apply(d, { _weatherKind: 'cold' },
 check('cold-night comforts hold for the season', S().afterGame?.cold === (S().seasonNum || 1));
 
 console.log('Two seasons\' first 60 days');
-let games = 0, quiet = 0, homeQuiet = 0, homes2 = 0, perNight = 0, sameGame = 0, spring = 0, springStars = 0;
+let games = 0, quiet = 0, homeQuiet = 0, homes2 = 0, perNight = 0, sameGame = 0, spring = 0, springStars = 0, springHomes = 0, springHomeWords = 0;
 for (const seed of [3671, 3672]) {
   seedRandom(seed); clock.set(Date.UTC(2026, 10, 13, 15));
   await startNewGame({ archetypeId: 'contender', gmName: 'T', city: 'T', nickname: 'T', abbr: 'TST', icon: 'x', bannerColor: '#333', region: 'east' });
   const first = S().schedule.find(g => !g.isSpring).gameTime;
   await liveUntil(first + 60 * DAY);
-  const mail = withHistory(S()).filter(c => c._afterGame || /^ag_(big_night|first|late_finish|rain_check|foul_ball|hbp|torched|errors|crowd_record|recovery|streak_win|streak_loss|comeback|quiet_bats|flash_sale|weather_night|sponsor_ks|complaints|tv_rating|spring_star)$/.test(c.cardId));
-  spring += mail.filter(c => c.arrivedAtMs < first && c.cardId !== 'ag_spring_star').length;   // (r382 the spring's own: the beat writers)
-  springStars += mail.filter(c => c.cardId === 'ag_spring_star').length;
+  const mail = withHistory(S()).filter(c => c._afterGame || /^ag_(big_night|first|late_finish|rain_check|foul_ball|hbp|torched|errors|crowd_record|recovery|streak_win|streak_loss|comeback|quiet_bats|flash_sale|weather_night|sponsor_ks|complaints|tv_rating|spring_[a-z]+)$/.test(c.cardId));
+  spring += mail.filter(c => c.arrivedAtMs < first && !/^ag_spring_/.test(c.cardId)).length;   // (r382 the spring's own; r383 six more)
+  springStars += mail.filter(c => /^ag_spring_/.test(c.cardId)).length;
+  for (const g of S().schedule.filter(g => g.isSpring && g.isHome && g._committed && g.endedAt)) {
+    springHomes++;
+    const next = new Date(g.endedAt - 4 * H); next.setDate(next.getDate() + 1); next.setHours(23, 0, 0, 0);
+    if (mail.some(c => c.arrivedAtMs > g.endedAt && c.arrivedAtMs < next.getTime())) springHomeWords++;
+  }
   const keys = mail.map(c => c._around?.key).filter(Boolean);
   sameGame += keys.length - new Set(keys).size;
   for (const g of S().schedule.filter(g => !g.isSpring && g._committed && g.endedAt && g.gameTime >= first)) {
@@ -168,7 +173,8 @@ for (const seed of [3671, 3672]) {
   }
 }
 console.log(`    ${games} games; after ${games - quiet} of them a word from the game (home: ${homes2 - homeQuiet} of ${homes2})`);
-check(`in spring only the beat writers' (${springStars} over two springs)`, spring === 0);
+check(`in spring only the spring's own (${springStars} over two springs)`, spring === 0);
+check(`after most spring home games, a word (${springHomeWords} of ${springHomes})`, springHomeWords >= springHomes * 0.5);
 check('never twice for the same thing', sameGame === 0, `${sameGame}`);
 check(`at most two a night (${perNight})`, perNight <= 2);
 check('after a good share of games, a word from the game', (games - quiet) / games >= 0.3);

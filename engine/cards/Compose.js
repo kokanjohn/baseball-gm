@@ -17,7 +17,7 @@ import * as Retirement from '../Retirement.js';
 import { asResult } from '../Results.js';   // r329 §122.230
 import * as Callbacks from '../Callbacks.js';
 import * as Arcs from '../Arcs.js';
-import { PHASE, PLAYER_GROUP, LEAGUE_TRADES, COMPOSE_REPLY, COMPOSE_OVERLAP, STAFF_QUIET, CALLBACK, ARC, RETIRE_PLAN, AROUND, AFTER } from '../../data/constants.js';
+import { PHASE, PLAYER_GROUP, LEAGUE_TRADES, COMPOSE_REPLY, COMPOSE_OVERLAP, STAFF_QUIET, CALLBACK, ARC, RETIRE_PLAN, AROUND, AFTER, LIVE } from '../../data/constants.js';
 import { formatK } from '../CardTokens.js';   // r330 §122.231
 import { generateCPUCashSale, tradeWindow, tradeBlockers, busyWithUs, adjustRapport, wouldStart, clubMode } from '../TradeEngine.js';
 import { selectCardVariant } from '../NarrativeEngine.js';
@@ -42,6 +42,10 @@ import { cityWinterCandidate } from '../City.js';
 import { recordHistory } from './RivalCards.js';   // r302 §122.193                       // r299 §122.187 the city in the winter
 import { aroundLog, noteAround, AROUND_DEFS, aroundSegment } from '../AroundGame.js';
 import { AFTER_FINDERS, SPRING_FINDERS } from '../AfterGame.js';   // r367 §122.268
+import { playMoments, parkMoments, pickMoments } from '../LiveMoments.js';   // r383 §122.284
+import { LIVE_POOL } from '../../data/cards-live.js';
+import { importantOnly, fantasyMode } from '../MessageTiers.js';
+import { levelWith } from '../Rivals.js';
 import { _deliverAt, _rosterCard, _withdraw } from './Delivery.js';
 import { releaseDueCards } from './FirstMoments.js';
 import { _uuid } from './Helpers.js';
@@ -1025,3 +1029,50 @@ export function restoreHistory(instanceIds) {
     s.inbox = (s.inbox || []).map(c => (ids.has(c.instanceId) ? { ...c, _cleared: false } : c));
   });
 }
+
+// ── r383 §122.284 the live messages ─────────────────────────────────────────────
+
+const LIVE_IDS = Object.freeze({ noHitter: 'lv_no_hitter', milestoneBall: 'lv_milestone_ball', extra: 'lv_extra', blowout: 'lv_blowout', benches: 'lv_benches',
+  crowd: 'lv_crowd', grandSlam: 'lv_grand_slam', tieBeer: 'lv_tie_beer', rally: 'lv_rally', proposal: 'lv_proposal', bees: 'lv_bees',
+  fanOnField: 'lv_fan_on_field', celebrity: 'lv_celebrity', videoBoard: 'lv_video_board', weather: 'lv_weather', lastTrain: 'lv_last_train', rivalFans: 'lv_rival_fans' });
+const LIVE_DEFS = Object.freeze(Object.fromEntries([...LIVE_POOL, ...INGAME_POOL.map(e => e?.card || e).filter(d => d?._isInGame && !d._retired)].map(d => [d.id, d])));
+
+/**
+ * At first pitch of one of our games (its plays now simulated): the moments that call for a quick decision, each parked
+ * to land as its play is shown, with a few minutes to answer (LIVE.window) and a small loss if left (autoResolveTax).
+ * Full GM and Hardcore only (in Essentials and Fantasy the staff have these). None for a moment already past on the real
+ * clock (a game caught up while the app was closed). Returns the cards parked.
+ */
+export function deliverLiveMoments(gameIndex, context = {}) {
+  const st = StateManager.get();
+  const game = st.schedule?.[gameIndex];
+  if (!game?.plays?.length || importantOnly(st) || fantasyMode(st) || [PHASE.SETUP, PHASE.OFFSEASON, PHASE.SEASON_SUMMARY].includes(st.phase)) return [];
+  const r = dice(diceSeed(st), 'live', game.gameTime);
+  const g = { ...game, _rival: !game.isSpring && game.opponentId && levelWith(st, game.opponentId, game.gameTime) !== 'neutral' };
+  const picks = pickMoments([...playMoments(st, g), ...parkMoments(st, g, r)], st, g, r);
+  const real = Date.now(), cards = [];
+  for (const m of picks) {
+    if (m.at < real - 60_000) continue;
+    const def = LIVE_DEFS[LIVE_IDS[m.kind] || m.kind];
+    if (!def) continue;
+    const values = Object.fromEntries(Object.entries(m.facts || {}).map(([k, v]) => [`lv_${k}`, String(v)]));
+    const angle = m.kind === 'noHitter' ? (game.isHome ? 'home' : 'road') : (m.angle || null);
+    const at = m.at + 2_000;
+    const inst = _createInstance(def, { ...context, _facts: { values, amountsK: {} }, _angle: angle, _composeAt: at }, StateManager.get());
+    if (!inst || !cardFeasible(StateManager.get(), inst)) continue;
+    const win = (LIVE.window[m.kind] ?? LIVE.window.park) * 60_000;
+    const card = _deliverAt({ ...inst, type: 'urgent', _urgent: true, expiresAt: null, expiresAtMs: at + win, autoResolve: 'no',
+      autoResolveTax: inst.autoResolveTax || def.autoResolveTax || { atmo: -1 }, _rosterKey: `live:${game.gameTime}:${m.kind}`,
+      _live: m.kind, _liveGame: game.gameTime, ...(m.pid ? { _targetPlayerId: m.pid, _aroundPlayerId: m.pid } : {}) }, at);
+    if (!card) continue;
+    cards.push(card);
+    StateManager.mutate(s => {
+      const season = s.seasonNum || 1;
+      if (s.live?.season !== season) s.live = { season, n: {}, lastEver: s.live?.lastEver || {} };
+      s.live.n[m.kind] = (s.live.n[m.kind] || 0) + 1;
+      s.live.lastEver = { ...(s.live.lastEver || {}), [m.kind]: at };
+    });
+  }
+  return cards;
+}
+

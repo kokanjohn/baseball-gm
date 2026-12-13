@@ -1934,6 +1934,12 @@ export const AROUND = Object.freeze({
     complaints:   Object.freeze({ spring: 0, season: 12, stretch: 4 }),
     tvRating:     Object.freeze({ spring: 0, season: 6, stretch: 2 }),
     springStar:   Object.freeze({ spring: 4, season: 0, stretch: 0 }),   // r382 §122.283
+    springFence:  Object.freeze({ spring: 2, season: 0, stretch: 0 }),   // r383 §122.284 the spring's mornings after
+    springPacked: Object.freeze({ spring: 2, season: 0, stretch: 0 }),
+    springWeather: Object.freeze({ spring: 2, season: 0, stretch: 0 }),
+    springComplaints: Object.freeze({ spring: 2, season: 0, stretch: 0 }),
+    springCaps:   Object.freeze({ spring: 1, season: 0, stretch: 0 }),
+    springRadio:  Object.freeze({ spring: 2, season: 0, stretch: 0 }),
   }),
   formGames: 7, minAb: 20, hotAvg: 0.35, minIp: 10, hotEra: 2.0, coldEra: 6.5, formGapDays: 18, formTeamGapDays: 3,
   crowdGames: 4, softFill: 0.70, sellouts: 3, crowdGapDays: 10,
@@ -2681,10 +2687,44 @@ export const AFTER = Object.freeze({
   freshHours: 18, perNight: 2, lateHour: 23.5, delayMin: 45, foulChance: 0.05, errorsMin: 3, recordAfter: 5,
   gapDays: Object.freeze({ bigNight: 1, firsts: 1, lateFinish: 10, rainCheck: 7, foulBall: 20, hbp: 10, torched: 2, errors: 10, crowdRecord: 20,
                            recovery: 6, streak: 7, comeback: 10, quietBats: 14, flashSale: 6, weatherNight: 10, sponsorKs: 14, complaints: 6, tvRating: 10,
-                           springStar: 3 }),
+                           springStar: 3, springFence: 6, springPacked: 5, springWeather: 6, springComplaints: 4, springCaps: 30, springRadio: 6 }),
   // r368 §122.269 the streak's moments (in a row); a comeback from this many down; a crowd under this share of the forecast; a
   // hot or cold night (°F at first pitch); the sponsor's strikeouts; the complaints' chance (base, and per point of fill
   // over 70%); the rating's chance; a flash sale's crowd (share of capacity) and the edges' games
   streakAt: Object.freeze([4, 7, 10]), comebackFrom: 3, underForecast: 0.92, hotF: 85, coldF: 50, sponsorK: 10,
   complaintBase: 0.06, complaintPerFill: 0.5, tvChance: 0.6, flashFill: 0.06, freshArmGames: 6, batEdgeGames: 10,
+  // r383 §122.284 a spring home game's mornings after: each kind's chance a game, and the spring's heat and cold (°F)
+  spring: Object.freeze({ chance: Object.freeze({ springFence: 0.3, springPacked: 0.25, springComplaints: 0.3, springCaps: 0.2, springRadio: 0.25 }), hotF: 86, coldF: 55 }),
 });
+
+/**
+ * r383 §122.284 the live messages (engine/LiveMoments.js, data/cards-live.js; the user's choices, Dec 12): a quick decision
+ * during one of our games, landing as its play is shown, a few minutes to answer, a small loss when left (the staff
+ * take the cautious side). One to three a home game (perGame: the chance of one, of two; the rest three), 25 minutes
+ * apart or more; on the road one at most, from the play. Each kind has a season's limit and a gap between (across
+ * seasons too), and a window in minutes. In Full GM and Hardcore (the staff have Essentials' and Fantasy's).
+ */
+export const LIVE = Object.freeze({
+  perGame: Object.freeze([0.45, 0.4]), spacingMin: 25,
+  window: Object.freeze({ noHitter: 15, milestoneBall: 10, extra: 8, blowout: 10, benches: 10, crowd: 10, grandSlam: 12, tieBeer: 8, rally: 6,
+                          proposal: 6, bees: 6, fanOnField: 5, celebrity: 8, videoBoard: 7, weather: 10, lastTrain: 8, rivalFans: 10, park: 8 }),
+  perSeason: Object.freeze({ noHitter: 3, milestoneBall: 8, extra: 5, blowout: 6, benches: 3, crowd: 8, grandSlam: 4, tieBeer: 8, rally: 8,
+                             proposal: 5, bees: 1, fanOnField: 2, celebrity: 5, videoBoard: 3, weather: 6, lastTrain: 4, rivalFans: 6,
+                             ig_suite_complaint: 4, ig_broadcast_feed: 4, ig_concourse_incident: 4, ig_injury_report_leak: 3, ig_sponsor_activation: 4,
+                             ig_sp_vendor_beer_cheese: 1, ig_sp_tv_crew: 1, ig_sp_vendor_walkout: 1 }),
+  gapDays: Object.freeze({ noHitter: 1, milestoneBall: 1, extra: 5, blowout: 5, benches: 10, crowd: 4, grandSlam: 3, tieBeer: 4, rally: 4,
+                           proposal: 15, bees: 200, fanOnField: 60, celebrity: 15, videoBoard: 30, weather: 5, lastTrain: 8, rivalFans: 6,
+                           ig_suite_complaint: 12, ig_broadcast_feed: 12, ig_concourse_incident: 12, ig_injury_report_leak: 15, ig_sponsor_activation: 12 }),
+  rank: Object.freeze({ noHitter: 0, grandSlam: 1, milestoneBall: 1, benches: 2, bees: 2, fanOnField: 2, rally: 3, extra: 3, proposal: 3,
+                        celebrity: 4, tieBeer: 4, blowout: 5, crowd: 5, videoBoard: 5, weather: 6, lastTrain: 6, rivalFans: 6 }),
+  chance: Object.freeze({ proposal: 0.12, bees: 0.03, fanOnField: 0.05, celebrity: 0.1, videoBoard: 0.05,
+                          ig_suite_complaint: 0.1, ig_broadcast_feed: 0.1, ig_concourse_incident: 0.1, ig_injury_report_leak: 0.07, ig_sponsor_activation: 0.1,
+                          ig_sp_vendor_beer_cheese: 0.2, ig_sp_tv_crew: 0.2, ig_sp_vendor_walkout: 0.12 }),
+  parkOwn: Object.freeze(['ig_suite_complaint', 'ig_broadcast_feed', 'ig_concourse_incident', 'ig_injury_report_leak', 'ig_sponsor_activation',
+                          'ig_sp_vendor_beer_cheese', 'ig_sp_tv_crew', 'ig_sp_vendor_walkout']),
+  springOnly: Object.freeze(['ig_sp_vendor_beer_cheese', 'ig_sp_tv_crew', 'ig_sp_vendor_walkout']),
+  spring: Object.freeze(['bees', 'fanOnField', 'celebrity', 'videoBoard', 'weather', 'ig_sp_vendor_beer_cheese', 'ig_sp_tv_crew', 'ig_sp_vendor_walkout']),
+  road: Object.freeze(['noHitter', 'milestoneBall', 'benches']),
+  blowout: 7, milestoneEvery: 100, hugeCrowd: 0.92, coldF: 50, hotF: 88, lastTrain: Object.freeze([22, 40]),
+});
+

@@ -761,6 +761,8 @@ function _activateGameNow(game) {
   StateManager.mutate(s => { if (promoteLineup(s)) applyRosterMutation(s, reconcileRoster(s, 'user', { atMs: game.gameTime })); });
   // §122.51 the crew's word through the game, now that its weather is settled: each at its moment.
   _wxStoryPark(game.index);   // (§122.58 home and road)
+  // r383 §122.284 the moments in the game that call for a quick decision, each as its play is shown
+  CardEngine.deliverLiveMoments(game.index, buildCardContext());
 }
 
 /**
@@ -3453,7 +3455,10 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // r218 §122.97 the winter, a day at a time.
     const wtStep = nextWinterStep(st, clockMs);
     const winter = wtStep ? { kind: 'winter', at: wtStep.atMs } : null;
-    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, indie, starLook, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
+    // r383 §122.284 a live message's few minutes up: the staff take the cautious side, at that moment
+    const lvAt = (st.inbox || []).reduce((m, c) => (c._live && !c.resolved && Number.isFinite(c.expiresAtMs) && c.expiresAtMs <= clockMs && c.expiresAtMs < m) ? c.expiresAtMs : m, Infinity);
+    const liveDue = lvAt < Infinity ? { kind: 'livedue', at: lvAt } : null;
+    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, indie, starLook, liveDue, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
     const next = cands.sort((a, b) => a.at - b.at)[0] || null;
     if (!next) break;
     // r139 §121 the cards due by this moment arrive before it (a card the event withdraws, after it, never does).
@@ -3486,6 +3491,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     }
     else if (next.kind === 'indie') StateManager.mutate(s => { playIndieNight(s, next.at); });   // r361 §122.262
     else if (next.kind === 'starred') CardEngine.starredSweep(next.at);   // r375 §122.276
+    else if (next.kind === 'livedue') for (const c of StateManager.get().inbox || []) { if (c._live && !c.resolved && c.expiresAtMs <= next.at) CardEngine.expire(c.instanceId, c.expiresAtMs); }   // r383 §122.284
     else if (next.kind === 'falook') {
       CardEngine.directorTips(next.at);   // §122.15 our scouting director hears first (or doesn't)
       StateManager.mutate(s => { s.faLookAt = next.at; events.push(...cpuFreeAgentLook(s, next.at)); });

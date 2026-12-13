@@ -95,8 +95,74 @@ export function springStarCandidate(state, context, atMs, log) {
   return { id: 'ag_spring_star', kind: 'springStar', key, also: ['springStar', `springStar:${best.p.id}`], rank: 1.0, preset: { [best.role]: best.p.id },
            facts: { values: { star_player: best.p.name, star_line: best.line, star_line_cap: cap(best.line) }, amountsK: {} }, extra: { _aroundPlayerId: best.p.id } };
 }
+
+/**
+ * r383 §122.284 the rest of a spring home game's morning after (the user's note: no quiet mornings after a home game in
+ * spring): fans at the fence, a packed lawn, the heat or the cold, a complaint about the spring park, the new caps sold
+ * out, and the local radio. Each one a spring home game's chance (AFTER.spring.chance), its own gap, and the spring's
+ * limit (AROUND.budget). Only the next spring home game is offered (none left: nothing).
+ */
+const _nextSpringHome = (state, after) => (state.schedule || []).find(g => g.isSpring && g.isHome && !g._committed && g.gameTime > after);
+const _springRoll = (state, L, kind) => dice(diceSeed(state), 'spring-after', kind, L.g.gameTime)() < (AFTER.spring.chance[kind] ?? 0);
+function _springHome(state, atMs, log, kind) {
+  const L = lastGame(state, atMs, true);
+  if (!L || !L.g.isHome || !gapOk(log.done[kind], atMs, AFTER.gapDays[kind] ?? 3) || log.done[`${kind}:${L.g.gameTime}`] != null) return null;
+  if (Object.keys(log.done).some(k => k.endsWith(`:${L.g.gameTime}`) && k.startsWith('spring'))) return null;   // (one of these a game)
+  return _springRoll(state, L, kind) ? L : null;
+}
+const _base = (kind, L, id, rank, values, extra = {}) => ({ id, kind, key: `${kind}:${L.g.gameTime}`, also: [kind], rank, preset: null, facts: { values, amountsK: {} }, ...extra });
+
+export function springFenceCandidate(state, context, atMs, log) {
+  const L = _springHome(state, atMs, log, 'springFence'); if (!L) return null;
+  const next = _nextSpringHome(state, L.g.gameTime); if (!next) return null;
+  const n = 40 + Math.floor(dice(diceSeed(state), 'spring-fence', L.g.gameTime)() * 120);
+  return _base('springFence', L, 'ag_spring_fence', 1.6, { fence_n: String(n), next_home: `the ${dayWords(state, next.gameTime)} game` });
+}
+export function springPackedCandidate(state, context, atMs, log) {
+  const L = _springHome(state, atMs, log, 'springPacked'); if (!L) return null;
+  const next = _nextSpringHome(state, L.g.gameTime); if (!next) return null;
+  return _base('springPacked', L, 'ag_spring_packed', 1.7, { next_home: `the ${dayWords(state, next.gameTime)} game` }, { extra: { _flashAt: next.gameTime } });
+}
+export function springWeatherCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs, true);
+  if (!L || !L.g.isHome || !gapOk(log.done.springWeather, atMs, AFTER.gapDays.springWeather)) return null;
+  const t = _temp(L.g); if (!Number.isFinite(t)) return null;
+  const angle = t >= AFTER.spring.hotF ? 'hot' : t <= AFTER.spring.coldF ? 'cold' : null;
+  if (!angle || log.done[`springWeather:${L.g.gameTime}`] != null) return null;
+  const next = _nextSpringHome(state, L.g.gameTime); if (!next) return null;
+  return _base('springWeather', L, 'ag_spring_weather', 1.8, { temp_f: String(Math.round(t)), next_home: `the ${dayWords(state, next.gameTime)} game` }, { angle });
+}
+const SPRING_COMPLAINTS = Object.freeze([
+  { complaint: 'parking on the grass lot', short: 'the grass lot', fix: 'gravel and a few more attendants in the grass lot' },
+  { complaint: 'no shade on the berm', short: 'the berm', fix: 'a row of shade tents along the berm' },
+  { complaint: 'one beer stand for the whole park', short: 'the beer stand', fix: 'a second beer cart down the left-field line' },
+  { complaint: 'the restrooms behind the bleachers', short: 'the restrooms', fix: 'two more restroom trailers behind the bleachers' },
+  { complaint: 'not hearing the PA on the lawn', short: 'the PA', fix: 'a pair of speakers out on the lawn' },
+  { complaint: 'the long walk from the back lot', short: 'the walk', fix: 'a golf-cart shuttle from the back lot' },
+  { complaint: 'the cash-only stands', short: 'cash only', fix: 'card readers at every stand' },
+]);
+export function springComplaintsCandidate(state, context, atMs, log) {
+  const L = _springHome(state, atMs, log, 'springComplaints'); if (!L) return null;
+  const r = dice(diceSeed(state), 'spring-complaints', L.g.gameTime);
+  const used = new Set(Object.keys(log.done).filter(k => k.startsWith('springComplaint:')).map(k => k.slice(16)));
+  const left = SPRING_COMPLAINTS.filter(c => !used.has(c.short));
+  const c = (left.length ? left : SPRING_COMPLAINTS)[Math.floor(r() * (left.length || SPRING_COMPLAINTS.length))];
+  return { ..._base('springComplaints', L, 'ag_spring_complaints', 1.9, { complaint: c.complaint, complaint_short: c.short, fix: c.fix, fix_cap: cap(c.fix) }),
+           also: ['springComplaints', `springComplaint:${c.short}`] };
+}
+export function springCapsCandidate(state, context, atMs, log) {
+  const L = _springHome(state, atMs, log, 'springCaps'); if (!L) return null;
+  return _base('springCaps', L, 'ag_spring_caps', 2.0, {});
+}
+export function springRadioCandidate(state, context, atMs, log) {
+  const L = _springHome(state, atMs, log, 'springRadio'); if (!L) return null;
+  const next = _nextSpringHome(state, L.g.gameTime); if (!next) return null;
+  return _base('springRadio', L, 'ag_spring_radio', 2.1, { next_home: `the ${dayWords(state, next.gameTime)} game` });
+}
+
 /** The spring's after-game kinds (the rest are the season's). */
-export const SPRING_FINDERS = Object.freeze([springStarCandidate]);
+export const SPRING_FINDERS = Object.freeze([springStarCandidate, springFenceCandidate, springPackedCandidate, springWeatherCandidate,
+  springComplaintsCandidate, springCapsCandidate, springRadioCandidate]);
 
 /** A first in the league: a debut, a first hit, homer, win or save. */
 export function firstsCandidate(state, context, atMs, log) {
@@ -387,4 +453,5 @@ export const AFTER_FINDERS = Object.freeze([bigNightCandidate, firstsCandidate, 
   comebackCandidate, streakCandidate, flashSaleCandidate, quietBatsCandidate, complaintsCandidate, weatherNightCandidate,   // r368 §122.269
   sponsorKsCandidate, recoveryCandidate, tvRatingCandidate]);
 export const AFTER_KINDS = Object.freeze(new Set(['bigNight', 'firsts', 'lateFinish', 'rainCheck', 'foulBall', 'hbp', 'torched', 'errors', 'crowdRecord',
-  'recovery', 'streak', 'comeback', 'quietBats', 'flashSale', 'weatherNight', 'sponsorKs', 'complaints', 'tvRating', 'springStar']));
+  'recovery', 'streak', 'comeback', 'quietBats', 'flashSale', 'weatherNight', 'sponsorKs', 'complaints', 'tvRating', 'springStar',
+  'springFence', 'springPacked', 'springWeather', 'springComplaints', 'springCaps', 'springRadio']));

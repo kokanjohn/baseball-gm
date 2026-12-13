@@ -19757,3 +19757,27 @@ From the user's play: a player hit two homers with 5 RBI in the first spring gam
 **Checks:** check-after-game (50: the spring line found, not an ordinary spring game nor a season one, the season's big night skips spring; two springs: 3 of these and nothing else in spring), duplicates, gm-line, message-parts, day-plan. The records kept again (the spring messages: contender 2,480 → 2,482, ember 1,268 → 1,231, Essentials 1,182 → 1,184, Hardcore 1,525 → 1,494).
 
 **App:** `tfo-v2-r382`.
+
+---
+
+## §122.284 r383 — live messages during our games, and spring's mornings after
+
+The user's note: keep the GM glued to the phone during a live home game, with quick decisions that settle themselves (a small loss) if not answered in time, and never feel like repeats in a season or across seasons. Spring home games shouldn't be quiet afterward either. The user's choices: a window of 5–15 minutes by urgency, with a countdown; a small, fitting loss (the staff take the cautious side, about 1–2 points); 1–3 a home game, 25 minutes or more apart; on the road a few, from the play.
+
+**Live messages** (`engine/LiveMoments.js`, pure; `data/cards-live.js`; `Compose.deliverLiveMoments`, called at the end of `_activateGameNow`, when the game's plays are simulated):
+- From the plays: a no-hitter through seven (home: commemorative tickets; road: a press room ready), a first home run in the league or a round career number caught by a fan (a signed bat for the ball), the 11th over and tied (keep the stands open), seven or more after the top of the 7th (let fans move down), a second hit-by-pitch and the benches empty (a statement), a grand slam (a sponsor's giveaway), tied into the 7th (one more inning of beer), a late rally (the video board's big package).
+- From the park (home): a full house (extra carts), a cold or hot night, the last train (ask transit to hold it), rival fans (security), and rarer ones by chance: a proposal at the stretch, bees, a fan on the field (lifetime ban or ejection), a celebrity (booth or board), the video board down. The pool's eight in-game messages (`ig_*`, `_isInGame`) now come only this way (`CardLog`: never from the daily pool).
+- Each lands as its play is shown (`_deliverAt` at the play's time), with `LIVE.window[kind]` minutes (fan on field 5 … no-hitter 15), `autoResolve: 'no'`, `autoResolveTax` −1 (a milestone ball: morale −1). A moment already past on the real clock (a game caught up later) is skipped.
+- The deadline is its own clock event (`livedue` in the event loop): settled at `expiresAtMs`, not at the next game commit.
+- The pick (`pickMoments`): at home one (45%), two (40%) or three; 25 minutes apart; the road one at most, only a no-hitter, a milestone ball or the benches; spring only its own (bees, fan on field, celebrity, video board, weather, the three spring vendor ones). Each kind has a season's limit (`LIVE.perSeason`) and a gap kept across seasons (`state.live.lastEver`; bees 200 days, a fan on the field 60…).
+- Full GM and Hardcore only (Essentials and Fantasy: the staff's).
+- Freshness: several versions of every part, filled with the game's facts (`{lv_player}`, `{lv_score}`, `{lv_inning}`, `{lv_opp}`…), `againAtLeast`/`againLast` lines, and the parts' rounds already kept across seasons.
+- Measured (40 days, Full GM): season home games with none 4 of 22, one 12, two 6; road 1 of 13.
+
+**Countdown:** `When.dueShort` gives "in N min" within the hour; the inbox label carries `data-due-ms` and redraws every 15 seconds.
+
+**Spring's mornings after** (`SPRING_FINDERS`, `data/cards-aftergame.js`): fans at the fence (an autograph hour), a packed lawn (open more lawn), the heat or the cold (shade and water, or coffee and blankets), a complaint about the spring park (seven, each once before repeating), the new caps sold out (a rush reorder), the local radio (a non-starter in the booth). One a spring home game at most from these, each its chance (`AFTER.spring.chance`), gap and spring limit (`AROUND.budget`). New condition `againDaysAtLeast` ("like last spring").
+
+**Checks:** new check-live-moments (45: each moment on plays made to order, the park's, the pick's limits, the messages, twelve real days, none in Essentials or Fantasy); check-after-game (51: 26 messages; after 6 of 10 spring home games a word); check-relative-times ("in 8 min"); check-duplicates (four declared pairs); records updated.
+
+**App:** `tfo-v2-r383`.

@@ -84,6 +84,10 @@ const key = (a, b) => [a, b].sort().join(' ~ ');
 
 /** Deliberate variants that read alike, each with why (a pair of ids, or of id@angle). */
 const DISTINCT = {
+  [key('ag_foul_ball', 'lv_milestone_ball')]: 'r383 a fan and a ball: hit by a foul ball (the morning after), and a milestone ball to trade for (live)',
+  [key('ag_crowd_record', 'lv_crowd')]: 'r383 a big crowd: the record the morning after, and the lines during the game (live)',
+  [key('ag_complaints', 'ag_spring_complaints')]: 'r383 fans\' complaints: the home park, and the spring park',
+  [key('lv_milestone_ball', 'wt_winterball')]: 'r383 shared baseball words: a milestone ball in a game, and winter ball',
   [key('s3', 's3h')]: 'the extension ask, a pitcher\'s and a hitter\'s',
   [key('gm_hello_notes', 'gm_later_notes')]: 'another GM\'s notes swap: when we\'re new, and later',
   [key('gm_hello_dinner', 'gm_new_dinner')]: 'a GM\'s dinner: when we\'re new to the league, and when they are',

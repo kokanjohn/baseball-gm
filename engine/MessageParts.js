@@ -69,6 +69,7 @@ export const CONDITIONS = Object.freeze({
   againAtLeast:     'this same message before this one, at least (from anyone)',
   againLast:        "how the last of this same message was answered: 'yes', 'no' or 'ignored'",
   againDaysAtMost:  'days since this same message last came, at most',
+  againDaysAtLeast: 'days since this same message last came, at least (r383: "like last spring")',
   // r298 §122.185 memory: a message that names its party (`party`) reads the club's standing with it
   standing:         "the standing with the message's party: 'warm', 'neutral', 'cool' or 'sour' (or a list of them)",
   recall:           'a moment with the party fits the standing (true), so a version may call back to it ({party_moment})',
@@ -194,6 +195,7 @@ export function holds(when, h) {
       case 'againAtLeast': if ((h.again?.times || 0) < v) return false; break;
       case 'againLast': if ((h.again?.last ?? null) !== v) return false; break;
       case 'againDaysAtMost': if (h.again?.daysSince == null || h.again.daysSince > v) return false; break;
+      case 'againDaysAtLeast': if (h.again?.daysSince == null || h.again.daysSince < v) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
     }
   }

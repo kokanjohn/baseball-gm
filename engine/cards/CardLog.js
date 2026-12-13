@@ -232,6 +232,8 @@ export function _filterEligible(pool, context, state, poolName = null) {
     if (card._maxSpringGame !== undefined && context.springGameIndex !== undefined
         && context.springGameIndex > card._maxSpringGame) return false;
 
+    // r383 §122.284 the in-game ones come only in a live game (engine/LiveMoments.js)
+    if (card._isInGame) return false;
     // Location gates
     if (card._requiresHome && !context.nextGame?.isHome) return false;
     // r319 §122.217 an off day spent at home: the last game played and the next one both at our park

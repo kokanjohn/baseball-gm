@@ -121,6 +121,8 @@ export function dateTimeShort(ms, fromMs) {
  */
 export function dueShort(ms, fromMs) {
   const days = dayDiff(ms, fromMs);
+  const mins = Math.ceil((ms - fromMs) / 60_000);   // (r383 §122.284 within the hour: the minutes, for the live messages)
+  if (mins > 0 && mins < 60) return `in ${mins} min`;
   return days <= 0 ? clockText(ms) : `in ${days} ${days === 1 ? 'Day' : 'Days'}`;   // (r376 §122.277 "in 3 Days", the user's wording)
 }
 
