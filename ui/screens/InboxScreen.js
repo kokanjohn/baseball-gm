@@ -30,7 +30,7 @@ import { snapshotMetrics, formatMoney } from '../formatters.js';
 import * as When from '../../engine/When.js';
 import { deadlineMs } from '../../engine/FollowUps.js';   // r377 §122.278
 import { dealsFor, shoppable, SHOP_AGAIN_MS, scoutingAsked, scoutingDeal } from '../../engine/TradeAdvice.js';
-import { namedPlayers, faLooks } from '../../engine/ComposeReplies.js';
+import { namedPlayers, faLooks, otherPeopleNames } from '../../engine/ComposeReplies.js';
 import { starredIds } from '../../engine/Starred.js';   // r275 §122.154
 import { workPlayers, skillsOf, teachablePositions } from '../../engine/PlayerWork.js';
 import { posLabel, startsAt, familiarity } from '../../engine/Positions.js';   // r163 §122.35
@@ -450,10 +450,14 @@ function _renderRow(card) {
 // ─────────────────────────────────────────────────────────────
 
 /** The body as paragraphs (a blank line, or a long run of sentences split near its middle). */
-function _paragraphs(text, players = []) {
+function _paragraphs(text, players = [], others = []) {
   const blocks = String(text || '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
   const linked = new Set();       // r195 a name is a link the first time only: once it's been tappable, the rest is plain text
-  return blocks.map(b => `<p>${_linkPlayers(_escape(b), players, linked).replace(/\n/g, '<br>')}</p>`).join('');
+  // r386 §122.287 another person's full name ("Skip Tanaka", a manager) stays plain: a player's last name inside it isn't the player
+  const esc = others.filter(n => n.includes(' ')).map(n => _escape(n)).filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const split = esc.length ? new RegExp(`(${esc.join('|')})`) : null;
+  const link = (h) => split ? h.split(split).map((seg, k) => k % 2 ? seg : _linkPlayers(seg, players, linked)).join('') : _linkPlayers(h, players, linked);
+  return blocks.map(b => `<p>${link(_escape(b)).replace(/\n/g, '<br>')}</p>`).join('');
 }
 
 /**
@@ -537,7 +541,7 @@ function _renderReading(card, inbox, state) {
           <div class="mr-to">to me${Number.isFinite(card.arrivedAtMs) ? ` · ${_longWhen(card.arrivedAtMs)}` : ''}</div>
         </div>
       </div>
-      <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state))}</div>
+      <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state), otherPeopleNames(state))}</div>
       ${_updatesHtml(card)}
       ${_followUpHtml(card)}
       ${dealOfCard(state, card) ? `<button class="btn-revise btn-deal" data-deal-sheet="${card.instanceId}">See the Deal</button>` : ''}
@@ -633,7 +637,7 @@ function _renderThread(card, state) {
             <div class="mr-to">to me${Number.isFinite(card.arrivedAtMs) ? ` · ${_longWhen(card.arrivedAtMs)}` : ''}</div>
           </div>
         </div>
-        <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state))}</div>
+        <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state), otherPeopleNames(state))}</div>
       </div>
       ${_updatesHtml(card)}
       ${_followUpHtml(card)}

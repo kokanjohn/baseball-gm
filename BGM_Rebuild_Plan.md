@@ -19815,3 +19815,23 @@ The user's report (Dec 13): three players sent to a high-school career day broug
 - Records updated.
 
 **App:** `tfo-v2-r385`.
+
+---
+
+## §122.287 r386 — another person's name is never a player's link
+
+**The report (Dec 14).** "A word on our rivals" named the manager who walked out on us for another club (an invented past name, "Ray Delacroix"). The name was tappable and opened the card of a pitcher on another club.
+
+**The cause.** A player is known by a last name alone (§82). The inbox turns any player's name it finds in the text into a link (`namedPlayers`, then `InboxScreen._linkPlayers`), and a last name inside a person's full name matched: "Delacroix" in "Ray Delacroix". The only people it left out were our current coaches whose name equaled a player's.
+
+**The fix:**
+- `ComposeReplies.otherPeopleNames(state)` lists every person who isn't a player: everyone in the league's record (`state.people`: staff past and present, each club's manager and GM, the owner), the market's managers, our offices, the GM, and the names in the clubs' invented past (`PAST.oldNames`).
+- `namedPlayers` blanks those full names out of the text before looking for players. A player whose name is exactly a person's one-word name isn't linked by the text alone, since it's ambiguous. A player the message is about by id still is.
+- The message view keeps a person's full name plain (`_paragraphs` splits around them).
+- The inbox is the only screen that turns names into links.
+
+**Also (CI red on r385, check-first-contact):** the spring PA message's "introductions" (the players' introductions on the PA) read as a staff introduction. It now says the lineups are read by hand.
+
+**Checks:** new check-name-links (8): a player's name is theirs; the old manager isn't the player with that last name, but the player's name alone still is; a club's manager and a player with the same name get no link from the name; one-word names aren't blanked; the message view keeps names plain. Records updated (the PA wording).
+
+**App:** `tfo-v2-r386`.

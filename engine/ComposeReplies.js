@@ -30,6 +30,8 @@ import { PLAYER_WORK, POSITION_RULES, PHASE } from '../data/constants.js';
 import { posLabel, pitchRoles, primaryPos } from './Positions.js';   // r163 §122.35, r206
 import { strategyOf, recommendOrder, penRolesOf } from './Strategy.js';   // r169
 import * as Managers from './ManagerEngine.js';   // §122.64
+import { namesInUse as peopleNames } from './People.js';   // r386 §122.287
+import { PAST } from '../data/rivals.js';
 import { bullpenRoles } from './PitchingEngine.js';   // r169
 import { PROMOTIONS, FIELD_CARE, FA_WATCH } from '../data/constants.js';   // r169, r170, r204
 import { drainageAt, drainageLevel, prepCostK, fieldFor } from './FieldCare.js';   // r170
@@ -1995,9 +1997,35 @@ export function writeComposeReply(state, { topicId, channelId, atMs, subject = n
  */
 export const NAME_SCAN_SKIP = Object.freeze(new Set(['Hall', 'Park', 'Banks', 'Booker', 'Brown', 'Porter', 'Turner', 'Walker', 'Carter']));
 
+/**
+ * r386 §122.287 the names in the league that are people, not players: everyone in the league's record (staff, past
+ * and present, each club's manager and GM, the owner), the market's managers, our offices, the GM, and the names in
+ * the clubs' invented past. A player is known by a last name alone, so a player's name inside one of these ("Skip
+ * Tanaka", the manager who left us) is that person, never the player (the user's report, Dec 14: the rivals' word named
+ * our old manager, and the last name opened a pitcher's card).
+ */
+export function otherPeopleNames(state) {
+  return [...new Set([...Object.values(state?.userTeam?.coachingStaff || {}).map(x => x?.name), ...peopleNames(state), ...Managers.managerNames(state),
+    ...Object.values(state?.userTeam?.supportStaff || {}).map(x => x?.name), state?.userTeam?.ownerName, state?.userTeam?.gmName, state?.gmName,
+    ...PAST.oldNames].filter(n => typeof n === 'string' && n.trim()))];
+}
+
+/**
+ * The text with every other person's full name blanked out (same length), so no player's name is found inside one. (A
+ * one-word name, most staff's, is never a player's link by the exact match in namedPlayers; blanking it would hide a
+ * player of that name everywhere.)
+ */
+export function withoutOtherPeople(state, text, names = otherPeopleNames(state)) {
+  let out = String(text || '');
+  for (const n of names) if (n.includes(' ') && out.includes(n)) out = out.split(n).join(' '.repeat(n.length));
+  return out;
+}
+
 export function namedPlayers(state, text, known = []) {
   const out = new Set(known.filter(id => id && state.players?.[id]));
-  const staff = new Set(Object.values(state.userTeam?.coachingStaff || {}).map(x => x?.name).filter(Boolean));
+  const others = otherPeopleNames(state);
+  const staff = new Set(others);
+  text = withoutOtherPeople(state, text, others);
   const byName = new Map();
   for (const p of Object.values(state.players || {})) {
     if (!p?.name || staff.has(p.name) || NAME_SCAN_SKIP.has(p.name)) continue;
