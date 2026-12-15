@@ -4,6 +4,8 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { spendOf, cantAfford } from '../Spending.js';   // r393 §122.291
+import { SPEND } from '../../data/constants.js';
 import * as StateManager from '../../store/StateManager.js';
 import { FOLLOWUP_POOL } from '../../data/cards-pool.js';
 import * as GMP from '../GMProfile.js';
@@ -22,7 +24,8 @@ import { _deliverAt, _rosterCard } from './Delivery.js';
 import { _resolveBudgetCost } from './Helpers.js';
 import { _deliverFollowupDef } from './PlayerCards.js';
 import { _applyRelationships, _applySoftEffects } from './Resolution.js';
-import { deliverInjuryAct2 } from './RosterCards.js';
+import { deliverInjuryAct2, _deliverNotice } from './RosterCards.js';
+import { composeText } from '../MessageParts.js';   // r393 §122.291
 import { _applyRosterAction } from './ScoutingTips.js';
 import { toInbox, VIA } from './Entry.js';   // r291 §122.172
 import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
@@ -228,7 +231,8 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
   // and the money of that choice (a deal signed by default pays; an expense
   // absorbed by default is charged) — plus the tax for leaving it.
   const tax = staff ? {} : instance.autoResolveTax || {};   // (r296 no 'left unanswered' penalty for the staff's)
-  const def = autoPath === 'yes' ? 'yes' : 'no';
+  // r393 §122.291 the staff don't spend money that isn't there: the other answer, when it's cheaper
+  const def = autoPath === 'yes' && !cantAfford(StateManager.get(), instance, 'yes') ? 'yes' : (instance.noLabel ? 'no' : 'yes');
   StateManager.mutate(s => {
     const card = s.inbox.find(c => c.instanceId === instanceId);
     if (card) {
@@ -261,6 +265,7 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
     _applyRosterAction(instance, 'yes', StateManager.get(), { atMs });
   }
   _keepImpact(instanceId, before, def, instance);
+  tellRedSpend();   // r393 §122.291
   tellConditions(atMs);   // r352 §122.253 a player the default left Limited: a note says so
   nameCaptainFrom(instance, def, atMs);   // r355 §122.256 (a default yes that names a captain)
 }
@@ -287,8 +292,45 @@ export function _applyChoiceMoney(s, instance, choice) {
   const costK = choice === 'yes' ? _resolveBudgetCost(instance._budgetCost)
               : choice === 'no'  ? _resolveBudgetCost(instance._budgetCostNo)
               : 0;
+  // r393 §122.291 spending while in the red (within the owner's overdraft): a little of the owner's trust each time, and
+  // the first time in a stretch, a word from the owner (sent after the answer: tellRedSpend). Back in the black: reset.
+  const fin = s.userTeam?.finances;
+  if (fin) {
+    const spend = spendOf(instance, choice);
+    if ((fin.funds ?? 0) >= 0) delete fin._redSpendTold;
+    else if (spend > 0) {
+      s.userTeam.ownerTrust = Math.max(0, Math.min(100, (s.userTeam.ownerTrust ?? 60) + SPEND.redTrust));
+      if (!fin._redSpendTold) { fin._redSpendTold = clockNow(); s._redSpendNote = clockNow(); }
+    }
+  }
   if (costK) Finance.post(s.userTeam.finances, -costK, 'cards', instance.subject || 'Front-office decision', clockNow());
   if (choice === 'yes' && instance._revenueK) {
     Finance.post(s.userTeam.finances, instance._revenueK, 'cards', instance.subject || 'Deal', clockNow());
   }
 }
+
+/**
+ * r393 §122.291 the owner's word, the first time the GM spends while the club is in the red (a stretch: until the funds
+ * are back above zero). A notice, in versions; the owner never names themself.
+ */
+export function tellRedSpend() {
+  const st = StateManager.get();
+  const at = st._redSpendNote;
+  if (!Number.isFinite(at)) return null;
+  StateManager.mutate(s => { delete s._redSpendNote; });
+  const w = composeText(st, at, { id: 'owner_red_spend', from: 'owner', body: '{@see} {@ask} {@close}',
+    subject: ['We\'re in the red', 'The spending', 'A word about the books'],
+    preview: ['We\'re in the red, and the spending hasn\'t stopped…', 'A word about the books…'],
+    parts: {
+      see: ['We\'re in the red, and I see money still going out the door.', 'The books are below zero, and the spending hasn\'t slowed.', 'Funds are negative, and we\'re still writing checks.'],
+      ask: ['Every dollar from here comes out of my pocket. Pick your spots.', 'Until we\'re back above water, I need you choosing what\'s worth it.', 'Not everything needs a yes right now.'],
+      close: ['I\'m watching this.', 'Let\'s get it back to even.', 'Be choosy.'],
+    } });
+  if (!w?.body) return null;
+  return _deliverNotice(`owner:red-spend:${at}`, {
+    cardId: 'owner_red_spend', tag: 'OWNERSHIP', sender: st.userTeam?.ownerName || 'Ownership', avatar: '💼',
+    subject: w.subject, preview: w.preview, body: w.body, _parts: w._parts, _partsId: w._partsId, _from: w._from,
+    ...(w._partsRound ? { _partsRound: w._partsRound } : {}), _gmReason: 'money',
+  }, at);
+}
+

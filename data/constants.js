@@ -2783,3 +2783,11 @@ export const ASK = Object.freeze({
   kPerPoint: 40,
   tightShare: 0.15,   // (a cost above this share of the funds left reads as a real piece of them)
 });
+
+/**
+ * r393 §122.291 money that isn't there (the user's choice, Dec 15: both): a spending answer the funds can't cover
+ * (FinanceEngine.canSpend: past the owner's small overdraft) can't be chosen, and the staff don't choose it by default
+ * either; in the red but within the overdraft, each spending answer costs the owner's trust (`redTrust`), and the first
+ * one of a stretch in the red brings a word from the owner.
+ */
+export const SPEND = Object.freeze({ redTrust: -1 });

@@ -20047,3 +20047,24 @@ So the costs are charged, but nothing stops a GM from spending into the red: an 
 **Checks:** check-ask-advice (30): every comfort-kind decision that lifts the crowd costs something (53 checked, four left for later steps); each priced fix says its price; no fixed dollar amount in the vendor's bill. Records updated.
 
 **App:** `tfo-v2-r392`.
+
+---
+
+## §122.291 r393 — money that isn't there
+
+**The finding (r392):** costs were charged but never checked. An atmosphere-first season ended at 90 with funds at −$5.3M (from +$3.3M); the only pushback was the owner's slow payday reviews. **The user's choice (Dec 15): both a hard stop and the owner's pushback.**
+
+**The rule** (`engine/Spending.js`, pure; `SPEND`):
+- **Past the overdraft:** `spendOf(card, choice)` is an answer's price plus any money its effects take out. `cantAfford` is true when the funds can't cover it (`FinanceEngine.canSpend`: past the owner's small overdraft) and the decision has a cheaper answer. A bill with one answer is always paid.
+  - That answer can't be chosen. `Resolution.resolve` returns `{ blocked: 'funds' }` and the message stays open. The message view shows the button disabled with "The funds won't cover that right now."
+  - A default doesn't take it either: `expire` switches to the other answer.
+- **In the red but within the overdraft:** each spending answer costs the owner's trust (`SPEND.redTrust` −1). The first one of a stretch in the red brings a notice from the owner (`owner_red_spend`, in versions, no numbers): "The books are below zero, and the spending hasn't slowed. Every dollar from here comes out of my pocket. Pick your spots." Back above zero, the stretch resets (`finances._redSpendTold`).
+- Essentials and Fantasy follow the same rule: the staff's answers are defaults.
+- The Ask advice already reads this. Finance answers when the money isn't there, and the read leans away.
+
+**Checks:**
+- New check-spending (14): the price of an answer, the hold past the overdraft (message open, no money gone), a default taking the other answer, a one-answer bill paid anyway, the owner's trust and one word per stretch, the reset in the black, the message view.
+- check-hardcore: its always-yes GM now runs out of money, so only answers actually taken are checked for being paid.
+- Records updated (the owner's word comes six times across the four runs).
+
+**App:** `tfo-v2-r393`.

@@ -43,6 +43,7 @@ import { FA_WATCH, PHASE, FANTASY } from '../../data/constants.js';
 import { fantasyMode } from '../../engine/MessageTiers.js';   // r371 §122.272
 import { askScoutingButton, askScouting } from '../components/AskScouting.js';   // r208 §122.86
 import { askable } from '../../engine/AskAdvice.js';   // r391 §122.289
+import { cantAfford } from '../../engine/Spending.js';   // r393 §122.291
 import { senderLabel, fromScouting, viewOf } from '../../engine/Senders.js';
 import { supportPerson } from '../../engine/SupportStaff.js';   // r336 §122.237   // r212 §122.90, r235 §122.114, r283 §122.162
 import { newGms, gmsToWelcome } from '../../engine/FirstDay.js';
@@ -505,6 +506,8 @@ function _renderReading(card, inbox, state) {
   const isSingleAction = !card.noLabel || card.noLabel === card.yesLabel;
   const due = _dueText(card);
   const prominent = card._prominent ? ' mr-prominent' : '';
+  // r393 §122.291 an answer the funds can't cover (past the owner's overdraft): shown, but it can't be chosen
+  const broke = card.resolved ? {} : { yes: cantAfford(state, card, 'yes'), no: cantAfford(state, card, 'no') };
 
   const reply = card._choices?.length ? `
       <div class="msg-choices">
@@ -518,9 +521,9 @@ function _renderReading(card, inbox, state) {
       </div>` : `
       <div class="msg-actions" style="${isSingleAction ? 'justify-content:center' : ''}">
         <button class="btn-yes" ${isSingleAction ? 'style="max-width:280px;flex:0 1 auto;"' : ''}
-          data-resolve="${card.instanceId}" data-choice="yes">${_escape(card.yesLabel || 'Accept')}</button>
-        ${!isSingleAction ? `<button class="btn-no" data-resolve="${card.instanceId}" data-choice="no">${_escape(card.noLabel)}</button>` : ''}
-      </div>`;
+          data-resolve="${card.instanceId}" data-choice="yes"${broke.yes ? ' disabled' : ''}>${_escape(card.yesLabel || 'Accept')}</button>
+        ${!isSingleAction ? `<button class="btn-no" data-resolve="${card.instanceId}" data-choice="no"${broke.no ? ' disabled' : ''}>${_escape(card.noLabel)}</button>` : ''}
+      </div>${broke.yes || broke.no ? '<div class="ask-late">The funds won\'t cover that right now.</div>' : ''}`;
 
   return `
     <div class="mr${prominent}">
@@ -1248,7 +1251,12 @@ async function _resolveCard(instanceId, choice, pick = null) {
     }
     const { resolve } = await import('../../engine/CardEngine.js');
     const before = snapshotMetrics(StateManager.get());
-    resolve(instanceId, choice, { pick });
+    const r = resolve(instanceId, choice, { pick });
+    if (r?.blocked === 'funds') {   // r393 §122.291 the money isn't there
+      App.showToast('The funds won\'t cover that right now.', 'neutral', 3000);
+      refresh();
+      return;
+    }
     const after  = snapshotMetrics(StateManager.get());
     EventBus.emit('card:resolved', { instanceId, choice });
     if (card._rosterKey || card._tradeOffer) {

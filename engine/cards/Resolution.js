@@ -21,7 +21,8 @@ import * as Impact from '../DecisionImpact.js';
 import { _logChoice } from './CardLog.js';
 import { _resolveSubject } from './Helpers.js';
 import { syncWinterOffers } from './OffseasonCards.js';
-import { _applyChoiceMoney, _keepImpact, _makePromise, _maybeChainFollowup, expire } from './Promises.js';
+import { _applyChoiceMoney, _keepImpact, _makePromise, _maybeChainFollowup, expire, tellRedSpend } from './Promises.js';
+import { cantAfford } from '../Spending.js';   // r393 §122.291
 import { HANDLED_CARD_ACTIONS, _applyRosterAction } from './ScoutingTips.js';
 import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
 import { nameCaptainFrom } from './Captain.js';   // r355 §122.256
@@ -47,6 +48,8 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
   // answer. Taken as one, it closed an injury report with no decision — the player stuck "being
   // evaluated" for months, holding a roster spot nobody could fill.
   if (choice === 'no' && !instance.noLabel) return;
+  // r393 §122.291 an answer the funds can't cover (past the owner's overdraft) isn't taken: the GM picks the other one
+  if (cantAfford(state, instance, choice)) return { blocked: 'funds' };
   // §113 a card with choices (`_choices`): the one the GM tapped. The
   // Completed tab shows it as the decision.
   if (choice === 'yes' && pick != null && (instance._choices || []).some(c => c.key === pick)) {
@@ -137,6 +140,7 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
   _makePromise(instance, choice, clockNow());
   syncWinterOffers(clockNow());   // §122.60 a decision that spent money: an offer it no longer covers is off the table
   _keepImpact(instanceId, before, choice === 'yes' ? 'yes' : 'no', instance);
+  tellRedSpend();   // r393 §122.291 the owner's word on spending in the red
   tellConditions(clockNow());   // r352 §122.253 a player the answer left Limited: a note says so
   nameCaptainFrom(instance, choice, clockNow());   // r355 §122.256 a yes that names a captain
   // r154 §95 a decision that changed the club's rating (a release, a call-up)
