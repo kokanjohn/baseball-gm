@@ -10,6 +10,9 @@
  *     midway word and setback, an event's wrap-up all arrive as decisions, each the GM's for a reason; none a notice.
  *   node tools/harness/check-results.mjs [days=90]
  */
+import { changeAtmosphere } from '../../engine/Atmosphere.js';
+// r388 §122.288 what a change leaves the park at, by the atmosphere's rules (the curve, spring's half, the carry)
+const atmoAfter = (st, deltas) => { const t = { phase: st.phase, userTeam: { atmosphere: st.userTeam.atmosphere ?? 50, _atmoCarry: st.userTeam._atmoCarry || 0 } }; for (const d of [].concat(deltas)) changeAtmosphere(t, d); return t.userTeam.atmosphere; };
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
@@ -76,9 +79,9 @@ console.log('\nFlavor and briefings (r330 §122.231)');
   const r0 = d.leagueTeams[0].rapport ?? d.userTeam.gmRelationships?.[club]?.rapport ?? 0;
   const before = JSON.stringify(d.userTeam.gmRelationships?.[club] || {});
   CARD_ACTIONS.rival_word.apply(d, { _aroundClubId: club, _rivalWord: 'call' }, 0);
-  const a0 = d.userTeam.atmosphere ?? 50;
+  const a0 = d.userTeam.atmosphere ?? 50, wantA = atmoAfter(d, 2);
   CARD_ACTIONS.rival_word.apply(d, { _aroundClubId: club, _rivalWord: 'press' }, 0);
-  check('a call to their GM moves rapport; the press lifts the crowd', JSON.stringify(d.userTeam.gmRelationships?.[club] || {}) !== before && (d.userTeam.atmosphere ?? 50) === Math.min(100, a0 + 2));
+  check('a call to their GM moves rapport; the press lifts the crowd', JSON.stringify(d.userTeam.gmRelationships?.[club] || {}) !== before && (d.userTeam.atmosphere ?? 50) === wantA);
 }
 
 console.log('\nConsequences (r331 §122.232)');

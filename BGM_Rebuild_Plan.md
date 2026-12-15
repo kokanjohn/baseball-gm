@@ -19865,3 +19865,31 @@ The user's report (Dec 13): three players sent to a high-school career day broug
 **Checks:** new check-atmosphere (5): no other file writes it (a club's starting value aside), and it stays within 0–100 from 0. Records updated (ember and Essentials runs: the park at 0).
 
 **App:** `tfo-v2-r387`.
+
+---
+
+## §122.288 r388 — atmosphere, step 2: smaller gains near the top, spring at half weight
+
+**The rules** (`ATMO`, `changeAtmosphere`):
+- A gain climbs band by band: all of it under 70, ¾ to 80, ½ to 90, ⅛ to 95, 1/16 above (the user asked for the top past 90 to be even harder).
+- A loss counts in full.
+- In spring every change counts half.
+- The park shows whole numbers, and the fraction carries to the next change (`userTeam._atmoCarry`).
+- From 88, reaching 95 takes about fifteen answers of +3.
+
+**Measured** (the session's simulation, answering every message, Full GM):
+
+| Run | Before (r386) | Now |
+|---|---|---|
+| Contender, atmosphere-first, spring | 68 → 98 after two home games, 100 by the fourth | 68 → 85 at the end of spring |
+| Contender, yes to all, spring | 68 → 98 | 68 → 82 |
+| Ember (40), atmosphere-first, spring | 40 → 92 | 40 → 66 |
+| Empire (82), atmosphere-first, spring | — | 82 → 90 |
+| Contender, atmosphere-first, full season | — | 85 after spring, 93 by game 20, then 88–93 |
+| Contender, yes or no at random, full season | — | 90 at game 20, then 75–83 |
+
+Spring is still above the target (the 70s to low 80s); step 3, repeat boosts wearing off, is meant to take off the rest.
+
+**Checks:** check-atmosphere (15): each band, a loss in full, spring's half, the carry, and 88 to 95 taking 15–25 answers. check-weather-decisions, check-frontoffice and check-results now expect a change by these rules rather than the raw number. Records updated.
+
+**App:** `tfo-v2-r388`.

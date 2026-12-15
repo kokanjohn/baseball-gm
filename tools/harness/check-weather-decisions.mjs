@@ -8,6 +8,9 @@
 //   5. Left unanswered in a held start: it times out on the game's clock, the default and its cost.
 //   6. The owner: three poor calls in a month.
 //   7. A season of our home games: decisions only at home, never in spring.
+import { changeAtmosphere } from '../../engine/Atmosphere.js';
+// r388 §122.288 what a change leaves the park at, by the atmosphere's own rules (the curve, spring's half, the carry)
+const atmoAfter = (deltas, from = SM.get().userTeam) => { const t = { phase: SM.get().phase, userTeam: { atmosphere: from.atmosphere ?? 50, _atmoCarry: from._atmoCarry || 0 } }; for (const d of [].concat(deltas)) changeAtmosphere(t, d); return t.userTeam.atmosphere; };
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { startNewGame, tick, commitGame, advanceClock, weatherGameOf, weatherStoryOf } from '../../engine/GameEngine.js';
@@ -138,7 +141,7 @@ if (found) {
 
 console.log('\nLeft unanswered in a held start');
 {
-  const atmo0 = SM.get().userTeam.atmosphere ?? 50;
+  const atmo0 = SM.get().userTeam.atmosphere ?? 50, want0 = atmoAfter([-1, -1]);
   const st = SM.get(), g = st.schedule[st.currentGameIndex];
   const T = g.gameTime, now = clock.get();
   const card = CardEngine.deliverWeatherDecision({ key: `wx:dec:1:${T}:comps-check`, kind: 'comps', gameTime: T, subject: 'A long wait for the crowd', body: 'x',
@@ -148,7 +151,7 @@ console.log('\nLeft unanswered in a held start');
   const c = SM.get().inbox.find(x => x.instanceId === card?.instanceId);
   if (process.env.DBG) console.log('DBG comps', { T, cur: SM.get().currentGameIndex, gt: SM.get().schedule[SM.get().currentGameIndex]?.gameTime, now, clk: clock.get(), card: !!card, c: c && { resolved: c.resolved, choice: c.choice, exp: c.expiresAtMs }, sched: (SM.get().scheduledCards || []).some(x => x.instanceId === card?.instanceId) });
   check(`it times out on the game's clock: the default (no giveaway), and the crowd's goodwill down twice (${atmo0} → ${SM.get().userTeam.atmosphere})`,
-        c?.resolved && c.choice === 'auto' && (SM.get().userTeam.atmosphere ?? 50) === Math.max(0, atmo0 - 2));
+        c?.resolved && c.choice === 'auto' && (SM.get().userTeam.atmosphere ?? 50) === want0);
   check('…and it counts as a poor call', (SM.get().userTeam.wxCalls || []).some(x => x.kind === 'comps' && x.choice === 'auto' && x.poor));
 }
 
@@ -171,18 +174,18 @@ console.log('\nThe crowd during a delay (§122.56)');
         card1._choices.length === 2 && !!card1.noLabel && Math.round(funds() - f0) === 4 && u().atmosphere === a0);
   // An upset season-ticket holder.
   const c2 = ask('sth', { costK: 2 });
-  const f1 = funds(), a1 = u().atmosphere;
+  const f1 = funds(), a1 = u().atmosphere, w1 = atmoAfter(1);
   CardEngine.resolve(c2.instanceId, 'yes');
-  check('a season-ticket holder\'s credit: paid, the goodwill kept', Math.round(f1 - funds()) === 2 && u().atmosphere === a1 + 1);
+  check('a season-ticket holder\'s credit: paid, the goodwill kept', Math.round(f1 - funds()) === 2 && u().atmosphere === w1);
   const c3 = ask('sth', { key: `wx:dec:1:${T}:sth-check2`, costK: 2 });
-  const a2 = u().atmosphere;
+  const a2 = u().atmosphere, w2 = atmoAfter(-2);
   CardEngine.resolve(c3.instanceId, 'no');
-  check('…declined: the goodwill drops', u().atmosphere === a2 - 2);
+  check('…declined: the goodwill drops', u().atmosphere === w2);
   // Rain checks after a game called official early.
   const c4 = ask('raincheck', { costK: 40 });
-  const f2 = funds(), a3 = u().atmosphere;
+  const f2 = funds(), a3 = u().atmosphere, w3 = atmoAfter(2);
   CardEngine.resolve(c4.instanceId, 'yes');
-  check('rain checks honored: the gate given back, the crowd pleased', Math.round(f2 - funds()) === 40 && u().atmosphere === a3 + 2);
+  check('rain checks honored: the gate given back, the crowd pleased', Math.round(f2 - funds()) === 40 && u().atmosphere === w3);
   // The TV booth.
   const c5 = ask('booth', { revenueK: 2 });
   const f3 = funds(), m0 = u().morale ?? 50;
@@ -191,9 +194,9 @@ console.log('\nThe crowd during a delay (§122.56)');
   // The players and the crowd: the manager asks the GM's blessing.
   const c6 = ask('antics');
   const card6 = SM.get().inbox.find(c => c.instanceId === c6.instanceId);
-  const a4 = u().atmosphere;
+  const a4 = u().atmosphere, w4 = atmoAfter(2);
   CardEngine.resolve(c6.instanceId, 'yes');
-  check(`the players and the crowd: asked by the manager (${card6.sender}), the crowd loves it`, card6.sender !== 'Head Groundskeeper' && u().atmosphere === a4 + 2);
+  check(`the players and the crowd: asked by the manager (${card6.sender}), the crowd loves it`, card6.sender !== 'Head Groundskeeper' && u().atmosphere === w4);
   // Poor calls make season-ticket holders complain more.
   check(`poor weather calls in the last two weeks raise the season-ticket complaints (${CardEngine.recentPoorCalls(SM.get(), clock.get())} counted)`, CardEngine.recentPoorCalls(SM.get(), clock.get()) >= 1);
   // "Drag the infield?" never comes in a weather hold.

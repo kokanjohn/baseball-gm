@@ -2728,3 +2728,13 @@ export const LIVE = Object.freeze({
   blowout: 7, milestoneEvery: 100, hugeCrowd: 0.92, coldF: 50, hotF: 88, lastTrain: Object.freeze([22, 40]),
 });
 
+
+/**
+ * r388 §122.288 step 2, how much an atmosphere change counts (engine/Atmosphere.js). A gain counts less the higher the
+ * park already is: each band's share of a gain, up to its top (`gainBands`: [top, share]); a loss counts in full. In
+ * spring every change counts half (a small spring park, mostly locals). Fractions carry (`userTeam._atmoCarry`).
+ */
+export const ATMO = Object.freeze({
+  gainBands: Object.freeze([[70, 1], [80, 0.75], [90, 0.5], [95, 0.125], [100, 0.0625]]),
+  spring: 0.5,
+});

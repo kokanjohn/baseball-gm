@@ -1,5 +1,8 @@
 // §112.4 The front office's winter — checks of what each decision does to the crowd and the money.
 //   node tools/harness/check-frontoffice.mjs
+import { changeAtmosphere } from '../../engine/Atmosphere.js';
+// r388 §122.288 what a change leaves the park at, by the atmosphere's rules (the curve, spring's half, the carry)
+const atmoAfter = (st, deltas) => { const t = { phase: st.phase, userTeam: { atmosphere: st.userTeam.atmosphere ?? 50, _atmoCarry: st.userTeam._atmoCarry || 0 } }; for (const d of [].concat(deltas)) changeAtmosphere(t, d); return t.userTeam.atmosphere; };
 import { seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
@@ -63,11 +66,12 @@ const m2 = Dev.gainMultiplier(SM.get(), p);
 check(`development plans gain more (${m0.toFixed(3)} → ${m2.toFixed(3)})`, Math.abs(m2 / m0 - 1.1) < 0.001);
 
 console.log('\nThe money');
-SM.mutate(s => { s.userTeam.finances.funds = 5000; s.userTeam.atmosphere = 50; s.userTeam.facilities = {}; });
+SM.mutate(s => { s.userTeam.finances.funds = 5000; s.userTeam.atmosphere = 50; s.userTeam._atmoCarry = 0; s.userTeam.facilities = {}; });
+const wantAtmo = atmoAfter(SM.get(), 3);
 const fo = FO.facilityOffer(SM.get());
 SM.mutate(s => { FO.applyFacility(s, fo, Date.now()); });
 let fin = SM.get().userTeam.finances;
-check(`an upgrade is paid from funds and on the books (${fo.cost}K, "${fin.ledger.slice(-1)[0]?.label}")`, fin.funds === 5000 - fo.cost && fin.season.spend.facilities === fo.cost && SM.get().userTeam.atmosphere === 53);
+check(`an upgrade is paid from funds and on the books (${fo.cost}K, "${fin.ledger.slice(-1)[0]?.label}")`, fin.funds === 5000 - fo.cost && fin.season.spend.facilities === fo.cost && SM.get().userTeam.atmosphere === wantAtmo);
 SM.mutate(s => { s.offseason.review.outcome = 'disaster'; });
 const ev = FO.eventOffer(SM.get());
 SM.mutate(s => { FO.applyEvent(s, ev, false, Date.now()); });

@@ -5,7 +5,7 @@
 //   node tools/harness/check-atmosphere.mjs
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
-import { changeAtmosphere } from '../../engine/Atmosphere.js';
+import { changeAtmosphere, gainAt } from '../../engine/Atmosphere.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? ` — ${info}` : ''}`); };
@@ -28,11 +28,25 @@ for (const p of files) {
 check('every change to the atmosphere goes through changeAtmosphere', bad.length === 0, bad.join(', '));
 
 // 2. The function.
-const st = (a) => ({ userTeam: { atmosphere: a } });
-let s = st(98); check('kept at 100 or under', changeAtmosphere(s, 5) === 2 && s.userTeam.atmosphere === 100);
+const st = (a, phase = 'REGULAR_SEASON') => ({ phase, userTeam: { atmosphere: a } });
+let s = st(99, 'REGULAR_SEASON'); s.userTeam._atmoCarry = 0.95; check('kept at 100 or under', changeAtmosphere(s, 5) === 1 && s.userTeam.atmosphere === 100);
 s = st(1); check('kept at 0 or over', changeAtmosphere(s, -4) === -1 && s.userTeam.atmosphere === 0);
 s = st(0); changeAtmosphere(s, 2); check('a park at 0 moves from 0 (not from 50)', s.userTeam.atmosphere === 2, `${s.userTeam.atmosphere}`);
 s = st(60); check('no change asked: none made', changeAtmosphere(s, 0) === 0 && changeAtmosphere(s, NaN) === 0 && s.userTeam.atmosphere === 60);
+
+// 3. r388 step 2: a gain counts less the higher the park; a loss in full; spring half; fractions carry.
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+check('a gain under 70 counts in full (50, +3: +3)', near(gainAt(50, 3), 3));
+check('…¾ from 70 (75, +4: +3)', near(gainAt(75, 4), 3));
+check('…½ from 80 (82, +4: +2)', near(gainAt(82, 4), 2));
+check('…⅛ from 90 (91, +8: +1)', near(gainAt(91, 8), 1));
+check('…1/16 from 95 (96, +16: +1)', near(gainAt(96, 16), 1));
+check('…band by band (68, +4: 2 in full, then 2 at ¾: +3.5)', near(gainAt(68, 4), 3.5));
+s = st(92); changeAtmosphere(s, -3); check('a loss counts in full, at the top too (92, −3: 89)', s.userTeam.atmosphere === 89);
+s = st(60, 'SPRING_TRAINING'); changeAtmosphere(s, 4); changeAtmosphere(s, -2); check('spring counts half (60, +4 then −2: 61)', s.userTeam.atmosphere === 61);
+s = st(85); for (let i = 0; i < 3; i++) changeAtmosphere(s, 1); check('fractions carry (85, three +1 at ½: 86, half a point over)', s.userTeam.atmosphere === 86 && near(s.userTeam._atmoCarry, 0.5));
+s = st(88); let n = 0; while (s.userTeam.atmosphere < 95 && n < 200) { changeAtmosphere(s, 3); n++; }
+check(`the top is hard: 88 to 95 takes ${n} answers of +3`, n >= 15 && n <= 25);
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
