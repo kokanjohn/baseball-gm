@@ -458,7 +458,7 @@ export const AROUND_POOL = [
       stakes: [
         'It\'s their money and our ballpark. The only cost is a few hours of staff time.',
         'There\'s no catch that we can find; they like how the partnership has gone.',
-        'We\'d have to fit it into a busy homestand, but the work is light.',
+        'We\'d have to fit it around our home games, but the work is light.',
       ],
       close: ['Shall we say yes?', 'Can we take it?', 'Your call.'],
     },
@@ -551,7 +551,7 @@ export const AROUND_POOL = [
         { text: '{party_name_cap} still mentions {party_moment}, and they\'ve made us an offer.', when: { recall: true } },
       ],
       ask: [
-        'They\'ll waive the event permit fees for the rest of the homestand, worth about {favor_amt}.',
+        'They\'ll waive the event permit fees for our next few home games, worth about {favor_amt}.',
         'They\'re offering extra traffic officers on weekend games at the city\'s cost, about {favor_amt} we won\'t spend.',
         'They want to cover {favor_amt} of our game-day street closures this month.',
       ],

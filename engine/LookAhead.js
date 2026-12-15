@@ -206,7 +206,8 @@ function _progressKey() {
  */
 /**
  * r293 §122.175 lookAheadCopy(state) — what the page sends the look-ahead's worker: the save, less the league's
- * finished box scores (about 40% of a late-season save). Nothing in a look-ahead reads them: the engine reads
+ * finished box scores (about 40% of a late-season save), less those since Scouting's last look (r386: the starred
+ * news reads those for a rare feat). Nothing else in a look-ahead reads them: the engine reads
  * only our own games' box scores (ComposeFacts, the game pushes, the commit), a league game's is read by the
  * screens alone, and a finished league game is `played`/'final' without it. check-lookahead-copy holds it: the
  * look-ahead's answer is the same from this copy as from the whole save. Shares everything else (the page's
@@ -215,10 +216,13 @@ function _progressKey() {
 export function lookAheadCopy(state) {
   const ls = state?.leagueSchedule;
   if (!ls?.dayMap) return state;
+  // r386 §122.287 (r375's starred news reads the league's box scores for a rare feat): a game that ended since
+  // Scouting's last look keeps its box, the look-ahead's sweep reads it (none before then: none reads those)
+  const since = Number.isFinite(state?.starNews?.at) ? state.starNews.at : -Infinity;
   const dayMap = {};
   for (const [d, games] of Object.entries(ls.dayMap)) {
     dayMap[d] = Array.isArray(games)
-      ? games.map(g => (g && g.boxScore && (g._committed || g.played) && !g.plays ? { ...g, boxScore: null } : g))
+      ? games.map(g => (g && g.boxScore && (g._committed || g.played) && !g.plays && !(g.endedAt > since) ? { ...g, boxScore: null } : g))
       : games;
   }
   return { ...state, leagueSchedule: { ...ls, dayMap } };

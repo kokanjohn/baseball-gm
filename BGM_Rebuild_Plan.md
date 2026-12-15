@@ -19832,6 +19832,11 @@ The user's report (Dec 13): three players sent to a high-school career day broug
 
 **Also (CI red on r385, check-first-contact):** the spring PA message's "introductions" (the players' introductions on the PA) read as a staff introduction. It now says the lineups are read by hand.
 
+**Also (CI red: check-situation-words, check-lookahead-copy, check-message-lookahead):**
+- Words: a spring offer said "homestand" (`mem_favor_sponsor`, and a line in the same set): now "our next few home games". The winter's postseason studio said "first pitch": now "on the studio set".
+- The look-ahead copy left out every finished league box score. Since r375 the starred news reads them for a rare feat, so the copy now keeps the box of any game that ended since Scouting's last look (`starNews.at`).
+- A foreseen league feat never came. The league game played differently in the app than in the look-ahead because our hitters' wear differed. The off-day rest (`creditOffDays`) ran on the day's first tick, which in the app came at midnight and in a look-ahead only at its end, once for every day it crossed (a late game past midnight before it or after). It's now a clock event each day at 5 AM (`wearday`), the same however the clock is run.
+
 **Checks:** new check-name-links (8): a player's name is theirs; the old manager isn't the player with that last name, but the player's name alone still is; a club's manager and a player with the same name get no link from the name; one-word names aren't blanked; the message view keeps names plain. Records updated (the PA wording).
 
 **App:** `tfo-v2-r386`.

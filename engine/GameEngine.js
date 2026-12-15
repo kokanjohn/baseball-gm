@@ -562,8 +562,7 @@ export function tick() {
   // of a game not yet played — so the game below starts with the roster it
   // really has.
   advanceClock(clockNow());
-  // r262 §122.141 an off day rests the hitters that day (once a day: the first tick of it)
-  if (StateManager.get()._wearDay !== dayOf(clockNow())) StateManager.mutate(s => { Development.creditOffDays(s, clockNow()); });
+  // r262 §122.141 an off day rests the hitters that day (r386 §122.287: at 5 AM, a clock event, not the day's first tick)
   _wxReplanDue(clockNow());   // §122.51 a weather decision that changes our game
   // §80: a game day nobody planned yet (a save from before r74) gets its inbox.
   planCardsForNextGame();
@@ -3458,7 +3457,14 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // r383 §122.284 a live message's few minutes up: the staff take the cautious side, at that moment
     const lvAt = (st.inbox || []).reduce((m, c) => (c._live && !c.resolved && Number.isFinite(c.expiresAtMs) && c.expiresAtMs <= clockMs && c.expiresAtMs < m) ? c.expiresAtMs : m, Infinity);
     const liveDue = lvAt < Infinity ? { kind: 'livedue', at: lvAt } : null;
-    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, indie, starLook, liveDue, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
+    // r386 §122.287 the hitters' off-day rest, each day at 5 AM (no game under way then): the same moment however the
+    // clock is run (the day's first tick came at a different moment in a look-ahead than in the app, and a late game
+    // past midnight came before it or after; every day crossed is its own step, not one at the end)
+    const wdBase = Number.isFinite(st._wearDay) ? st._wearDay : dayOf(clockMs) - 1;
+    const wdDate = new Date(wdBase * 86_400_000);
+    const wdAt = new Date(wdDate.getUTCFullYear(), wdDate.getUTCMonth(), wdDate.getUTCDate() + 1, 5, 0, 0, 0).getTime();
+    const wearDay = st.phase !== PHASE.SETUP && wdAt <= clockMs ? { kind: 'wearday', at: wdAt } : null;
+    const cands = [game, os && { kind: 'offseason', ...os }, fin && { ...fin, kind: `fin:${fin.kind}` }, desk, roster, ask, prep, tell, indie, starLook, liveDue, wearDay, look, staff, emergency, deadline, stretch, winter].filter(Boolean);
     const next = cands.sort((a, b) => a.at - b.at)[0] || null;
     if (!next) break;
     // r139 §121 the cards due by this moment arrive before it (a card the event withdraws, after it, never does).
@@ -3491,6 +3497,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     }
     else if (next.kind === 'indie') StateManager.mutate(s => { playIndieNight(s, next.at); });   // r361 §122.262
     else if (next.kind === 'starred') CardEngine.starredSweep(next.at);   // r375 §122.276
+    else if (next.kind === 'wearday') StateManager.mutate(s => { Development.creditOffDays(s, next.at); });   // r386 §122.287
     else if (next.kind === 'livedue') for (const c of StateManager.get().inbox || []) { if (c._live && !c.resolved && c.expiresAtMs <= next.at) CardEngine.expire(c.instanceId, c.expiresAtMs); }   // r383 §122.284
     else if (next.kind === 'falook') {
       CardEngine.directorTips(next.at);   // §122.15 our scouting director hears first (or doesn't)
