@@ -3397,6 +3397,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
   // (rather than replaying every due moment since the save began as a new event).
   if (state.rosterStepAt == null) StateManager.mutate(s => { s.rosterStepAt = clockMs; });
   if (state.faLookAt == null) StateManager.mutate(s => { s.faLookAt = clockMs; });   // §122 daily looks count from here
+  if (!Number.isFinite(state._wearDay)) StateManager.mutate(s => { s._wearDay = dayOf(clockMs); });   // r386 §122.287 the 5 AM rest counts from tomorrow
   if (state.indie?.at == null) StateManager.mutate(s => { s.indie = { ...(s.indie || {}), at: clockMs }; });   // r361 §122.262 its nights count from here
   if (state.staffLookAt == null) StateManager.mutate(s => { s.staffLookAt = clockMs; });   // r196 the staff's looks count from here
   // r336 §122.237 the other offices' people (a new game, or a save from before r336): named once the league is staffed
@@ -3460,7 +3461,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
     // r386 §122.287 the hitters' off-day rest, each day at 5 AM (no game under way then): the same moment however the
     // clock is run (the day's first tick came at a different moment in a look-ahead than in the app, and a late game
     // past midnight came before it or after; every day crossed is its own step, not one at the end)
-    const wdBase = Number.isFinite(st._wearDay) ? st._wearDay : dayOf(clockMs) - 1;
+    const wdBase = st._wearDay;
     const wdDate = new Date(wdBase * 86_400_000);
     const wdAt = new Date(wdDate.getUTCFullYear(), wdDate.getUTCMonth(), wdDate.getUTCDate() + 1, 5, 0, 0, 0).getTime();
     const wearDay = st.phase !== PHASE.SETUP && wdAt <= clockMs ? { kind: 'wearday', at: wdAt } : null;
