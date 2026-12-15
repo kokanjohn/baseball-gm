@@ -19950,6 +19950,7 @@ That's the target: a strong spring ends in the 70s, a strong season reaches the 
 - check-atmosphere (21): the new season both ways, and the GameEngine sending the note with it.
 - check-after-game (51): 27 messages.
 - check-duplicates: a declared pair (em_family ~ od1) no longer reads alike and is removed.
+- check-club-style (CI red): its ping-pong test failed any club claiming a player back, ever. The engine's rule (r362) is only within `CLUB_STYLE.reclaimDays` (30) of letting the player go, and one run had a reclaim weeks later. The test now follows the rule.
 - Records updated.
 
 **Still to come (planned separately):** real costs on the 92 free boosts.

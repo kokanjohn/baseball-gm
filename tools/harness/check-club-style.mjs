@@ -77,7 +77,13 @@ check('a club doesn\'t let a newcomer go for an upgrade within two weeks', early
 // no ping-pong: a player isn't passed back and forth on waivers (a club doesn't claim back one it let go lately)
 const moves = new Map();
 for (const tx of S().transactions || []) if (tx.reason === 'waiver' && tx.by === 'cpu') moves.set(tx.playerId, [...(moves.get(tx.playerId) || []), tx.teamId]);
-const back = [...moves.entries()].filter(([, ts]) => ts.some((t, i) => ts.indexOf(t) < i));
+// (r390: within CLUB_STYLE.reclaimDays of letting the player go, the engine's rule; a club may claim a player back a
+// month or more later: LSH → RMD → LSH, weeks apart, in one run. The club let the player go by the time the next club
+// claimed them, so that claim's time stands for it, a day or three late.)
+const back = [...moves.keys()].map(pid => [pid, (S().transactions || []).filter(t => t.reason === 'waiver' && t.by === 'cpu' && t.playerId === pid)])
+  .filter(([, txs]) => txs.some((t, i) => txs.slice(0, i).some((p, k) => p.teamId === t.teamId
+    && txs.slice(k + 1, i).some(o => o.teamId !== t.teamId && t.atMs - o.atMs < CLUB_STYLE.reclaimDays * DAY))))
+  .map(([pid, txs]) => [pid, txs.map(t => t.teamId)]);
 check(`no player claimed back by a club that let them go (${moves.size} claimed)`, back.length === 0, back.slice(0, 2).map(([id, ts]) => `${S().players[id]?.name}: ${ts.join('→')}`).join('; '));
 check('no player claimed more than three times in eight weeks (a newcomer gets two weeks)', [...moves.values()].every(ts => ts.length <= 3), Math.max(0, ...[...moves.values()].map(t => t.length)) + ' at most');
 
