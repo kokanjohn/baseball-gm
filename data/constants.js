@@ -2709,7 +2709,7 @@ export const LIVE = Object.freeze({
   window: Object.freeze({ noHitter: 15, milestoneBall: 10, extra: 8, blowout: 10, benches: 10, crowd: 10, grandSlam: 12, tieBeer: 8, rally: 6,
                           proposal: 6, bees: 6, fanOnField: 5, celebrity: 8, videoBoard: 7, weather: 10, lastTrain: 8, rivalFans: 10, park: 8 }),
   perSeason: Object.freeze({ noHitter: 3, milestoneBall: 8, extra: 5, blowout: 6, benches: 3, crowd: 8, grandSlam: 4, tieBeer: 8, rally: 8,
-                             proposal: 5, bees: 1, fanOnField: 2, celebrity: 5, videoBoard: 3, weather: 6, lastTrain: 4, rivalFans: 6,
+                             proposal: 5, bees: 1, fanOnField: 2, celebrity: 5, videoBoard: 3, weather: 6, lastTrain: 4, rivalFans: 4,
                              ig_suite_complaint: 4, ig_broadcast_feed: 4, ig_concourse_incident: 4, ig_injury_report_leak: 3, ig_sponsor_activation: 4,
                              ig_sp_vendor_beer_cheese: 1, ig_sp_tv_crew: 1, ig_sp_vendor_walkout: 1 }),
   gapDays: Object.freeze({ noHitter: 1, milestoneBall: 1, extra: 5, blowout: 5, benches: 10, crowd: 4, grandSlam: 3, tieBeer: 4, rally: 4,
@@ -2737,4 +2737,22 @@ export const LIVE = Object.freeze({
 export const ATMO = Object.freeze({
   gainBands: Object.freeze([[70, 1], [80, 0.75], [90, 0.5], [95, 0.125], [100, 0.0625]]),
   spring: 0.5,
+});
+
+/**
+ * r389 §122.288 step 3, a repeat boost wears off (engine/Atmosphere.js): a gain of the same kind as one in the last
+ * `days` counts `repeat[n]` of itself (n: how many of that kind came before in that time; the last share for more).
+ * The kind is the department or party that brings it (`kindOf`), or what an action says (`kind`).
+ */
+export const ATMO_KINDS = Object.freeze({
+  days: 7,
+  repeat: Object.freeze([1, 0.5, 0.25]),
+  bySender: Object.freeze({
+    deals:     ['dept:ticket_office', 'dept:marketing', 'dept:partnerships', 'dept:finance', 'party:broadcaster_ads'],
+    fans:      ['dept:fan_relations', 'party:boosters', 'party:alumni'],
+    community: ['dept:community', 'party:city', 'party:council', 'party:police', 'party:chamber', 'party:schools', 'party:transit'],
+    comfort:   ['dept:guest_services', 'dept:concessions', 'dept:ops', 'dept:grounds', 'dept:stadium_ops', 'dept:security', 'dept:equipment', 'dept:travel'],
+    press:     ['dept:media_relations', 'party:broadcaster', 'party:press', 'party:league'],
+  }),
+  other: 'club',   // (the owner, the manager, the players, the staff, the rest: the clubhouse's own)
 });

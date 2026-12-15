@@ -19893,3 +19893,38 @@ Spring is still above the target (the 70s to low 80s); step 3, repeat boosts wea
 **Checks:** check-atmosphere (15): each band, a loss in full, spring's half, the carry, and 88 to 95 taking 15–25 answers. check-weather-decisions, check-frontoffice and check-results now expect a change by these rules rather than the raw number. Records updated.
 
 **App:** `tfo-v2-r388`.
+
+---
+
+## §122.288 r389 — atmosphere, step 3: a repeat boost of the same kind wears off
+
+**The rule** (`ATMO_KINDS`, `changeAtmosphere`):
+- A gain of the same kind as one in the last 7 days counts half; a third or more counts a quarter. Only a gain counts as a boost.
+- Six kinds, by who brings it (`kindOf`: the department or party; a message can name its own with `_atmoKind`):
+  - deals: tickets, marketing, sponsors, finance;
+  - fans: fan relations, boosters, alumni;
+  - community: the community office, the city, the council, the police, the chamber, schools, transit;
+  - comfort: guest services, concessions, operations, grounds, stadium ops, security, equipment, travel;
+  - press: media relations, broadcasters, the press, the league;
+  - the club's own: the owner, the manager, the players, the staff.
+- A promotion is a deal, a fan event is fans, and a hosted event is community.
+- The times are kept per kind (`userTeam._atmoBoosts`, the last five).
+- (Plan change: the "in-park show" kind became the club's own, since very few show boosts exist and most come from Marketing, which is deals.)
+
+**Measured** (atmosphere-first, Full GM):
+
+| Run | r388 | r389 |
+|---|---|---|
+| Contender spring | 68 → 85 | 68 → 78 |
+| Contender, yes to all, spring | 68 → 82 | 68 → 75 |
+| Ember spring | 40 → 66 | 40 → 54 |
+| Empire spring | 82 → 90 | 82 → 88 |
+| Contender full season | 88–93 | 78 after spring, 87 by game 20, 79–88 after, 88 at the end |
+
+That's the target: a strong spring ends in the 70s, a strong season reaches the high 80s, and 95 is out of reach without more.
+
+**Also (CI red on r388, check-repeats):** two messages read alike within a season (`ag_recovery`, 99 days apart; `lv_rival_fans`, 52 days). Both got more versions, rival fans got an "again" ask, and its season limit went from 6 to 4.
+
+**Checks:** check-atmosphere (18): the same kind in full, half, a quarter, a quarter; another kind in full; a clear week in full; a loss is no boost; the kinds by sender. Records updated.
+
+**App:** `tfo-v2-r389`.

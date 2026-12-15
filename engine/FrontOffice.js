@@ -181,7 +181,7 @@ export function applyEvent(draft, offer, yes, atMs) {
   if (!fin) return null;
   const fx = yes ? offer.yes : offer.no;
   if (yes) Finance.post(fin, -offer.cost, 'events', EVENT_LABEL[offer.kind] || 'Fan event', atMs);
-  if (fx.atmo) changeAtmosphere(draft, fx.atmo, { source: 'event', kind: 'events', atMs });
+  if (fx.atmo) changeAtmosphere(draft, fx.atmo, { source: 'event', kind: 'fans', atMs });
   if (fx.trust) u.ownerTrust = clamp((u.ownerTrust ?? 60) + fx.trust, 0, 100);
   if (fx.local) Finance.adjustLocalIncome(fin, fx.local);
   return fx;

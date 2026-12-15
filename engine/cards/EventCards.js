@@ -194,7 +194,7 @@ export function deliverEventSteps(context = {}) {
       const fin = s.userTeam?.finances;
       if (o.takeK) Finance.post(fin, o.takeK, 'events', `Hosting: ${edef.title}`, at);
       if (o.repairK) Finance.post(fin, -o.repairK, 'facilities', 'Field repairs after an event', at);
-      if (o.atmo) changeAtmosphere(s, o.atmo, { source: 'event', kind: 'events', atMs: at });   // r387 §122.288
+      if (o.atmo) changeAtmosphere(s, o.atmo, { source: 'event', kind: 'community', atMs: at });   // r387 §122.288
     });
   }
 }

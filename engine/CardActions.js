@@ -402,7 +402,7 @@ const ticketPromo = {
     const pr = promoOf(c), u = d.userTeam, fin = u.finances;
     startPromo(fin, { price: pr.price, fill: pr.fill, homeGames: pr.games });
     if (pr.costPerGameK) postMoney(fin, -pr.costPerGameK * pr.games, 'events', `${pr.label} promotion`, atMs);
-    changeAtmosphere(d, pr.atmo || 0, { source: 'answer', card: c, kind: 'giveaways', atMs });   // (r387 §122.288)
+    changeAtmosphere(d, pr.atmo || 0, { source: 'answer', card: c, kind: 'deals', atMs });   // (r387 §122.288)
     return [];
   },
 };

@@ -5,7 +5,7 @@
 //   node tools/harness/check-atmosphere.mjs
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
-import { changeAtmosphere, gainAt } from '../../engine/Atmosphere.js';
+import { changeAtmosphere, gainAt, kindOf } from '../../engine/Atmosphere.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? ` — ${info}` : ''}`); };
@@ -47,6 +47,17 @@ s = st(60, 'SPRING_TRAINING'); changeAtmosphere(s, 4); changeAtmosphere(s, -2); 
 s = st(85); for (let i = 0; i < 3; i++) changeAtmosphere(s, 1); check('fractions carry (85, three +1 at ½: 86, half a point over)', s.userTeam.atmosphere === 86 && near(s.userTeam._atmoCarry, 0.5));
 s = st(88); let n = 0; while (s.userTeam.atmosphere < 95 && n < 200) { changeAtmosphere(s, 3); n++; }
 check(`the top is hard: 88 to 95 takes ${n} answers of +3`, n >= 15 && n <= 25);
+
+// 4. r389 step 3: a repeat boost of the same kind within the week wears off; a loss doesn't count as a boost.
+{
+  const D = 86_400_000, s = st(40), got = [];
+  const boost = (k, t, d = 4) => { const b = s.userTeam.atmosphere + (s.userTeam._atmoCarry || 0); changeAtmosphere(s, d, { kind: k, atMs: t }); got.push(Math.round((s.userTeam.atmosphere + (s.userTeam._atmoCarry || 0) - b) * 100) / 100); };
+  boost('deals', 0); boost('deals', D); boost('deals', 2 * D); boost('deals', 3 * D); boost('fans', 3 * D); boost('deals', 11 * D);
+  check(`the same kind: in full, half, a quarter, a quarter; another kind in full; a week clear in full (${got.join(', ')})`, JSON.stringify(got) === JSON.stringify([4, 2, 1, 1, 4, 4]));
+  const t = st(50); changeAtmosphere(t, -3, { kind: 'deals', atMs: 0 }); changeAtmosphere(t, 4, { kind: 'deals', atMs: D });
+  check('a loss is no boost (the next gain of its kind counts in full)', t.userTeam.atmosphere === 51);
+  check('a message\'s kind: by who brings it (tickets: deals; the owner: the club\'s)', kindOf({ _raw: { from: 'dept:ticket_office' } }) === 'deals' && kindOf({ _from: 'owner' }) === 'club' && kindOf({ _from: 'dept:media_relations' }) === 'press');
+}
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
