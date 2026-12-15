@@ -20064,7 +20064,9 @@ So the costs are charged, but nothing stops a GM from spending into the red: an 
 
 **Checks:**
 - New check-spending (14): the price of an answer, the hold past the overdraft (message open, no money gone), a default taking the other answer, a one-answer bill paid anyway, the owner's trust and one word per stretch, the reset in the black, the message view.
-- check-hardcore: its always-yes GM now runs out of money, so only answers actually taken are checked for being paid.
+- check-hardcore and check-new-sets: their always-yes GMs now run out of money, so only answers actually taken are checked.
 - Records updated (the owner's word comes six times across the four runs).
 
 **App:** `tfo-v2-r393`.
+
+**Measured** (contender, atmosphere-first, a full season, Full GM): 78 after spring, 88 by game 20. Then the money runs out and the spending answers are held back; the cheaper answers cost the crowd, and it settles at 59–70, ending at 70 with funds at −$1.7M (was 90 and −$5.3M). Atmosphere at any price no longer works.

@@ -187,8 +187,9 @@ console.log(`\nLive (${DAYS} days, the GM saying yes)`);
       const mine = [...AROUND_NEW, ...OFF_NEW].includes(c.cardId);
       const pre = mine ? { rap: c._aroundClubId ? rapportOf(S(), c._aroundClubId) : null, elig: S().players[c._aroundPlayerId]?.injury?.eligibleAt ?? null, funds: S().userTeam.finances?.funds } : null;
       const pick = c._choices?.length ? c._choices[0].key : null;
-      resolveCard(c.instanceId, mine ? 'yes' : (Math.random() < 0.5 ? 'yes' : 'no'), { pick });
-      if (mine) effects.push({ c, pre, post: { rap: c._aroundClubId ? rapportOf(S(), c._aroundClubId) : null, elig: S().players[c._aroundPlayerId]?.injury?.eligibleAt ?? null, scouted: S().players[c._aroundPlayerId]?._scoutedAt, wear: S().userTeam.fieldWear, funds: S().userTeam.finances?.funds } });
+      const r = resolveCard(c.instanceId, mine ? 'yes' : (Math.random() < 0.5 ? 'yes' : 'no'), { pick });
+      // (r393 §122.291 a yes the funds can't cover is held back: this GM says yes to everything, and runs out)
+      if (mine && r?.blocked !== 'funds') effects.push({ c, pre, post: { rap: c._aroundClubId ? rapportOf(S(), c._aroundClubId) : null, elig: S().players[c._aroundPlayerId]?.injury?.eligibleAt ?? null, scouted: S().players[c._aroundPlayerId]?._scoutedAt, wear: S().userTeam.fieldWear, funds: S().userTeam.finances?.funds } });
     }
   };
   await liveUntil(clock.get() + DAYS * DAY, { onStep: gmActs });
