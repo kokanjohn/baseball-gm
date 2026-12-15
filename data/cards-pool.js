@@ -604,32 +604,34 @@ export const DECISIONS_POOL = [
    _revenueToken:'rev_amount',
    _followup:{on:"yes",chance:0.50,delayMin:12,delayMax:26,subtype:["A","B"]}},
   {id:'m3',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["A regional apparel brand is offering {rev_amount} for a jersey patch sponsorship this season.", "There's a jersey patch offer: {rev_amount} from a regional apparel brand for the season.", "A regional apparel company wants a patch on our jerseys this season, for {rev_amount}."], "ask": ["It's quick money for the budget.", "It's a quick boost for the budget.", "That's money in hand right away."], "stakes": ["The players don't love the commercialization, but money talks.", "The players don't love patches on the jersey, but it's real money.", "The players won't like the commercial look; the money is real."], "close": ["Do we take it?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Fans grumble about patches on the uniform, at least the first season.", "A patch is the most visible ad there is. Some fans won't like it."], "open": ["A regional apparel brand is offering {rev_amount} for a jersey patch sponsorship this season.", "There's a jersey patch offer: {rev_amount} from a regional apparel brand for the season.", "A regional apparel company wants a patch on our jerseys this season, for {rev_amount}."], "ask": ["It's quick money for the budget.", "It's a quick boost for the budget.", "That's money in hand right away."], "stakes": ["The players don't love the commercialization, but money talks.", "The players don't love patches on the jersey, but it's real money.", "The players won't like the commercial look; the money is real."], "close": ["Do we take it?", "Your call.", "Shall we?"]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Jersey patch sponsorship offer", "A patch on the jersey?", "A jersey patch deal"],
    preview:["A regional apparel brand is offering {rev_amount} for a jersey patch…", "A jersey patch offer…"],
    yesMsg:["Signed. Cash in the bank.", "Signed, and the money's in."],
    noMsg:["Passed. The brand will go to a rival.", "We passed; the brand will try a rival."], party:'apparel', partyAsk:'offer', partyMoment:{ yes:'the jersey patch deal' },  /* r298 §122.185 memory */_sponsorSlot:'jersey_patch',autoResolve:'no',type:'good',tag:'MARKETING',sender:'Sponsorship Dept.',avatar:'📣',
    yesLabel:'Take the Deal',noLabel:'Decline',
-   yesEffect:{morale:-2,atmo:3},noEffect:{atmo:-2},
+   yesEffect:{morale:-2,atmo:-1},noEffect:{},
    _revenueToken:'rev_amount'},
 
   // ── MERCHANDISE decisions ──────────────────────────────────────────────────
 
   {id:'ms_1',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["A vendor is pitching a limited-run alternate jersey with genuine commercial appeal — a strong design, real pre-order interest and a solid revenue projection.", "There's a pitch for a limited alternate jersey: a strong design, real pre-order interest, solid revenue.", "A vendor has a limited-run alternate jersey that would sell: good design, pre-orders, real revenue."], "ask": ["The catch is buried in the contract: the vendor keeps significant rights to the design, so we can't use it on our own or renegotiate without a penalty fee.", "The catch is in the contract: they keep major rights to the design, and we'd pay a penalty to use it ourselves or renegotiate.", "Read the contract, though: the vendor keeps the design rights, and a penalty applies if we use it ourselves or renegotiate."], "stakes": ["Approving gets us the revenue and the fan goodwill but gives up long-term control over a piece of the franchise identity. Declining protects that control but leaves the revenue on the table and disappoints marketing.", "Yes means revenue and goodwill, and losing control of part of our identity. No keeps control and disappoints marketing.", "We get the money and the goodwill if we sign, and give up some of our identity. Passing keeps it, and marketing won't be happy."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Ownership won't love giving a vendor rights to anything with our name on it.", "The owner has been firm about keeping control of the brand."], "open": ["A vendor is pitching a limited-run alternate jersey with genuine commercial appeal — a strong design, real pre-order interest and a solid revenue projection.", "There's a pitch for a limited alternate jersey: a strong design, real pre-order interest, solid revenue.", "A vendor has a limited-run alternate jersey that would sell: good design, pre-orders, real revenue."], "ask": ["The catch is buried in the contract: the vendor keeps significant rights to the design, so we can't use it on our own or renegotiate without a penalty fee.", "The catch is in the contract: they keep major rights to the design, and we'd pay a penalty to use it ourselves or renegotiate.", "Read the contract, though: the vendor keeps the design rights, and a penalty applies if we use it ourselves or renegotiate."], "stakes": ["Approving gets us the revenue and the fan goodwill but gives up long-term control over a piece of the franchise identity. Declining protects that control but leaves the revenue on the table and disappoints marketing.", "Yes means revenue and goodwill, and losing control of part of our identity. No keeps control and disappoints marketing.", "We get the money and the goodwill if we sign, and give up some of our identity. Passing keeps it, and marketing won't be happy."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Alternate jersey proposal — read the contract", "An alternate jersey, with a catch", "The alternate jersey deal"],
    preview:["A vendor is pitching a bold alternate jersey — but the contract has a catch…", "An alternate jersey, with a catch…"],
    yesMsg:["Deal signed. The alternates are moving fast — marketing is thrilled.", "Signed. They're selling fast, and marketing is thrilled."],
    noMsg:["Passed on the terms. Marketing is frustrated, but the design stays ours.", "We passed. Marketing is frustrated; the design is ours."],autoResolve:'no',_weight:0.9,type:'good',tag:'MARKETING',sender:'Partnerships',avatar:'👕',
    _requiresHome:true,_requiresRegular:true,_oncePerSeason:true,_minGames:10,_maxGames:100,
    yesLabel:'Approve the deal',noLabel:'Decline — protect the IP',
-   yesEffect:{atmo:4},noEffect:{atmo:-3},
+   yesEffect:{atmo:1,ownerTrust:-2},noEffect:{},
    _revenueToken:'rev_amount',_oncePerSeason:true},
 
   {id:'ms_4',
@@ -965,6 +967,7 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:-9},noEffect:{morale:-3,budget:-0.05},
    onYes:'scouting_suppress',_requeueOnNo:true,_requeueCooldown:20},
   {id:'fn2', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["A regional bank is offering {rev_amount} for naming rights on one section of the ballpark — not the whole stadium.", "There's an offer of {rev_amount} from a regional bank to name one section of the ballpark.", "A regional bank wants to put its name on a section of the ballpark, for {rev_amount}."], "ask": ["A clean deal, and the bank has no controversy.", "It's a clean deal with a bank that has no controversy.", "Clean terms, no controversy around the bank."], "stakes": ["Worth knowing: long-time season-ticket holders in that section have used the current name for years. Most won't care. Some will write letters.", "The season-ticket holders there have called it by its name for years; most won't mind, and some will write letters.", "The longtime season-ticket holders in that section know it by its current name. A few will write in."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
@@ -974,7 +977,7 @@ export const DECISIONS_POOL = [
    yesMsg:["Signed. Two season-ticket holders have already emailed. Worth it.", "Signed. A couple of season-ticket holders have written already; worth it."],
    noMsg:["The section stays as it is. The purists are pleased — {rev_amount} left on the table.", "It keeps its name, and the purists are pleased. {rev_amount} stays on the table."], party:'bank', partyAsk:'offer', partyMoment:{ yes:'the section naming deal' },  /* r298 §122.185 memory */_sponsorSlot:'section',autoResolve:'yes',_maxTier:3,type:'good',tag:'FINANCE',sender:'Partnerships',avatar:'💰',
    yesLabel:'Accept the Deal',noLabel:'Leave It Named',
-   yesEffect:{atmo:3,morale:2},noEffect:{atmo:1},
+   yesEffect:{atmo:-2},noEffect:{},
    _revenueToken:'rev_amount'},
   {id:'x1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -1069,41 +1072,44 @@ export const DECISIONS_POOL = [
    yesMsg:["The camp is set for the next free week, and registrations are already covering it: {camp_revenue} back against the {camp_cost}.", 'The camp is set for the next off week. The city is already talking about it.'],noMsg:["We're disappointed. Community goodwill takes a small hit.", 'We\'ll sit this one out.'],
    _budgetCost:'camp_cost',_revenueToken:'camp_revenue'},
   {id:'ad1', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
-   parts:{"open": ["A regional auto dealership is offering {rev_amount} for a 12-month ad on the left field fence.", "There's an offer of {rev_amount} for a year on the left field wall, from a regional auto dealer.", "A regional car dealership wants the left field fence for 12 months, at {rev_amount}."], "ask": ["Clean design, no brand controversy — the dealership has been a community fixture for decades.", "The design is clean, and the dealership is a longtime local fixture with no controversy.", "It's a clean ad from a dealership that's been part of the community for decades."], "stakes": ["Declining keeps the wall clean, but {rev_amount} walks out the door.", "Saying no keeps the wall clean and the {rev_amount} gone.", "A clean wall costs us {rev_amount}."], "close": ["Do we sign?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Fans do notice when the park starts to look like a billboard.", "Every new sign makes the place a little more commercial, and the regulars notice.", "The outfield has been clean for years; some fans like it that way."], "open": ["A regional auto dealership is offering {rev_amount} for a 12-month ad on the left field fence.", "There's an offer of {rev_amount} for a year on the left field wall, from a regional auto dealer.", "A regional car dealership wants the left field fence for 12 months, at {rev_amount}."], "ask": ["Clean design, no brand controversy — the dealership has been a community fixture for decades.", "The design is clean, and the dealership is a longtime local fixture with no controversy.", "It's a clean ad from a dealership that's been part of the community for decades."], "stakes": ["Declining keeps the wall clean, but {rev_amount} walks out the door.", "Saying no keeps the wall clean and the {rev_amount} gone.", "A clean wall costs us {rev_amount}."], "close": ["Do we sign?", "Your call.", "Shall we?"]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Outfield wall ad deal — regional auto dealership", "An ad on the left field wall", "A dealership wants the wall"],
    preview:["A regional auto dealership is offering {rev_amount} for the left field wall…", "An offer for the left field wall…"],
    yesMsg:["Signed. The left field wall is live.", "Signed; the wall is up."],
    noMsg:["Passed. The wall stays unsponsored — {rev_amount} left on the table.", "The wall stays clean, and {rev_amount} stays on the table."],_sponsorSlot:'outfield_wall',autoResolve:'yes',_maxTier:3,type:'good',tag:'SPONSORSHIP',sender:'Marketing Dept.',avatar:'🤝',
    yesLabel:'Sign the Contract',noLabel:'Keep It Clean',
-   yesEffect:{atmo:2},noEffect:{atmo:-1},
+   yesEffect:{atmo:-1},noEffect:{},
    _revenueToken:'rev_amount'},
   {id:'ad2', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
-   parts:{"open": ["A national beverage brand is offering {rev_amount} for a full-season scoreboard sponsorship.", "There's a scoreboard offer from a national beverage brand: {rev_amount} for the season.", "A national drinks brand wants the scoreboard for the full season, at {rev_amount}."], "ask": ["High visibility, family-friendly branding, strong money.", "It's visible, family-friendly and well paid.", "Good visibility, family branding, real money."], "stakes": ["The caveat: it's a full-season lock-in, so if the brand gets bad press mid-season, we ride it out — we can't pull it down without a penalty.", "The catch is the lock-in: if the brand gets bad press, we're stuck with it unless we pay a penalty.", "It's locked for the season, though; bad press for them means we ride it out or pay to pull it."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["A brand on the scoreboard all season makes the park feel a bit more like a commercial.", "Fans see that board every pitch. Some won't love a logo on it.", "It's a lot of branding in the one place everyone looks."], "open": ["A national beverage brand is offering {rev_amount} for a full-season scoreboard sponsorship.", "There's a scoreboard offer from a national beverage brand: {rev_amount} for the season.", "A national drinks brand wants the scoreboard for the full season, at {rev_amount}."], "ask": ["High visibility, family-friendly branding, strong money.", "It's visible, family-friendly and well paid.", "Good visibility, family branding, real money."], "stakes": ["The caveat: it's a full-season lock-in, so if the brand gets bad press mid-season, we ride it out — we can't pull it down without a penalty.", "The catch is the lock-in: if the brand gets bad press, we're stuck with it unless we pay a penalty.", "It's locked for the season, though; bad press for them means we ride it out or pay to pull it."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Scoreboard sponsorship — national beverage brand", "A scoreboard sponsor", "The scoreboard, sponsored"],
    preview:["A national beverage brand is offering {rev_amount} for the scoreboard…", "A scoreboard offer…"],
    yesMsg:["Deal closed. Revenue added — let's hope the brand stays quiet.", "Closed. The money's in; let's hope the brand stays out of the news."],
    noMsg:["Passed on the lock-in. The scoreboard stays clean — {rev_amount} left on the table.", "No lock-in. The board stays clean, and {rev_amount} stays on the table."], party:'beverage', partyAsk:'offer', partyMoment:{ yes:'the scoreboard deal' },  /* r298 §122.185 memory */_sponsorSlot:'scoreboard',autoResolve:'yes',type:'good',tag:'SPONSORSHIP',sender:'Marketing Dept.',avatar:'🤝',
    yesLabel:'Accept',noLabel:'Stay Unsponsored',
-   yesEffect:{atmo:3},noEffect:{atmo:-1},
+   yesEffect:{atmo:-1},noEffect:{},
    _revenueToken:'rev_amount',
    _followup:{on:"yes",chance:0.60,delayMin:15,delayMax:34}},
   {id:'ad3', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
-   parts:{"open": ["A local restaurant chain is offering {rev_amount} for dugout railing and concession menu placement.", "A local restaurant chain wants the dugout railing and a spot on the concession menus, for {rev_amount}.", "There's an offer of {rev_amount} from a local restaurant chain for the dugout railing and menu placement."], "ask": ["They're a community staple, and the partnership will land well with fans.", "They're well loved locally, and fans will like it.", "Fans like them; it's a local favorite."], "stakes": ["One wrinkle: the menu placement cuts into our current food vendor's exclusivity. Passing keeps that relationship clean.", "The menu part cuts into our food vendor's exclusivity, though; a pass keeps that relationship clean.", "But putting them on the menus breaks our food vendor's exclusivity. Passing keeps the vendor happy."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Fans already eat there, so this one shouldn't bother anyone in the stands.", "It's a local name people like, which is about as painless as ads get."], "open": ["A local restaurant chain is offering {rev_amount} for dugout railing and concession menu placement.", "A local restaurant chain wants the dugout railing and a spot on the concession menus, for {rev_amount}.", "There's an offer of {rev_amount} from a local restaurant chain for the dugout railing and menu placement."], "ask": ["They're a community staple, and the partnership will land well with fans.", "They're well loved locally, and fans will like it.", "Fans like them; it's a local favorite."], "stakes": ["One wrinkle: the menu placement cuts into our current food vendor's exclusivity. Passing keeps that relationship clean.", "The menu part cuts into our food vendor's exclusivity, though; a pass keeps that relationship clean.", "But putting them on the menus breaks our food vendor's exclusivity. Passing keeps the vendor happy."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Dugout branding — local restaurant chain", "A restaurant chain on the dugout", "Dugout and menu placement"],
    preview:["A local restaurant chain is offering {rev_amount} for dugout placement…", "A restaurant chain wants the dugout…"],
    yesMsg:["Done. The fans love the partnership; the food vendor is annoyed.", "Signed. Fans love it, and the vendor is annoyed."],
    noMsg:["Passed. The vendor relationship stays intact.", "We passed; the vendor stays happy."], party:'restaurants', partyAsk:'offer', partyMoment:{ yes:'the dugout deal' },  /* r298 §122.185 memory */_sponsorSlot:'dugout',autoResolve:'yes',_maxTier:3,type:'normal',tag:'SPONSORSHIP',sender:'Marketing Dept.',avatar:'🤝',
    yesLabel:'Accept the Deal',noLabel:'Protect the Vendor',
-   yesEffect:{morale:2,atmo:3},noEffect:{atmo:1},
+   yesEffect:{},noEffect:{},
    _revenueToken:'rev_amount'},
   {id:'t3',_retired:true,autoResolve:'no',autoResolveTax:{morale:-1},_maxGames:72,_requiresRegular:true,type:'urgent',tag:'TRADE',sender:'Scouting',avatar:'🔄',
    subject:'Trade offer: {acq_hitter_name} ({acq_hitter_pos}) for a bench hitter',
@@ -1551,45 +1557,49 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:2,atmo:4,gate:{price:-0.15,fill:0.10,homeGames:10}},noEffect:{atmo:-2,ownerTrust:-2},
    yesMsg:"Prices are lowered for the next ten home games. The crowds will tell us if it works.",noMsg:"Prices held. I accept it — for now."},
   {id:'fr4', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["A regional craft brewery is offering {rev_amount} for exclusive pouring rights for the rest of the season.", "There's an offer of {rev_amount} from a regional craft brewery for exclusive pouring rights through the season.", "A regional craft brewery wants our taps to itself for the rest of the season, for {rev_amount}."], "ask": ["Fans like craft beer, and there's no brand controversy.", "Fans like it, and there's no controversy.", "Craft beer goes over well, and the brand is clean."], "stakes": ["The catch: exclusivity means the two lager vendors we carry now lose their taps, and they have relationships with other local clubs. It could get awkward.", "The two lager vendors we carry would lose their taps, though, and they know people at other local clubs. Awkward.", "Exclusive means our two lager vendors lose their taps, and they're connected around town."], "close": ["Do we sign?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The beer is good, and that part fans will enjoy.", "This is one deal the stands will actually like."], "open": ["A regional craft brewery is offering {rev_amount} for exclusive pouring rights for the rest of the season.", "There's an offer of {rev_amount} from a regional craft brewery for exclusive pouring rights through the season.", "A regional craft brewery wants our taps to itself for the rest of the season, for {rev_amount}."], "ask": ["Fans like craft beer, and there's no brand controversy.", "Fans like it, and there's no controversy.", "Craft beer goes over well, and the brand is clean."], "stakes": ["The catch: exclusivity means the two lager vendors we carry now lose their taps, and they have relationships with other local clubs. It could get awkward.", "The two lager vendors we carry would lose their taps, though, and they know people at other local clubs. Awkward.", "Exclusive means our two lager vendors lose their taps, and they're connected around town."], "close": ["Do we sign?", "Your call.", "Shall we?"]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Pouring rights — a regional craft brewery", "Exclusive taps for a brewery?", "A pouring-rights offer"],
    preview:["A regional craft brewery is offering {rev_amount} for exclusive pouring rights…", "Exclusive pouring rights…"],
    yesMsg:["The brewery deal is live. The lager vendors aren't happy — {rev_amount} says that's okay.", "Live. The lager vendors are unhappy, and {rev_amount} makes up for it."],
    noMsg:["Passed on exclusivity. The vendor mix stays — {rev_amount} gone.", "No exclusivity; the mix stays, and {rev_amount} goes."], party:'brewery', partyAsk:'offer', partyMoment:{ yes:'the pouring deal' },  /* r298 §122.185 memory */_sponsorSlot:'pouring',autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'💵',
    yesLabel:'Sign the Deal',noLabel:'Keep the Mix',
-   yesEffect:{morale:2,atmo:3},noEffect:{atmo:1},
+   yesEffect:{atmo:1},noEffect:{},
    _revenueToken:'rev_amount',
    _followup:{on:"yes",chance:0.35,delayMin:10,delayMax:24}},
   {id:'ad4', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
-   parts:{"open": ["A national athletic wear brand is offering {rev_amount} for a logo on our batting helmets for the rest of the season.", "There's an offer of {rev_amount} to put a national athletic brand's logo on our batting helmets this season.", "A national athletic wear company wants its logo on our helmets for the rest of the season, at {rev_amount}."], "ask": ["Strong brand alignment, no controversy, and finance loves it.", "It fits our brand, there's no controversy, and finance is keen.", "Good fit, no controversy, and finance likes it a lot."], "stakes": ["One flag: helmets are personal, and a couple of veterans have pushed back on equipment branding before. Passing keeps the clubhouse happy, but {rev_amount} walks.", "Helmets are personal, though, and some veterans have objected to branded gear before. Passing keeps the room happy and loses {rev_amount}.", "The players feel strongly about their helmets, and a couple of veterans have pushed back before. A pass keeps them happy and costs {rev_amount}."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Fans tend to notice logos on the uniforms more than anything on the walls.", "It's another bit of the club that looks for sale, and some fans will say so."], "open": ["A national athletic wear brand is offering {rev_amount} for a logo on our batting helmets for the rest of the season.", "There's an offer of {rev_amount} to put a national athletic brand's logo on our batting helmets this season.", "A national athletic wear company wants its logo on our helmets for the rest of the season, at {rev_amount}."], "ask": ["Strong brand alignment, no controversy, and finance loves it.", "It fits our brand, there's no controversy, and finance is keen.", "Good fit, no controversy, and finance likes it a lot."], "stakes": ["One flag: helmets are personal, and a couple of veterans have pushed back on equipment branding before. Passing keeps the clubhouse happy, but {rev_amount} walks.", "Helmets are personal, though, and some veterans have objected to branded gear before. Passing keeps the room happy and loses {rev_amount}.", "The players feel strongly about their helmets, and a couple of veterans have pushed back before. A pass keeps them happy and costs {rev_amount}."], "close": ["Do we accept?", "Your call.", "Shall we?"]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A helmet logo deal — national athletic wear brand", "A logo on the helmets?", "Helmet branding"],
    preview:["A national athletic wear brand is offering {rev_amount} for a helmet logo…", "A helmet logo offer…"],
    yesMsg:["Helmet deal closed. {manager_name} will smooth it over with the veterans.", "Closed. {manager_name} will talk to the veterans."],
    noMsg:["Passed. The players appreciated it — the equipment stays theirs.", "We passed, and the players appreciated it."],_sponsorSlot:'helmet',autoResolve:'no',type:'good',tag:'SPONSORSHIP',sender:'Marketing Dept.',avatar:'🤝',
    yesLabel:'Accept the Deal',noLabel:'Keep Helmets Clean',
-   yesEffect:{morale:-1,atmo:3},noEffect:{morale:2},
+   yesEffect:{morale:-1,atmo:-1},noEffect:{morale:1},
    _revenueToken:'rev_amount'},
   {id:'ad5', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:marketing",
-   parts:{"open": ["A tech company is offering {rev_amount} for scoreboard sponsorship.", "There's a scoreboard offer of {rev_amount} from a tech company.", "A tech company wants the scoreboard, for {rev_amount}."], "ask": ["The money is strong, but the brand has been in the news for controversial reasons lately.", "It's good money from a brand that's been in the news for the wrong reasons.", "Strong money, and a brand with recent controversy."], "stakes": ["Finance says take it; PR says think carefully.", "Finance wants it; PR is wary.", "Finance is for it, and PR has doubts."], "close": ["Your call.", "Do we accept?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["A divisive brand on the board will draw boos from part of the crowd.", "Some of our fans have strong feelings about that company, and they'll be looking at it all season."], "open": ["A tech company is offering {rev_amount} for scoreboard sponsorship.", "There's a scoreboard offer of {rev_amount} from a tech company.", "A tech company wants the scoreboard, for {rev_amount}."], "ask": ["The money is strong, but the brand has been in the news for controversial reasons lately.", "It's good money from a brand that's been in the news for the wrong reasons.", "Strong money, and a brand with recent controversy."], "stakes": ["Finance says take it; PR says think carefully.", "Finance wants it; PR is wary.", "Finance is for it, and PR has doubts."], "close": ["Your call.", "Do we accept?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Scoreboard sponsorship — a polarizing tech company", "A controversial sponsor", "A tech company's offer"],
    preview:["A tech company is offering strong money — but the brand is divisive…", "A divisive sponsor's offer…"],
    yesMsg:["Deal closed. Expect a mixed fan reaction.", "Closed. The fans will be mixed."],
    noMsg:["Declined. PR appreciates the call.", "Declined; PR is grateful."],_sponsorSlot:'scoreboard',autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'SPONSORSHIP',sender:'Marketing Dept.',avatar:'🤝',
    yesLabel:'Accept Anyway',noLabel:'Decline',
-   yesEffect:{morale:-3},noEffect:{atmo:-3},
+   yesEffect:{morale:-3,atmo:-2},noEffect:{},
    _revenueToken:'rev_amount'},
 
   // sp_renew: Existing sponsor renewal negotiation — end of season pressure
   {id:'sp_renew', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["Our presenting sponsor has come back ahead of the renewal window.", "The presenting sponsor is back at the table early, before the renewal window.", "Our presenting sponsor wants to talk renewal early."], "ask": ["They want a reduced rate and more in-stadium visibility in exchange for another season. A reduced rate trims what they pay us every payday.", "For another season they want a lower rate and more visibility in the park. The lower rate means less every payday.", "They'll renew for a lower rate and more in-park visibility, which trims our take every payday."], "stakes": ["Holding firm keeps the full rate — but they've made it clear they'll walk.", "Holding firm keeps the rate, and they've said they'll walk.", "If we hold firm, we keep the rate, and they say they're gone."], "close": ["Your call.", "How would you like to handle it?", "Let us know."]},
@@ -1601,11 +1611,12 @@ export const DECISIONS_POOL = [
    sender:'Partnerships',avatar:'🤝',_requiresRegular:true,_oncePerSeason:true,
    _minGames:85,
    yesLabel:'Offer better terms — lock them in',noLabel:'Hold firm on current rate',
-   yesEffect:{atmo:3,local:-0.03},noEffect:{atmo:-4,local:-0.08},
+   yesEffect:{local:-0.03},noEffect:{local:-0.08},
    autoResolveTax:{atmo:-2}},
 
   // sp_complaint: Existing sponsor unhappy with visibility during losing stretch
   {id:'sp_complaint', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["Our scoreboard sponsor has raised concerns. Attendance has softened, and their exposure is below the impressions in the contract.", "The scoreboard sponsor says attendance is down and they aren't getting the impressions the contract promises.", "Complaints from our scoreboard sponsor: softer crowds, fewer impressions than the contract says."], "ask": ["They're threatening to trigger the underperformance clause unless we respond. We can offer comp tickets and an upgraded activation, or let legal handle the clause dispute.", "Unless we respond, they'll invoke the underperformance clause. Comp tickets and a better activation, or we let legal fight the clause.", "They'll use the underperformance clause unless we act: comps and an upgraded activation, or legal."], "stakes": ["A dispute won't help the relationship.", "Legal could win the point and lose the sponsor's goodwill.", "Fighting it may cost more than it saves."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -1617,11 +1628,12 @@ export const DECISIONS_POOL = [
    sender:'Partnerships',avatar:'📣',_requiresRegular:true,_oncePerSeason:true,
    _minGames:30,_maxGames:100,
    yesLabel:'Offer comps and upgrade their activation',noLabel:'Let legal handle the clause',
-   yesEffect:{atmo:3,budget:-0.05},noEffect:{atmo:-5,local:-0.03},
+   yesEffect:{budget:-0.05},noEffect:{local:-0.03,ownerTrust:-1},
    autoResolveTax:{atmo:-3}},
 
   // sp_slot_conflict: Two sponsors want same in-game activation slot
   {id:'sp_slot_conflict',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["That's on us: we promised two sponsors the same seventh-inning activation for the same stretch of home games, and now both brands know about each other.", "Our mistake: two sponsors were sold the same seventh-inning slot for the same home games, and they've found out.", "We double-booked the seventh-inning activation for the same run of home games. Both sponsors know."], "ask": ["We can move one to a lesser slot with a credit, or try to split the activation.", "One can move to a lesser slot with a credit, or we split the activation between them.", "Either one moves to a smaller slot with a credit, or they share it."], "stakes": ["A split risks both being unhappy.", "Splitting it may leave both unhappy.", "A split could annoy them both."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -1633,7 +1645,7 @@ export const DECISIONS_POOL = [
    sender:'Partnerships',avatar:'📣',_requiresRegular:true,_oncePerSeason:true,
    _minGames:10,_maxGames:90,
    yesLabel:'Move one to lesser slot with credit',noLabel:'Split the activation',
-   yesEffect:{budget:-0.03,atmo:1},noEffect:{atmo:-3},
+   yesEffect:{budget:-0.03},noEffect:{ownerTrust:-1},
    autoResolveTax:{atmo:-2}},
 
   // sth_upgrade: Long-tenured STH requesting section relocation
@@ -1688,6 +1700,7 @@ export const DECISIONS_POOL = [
   ...COACHING_CONTRACT_POOL.filter(c => c._requiresRegular || c._minGames),
 
   {id:'fr5', _offDayToo:true,
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["A local real estate developer is offering {rev_amount} for naming rights on your suite for the season.", "There's an offer of {rev_amount} from a local developer to name your suite this season.", "A local real estate developer wants to put its name on your suite, for {rev_amount}."], "ask": ["Fans never see it — it's purely internal; the developer gets to mention it in pitches to clients.", "The fans never see it; the developer just uses it with clients.", "It's internal only; the developer wants it for client pitches."], "stakes": ["A low-friction deal, but you'll have their reps in the building on game nights.", "Easy money, though their reps will be around on game nights.", "No real downside, except their reps in the building on game nights."], "close": ["Interested?", "Your call.", "Shall we?"]},
@@ -1697,7 +1710,7 @@ export const DECISIONS_POOL = [
    yesMsg:["Done. Expect developer clients on Fridays now.", "Signed. Developer clients on Fridays, then."],
    noMsg:["The suite stays private. {rev_amount} left on the table.", "Your suite stays yours; {rev_amount} stays on the table."],_sponsorSlot:'gm_suite',autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Partnerships',avatar:'💵',
    yesLabel:'Take the Money',noLabel:'Keep It Private',
-   yesEffect:{morale:2},noEffect:{atmo:1},
+   yesEffect:{},noEffect:{},
    _revenueToken:'rev_amount'},
   {id:'r6',_retired:true,   // §122.56 r181 retired: a random player; the wear-based rest messages and roster advice do this for real
    autoResolve:'no',_requiresRegular:true,autoResolveTax:{morale:-1},type:'normal',tag:'ROSTER',sender:"{manager_name} (Manager)",avatar:'📋',
@@ -2336,10 +2349,11 @@ export const DECISIONS_POOL = [
 
   // §122.57 r182 moved from the half-hour pool: a decision between games, only with a patch sponsor this season.
   {id:'jersey_patch_wear',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["Our jersey patch sponsor flagged a visible fray on one of the jerseys — their logo is showing wear, and they're concerned about how it looks on camera.", "The jersey patch sponsor noticed their logo fraying on a jersey and is worried about how it looks on camera.", "A frayed patch: the jersey sponsor's logo is showing wear, and they don't like how it looks on TV."], "ask": ["They're requesting a replacement be sourced before the next home game appearance. Equipment can handle it with enough lead time.", "They want a replacement before the next home game; equipment can do it with a little notice.", "They'd like it replaced before the next home game, which equipment can manage with lead time."], "stakes": ["Accommodating keeps the relationship clean. Pushing back risks a formal complaint from the sponsor.", "Doing it keeps them happy; pushing back risks a formal complaint.", "Yes keeps the relationship clean; no could bring a formal complaint."], "close": ["Your call.", "Do we replace it?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Fans won't notice either way. The sponsor will, and so will ownership.", "This one is about keeping the sponsor happy, not the crowd."], "open": ["Our jersey patch sponsor flagged a visible fray on one of the jerseys — their logo is showing wear, and they're concerned about how it looks on camera.", "The jersey patch sponsor noticed their logo fraying on a jersey and is worried about how it looks on camera.", "A frayed patch: the jersey sponsor's logo is showing wear, and they don't like how it looks on TV."], "ask": ["They're requesting a replacement be sourced before the next home game appearance. Equipment can handle it with enough lead time.", "They want a replacement before the next home game; equipment can do it with a little notice.", "They'd like it replaced before the next home game, which equipment can manage with lead time."], "stakes": ["Accommodating keeps the relationship clean. Pushing back risks a formal complaint from the sponsor.", "Doing it keeps them happy; pushing back risks a formal complaint.", "Yes keeps the relationship clean; no could bring a formal complaint."], "close": ["Your call.", "Do we replace it?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Jersey patch sponsor — logo damage flagged", "A frayed patch", "The jersey sponsor's logo"],
    preview:["The sponsor noticed a frayed jersey patch and wants it replaced before the next home game…", "A frayed jersey patch…"],
    yesMsg:["Replacement jersey sourced. Sponsor satisfied.", "Replaced; the sponsor is satisfied."],
@@ -2347,7 +2361,7 @@ export const DECISIONS_POOL = [
    autoResolve:'no',_ttl:2,
    type:'normal',tag:'SPONSORSHIP',sender:'Partnerships',avatar:'👕',
    yesLabel:'Get It Replaced',noLabel:'Hold Off',
-   yesEffect:{atmo:1},noEffect:{atmo:-2},
+   yesEffect:{},noEffect:{ownerTrust:-1},
    _expireMsg:'No answer in time — we held off. The sponsor filed a note with Partnerships.'},
 ];
 
@@ -2846,10 +2860,11 @@ export const PREGAME_POOL = [
 
   // pg_sponsor_unhappy: Sponsor rep in building unhappy with recent coverage
   {id:'pg_sponsor_unhappy',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["Our presenting sponsor's regional rep is here for today's game and has asked for a brief meeting before first pitch.", "The presenting sponsor's regional rep is in the building and wants a few minutes before first pitch.", "Our presenting sponsor's rep arrived early and wants a short meeting before the game."], "ask": ["The rep has been raising concerns about recent media coverage of the team and wants reassurance before the renewal window opens.", "They've had concerns about the recent coverage of the team and want reassurance before the renewal window.", "Recent coverage has them worried, and they'd like reassurance before renewal talks."], "stakes": ["Sending someone down costs time but keeps the relationship warm.", "A meeting takes time, and it keeps the relationship warm.", "It's time we don't really have, and it keeps them close."], "close": ["Shall we send someone down?", "Your call.", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The renewal is ownership's money; a cold shoulder now gets back to the owner.", "Fans won't see this either way. The owner will hear about it."], "open": ["Our presenting sponsor's regional rep is here for today's game and has asked for a brief meeting before first pitch.", "The presenting sponsor's regional rep is in the building and wants a few minutes before first pitch.", "Our presenting sponsor's rep arrived early and wants a short meeting before the game."], "ask": ["The rep has been raising concerns about recent media coverage of the team and wants reassurance before the renewal window opens.", "They've had concerns about the recent coverage of the team and want reassurance before the renewal window.", "Recent coverage has them worried, and they'd like reassurance before renewal talks."], "stakes": ["Sending someone down costs time but keeps the relationship warm.", "A meeting takes time, and it keeps the relationship warm.", "It's time we don't really have, and it keeps them close."], "close": ["Shall we send someone down?", "Your call.", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Our presenting sponsor's rep wants five minutes", "The sponsor's rep is here", "A word with our presenting sponsor"],
    preview:["The sponsor's rep arrived early and wants a word before first pitch…", "Our presenting sponsor's rep wants a meeting…"],
    yesMsg:["Quick meeting done. The rep left satisfied — the renewal is off to a good start.", "Met. The rep left happy, and the renewal is off to a good start."],
@@ -2857,7 +2872,7 @@ export const PREGAME_POOL = [
    _isPreGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'SPONSORSHIP',sender:'Partnerships',avatar:'🤝',
    yesLabel:'Send someone down to meet them',noLabel:'Apologize — no time today',
-   yesEffect:{atmo:3},noEffect:{atmo:-2},
+   yesEffect:{},noEffect:{ownerTrust:-1},
    autoResolveTax:{atmo:-1}},
 
   // pg_sth_complaint: STH group at guest services before gates open
@@ -2958,10 +2973,11 @@ export const PREGAME30_POOL = [
    _expireMsg:'No answer in time — the board ran glitched until tech fixed it between innings.'},
 
   {id:'pg30_sponsor_field',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["Today's presenting sponsor wants their brand rep on the field for pregame ceremonies.", "The presenting sponsor wants their rep on the field for the pregame ceremonies.", "Our presenting sponsor is asking to put their rep on the field before the game."], "ask": ["The grounds crew says it violates the field access window before first pitch, but the sponsor paid for \"full field access\" in the contract.", "The grounds crew says it breaks the field access window; the sponsor's contract says \"full field access.\"", "It's outside the grounds crew's field access window, and the contract promises \"full field access.\""], "stakes": ["We allow it and rush the crew, or hold the line on field protocol.", "Either the crew rushes, or we hold to field protocol.", "We can push the crew, or keep to protocol."], "close": ["Your call.", "Which way?", "Let us know quickly."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The fans won't care who's on the field. The sponsor and ownership will.", "This is about a paying partner, not the crowd."], "open": ["Today's presenting sponsor wants their brand rep on the field for pregame ceremonies.", "The presenting sponsor wants their rep on the field for the pregame ceremonies.", "Our presenting sponsor is asking to put their rep on the field before the game."], "ask": ["The grounds crew says it violates the field access window before first pitch, but the sponsor paid for \"full field access\" in the contract.", "The grounds crew says it breaks the field access window; the sponsor's contract says \"full field access.\"", "It's outside the grounds crew's field access window, and the contract promises \"full field access.\""], "stakes": ["We allow it and rush the crew, or hold the line on field protocol.", "Either the crew rushes, or we hold to field protocol.", "We can push the crew, or keep to protocol."], "close": ["Your call.", "Which way?", "Let us know quickly."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["The presenting sponsor wants pregame field access", "A sponsor on the field?", "Field access for the sponsor"],
    preview:["The presenting sponsor wants their activation on the field — the grounds crew says no…", "The sponsor wants to be on the field…"],
    yesMsg:["Sponsor on the field. The grounds crew rushed but got it done.", "The sponsor had the field; the crew rushed and made it."],
@@ -2969,10 +2985,11 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,_noWeatherHold:true,_requiresSponsor:'presenting',autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'urgent',tag:'SPONSORSHIP',sender:'Partnerships',avatar:'📣',
    yesLabel:'Allow It — Accommodate Sponsor',noLabel:'Hold the Line on Protocol',
-   yesEffect:{atmo:1},noEffect:{atmo:-3},
+   yesEffect:{},noEffect:{ownerTrust:-1},
    _expireMsg:'Missed the window — sponsor rep turned away. Formal complaint filed.'},
 
   {id:'pg30_scoreboard_ad',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
    parts:{"open": ["Marketing approved a scoreboard ad with the wrong tagline and color for one of our sponsors.", "One of our sponsors' scoreboard ads went up with the wrong tagline and colors.", "A sponsor's ad on the board has the wrong tagline and color; Marketing signed off on the wrong version."], "ask": ["Their regional director is in the building and noticed before first pitch. We can pull the ad now, which means dead air on that board all game, or run it and deal with it tomorrow.", "Their regional director is here and caught it. Pull it, and that board is dark all game; run it, and it's tomorrow's problem.", "Their regional director spotted it. We pull it and leave that board empty all game, or run it and answer for it tomorrow."], "stakes": ["Either way, they know.", "They've already seen it.", "The director has seen it either way."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -2984,7 +3001,7 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'urgent',tag:'SPONSORSHIP',sender:'Partnerships',avatar:'📺',
    yesLabel:'Pull the Ad',noLabel:'Run It — Address Tomorrow',
-   yesEffect:{atmo:-1},noEffect:{atmo:-4},
+   yesEffect:{},noEffect:{ownerTrust:-1},
    _expireMsg:'No answer in time — the wrong branding ran all game. The director is furious.'},
 
   {id:'pg30_suite_overlap',
@@ -3199,10 +3216,11 @@ export const INGAME_POOL = [
 
 
   {id:'ig_sponsor_activation',
+   // r391 §122.289 selling ads costs a little of the park's feel (the sponsor's side: the owner)
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["The presenting sponsor's between-innings scoreboard activation is running 90 seconds over its slot, and the crowd is getting restless.", "Today's sponsor activation on the board is 90 seconds past its slot, and the crowd is restless.", "We're 90 seconds over on the presenting sponsor's scoreboard spot, and the seats are getting loud about it."], "ask": ["We can cut it short now, and the sponsor loses the tail end of the paid slot.", "We can pull it now; the sponsor misses the last part of what they paid for.", "Cutting it now costs the sponsor the end of their paid slot."], "stakes": ["Or we let it run and push back the next inning's first pitch.", "Letting it run means the next inning starts late.", "If it runs, first pitch of the next inning waits."], "close": ["Cut it or let it run?", "Your call — quickly.", "We need an answer now."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The crowd wants baseball; the sponsor paid for the full spot, and ownership will hear about a cut.", "Cutting it pleases the stands and annoys a paying partner."], "open": ["The presenting sponsor's between-innings scoreboard activation is running 90 seconds over its slot, and the crowd is getting restless.", "Today's sponsor activation on the board is 90 seconds past its slot, and the crowd is restless.", "We're 90 seconds over on the presenting sponsor's scoreboard spot, and the seats are getting loud about it."], "ask": ["We can cut it short now, and the sponsor loses the tail end of the paid slot.", "We can pull it now; the sponsor misses the last part of what they paid for.", "Cutting it now costs the sponsor the end of their paid slot."], "stakes": ["Or we let it run and push back the next inning's first pitch.", "Letting it run means the next inning starts late.", "If it runs, first pitch of the next inning waits."], "close": ["Cut it or let it run?", "Your call — quickly.", "We need an answer now."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A sponsor activation is running long", "The sponsor spot is running over", "90 seconds over on the board"],
    preview:["Today's presenting sponsor's scoreboard activation is running 90 seconds over…", "The sponsor spot on the board is running long…"],
    yesMsg:["Cut short. The crowd is back on the game; the sponsor gets a credit.", "Cut. The crowd's back in it, and the sponsor gets a credit."],
@@ -3210,7 +3228,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'SPONSORSHIP',sender:'Partnerships',avatar:'📣',
    yesLabel:'Cut the Activation',noLabel:'Let It Run',
-   yesEffect:{atmo:1},noEffect:{atmo:-2},
+   yesEffect:{atmo:1,ownerTrust:-1},noEffect:{atmo:-1},
    },
 
   {id:'ig_grounds_crew',_retired:true,_retiredWhy:"r328 §122.228 the groundskeeper's line: a drag of the infield is the crew's call, told in the next field report",

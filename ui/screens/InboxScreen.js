@@ -42,6 +42,7 @@ import { formatK } from '../../engine/CardTokens.js';
 import { FA_WATCH, PHASE, FANTASY } from '../../data/constants.js';
 import { fantasyMode } from '../../engine/MessageTiers.js';   // r371 §122.272
 import { askScoutingButton, askScouting } from '../components/AskScouting.js';   // r208 §122.86
+import { askable } from '../../engine/AskAdvice.js';   // r391 §122.289
 import { senderLabel, fromScouting, viewOf } from '../../engine/Senders.js';
 import { supportPerson } from '../../engine/SupportStaff.js';   // r336 §122.237   // r212 §122.90, r235 §122.114, r283 §122.162
 import { newGms, gmsToWelcome } from '../../engine/FirstDay.js';
@@ -546,6 +547,7 @@ function _renderReading(card, inbox, state) {
       ${_followUpHtml(card)}
       ${dealOfCard(state, card) ? `<button class="btn-revise btn-deal" data-deal-sheet="${card.instanceId}">See the Deal</button>` : ''}
       ${card.resolved || fromScouting(card, state) ? '' : askScoutingButton(state, { instanceId: card.instanceId })}
+      ${card.resolved ? '' : _askHtml(card, state)}
       <div class="mr-reply">
         <div class="mr-reply-h">
           <span>Your decision</span>
@@ -654,6 +656,20 @@ function _renderThread(card, state) {
       </div>`}
       ${d.read ? '' : _impactHtml(card)}
     </div>`;
+}
+
+/**
+ * r391 §122.289 ask before deciding: a department (free) or the owner (free on the owner's own calls, a little trust on
+ * small ones). Once asked: who, and that the answer is on its way. A close deadline: the answer may come too late.
+ */
+function _askHtml(card, state) {
+  if (card._asked) return `<div class="ask-row"><button type="button" class="btn-revise btn-deal" disabled>Asked ${_escape(card._asked.who === 'owner' ? 'the Owner' : card._asked.name)}</button></div>`;
+  const a = askable(state, card, Date.now());
+  if (!a) return '';
+  return `<div class="ask-row">
+        <button type="button" class="btn-revise btn-deal" data-ask-who="staff" data-ask-card="${card.instanceId}">Ask ${_escape(a.staff.name)}</button>
+        <button type="button" class="btn-revise btn-deal" data-ask-who="owner" data-ask-card="${card.instanceId}">Ask the Owner</button>
+      </div>${a.late ? '<div class="ask-late">The answer may come after the deadline.</div>' : ''}`;
 }
 
 /** r328 §122.228 a day report's later words (the weather as the day goes on), in the same thread, oldest first. */
@@ -1076,6 +1092,23 @@ function _attachTabListeners(state) {
       if (btn.disabled) return;
       btn.disabled = true;
       await askScouting(btn.dataset.askScouting);
+      refresh();
+    });
+  });
+
+  // r391 §122.289 ask before deciding: the question goes, the answer comes as a message
+  document.querySelectorAll('#inbox-content [data-ask-who]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      document.querySelectorAll(`#inbox-content [data-ask-card="${btn.dataset.askCard}"]`).forEach(b => { b.disabled = true; });
+      const { askAbout } = await import('../../engine/CardEngine.js');
+      const r = askAbout(btn.dataset.askCard, btn.dataset.askWho);
+      if (r) {
+        App.showToast(`Sent to ${r.name}. You'll hear back${r.late ? ', maybe after the deadline' : ''}.`, 'positive', 2500);
+        import('../PushClient.js').then(P => P.syncPushSchedule()).catch(() => {});
+        EventBus.emit('inbox:changed');
+      }
       refresh();
     });
   });

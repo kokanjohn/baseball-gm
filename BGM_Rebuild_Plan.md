@@ -19956,3 +19956,53 @@ That's the target: a strong spring ends in the 70s, a strong season reaches the 
 **Still to come (planned separately):** real costs on the 92 free boosts.
 
 **App:** `tfo-v2-r390`.
+
+---
+
+## §122.289 r391 — atmosphere step 5 (costs), part 1: asking before deciding, and the sponsor deals
+
+**The plan the user approved (Dec 15):**
+- Every atmosphere-raising answer gives something up: money (varied by the situation, so the GM can't say yes to everything), a little player morale, the owner's trust, or a chance it backfires.
+- Messages state prices but never game numbers. They describe the trade-off in words.
+- Backfire is a mix: some messages hint at the risk, some surprise, and a follow-up message always says what happened.
+- Staff quality plays no part: the departments are not people the GM hires.
+- Asking for input: Full GM and Hardcore only; free from staff; a cost when the GM asks the owner about something small.
+- Order: Ask together with the sponsor deals (this release); then park fixes, fan gestures, ticket decisions and press, one at a time; then a backfire audit planned separately. The user reviews after each step.
+
+**Asking before deciding** (`engine/AskAdvice.js`, pure; `engine/cards/AskCards.js`; `ASK`):
+- **Which decisions:** an optional decision with something at stake (money, the crowd, the owner, local income). Not a roster, trade, health or contract call, not a live message, not a notice or a choice list, not in Essentials or Fantasy, and one question per decision.
+- **Who answers:** two buttons in the message view.
+  - "Ask <department>": by the decision's kind (`kindOf`): Marketing for deals, Operations for comfort, PR for press, Fan Relations for fans, Community Relations, Finance for the club's own. Finance answers whenever the money isn't there (`canSpend`).
+  - "Ask the Owner": free when the call is the owner's own (money of `ASK.ownerMinK` $100K or more, or the owner's trust at stake). On anything smaller, asking costs `ASK.ownerSmallTrust` (−1), and the answer opens by saying so ("Honestly, you don't need me for this one").
+  - Once asked, the button reads "Asked Marketing". A deadline under `ASK.tooLateMin` (45 minutes) away warns that the answer may come after it.
+- **The answer** is a message 30–150 minutes later (`ASK.delayMin`, dice), from the department ("we") or the owner ("I"), with a push notification like any message. The read (`readOf`) uses the game's own rules:
+  - each answer's effect on the crowd, through `changeAtmosphere` on a copy: how high the park is, spring, the same kind lately;
+  - the money against the funds left (a real piece of them, or more than the owner allows);
+  - the owner's trust, the players' morale, local income.
+
+  It leans toward one answer or calls it close, in words and with no numbers, for example: "Fans won't love it. It's money we could use. We'd go with 'Sign the Contract'." It notes when fans have seen several things like it this past week, or when the park is already near the top.
+
+**The sponsor deals** (selling ads lowers atmosphere a little: the park becomes more commercial):
+- **Selling ads:**
+  - the outfield wall, the scoreboard, the helmets and the jersey patch: −1;
+  - the polarizing scoreboard sponsor: −2, with morale −3 as before;
+  - section naming rights: −2;
+  - saying no to any of them no longer costs the crowd.
+- **Deals fans like:**
+  - the dugout restaurant: neutral;
+  - the craft brewery's taps: +1;
+  - the GM suite's name: neutral;
+  - the alternate jersey: +1, but ownership doesn't like signing away design rights (owner's trust −2).
+- **Keeping a sponsor happy is the owner's concern, not the crowd's:** a frayed patch, the sponsor on the field, the unhappy rep, the wrong scoreboard ad, the renewal terms, the complaint, the double-booked slot. Passing costs the owner's trust (−1) or local income, not atmosphere, and helping is no longer a crowd boost.
+  - Cutting a long in-game sponsor spot pleases the crowd (+1) and annoys ownership (−1).
+- **The grand-slam sponsor (live):** money, and −1 for an ad right on the moment. Left unanswered, ownership notices the money missed (trust −1).
+- Each says what it costs in words, in a new part (`{@feel}`, two or three versions), for example "Fans do notice when the park starts to look like a billboard."
+
+**Measured:** the atmosphere-first spring is unchanged (68 → 77; it now passes on ad deals), and that player ends spring with less money (3,050 against 3,365).
+
+**Checks:**
+- New check-ask-advice (27): who answers what; none in Essentials, Fantasy, live, roster or notices; a close deadline's warning; the read (the same kind lately, a park near the top); the answers (timing, free from staff, the owner's small-question cost and wording, once only, no numbers, no stat names, no gendered words, a GM reason each); the sponsor deals' new effects and their words.
+- New screen test test-ask-ui: the two buttons side by side, asking, "Asked Marketing", the answer on its way, none in Essentials.
+- Records updated.
+
+**App:** `tfo-v2-r391`.

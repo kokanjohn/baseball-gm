@@ -150,14 +150,15 @@ export const LIVE_POOL = Object.freeze([
     parts: {
       open: ['A grand slam from {lv_player} in the {lv_inning}!', '{lv_player} just cleared the bases in the {lv_inning}.', 'Grand slam, {lv_player}. The place is shaking.'],
       ask: ['A sponsor wants to announce a giveaway at the next home game right now, on the video board, and pay us for the spot.', 'One of our partners wants the moment: a giveaway at the next home game, announced now, and they pay.', 'A partner is on the phone offering to sponsor a giveaway at the next home game, if we announce it now.'],
+      feel: ['It\'s good money, but an ad right on top of the moment takes a little of the shine off it.', 'Fans would rather just enjoy this one; the owner would rather have the money.'],
       close: ['Take it?', 'Yes or no?', 'Now or never.'],
     },
     subject: ['A grand slam, and an offer', 'Grand slam: a sponsor wants in', 'Sell the moment?'],
     preview: ['A grand slam from {lv_player}…', 'A sponsor wants the moment…'],
-    body: '{@open} {@ask} {@close}',
+    body: '{@open} {@ask} {@feel} {@close}',
     yesLabel: ['Take the Deal', 'Announce It', 'Yes'], noLabel: ['Let the Moment Be', 'No', 'Pass'],
     yesMsg: ['Announced, and paid for.', 'The giveaway is set for the next home game.'], noMsg: ['No ad on the moment.', 'We let it be.'],
-    yesEffect: { budget: 0.004, atmo: 1 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 },
+    yesEffect: { budget: 0.004, atmo: -1 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { ownerTrust: -1 },   // (r391 §122.289 an ad on the moment: money, and a little of the moment's feel; missed, the owner notices the money)
   },
 
   { id: 'lv_tie_beer', _live: 'tieBeer', _gmReason: 'money', _tier: 'optional', from: 'dept:concessions', sender: 'Concessions', tag: 'OPERATIONS', avatar: '🍺', type: 'urgent',

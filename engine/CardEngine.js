@@ -73,3 +73,4 @@ export {
   directorTips, HANDLED_CARD_ACTIONS,
 } from './cards/ScoutingTips.js';
 export { tellNewSeasonCrowd } from './cards/CrowdNotes.js';   // r390 §122.288 a new season's crowd
+export { askAbout } from './cards/AskCards.js';   // r391 §122.289 asking before deciding

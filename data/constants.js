@@ -2758,3 +2758,28 @@ export const ATMO_KINDS = Object.freeze({
   }),
   other: 'club',   // (the owner, the manager, the players, the staff, the rest: the clubhouse's own)
 });
+
+/**
+ * r391 §122.289 asking before deciding (engine/AskAdvice.js, engine/cards/AskCards.js; Full GM and Hardcore): who
+ * answers a decision's question, by its kind (Atmosphere.kindOf); how long the answer takes (minutes); when a deadline is
+ * too close to wait (the button warns); what makes a question the owner's own (money this size or more, or the owner's
+ * trust at stake), and the trust it costs to ask the owner anything smaller; the money that counts as one point of a
+ * read (and twice that when funds are short).
+ */
+export const ASK = Object.freeze({
+  advisors: Object.freeze({
+    deals:     Object.freeze({ from: 'dept:marketing',      name: 'Marketing' }),
+    comfort:   Object.freeze({ from: 'dept:ops',            name: 'Operations' }),
+    press:     Object.freeze({ from: 'dept:media_relations', name: 'PR' }),
+    fans:      Object.freeze({ from: 'dept:fan_relations',  name: 'Fan Relations' }),
+    community: Object.freeze({ from: 'dept:community',      name: 'Community Relations' }),
+    club:      Object.freeze({ from: 'dept:finance',        name: 'Finance' }),
+  }),
+  financeWhenShort: true,
+  delayMin: Object.freeze([30, 150]),
+  tooLateMin: 45,
+  ownerMinK: 100,
+  ownerSmallTrust: -1,
+  kPerPoint: 40,
+  tightShare: 0.15,   // (a cost above this share of the funds left reads as a real piece of them)
+});
