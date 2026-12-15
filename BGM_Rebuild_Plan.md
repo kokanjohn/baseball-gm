@@ -20070,3 +20070,21 @@ So the costs are charged, but nothing stops a GM from spending into the red: an 
 **App:** `tfo-v2-r393`.
 
 **Measured** (contender, atmosphere-first, a full season, Full GM): 78 after spring, 88 by game 20. Then the money runs out and the spending answers are held back; the cheaper answers cost the crowd, and it settles at 59–70, ending at 70 with funds at −$1.7M (was 90 and −$5.3M). Atmosphere at any price no longer works.
+
+---
+
+## §122.292 r394 — fan and community gestures
+
+The third group of the atmosphere plan (§122.288): the gestures toward the fans, the season-ticket holders and the city. Each one that lifts the crowd now costs something (money, the players' evenings or mood, or a little of the owner's patience), and a few that were free gains became smaller or plain.
+
+- **Priced:** `mem_favor_community` (comps and staff, `{misc_cost_xs}`, said in its feel line); `fr2` (the video crew, `misc_cost_xs`). `lv_milestone_ball` says its price in the ask.
+- **Costs the clubhouse:** `fr1` (a player's evening, morale −1; "the players and the fans" → "the fans"); `wt_clinic` (morale −1).
+- **Smaller or gone:** `mem_favor_city` and `city_first_pitch` no longer lift the crowd (the first pitch earns the owner's trust instead); `pg_fan_moment` +1, no cost to pass; `mo_take_fans` +2; `sth_upgrade` +2/−1; `od_sth_town_hall` +1 with nothing for passing (its backfire comes with the press step).
+- **sth_delinquency:** working with the holders is +2 and costs a little; cutting them off brings the money in and costs the crowd −3.
+- Each gets a `{@feel}` line in versions, never numbers.
+
+**Checks:** check-ask-advice widened to the fans and community kinds (60 checked, 45 with a price say it); the cost rule counts an answer that brings in more money as the cost of the other. Records updated.
+
+**App:** `tfo-v2-r394`.
+
+**Measured** (contender, atmosphere-first, Full GM): spring 68 → 77 (r393: 78). A full season: 88 by game 20, then down to 25–33 by the end, against 70 in r393 with the same script. The answers bring in about +142 over the season (r393: +175); the rest of the season (results, nights, weather) takes about −175 either way. Held on `wip-r394` for the user's call before merging.

@@ -474,6 +474,7 @@ export const AROUND_POOL = [
   { id: 'mem_favor_community', _around: 'memory', from: 'dept:community', sender: 'Community Relations', tag: 'MARKETING', avatar: '🏘️', type: 'good',
     partyAsk: 'offer', partyMoment: { yes: 'the thank-you night' },
     parts: {
+      feel: ["The comps and the staff come to about {misc_cost_xs}.", "All in, about {misc_cost_xs} in comp tickets and staff."],
       open: [
         '{party_name_cap} reached out to say thank you, and they want to show it.',
         'A nice note from {party_name} today.',
@@ -501,11 +502,11 @@ export const AROUND_POOL = [
     },
     subject: ['A thank-you from {party_name}', '{party_name_cap} wants to give back', 'Goodwill, returned', 'An offer from {party_name}', '{party_name_cap} wants to show up'],
     preview: ['{party_name_cap} reached out to say thank you…', 'A nice note from {party_name}…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open} {@ask} {@stakes} {@feel} {@close}',
     yesLabel: ['Set it up', 'Say yes', 'Welcome them'], noLabel: ['Not right now', 'Thank them, but no', 'Pass'],
     yesMsg: ['The night is set, and the upper deck will be full.', 'Done. They were delighted.'],
     noMsg: ['We thanked them; maybe another time.', 'Not right now; they understood.'],
-    yesEffect: { atmo: 2 }, noEffect: {},
+    yesEffect: { atmo: 2 }, noEffect: {}, _budgetCost: 'misc_cost_xs',   // (r394 §122.292 the comps and staff)
     autoResolve: 'no', _ttl: 3 },
 
   // r303 §122.195 retired: a warm outlet's feature is tier_media_feature's `favor` angle (data/cards-pool.js)
@@ -568,7 +569,7 @@ export const AROUND_POOL = [
     yesLabel: ['Accept', 'Take the help', 'Say yes'], noLabel: ['Decline politely', 'We\'re fine', 'Pass'],
     yesMsg: ['Accepted, with thanks.', 'Done; the city is covering it.'],
     noMsg: ['We declined politely.', 'We said we\'re fine for now.'],
-    _revenueToken: 'favor_amt', yesEffect: { atmo: 1 }, noEffect: {},
+    _revenueToken: 'favor_amt', yesEffect: {}, noEffect: {},   /* (r394 §122.292 the fans never see a permit) */
     autoResolve: 'no', _ttl: 3 },
 
   { id: 'mem_cold_sponsor', _around: 'memory', from: 'dept:partnerships', sender: 'Partnerships', tag: 'MARKETING', avatar: '🤝', type: 'urgent',

@@ -1006,18 +1006,19 @@ export const DECISIONS_POOL = [
   {id:'fr1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:boosters",
-   parts:{"open": ["We'd like to organize a fundraising game night — a raffle and a silent auction, with a local business sponsor covering the event costs.", "We'd love to run a fundraising game night: a raffle, a silent auction, and a local sponsor paying the event costs.", "We want to put on a fundraiser game night, raffle and silent auction, with a local business covering costs."], "ask": ["We project {rev_amount} net to the franchise after expenses. It's a low lift on your end — we just need your sign-off.", "We expect {rev_amount} for the club after expenses, and all we need from you is a yes.", "After expenses, about {rev_amount} goes to the club. We only need your sign-off."], "stakes": ["It would go over well with the players and the fans, too. If it's a no, we'll be disappointed, and we'll be back next spring to ask again.", "The players and fans would enjoy it. If you say no, we'll be disappointed and ask again next spring.", "Fans and players would love it; a no would disappoint us, and we'd be back next spring."], "close": ["Can we go ahead?", "What do you say?", "Let us know!"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["It does take a few players' evenings, and not all of them will love that.", "A handful of players would have to give up a night for it."], "open": ["We'd like to organize a fundraising game night — a raffle and a silent auction, with a local business sponsor covering the event costs.", "We'd love to run a fundraising game night: a raffle, a silent auction, and a local sponsor paying the event costs.", "We want to put on a fundraiser game night, raffle and silent auction, with a local business covering costs."], "ask": ["We project {rev_amount} net to the franchise after expenses. It's a low lift on your end — we just need your sign-off.", "We expect {rev_amount} for the club after expenses, and all we need from you is a yes.", "After expenses, about {rev_amount} goes to the club. We only need your sign-off."], "stakes": ["It would go over well with the fans, too. If it's a no, we'll be disappointed, and we'll be back next spring to ask again.", "The players and fans would enjoy it. If you say no, we'll be disappointed and ask again next spring.", "Fans and players would love it; a no would disappoint us, and we'd be back next spring."], "close": ["Can we go ahead?", "What do you say?", "Let us know!"]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A fundraiser game night?", "A Booster Club fundraiser", "Game night for a good cause"],
    preview:["We'd like to run a fundraising game night, with a local sponsor covering costs…", "A fundraiser game night…"],
    yesMsg:["Thank you! It's on the calendar, and the sponsor has already pledged.", "Thank you! It's on the calendar, and the sponsor has pledged."],
    noMsg:["We're disappointed. We'll try again next season.", "Disappointed, but we'll try again next season."], party:'boosters', partyMoment:{ yes:'the fundraiser night', no:'the fundraiser night you turned down' },  /* r298 §122.185 memory */ _promise:{no:{kind:'redeal',when:'spring',redeal:'fr1'}},autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Booster Club',avatar:'💵',
    yesLabel:'Approve It',noLabel:'Decline',
-   yesEffect:{morale:2,atmo:4},noEffect:{atmo:-2},
+   yesEffect:{atmo:2,morale:-1},noEffect:{atmo:-1},
    _revenueToken:'rev_amount',},
   // r305 §122.198 the alumni pledge drive in parts; the alumni remember (party 'alumni')
   {id:'fr2',from:'party:alumni',party:'alumni',partyMoment:{ yes:'the thank-you video for the pledge drive', no:'the pledge drive you passed on' },autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Booster Club',relay:"{legend_name}",avatar:'💵',
    parts: {
+     feel: ["A proper video with a crew would run about {misc_cost_xs}.", "Doing it right means a small video crew, about {misc_cost_xs}."],
      open: [
        '{legend_name}, {legend_who}, is leading a pledge drive among former players and long-time fans from {legend_era}, aiming for {rev_amount} for the club.',
        'The alumni are raising money for the club: {legend_name}, {legend_who}, is leading a pledge drive among the players and fans from {legend_era}, with a goal of {rev_amount}.',
@@ -1039,9 +1040,9 @@ export const DECISIONS_POOL = [
    },
    subject:['{legend_name} is leading an alumni pledge drive', 'An alumni pledge drive', '{legend_name} and the alumni'],
    preview:['{legend_name} is organizing an alumni pledge drive…', 'The alumni are raising money for the club…'],
-   body:'{@open} {@ask} {@stakes} {@close}',
+   body:'{@open} {@ask} {@stakes} {@feel} {@close}',
    yesLabel:['Record the Video','Record it','Happy to'],noLabel:['Pass','Not this time','Decline'],
-   yesEffect:{morale:3,atmo:3},noEffect:{morale:-2,atmo:-2},
+   yesEffect:{atmo:2,morale:1},noEffect:{morale:-1,atmo:-1},_budgetCost:'misc_cost_xs',
    yesMsg:["The drive is launched. The community is rallying behind the rebuild.", 'The video is out, and the pledges are coming in.'],noMsg:["We told {legend_name}. Community goodwill dips.", 'We passed. {legend_name} took it graciously; the alumni less so.'],_revenueToken:'rev_amount'},
   {id:'fr3', from:'party:boosters', party:'boosters', partyMoment:{ yes:'the youth camp', no:'the youth camp you passed on' },  /* r298 §122.185 memory */autoResolve:'no',type:'normal',tag:'REVENUE',sender:'Booster Club',avatar:'💵',
    _hosting:{yes:10,no:0},
@@ -1661,7 +1662,7 @@ export const DECISIONS_POOL = [
    sender:'Fan Relations',avatar:'📣',_requiresRegular:true,_oncePerSeason:true,
    _minGames:15,
    yesLabel:'Honor the loyalty — move them',noLabel:'Hold the operational seats',
-   yesEffect:{atmo:4,morale:2},noEffect:{atmo:-2},
+   yesEffect:{atmo:2},noEffect:{atmo:-1},
    autoResolveTax:{atmo:-1}},
 
   // sth_group_conflict: Corporate group booking conflicts with STH block
@@ -1684,8 +1685,8 @@ export const DECISIONS_POOL = [
   {id:'sth_delinquency', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:fan_relations",
-   parts:{"open": ["Finance flagged that 15% of season-ticket payment plan accounts are past due — most by one missed installment.", "15% of season-ticket payment plans are past due, finance says, mostly by one installment.", "Finance found a cluster of late season-ticket payment plans: 15%, most one payment behind."], "ask": ["We recommend a grace extension with a personal call, which has historically recovered 80% of these accounts.", "We'd extend grace and call each one; that has brought back about 80% in the past.", "A grace period and a personal call usually recovers about 80%, and that's our recommendation."], "stakes": ["The hard line starts the formal cancellation process immediately.", "The hard line is to begin cancellations now.", "Or we start formal cancellations right away."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Patience recovers most of it, slowly; cancelling and reselling gets more back sooner, and the fans hear about it.", "The hard line brings in more money, faster. It also makes enemies of people who've had those seats for years."], "open": ["Finance flagged that 15% of season-ticket payment plan accounts are past due — most by one missed installment.", "15% of season-ticket payment plans are past due, finance says, mostly by one installment.", "Finance found a cluster of late season-ticket payment plans: 15%, most one payment behind."], "ask": ["We recommend a grace extension with a personal call, which has historically recovered 80% of these accounts.", "We'd extend grace and call each one; that has brought back about 80% in the past.", "A grace period and a personal call usually recovers about 80%, and that's our recommendation."], "stakes": ["The hard line starts the formal cancellation process immediately.", "The hard line is to begin cancellations now.", "Or we start formal cancellations right away."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["15% of season-ticket payment plans are past due", "Late season-ticket payments", "Past-due payment plans"],
    preview:["Finance flagged a cluster of past-due payment plans…", "15% of payment plans are late…"],
    yesMsg:["Grace extended. 80% caught up within the week.", "Grace given; 80% caught up in a week."],
@@ -1693,7 +1694,7 @@ export const DECISIONS_POOL = [
    sender:'Fan Relations',avatar:'📣',_requiresRegular:true,_oncePerSeason:true,
    _minGames:55,
    yesLabel:'Extend grace and reach out personally',noLabel:'Begin cancellation process',
-   yesEffect:{atmo:3,budget:0.03},noEffect:{atmo:-4,budget:-0.04},
+   yesEffect:{atmo:2,budget:0.02},noEffect:{atmo:-3,budget:0.03},
    autoResolveTax:{atmo:-2,budget:-0.02}},
 
   // ── Coaching staff mid-season cards (from COACHING_CONTRACT_POOL) ────────
@@ -2818,7 +2819,7 @@ export const PREGAME_POOL = [
    yesMsg:["PA mention made. A standing ovation from their section. That builds loyalty.", "Done, and their section stood and cheered. That's loyalty built."],
    noMsg:["We passed on it. The family still had a great night.", "We skipped it; the family still had a great night."],_oncePerSeason:true,_requiresHome:true,_story:'sth_milestone',autoResolve:'skip',_ttl:1,type:'good',tag:'CULTURE',sender:'Fan Relations',avatar:'🏟️',
    yesLabel:'Do the PA mention now',noLabel:'No time — skip it',
-   yesEffect:{atmo:4,morale:2},noEffect:{},
+   yesEffect:{atmo:1},noEffect:{},
    _isPreGame:true},
 
   {id:'pg_media_access',

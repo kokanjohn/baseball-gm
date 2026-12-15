@@ -63,9 +63,9 @@ export const LIVE_POOL = Object.freeze([
         { text: 'A fan is holding {lv_player}\'s {lv_which}.', when: { angle: 'round' } },
       ],
       ask: [
-        'We can send someone now and offer a signed bat and two tickets for it. Once they leave the park, it\'s gone.',
-        'A signed bat and a meet-and-greet usually gets the ball back, if we move before they head out.',
-        'We\'d like to offer a signed bat for the ball before the inning\'s over.',
+        'We can send someone now and offer a signed bat and two tickets for it (about {misc_cost_xs}). Once they leave the park, it\'s gone.',
+        'A signed bat and a meet-and-greet, about {misc_cost_xs}, usually gets the ball back, if we move before they head out.',
+        'We\'d like to offer a signed bat and tickets for the ball, about {misc_cost_xs}, before the inning\'s over.',
         { text: 'Same play as last time: a signed bat for the ball, while they\'re still in their seat.', when: { againLast: 'yes' } },
       ],
       close: ['Go get it?', 'Should we?', 'Quick yes or no?'],
