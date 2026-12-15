@@ -5,7 +5,7 @@
 //   node tools/harness/check-atmosphere.mjs
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
-import { changeAtmosphere, gainAt, kindOf } from '../../engine/Atmosphere.js';
+import { changeAtmosphere, gainAt, kindOf, newSeasonAtmosphere } from '../../engine/Atmosphere.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? ` — ${info}` : ''}`); };
@@ -57,6 +57,20 @@ check(`the top is hard: 88 to 95 takes ${n} answers of +3`, n >= 15 && n <= 25);
   const t = st(50); changeAtmosphere(t, -3, { kind: 'deals', atMs: 0 }); changeAtmosphere(t, 4, { kind: 'deals', atMs: D });
   check('a loss is no boost (the next gain of its kind counts in full)', t.userTeam.atmosphere === 51);
   check('a message\'s kind: by who brings it (tickets: deals; the owner: the club\'s)', kindOf({ _raw: { from: 'dept:ticket_office' } }) === 'deals' && kindOf({ _from: 'owner' }) === 'club' && kindOf({ _from: 'dept:media_relations' }) === 'press');
+}
+
+// 5. r390 step 4: a new season, 15% of the way back toward the club's own level (a message says so: GameEngine, CrowdNotes).
+{
+  const a = st(90); a.userTeam._atmoBoosts = { deals: [1] };
+  const r = newSeasonAtmosphere(a, 68);
+  check(`a new season: 90 toward 68 → ${r?.to}`, r?.from === 90 && r?.to === 87 && !a.userTeam._atmoBoosts.deals);
+  const b = st(20); check('…and up toward it from below (20 toward 40 → 23)', newSeasonAtmosphere(b, 40)?.to === 23);
+}
+// 6. Nothing else moves it on its own: every writer is a change asked for (an answer, an event, a night) or the new
+// season's, which comes with its note.
+{
+  const src = readFileSync(join(ROOT, 'engine/GameEngine.js'), 'utf8');
+  check('the new season\'s change comes with the Ticket Office\'s note', /crowd = newSeasonAtmosphere\(/.test(src) && /CardEngine\.tellNewSeasonCrowd\(crowd/.test(src));
 }
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);

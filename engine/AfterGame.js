@@ -358,6 +358,20 @@ export function comebackCandidate(state, context, atMs, log) {
            facts: { values: { down_by: word(down) }, amountsK: {} } };
 }
 
+/**
+ * r390 §122.288 step 4, a bad night at home: lost by AFTER.blowoutBy or more in our park. The Ticket Office offers the
+ * crowd a make-good (a ticket for another game); passing costs the park's goodwill (the user's rule: the atmosphere
+ * drops only with a message saying why).
+ */
+export function homeBlowoutCandidate(state, context, atMs, log) {
+  const L = lastGame(state, atMs);
+  if (!L || !L.g.isHome || L.g.isPlayoff || L.g.result !== 'loss' || !L.g.score || !gapOk(log.done.homeBlowout, atMs, AFTER.gapDays.homeBlowout)) return null;
+  const by = L.g.score.them - L.g.score.us;
+  if (by < AFTER.blowoutBy) return null;
+  return { id: 'ag_home_blowout', kind: 'homeBlowout', key: `homeBlowout:${L.g.gameTime}`, also: ['homeBlowout'], rank: 1.7, preset: null,
+           facts: { values: { blowout_score: `${L.g.score.them}–${L.g.score.us}`, blowout_by: word(by) }, amountsK: {} } };
+}
+
 /** Three games of a run or none. */
 export function quietBatsCandidate(state, context, atMs, log) {
   const L = lastGame(state, atMs);
@@ -451,7 +465,7 @@ export function tvRatingCandidate(state, context, atMs, log) {
 export const AFTER_FINDERS = Object.freeze([bigNightCandidate, firstsCandidate, hbpCandidate, rainCheckCandidate, lateFinishCandidate,
   foulBallCandidate, torchedCandidate, errorsCandidate, crowdRecordCandidate,
   comebackCandidate, streakCandidate, flashSaleCandidate, quietBatsCandidate, complaintsCandidate, weatherNightCandidate,   // r368 §122.269
-  sponsorKsCandidate, recoveryCandidate, tvRatingCandidate]);
+  sponsorKsCandidate, recoveryCandidate, tvRatingCandidate, homeBlowoutCandidate]);   // (r390 a bad night at home)
 export const AFTER_KINDS = Object.freeze(new Set(['bigNight', 'firsts', 'lateFinish', 'rainCheck', 'foulBall', 'hbp', 'torched', 'errors', 'crowdRecord',
   'recovery', 'streak', 'comeback', 'quietBats', 'flashSale', 'weatherNight', 'sponsorKs', 'complaints', 'tvRating', 'springStar',
-  'springFence', 'springPacked', 'springWeather', 'springComplaints', 'springCaps', 'springRadio']));
+  'springFence', 'springPacked', 'springWeather', 'springComplaints', 'springCaps', 'springRadio', 'homeBlowout']));

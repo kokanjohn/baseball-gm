@@ -141,7 +141,6 @@ const DISTINCT = {
   // (r357 §122.258 the family trip lost its "charter": it no longer reads like the scouting trip, and reads near the family day)
   [key('ag_family_trip', 'od_family_day')]: 'families, different days: the families on a long road trip (Travel); a family afternoon at our park on an off day (Fan Relations)',
   // r330 §122.231 two older pairs at the line once the filler left the corpus (0.50): different situations
-  [key('em_family', 'od1')]: 'a family emergency in the night; the off-day flight home (both: a player\'s family)',
   [key('gm_hello_manager', 'gm_later_mend')]: 'another GM\'s hello, and mending it with them later (both: that GM\'s words)',
   // r322 §122.221 Hardcore's new sets (shared with Normal): distinct situations that share words
   [key('ag_promo_order', 'fd_mgr_order')]: 'words alike only (the order for a promotion night\'s giveaway; the manager\'s batting order)',

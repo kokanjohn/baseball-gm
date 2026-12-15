@@ -15,6 +15,11 @@
  *   changeAtmosphere(draft, delta, { source, kind, card, atMs })  → the change made to the shown number
  *   gainAt(from, raw)                                             → what a raw gain is worth from a level
  *   kindOf(card)                                                  → a message's boost kind
+ *   newSeasonAtmosphere(draft, start)                             → { from, to } (r390: a new season's crowd)
+ *
+ * r390 step 4, a new season: the park moves ATMO.newSeason of the way back toward the club's starting level (a new
+ * year's crowd; last year's buzz fades a little, or last year's gloom). The Ticket Office says so in a message the same
+ * day (GameEngine): the atmosphere never moves without one (the user's rule, Dec 15).
  */
 import { ATMO, ATMO_KINDS, PHASE } from '../data/constants.js';
 import { clockNow } from './Clock.js';
@@ -72,3 +77,17 @@ export function changeAtmosphere(draft, delta, o = {}) {
   u._atmoCarry = (shown >= 100 || shown <= 0) ? 0 : Math.round((target - shown) * 1000) / 1000;
   return shown - before;
 }
+
+/** r390 a new season: ATMO.newSeason of the way back toward `start` (the club's starting level). */
+export function newSeasonAtmosphere(draft, start) {
+  const u = draft?.userTeam;
+  if (!u || !Number.isFinite(start)) return null;
+  const from = u.atmosphere ?? 50;
+  const exact = from + (u._atmoCarry || 0);
+  const target = Math.max(0, Math.min(100, exact + (start - exact) * ATMO.newSeason));
+  u.atmosphere = Math.max(0, Math.min(100, Math.round(target)));
+  u._atmoCarry = 0;
+  u._atmoBoosts = {};
+  return { from, to: u.atmosphere };
+}
+

@@ -19928,3 +19928,30 @@ That's the target: a strong spring ends in the 70s, a strong season reaches the 
 **Checks:** check-atmosphere (18): the same kind in full, half, a quarter, a quarter; another kind in full; a clear week in full; a loss is no boost; the kinds by sender. Records updated.
 
 **App:** `tfo-v2-r389`.
+
+---
+
+## §122.288 r390 — atmosphere, step 4: pushing back, always with a message
+
+**The user's rule (Dec 15):** the atmosphere never drops for no visible reason. Every loss comes from an answer, a message left unanswered, or a game event with a message saying why. There is no silent drift.
+
+**When things go badly:**
+- **A bad night at home** (`ag_home_blowout`, new; `homeBlowoutCandidate`): a home loss by `AFTER.blowoutBy` (8) or more. The Ticket Office offers last night's crowd a voucher for a future game (`misc_cost_sm`, +1) or lets it pass (−2). Season limit 4, stretch 2, 12 days apart.
+- **A losing streak** (`ag_streak_loss`): the PR office's "speak to the writers" now says what silence costs. "No" is `manConf +1, atmo −2`, and the stakes and the outcome name the fans.
+- **Empty seats** (`ag_crowd_soft`): already cost −2 for holding prices; unchanged.
+
+**A new season** (`newSeasonAtmosphere`, `ATMO.newSeason` 0.15): when spring opens, the park moves 15% of the way back toward the club's starting level (the archetype's), the fraction and the week's boosts cleared. The same day the Ticket Office sends a notice (`crowd_new_season`, CrowdNotes.js) with where it was, where it is, and why: last year's buzz fades, or last year's gloom lifts. Example: 90 with a start of 68 becomes 87.
+
+**Measured** (contender, atmosphere-first, full season): 78 after spring; 79–88 through the season, 88 at the end (unchanged from r389 in that run, which had no home blowout and no long losing streak). In the record runs the new messages come: eight home blowouts over the runs, and one new-season note ("A fresh start in the stands": that club had finished under its own level).
+
+**Fixed along the way:** a comment placed in the middle of the `AFTER` line cut off the rest of it (the flash sale's forecast share, the hot and cold nights). check-after-game caught it.
+
+**Checks:**
+- check-atmosphere (21): the new season both ways, and the GameEngine sending the note with it.
+- check-after-game (51): 27 messages.
+- check-duplicates: a declared pair (em_family ~ od1) no longer reads alike and is removed.
+- Records updated.
+
+**Still to come (planned separately):** real costs on the 92 free boosts.
+
+**App:** `tfo-v2-r390`.

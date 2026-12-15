@@ -114,7 +114,7 @@ check('…and nothing after a close loss', !find(AG.tvRatingCandidate, won(game(
 
 console.log('The words');
 const parts = AFTER_POOL.flatMap(d => [d.subject, d.preview, ...Object.values(d.parts)].flat()).map(v => typeof v === 'string' ? v : v.text).join(' ');
-check(`twenty-six messages, every one the GM's for a reason, no gendered words (${AFTER_POOL.length})`, AFTER_POOL.length === 26 && AFTER_POOL.every(d => d._gmReason) && !GEN.test(parts));
+check(`twenty-seven messages, every one the GM's for a reason, no gendered words (${AFTER_POOL.length})`, AFTER_POOL.length === 27 && AFTER_POOL.every(d => d._gmReason) && !GEN.test(parts));
 check('every part has two versions or more', AFTER_POOL.every(d => Object.values(d.parts).every(v => v.length >= 2)));
 
 console.log('The answers');
@@ -154,7 +154,7 @@ for (const seed of [3671, 3672]) {
   await startNewGame({ archetypeId: 'contender', gmName: 'T', city: 'T', nickname: 'T', abbr: 'TST', icon: 'x', bannerColor: '#333', region: 'east' });
   const first = S().schedule.find(g => !g.isSpring).gameTime;
   await liveUntil(first + 60 * DAY);
-  const mail = withHistory(S()).filter(c => c._afterGame || /^ag_(big_night|first|late_finish|rain_check|foul_ball|hbp|torched|errors|crowd_record|recovery|streak_win|streak_loss|comeback|quiet_bats|flash_sale|weather_night|sponsor_ks|complaints|tv_rating|spring_[a-z]+)$/.test(c.cardId));
+  const mail = withHistory(S()).filter(c => c._afterGame || /^ag_(big_night|first|late_finish|rain_check|foul_ball|hbp|torched|errors|crowd_record|recovery|streak_win|streak_loss|comeback|quiet_bats|flash_sale|weather_night|sponsor_ks|complaints|tv_rating|spring_[a-z]+|home_blowout)$/.test(c.cardId));
   spring += mail.filter(c => c.arrivedAtMs < first && !/^ag_spring_/.test(c.cardId)).length;   // (r382 the spring's own; r383 six more)
   springStars += mail.filter(c => /^ag_spring_/.test(c.cardId)).length;
   for (const g of S().schedule.filter(g => g.isSpring && g.isHome && g._committed && g.endedAt)) {

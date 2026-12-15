@@ -390,8 +390,8 @@ export const AFTER_POOL = [
       ],
       stakes: [
         'Hearing from the front office calms the room and the fans. It also puts you on the record.',
-        'The players notice when someone above the manager speaks up. So do the writers, for better or worse.',
-        'It takes some heat off the manager, and puts it on you.',
+        'The players notice when someone above the manager speaks up. So do the fans, and silence from the office won\'t sit well with them.',
+        'It takes some heat off the manager, and puts it on you. Saying nothing costs us with the fans.',
       ],
       close: ['Your call.', 'Do you talk to them?', 'You, or the manager?'],
     },
@@ -401,8 +401,8 @@ export const AFTER_POOL = [
     yesLabel: ['I\'ll Talk to Them', 'Set It Up', 'On the Record'],
     noLabel: ['The Manager Handles It', 'Not Now', 'No Comment'],
     yesMsg: ['You spoke to the writers before the game.', 'Ten minutes on the record.'],
-    noMsg: ['The manager handled the questions.', 'The manager took it.'],
-    yesEffect: { morale: 2, atmo: 1 }, noEffect: { manConf: 1 },
+    noMsg: ['The manager handled the questions. The fans noticed the office stayed quiet.', 'The manager took it, and the stands grumbled about the silence.'],
+    yesEffect: { morale: 2, atmo: 1 }, noEffect: { manConf: 1, atmo: -2 },   // (r390 §122.288 silence from the office costs the park's goodwill)
   },
 
   { id: 'ag_comeback', _around: 'comeback', _gmReason: 'money', _tier: 'optional', from: 'staff:manager', sender: '{manager_name} (Manager)', tag: 'CULTURE', avatar: '📋', type: 'normal',
@@ -786,5 +786,25 @@ export const AFTER_POOL = [
     yesLabel: ['Say Yes', 'Send Someone', 'Yes'], noLabel: ['Not This Spring', 'No', 'Pass'],
     yesMsg: ['A player in the booth, and a good inning of radio.', 'They\'ll have someone.'], noMsg: ['We passed this time.', 'Not this spring.'],
     yesEffect: { atmo: 1 }, noEffect: {},
+  },
+
+  // ── r390 §122.288 a bad night at home: a make-good for the crowd, or the goodwill it costs ─────────────────────────
+  { id: 'ag_home_blowout', _around: 'homeBlowout', _gmReason: 'fans', _tier: 'optional', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'TICKETS', avatar: '🎟️', type: 'normal',
+    parts: {
+      open: ['Last night\'s {blowout_score} loss emptied the park by the 7th inning.', 'A {blowout_score} loss at home, and the boos were loud by the 6th.',
+             'Losing by {blowout_by} in our own park left a lot of unhappy people in the parking lot.', 'The phones are busy this morning after the {blowout_score} loss.',
+             { text: 'Another rough one at home: {blowout_score}.', when: { againDaysAtMost: 30 } }],
+      ask: ['We\'d like to offer everyone who was there a voucher for a future game ({misc_cost_sm}).', 'A make-good would help: a free ticket to another game for anyone with last night\'s stub ({misc_cost_sm}).',
+            'We could email last night\'s buyers a free ticket to a future game. It would cost about {misc_cost_sm}.',
+            { text: 'The make-good worked last time. Same offer for last night\'s crowd? ({misc_cost_sm})', when: { againLast: 'yes' } }],
+      stakes: ['Fans forgive a loss. They remember how we treated them after one.', 'Saying nothing costs us goodwill with the crowd.', 'It\'s money, but a crowd that feels cared for comes back.'],
+      close: ['Your call.', 'Should we?', 'Do we make good?'],
+    },
+    subject: ['After last night\'s loss', 'A make-good for the crowd?', 'A {blowout_score} night at home'],
+    preview: ['Last night\'s {blowout_score} loss…', 'A make-good for the crowd…'],
+    body: '{@open} {@ask} {@stakes} {@close}',
+    yesLabel: ['Make Good', 'Send the Vouchers', 'Yes'], noLabel: ['Let It Pass', 'No', 'Not This Time'],
+    yesMsg: ['Vouchers are going out to last night\'s crowd.', 'The make-good is on its way.'], noMsg: ['No make-good. The crowd took it personally.', 'We let it pass, and the fans noticed.'],
+    yesEffect: { atmo: 1 }, noEffect: { atmo: -2 }, _budgetCost: 'misc_cost_sm',
   },
 ];

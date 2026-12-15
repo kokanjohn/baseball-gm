@@ -25,7 +25,7 @@
  *     game's plan (GameWeather), postponements, suspensions and resumptions.
  */
 
-import { changeAtmosphere } from './Atmosphere.js';   // r387 §122.288
+import { changeAtmosphere, newSeasonAtmosphere } from './Atmosphere.js';   // r387 §122.288
 import { campShare, campExit, exitsFor, applyPlans } from './PlayPlans.js';   // r364 §122.265
 import { nextIndieNight, playIndieNight } from './IndieLeague.js';   // r361 §122.262
 import { formDay } from './Form.js';   // r360 §122.261
@@ -184,7 +184,7 @@ import { nextStepAt as nextDeadlineStep } from './DeadlineStory.js';   // r215 �
 import { nextStepAt as nextStretchStep } from './StretchStory.js';   // r216 §122.95
 import { nextStepAt as nextWinterStep } from './WinterStory.js';   // r218 §122.97
 import { cityTerms } from './City.js';                                // r299 §122.187
-import { GM_RELATIONSHIP_DEFAULT, MESSAGE_MODES_SHOWN } from '../data/constants.js';
+import { GM_RELATIONSHIP_DEFAULT, MESSAGE_MODES_SHOWN, ARCHETYPE } from '../data/constants.js';
 import { naturalFor, seedSwingman } from './Positions.js';
 import * as Teaching from './PlayerWork.js';   // r166 the Bench Coach's position work
 import { nextRehabAt } from './Rehab.js';   // r305 §122.198
@@ -3687,10 +3687,12 @@ function _runOffseasonStep(step, atMs) {
   if (step === 'spring') {
     // Required decisions still open were auto-resolved by the roster step at
     // this same moment (their deadline is spring). Now the new season.
-    let ev = [], gmChanges = [];
+    let ev = [], gmChanges = [], crowd = null;
     StateManager.mutate(s => {
       const records = Object.fromEntries((s.leagueTeams || []).map(t => [t.id, { wins: t.wins || 0, losses: t.losses || 0 }]));
       ev = Offseason.openNewSeason(s, atMs);
+      // r390 §122.288 a new year's crowd: the park a little of the way back toward the club's own level (a message says so)
+      crowd = newSeasonAtmosphere(s, ARCHETYPE[s.archetype]?.atmosphereStart);
       // r212 §122.90 a club or two has a new GM this spring
       gmChanges = gmTurnover(s, dice(diceSeed(s), 'gm-turnover', s.seasonNum), { records, rapportDefault: GM_RELATIONSHIP_DEFAULT });
       // §112.6 settled: a club rebuilt over the winter puts its call-ups in the lineup and the rotation.
@@ -3710,6 +3712,7 @@ function _runOffseasonStep(step, atMs) {
       s.activityFeed = pruneActivityFeed([...(s.activityFeed || []),
         buildActivityFeedEntry('milestone', s.userTeam.abbr, `Spring training opens — ${seasonName(s.seasonNum)}`, atMs)]);
     });
+    if (crowd && crowd.to !== crowd.from) CardEngine.tellNewSeasonCrowd(crowd, atMs + 9 * 3600_000);   // r390 §122.288 (the Ticket Office says so)
     // r147 promises for "next spring": the staff remembers, the boosters come back.
     CardEngine.keepPromises('spring', atMs + 10 * 3600_000);
     // r212 §122.90 the new GMs, in the feed; they (and a club we've never traded with) reach out this spring.
