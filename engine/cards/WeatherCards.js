@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { changeAtmosphere } from '../Atmosphere.js';   // r387 §122.288
 import { say, wordsFor, staffTone } from '../Say.js';   // r307 §122.201
 import { composeText } from '../MessageParts.js';   // r317 §122.212
 import { fantasyMode } from '../MessageTiers.js';   // r369 §122.270
@@ -265,7 +266,7 @@ function _applyWeatherDecision(kind, choice, instance, atMs) {
   StateManager.mutate(s => {
     const g = i >= 0 ? s.schedule[i] : null;
     const u = s.userTeam;
-    const atmo = (n) => { u.atmosphere = Math.max(0, Math.min(100, (u.atmosphere ?? 50) + n)); };
+    const atmo = (n) => { changeAtmosphere(s, n, { source: 'weather', atMs }); };   // r387 §122.288
     const pay = (k, label) => { if (k && u.finances) Finance.post(u.finances, -k, 'facilities', label, atMs); };
     if (kind === 'bp' && g) { g.wxBp = yes ? 'cages' : 'field'; g.wxReplan = true; if (yes) u.morale = Math.max(0, (u.morale ?? 50) + WX_CALLS.cagesMorale); }
     if (kind === 'calloff' && g) {

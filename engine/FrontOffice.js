@@ -23,6 +23,7 @@
  * Pure: never imports StateManager.
  */
 
+import { changeAtmosphere } from './Atmosphere.js';   // r387 §122.288
 import { REGULAR_SEASON_GAME_COUNT, FIN_PRICE_ELASTICITY, FIELD_CARE } from '../data/constants.js';
 import * as Finance from './FinanceEngine.js';
 import { drainageLevel, drainageCostK, wetHomeGames, settleDrainage } from './FieldCare.js';   // r170
@@ -83,7 +84,7 @@ export function applyTicketPrice(draft, offer) {
   const u = draft.userTeam, fin = u?.finances;
   if (!fin) return null;
   fin.ticketPrice = Math.round((fin.ticketPrice || 1) * (1 + offer.pct) * 1000) / 1000;
-  if (offer.atmo) u.atmosphere = clamp((u.atmosphere ?? 50) + offer.atmo, 0, 100);
+  if (offer.atmo) changeAtmosphere(draft, offer.atmo, { source: 'tickets' });   // r387 §122.288
   fin.ticketHistory = [...(fin.ticketHistory || []), { seasonNum: (draft.seasonNum || 1) + 1, price: fin.ticketPrice, pct: offer.pct }];
   return { price: fin.ticketPrice };
 }
@@ -146,7 +147,7 @@ export function applyFacility(draft, offer, atMs) {
   settleDrainage(draft, Infinity);   // (r170 a job done in the season is the park's now)
   u.facilities = { concourse: 0, training: 0, field: 0, ...(u.facilities || {}) };
   u.facilities[offer.kind] = Math.min(FAC_MAX, (u.facilities[offer.kind] || 0) + 1);
-  if (offer.kind === 'concourse') u.atmosphere = clamp((u.atmosphere ?? 50) + 3, 0, 100);
+  if (offer.kind === 'concourse') changeAtmosphere(draft, 3, { source: 'upgrade' });
   return u.facilities;
 }
 
@@ -180,7 +181,7 @@ export function applyEvent(draft, offer, yes, atMs) {
   if (!fin) return null;
   const fx = yes ? offer.yes : offer.no;
   if (yes) Finance.post(fin, -offer.cost, 'events', EVENT_LABEL[offer.kind] || 'Fan event', atMs);
-  if (fx.atmo) u.atmosphere = clamp((u.atmosphere ?? 50) + fx.atmo, 0, 100);
+  if (fx.atmo) changeAtmosphere(draft, fx.atmo, { source: 'event', kind: 'events', atMs });
   if (fx.trust) u.ownerTrust = clamp((u.ownerTrust ?? 60) + fx.trust, 0, 100);
   if (fx.local) Finance.adjustLocalIncome(fin, fx.local);
   return fx;

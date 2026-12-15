@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { changeAtmosphere } from '../Atmosphere.js';   // r387 §122.288
 import * as PlayEdges from '../PlayEdges.js';   // r316 §122.211
 import * as StateManager from '../../store/StateManager.js';
 import * as GMP from '../GMProfile.js';
@@ -155,10 +156,10 @@ export function _applySoftEffects(state, effects, choice, instance) {
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
   if (effects.morale     !== undefined) state.userTeam.morale           = clamp((state.userTeam.morale     || 50) + effects.morale,     0, 100);
-  if (effects.atmo       !== undefined) state.userTeam.atmosphere       = clamp((state.userTeam.atmosphere || 50) + effects.atmo,       0, 100);
+  if (effects.atmo       !== undefined) changeAtmosphere(state, effects.atmo, { source: 'answer', card: instance });   // r387 §122.288
   // r147 what ownership expects this season: the win target the season-end review holds us to.
   if (effects.winTarget  !== undefined) state.userTeam._ownerWinTarget  = clampWinTarget((state.userTeam._ownerWinTarget || 75) + effects.winTarget, state.archetype);   // §122.67
-  if (effects.atmosphere !== undefined) state.userTeam.atmosphere       = clamp((state.userTeam.atmosphere || 50) + effects.atmosphere, 0, 100);
+  if (effects.atmosphere !== undefined) changeAtmosphere(state, effects.atmosphere, { source: 'answer', card: instance });
   if (effects.ownerTrust !== undefined) state.userTeam.ownerTrust       = clamp((state.userTeam.ownerTrust || 60) + effects.ownerTrust, 0, 100);
   // Manager confidence: cards were written with both spellings (§78.8 audit —
   // `managerConf` was silently ignored).

@@ -11,6 +11,7 @@
  * Every message comes through _deliverAt (the one way in), keyed `event:<id>:<step>`. Event messages count toward the
  * day plan like the world's own (they aren't drawn: a story's step can't wait for room).
  */
+import { changeAtmosphere } from '../Atmosphere.js';   // r387 §122.288
 import * as StateManager from '../../store/StateManager.js';
 import { CALENDAR } from '../../data/constants.js';
 import { EVENT_STEPS, EVENT_NOTICES } from '../../data/cards-events.js';
@@ -193,7 +194,7 @@ export function deliverEventSteps(context = {}) {
       const fin = s.userTeam?.finances;
       if (o.takeK) Finance.post(fin, o.takeK, 'events', `Hosting: ${edef.title}`, at);
       if (o.repairK) Finance.post(fin, -o.repairK, 'facilities', 'Field repairs after an event', at);
-      if (o.atmo) s.userTeam.atmosphere = Math.max(0, Math.min(100, (s.userTeam.atmosphere ?? 60) + o.atmo));
+      if (o.atmo) changeAtmosphere(s, o.atmo, { source: 'event', kind: 'events', atMs: at });   // r387 §122.288
     });
   }
 }

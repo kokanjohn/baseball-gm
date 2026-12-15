@@ -25,6 +25,7 @@
  *     game's plan (GameWeather), postponements, suspensions and resumptions.
  */
 
+import { changeAtmosphere } from './Atmosphere.js';   // r387 §122.288
 import { campShare, campExit, exitsFor, applyPlans } from './PlayPlans.js';   // r364 §122.265
 import { nextIndieNight, playIndieNight } from './IndieLeague.js';   // r361 §122.262
 import { formDay } from './Form.js';   // r360 §122.261
@@ -2533,7 +2534,7 @@ function _postponeGame(ref, atMs) {
       StateManager.mutate(s => {
         const u = s.userTeam;
         if (u.finances) Finance.post(u.finances, -WX_DECIDE.overtimeK, 'facilities', 'Grounds crew overtime', atMs);
-        u.atmosphere = Math.max(0, Math.min(100, (u.atmosphere ?? 50) + WX_DECIDE.lateAtmo));
+        changeAtmosphere(s, WX_DECIDE.lateAtmo, { source: 'weather', atMs });   // r387 §122.288
       });
       if (!waited.auto) CardEngine.noteWeatherCall({ kind: 'calloff', choice: 'no', poor: (waited.chance ?? 0) >= 80 }, atMs);
     }
@@ -2975,7 +2976,7 @@ function _allStarProgress(game, endMs) {
       // Post-break glow for the host: the buzz fills the park.
       if (season.hostId === 'user' && played > ALL_STAR_BREAK_AFTER_GAME
           && played <= ALL_STAR_BREAK_AFTER_GAME + ALLSTAR_POST_GLOW_GAMES) {
-        s.userTeam.atmosphere = Math.min(100, (s.userTeam.atmosphere ?? 50) + 1);
+        changeAtmosphere(s, 1, { source: 'allstar' });
       }
     }
   });

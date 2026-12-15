@@ -27,6 +27,7 @@
  * }
  */
 
+import { changeAtmosphere } from './Atmosphere.js';   // r387 §122.288
 import {
   PLAYER_GROUP, LINEUP_SLOTS,
   ALLSTAR_ANNOUNCE_GAME_MIN, ALLSTAR_ANNOUNCE_GAME_MAX,
@@ -242,7 +243,7 @@ function _hostingPayoff(draft) {
   const share = ALLSTAR_HOSTING_REVENUE_SHARE_MIN + (ALLSTAR_HOSTING_REVENUE_SHARE_MAX - ALLSTAR_HOSTING_REVENUE_SHARE_MIN) * scale;
   const bonus = Math.round((u.finances?.payrollTarget || 0) * share / 10) * 10;
   Finance.post(u.finances, bonus, 'allstar', "All-Star Game — the host's share", clockNow());   // §78
-  u.atmosphere = clamp(atmo + ALLSTAR_HOSTING_ATMOS_BUMP, 0, 100);
+  changeAtmosphere(draft, ALLSTAR_HOSTING_ATMOS_BUMP, { source: 'allstar' });   // r387 §122.288
   u.ownerTrust = clamp((u.ownerTrust ?? 60) + ALLSTAR_HOSTING_OWNER_TRUST_BUMP, 0, 100);
   const rels = { ...(u.gmRelationships || {}) };
   for (const t of draft.leagueTeams || []) {

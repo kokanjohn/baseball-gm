@@ -17,6 +17,7 @@
  * Pure: never imports StateManager. CardEngine applies inside mutate().
  */
 
+import { changeAtmosphere } from './Atmosphere.js';   // r387 §122.288
 import { addEdge } from './PlayEdges.js';   // r368 §122.269
 import { AFTER as AFTER_C } from '../data/constants.js';
 import { kidsPlan, startKids, parkPlan, parkLineup, restRotation, restRegulars } from './PlayPlans.js';   // r364 §122.265
@@ -230,7 +231,7 @@ const rivalWord = {
     const id = c._aroundClubId, R = AROUND_C.rivalWord;
     if (!id) return [];
     const w = c._rivalWord || 'call';
-    if (w === 'press') { d.userTeam.atmosphere = Math.max(0, Math.min(100, (d.userTeam.atmosphere ?? 50) + R.pressAtmo)); adjustRapport(d, id, R.pressRapport); }
+    if (w === 'press') { changeAtmosphere(d, R.pressAtmo, { source: 'answer', card: c }); adjustRapport(d, id, R.pressRapport); }   // (r387 §122.288)
     else adjustRapport(d, id, w === 'mend' ? R.mend : w === 'wish' ? R.wish : R.call);
     return [];
   },
@@ -401,7 +402,7 @@ const ticketPromo = {
     const pr = promoOf(c), u = d.userTeam, fin = u.finances;
     startPromo(fin, { price: pr.price, fill: pr.fill, homeGames: pr.games });
     if (pr.costPerGameK) postMoney(fin, -pr.costPerGameK * pr.games, 'events', `${pr.label} promotion`, atMs);
-    u.atmosphere = Math.max(0, Math.min(100, (u.atmosphere ?? 60) + (pr.atmo || 0)));
+    changeAtmosphere(d, pr.atmo || 0, { source: 'answer', card: c, kind: 'giveaways', atMs });   // (r387 §122.288)
     return [];
   },
 };
@@ -835,10 +836,10 @@ const staffShort = (what) => ({
     const clamp = (v) => Math.max(0, Math.min(100, v));
     if (what === 'crew') {
       if (roll < 0.55) { u.groundskeeperRelationship = clamp((u.groundskeeperRelationship || 50) + 2); return [{ type: 'STAFF_NIGHT', what, ok: true }]; }
-      u.atmosphere = clamp((u.atmosphere || 50) - 2); return [{ type: 'STAFF_NIGHT', what, ok: false }];
+      changeAtmosphere(d, -2, { source: 'night' }); return [{ type: 'STAFF_NIGHT', what, ok: false }];
     }
-    if (what === 'pa' && roll < 0.2) { u.atmosphere = clamp((u.atmosphere || 50) + 2); return [{ type: 'STAFF_NIGHT', what, ok: true }]; }
-    u.atmosphere = clamp((u.atmosphere || 50) - (what === 'mascot' ? 2 : 1));
+    if (what === 'pa' && roll < 0.2) { changeAtmosphere(d, 2, { source: 'night' }); return [{ type: 'STAFF_NIGHT', what, ok: true }]; }
+    changeAtmosphere(d, -(what === 'mascot' ? 2 : 1), { source: 'night' });
     return [{ type: 'STAFF_NIGHT', what, ok: false }];
   },
 });

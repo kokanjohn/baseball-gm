@@ -19840,3 +19840,28 @@ The user's report (Dec 13): three players sent to a high-school career day broug
 **Checks:** new check-name-links (8): a player's name is theirs; the old manager isn't the player with that last name, but the player's name alone still is; a club's manager and a player with the same name get no link from the name; one-word names aren't blanked; the message view keeps names plain. Records updated (the PA wording).
 
 **App:** `tfo-v2-r386`.
+
+---
+
+## §122.288 r387 — atmosphere, step 1: one place changes it
+
+**The user's note (Dec 14):** normal answers took the park's atmosphere to 99 by the third spring game. The measurements are in the session report:
+- An atmosphere-first spring took the contender from 68 to 98 in two home games.
+- Saying yes to everything did the same.
+- 225 decision messages move atmosphere; the better side averages +2.3 and the worse side −1.2. In 198 of them "yes" is the atmosphere side, and in 92 that side costs nothing else.
+- Nothing pulls it back, and 100 is just a cap.
+
+**Agreed plan (Dec 15), one step at a time, each tested:**
+1. One place changes atmosphere (this release).
+2. Smaller gains near the top: all of a gain under 70, ¾ for 70–79, ½ for 80–89, ⅛ for 90–94, 1/16 for 95 and up. Losses stay full size, and fractions carry over. Spring counts half.
+3. A repeat boost of the same kind wears off: six kinds; the second within 7 days counts half, the third or more a quarter.
+4. Pushing back, always with a message and never a silent drift (the user's rule: no drop without a visible cause): messages when things go badly (a losing streak, a home blowout, empty seats), and a small reset each new season, 15% of the way back toward the club's starting level, explained in the winter report.
+5. Later, planned separately: real costs on the 92 free boosts (the user approves the approach, not each message).
+
+**This step.** `engine/Atmosphere.js` `changeAtmosphere(draft, delta, { source, kind, card, atMs })` is now the only writer. The fifteen writers it replaces: answers' effects (Resolution), the rivals' press word, promotions, a short-staffed night, the weather calls, a late call-off, the All-Star hosting and its glow, ticket prices, the concourse upgrade, fan events and hosted events.
+
+**A bug it fixed:** an answer's effect read `atmosphere || 50`, so a park at 0 jumped to 50 plus the change. In the hard club's record run the park does reach 0, so the records changed there.
+
+**Checks:** new check-atmosphere (5): no other file writes it (a club's starting value aside), and it stays within 0–100 from 0. Records updated (ember and Essentials runs: the park at 0).
+
+**App:** `tfo-v2-r387`.
