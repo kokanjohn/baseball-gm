@@ -194,7 +194,7 @@ export const LIVE_POOL = Object.freeze([
     parts: {
       open: ['A fan is about to propose on the video board during the 7th-inning stretch.', 'We have a proposal on the board at the stretch, starting in a few minutes.', 'Someone\'s proposing at the 7th-inning stretch.',
              { text: 'Another proposal at the stretch.', when: { againAtLeast: 1 } }],
-      ask: ['We could comp the couple: champagne at their seats and tickets to a game this summer.', 'A bottle of champagne and two tickets would make it a day they tell everyone about.', 'We\'d like to send champagne and a pair of tickets down to them.'],
+      ask: ['We could comp the couple: champagne at their seats and tickets to a game this summer (about {misc_cost_xs}).', 'A bottle of champagne and two tickets, about {misc_cost_xs}, would make it a day they tell everyone about.', 'We\'d like to send champagne and a pair of tickets down to them, about {misc_cost_xs}.'],
       close: ['Send it?', 'Your call.', 'Yes?'],
     },
     subject: ['A proposal at the stretch', 'Comp the couple?', 'Love at the ballpark'],
@@ -293,7 +293,7 @@ export const LIVE_POOL = Object.freeze([
   { id: 'lv_last_train', _live: 'lastTrain', _gmReason: 'relations', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🚆', type: 'urgent',
     parts: {
       open: ['It\'s getting late, and the last train downtown leaves soon.', 'The game\'s running long, and the last train is about to go.', 'Half the crowd came by train, and the last one leaves in a few minutes.'],
-      ask: ['We can ask the transit authority to hold it until the game ends. They\'ll want the favor back.', 'The transit authority will hold the last train if we ask. It costs us a favor.', 'One call to transit and the train waits; we owe them one.'],
+      ask: ['We can ask the transit authority to hold it until the game ends, if we cover their overtime ({misc_cost_xs}).', 'The transit authority will hold the last train if we pay the crew\'s overtime, about {misc_cost_xs}.', 'One call to transit and the train waits; the overtime is on us ({misc_cost_xs}).'],
       close: ['Call them?', 'Your call.', 'Now?'],
     },
     subject: ['The last train', 'Hold the last train?', 'A long game, the last train'],
@@ -301,7 +301,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Ask Them to Hold It', 'Call Transit', 'Yes'], noLabel: ['Let It Go', 'No', 'Leave It'],
     yesMsg: ['The train waited. The fans stayed to the end.', 'Transit held it.'], noMsg: ['Fans left early for the train.', 'The train left on time.'],
-    yesEffect: { atmo: 2 }, noEffect: { atmo: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 },
+    yesEffect: { atmo: 2 }, noEffect: { atmo: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',   // (r392 §122.290 the overtime is ours)
   },
 
   { id: 'lv_rival_fans', _live: 'rivalFans', _gmReason: 'fans', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🛡️', type: 'urgent',

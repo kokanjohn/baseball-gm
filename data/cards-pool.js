@@ -2295,8 +2295,8 @@ export const DECISIONS_POOL = [
   {id:'sp_hint1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["The league's annual facility standards review is scheduled before the season.", "The league's yearly facility review comes before the season starts.", "Before the season, the league runs its annual facility standards review."], "ask": ["We see two options: a full voluntary pre-audit that fixes every flagged item up front, or targeted fixes covering only the items most likely to draw attention.", "Two ways to go: a full voluntary pre-audit that fixes everything flagged, or targeted fixes on what's most likely to be noticed.", "We can do a full pre-audit and fix every flagged item, or fix only what's most likely to draw attention."], "stakes": ["The full sweep is more thorough and more expensive. The targeted approach is cheaper but leaves some items unresolved.", "The full sweep costs more and covers everything; the targeted one is cheaper and leaves some items open.", "Thorough costs more; targeted costs less and leaves a few things."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The full sweep runs about {misc_cost_sm}.", "Doing all of it would cost about {misc_cost_sm}."], "open": ["The league's annual facility standards review is scheduled before the season.", "The league's yearly facility review comes before the season starts.", "Before the season, the league runs its annual facility standards review."], "ask": ["We see two options: a full voluntary pre-audit that fixes every flagged item up front, or targeted fixes covering only the items most likely to draw attention.", "Two ways to go: a full voluntary pre-audit that fixes everything flagged, or targeted fixes on what's most likely to be noticed.", "We can do a full pre-audit and fix every flagged item, or fix only what's most likely to draw attention."], "stakes": ["The full sweep is more thorough and more expensive. The targeted approach is cheaper but leaves some items unresolved.", "The full sweep costs more and covers everything; the targeted one is cheaper and leaves some items open.", "Thorough costs more; targeted costs less and leaves a few things."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Preseason — the league's standards review", "The league's facility review", "Before the standards review"],
    preview:["The league's annual facility review is coming up, and we have two options…", "The league's facility review is coming…"],
    yesMsg:["Full sweep done. We're satisfied.", "The full sweep is done."],
@@ -2309,8 +2309,8 @@ export const DECISIONS_POOL = [
   {id:'sp_hint2',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["The league circulated a memo on visiting team hospitality standards.", "A league memo on visiting-team hospitality came around.", "The league sent a memo on hospitality standards for visiting clubs."], "ask": ["We reviewed it, and there's a choice: bring everything fully up to spec now, before the season, or handle only the required minimum and deal with the rest if an issue comes up.", "We've been through it. Bring everything up to spec before the season, or meet the minimum and handle the rest as it comes.", "Having read it: we fix everything before the season, or do the minimum and deal with problems if they come."], "stakes": ["Full compliance is more expensive but removes any exposure. The minimum is cheaper but carries some risk.", "Full compliance costs more and leaves no exposure; the minimum is cheaper, with some risk.", "Everything costs more and is safe; the minimum is cheaper and isn't."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Full compliance runs about {misc_cost_sm}.", "Bringing it all up to spec would cost about {misc_cost_sm}."], "open": ["The league circulated a memo on visiting team hospitality standards.", "A league memo on visiting-team hospitality came around.", "The league sent a memo on hospitality standards for visiting clubs."], "ask": ["We reviewed it, and there's a choice: bring everything fully up to spec now, before the season, or handle only the required minimum and deal with the rest if an issue comes up.", "We've been through it. Bring everything up to spec before the season, or meet the minimum and handle the rest as it comes.", "Having read it: we fix everything before the season, or do the minimum and deal with problems if they come."], "stakes": ["Full compliance is more expensive but removes any exposure. The minimum is cheaper but carries some risk.", "Full compliance costs more and leaves no exposure; the minimum is cheaper, with some risk.", "Everything costs more and is safe; the minimum is cheaper and isn't."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Visiting team facilities — a league memo", "The league's hospitality memo", "Visitors' facilities"],
    preview:["The league circulated a memo on visiting team hospitality…", "A league memo on the visitors' facilities…"],
    yesMsg:["Visiting facilities fully compliant.", "The visitors' facilities are fully up to spec."],
@@ -2877,10 +2877,11 @@ export const PREGAME_POOL = [
 
   // pg_sth_complaint: STH group at guest services before gates open
   {id:'pg_sth_complaint',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
-   parts:{"open": ["We have a situation at the gates. A block of season-ticket holders arrived to find their section renamed and rebranded as part of a new sponsorship deal — and they were never told.", "Season-ticket holders arrived to find their section renamed for a sponsor, and nobody told them.", "A group of season-ticket holders found their section rebranded under a new sponsorship deal; they weren't notified."], "ask": ["Several are asking to speak with management before they take their seats.", "Several want to talk to management before they sit down.", "A few are asking for management before they'll take their seats."], "stakes": ["It's a legitimate complaint: the deal was signed, but the notification got dropped.", "They have a point: the deal was done, and the notice never went out.", "Fair complaint; the notification fell through."], "close": ["Your call.", "How should we handle it?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Making it right means a credit on their accounts, about {misc_cost_xs}.", "A credit for the section would run about {misc_cost_xs}."], "open": ["We have a situation at the gates. A block of season-ticket holders arrived to find their section renamed and rebranded as part of a new sponsorship deal — and they were never told.", "Season-ticket holders arrived to find their section renamed for a sponsor, and nobody told them.", "A group of season-ticket holders found their section rebranded under a new sponsorship deal; they weren't notified."], "ask": ["Several are asking to speak with management before they take their seats.", "Several want to talk to management before they sit down.", "A few are asking for management before they'll take their seats."], "stakes": ["It's a legitimate complaint: the deal was signed, but the notification got dropped.", "They have a point: the deal was done, and the notice never went out.", "Fair complaint; the notification fell through."], "close": ["Your call.", "How should we handle it?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Season-ticket holders at guest services — their section was renamed", "A renamed section, and upset fans", "Season-ticket holders weren't told"],
    preview:["A group of season-ticket holders found their section rebranded by a sponsor…", "Season-ticket holders found their section renamed…"],
    yesMsg:["Management met with them. Tension defused — a few even appreciated the gesture.", "We met with them; it calmed down, and some appreciated it."],
@@ -2888,7 +2889,7 @@ export const PREGAME_POOL = [
    _isPreGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'MARKETING',sender:'Guest Services',avatar:'🎟️',
    yesLabel:'Meet with them — acknowledge the oversight',noLabel:'Have staff explain and move on',
-   yesEffect:{atmo:5,morale:1},noEffect:{atmo:-4},
+   yesEffect:{atmo:3},noEffect:{atmo:-3},_budgetCost:'misc_cost_xs',
    autoResolveTax:{atmo:-3}},
 
 ];
@@ -2928,10 +2929,11 @@ export const PREGAME30_POOL = [
    _expireMsg:'Missed the window — tarp deployed late. Field crew scrambled.'},
 
   {id:'pg30_elevator',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
-   parts:{"open": ["One of the elevators serving the upper deck and the press box is out.", "An elevator to the upper deck and press box just failed.", "We've lost one of the upper-deck elevators, the one that serves the press box too."], "ask": ["Media are stuck at the lower level, and a group of older season-ticket holders can't reach their seats. Building ops can handle it quietly, or we make an announcement and send staff to help.", "The press is stuck downstairs, and some older season-ticket holders can't get to their seats. We can leave it to building ops, or announce it and send staff to guide people.", "Reporters can't get up, and neither can a group of older season-ticket holders. Quiet fix by building ops, or a public announcement and staff on the stairs?"], "stakes": ["Fans are already heading up.", "People are already heading up.", "The crowd is already on its way up."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Pulling staff to help means overtime, about {misc_cost_xs}.", "The extra staff for the stairs run about {misc_cost_xs}."], "open": ["One of the elevators serving the upper deck and the press box is out.", "An elevator to the upper deck and press box just failed.", "We've lost one of the upper-deck elevators, the one that serves the press box too."], "ask": ["Media are stuck at the lower level, and a group of older season-ticket holders can't reach their seats. Building ops can handle it quietly, or we make an announcement and send staff to help.", "The press is stuck downstairs, and some older season-ticket holders can't get to their seats. We can leave it to building ops, or announce it and send staff to guide people.", "Reporters can't get up, and neither can a group of older season-ticket holders. Quiet fix by building ops, or a public announcement and staff on the stairs?"], "stakes": ["Fans are already heading up.", "People are already heading up.", "The crowd is already on its way up."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Elevator out of service — upper deck and press box", "An elevator is down", "The upper-deck elevator is out"],
    preview:["An upper-deck elevator failed — media and several season-ticket holders are stuck below…", "An elevator to the press box is out…"],
    yesMsg:["Announcement made. Staff redirected. Fans appreciate the transparency.", "Announced, and staff are guiding people up. Fans liked being told."],
@@ -2939,14 +2941,15 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Guest Services',avatar:'🏟️',
    yesLabel:'Public Announcement + Staff Redirect',noLabel:'Let Building Ops Handle It',
-   yesEffect:{atmo:2},noEffect:{atmo:-3},
+   yesEffect:{atmo:2},noEffect:{atmo:-3},_budgetCost:'misc_cost_xs',
    _expireMsg:'No answer in time — building ops handled it quietly. Some fans were stuck at the bottom for a while.'},
 
   {id:'pg30_power',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["An electrician flagged a circuit issue in the visitors' clubhouse — their A/C is running on backup only.", "The visitors' clubhouse A/C is on backup: a circuit problem.", "A circuit fault has the visiting clubhouse's air conditioning on backup power."], "ask": ["The visiting club's equipment manager has already complained to the umpires. We can fix it now, with an emergency service call and a minor delay to their warmup.", "Their equipment manager has already been to the umpires about it. An emergency call fixes it, with a short delay to their warmup.", "Their equipment manager has gone to the umpires. An emergency service call would fix it, delaying their warmup a little."], "stakes": ["Or we ride it out and risk a formal league complaint.", "Riding it out risks a formal complaint to the league.", "If we wait, the league may hear about it formally."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["An emergency electrician on a game day is about {misc_cost_sm}.", "The service call runs about {misc_cost_sm}; a league complaint would land on ownership's desk."], "open": ["An electrician flagged a circuit issue in the visitors' clubhouse — their A/C is running on backup only.", "The visitors' clubhouse A/C is on backup: a circuit problem.", "A circuit fault has the visiting clubhouse's air conditioning on backup power."], "ask": ["The visiting club's equipment manager has already complained to the umpires. We can fix it now, with an emergency service call and a minor delay to their warmup.", "Their equipment manager has already been to the umpires about it. An emergency call fixes it, with a short delay to their warmup.", "Their equipment manager has gone to the umpires. An emergency service call would fix it, delaying their warmup a little."], "stakes": ["Or we ride it out and risk a formal league complaint.", "Riding it out risks a formal complaint to the league.", "If we wait, the league may hear about it formally."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A power issue in the visitors' clubhouse", "The visitors' A/C is down", "Trouble in the visiting clubhouse"],
    preview:["A circuit problem knocked out the visitors' A/C — their equipment manager is complaining…", "The visiting clubhouse A/C is on backup…"],
    yesMsg:["Fixed. The visiting club is satisfied — league complaint avoided.", "Fixed. No complaint to the league."],
@@ -2954,10 +2957,11 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,_story:'visitor_clubhouse',autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'urgent',tag:'FACILITIES',sender:'Stadium Ops.',avatar:'⚡',
    yesLabel:'Emergency Service Call',noLabel:'Ride It Out',
-   yesEffect:{atmo:2,morale:1},noEffect:{atmo:-4},
+   yesEffect:{},noEffect:{ownerTrust:-2},_budgetCost:'misc_cost_sm',
    _expireMsg:'No answer in time — the visitors went without A/C, and the league will hear about it.'},
 
   {id:'pg30_scoreboard',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
    parts:{"open": ["The out-of-town scores section of the main scoreboard is showing corrupted graphics.", "The out-of-town scores on the main board are garbled.", "Something's corrupted the out-of-town section of the main scoreboard."], "ask": ["Tech needs a 15-minute reboot, which means it goes dark right as fans are filing in.", "A reboot takes 15 minutes, and the board goes dark while the crowd comes in.", "Tech can reboot it in 15 minutes, with the board dark as the gates fill."], "stakes": ["Reboot now and get it right, or leave it running glitched and fix it between innings.", "Either we reboot now, or we live with the glitch and fix it between innings.", "Now and clean, or glitched for a while and patched between innings."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -2969,7 +2973,7 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'📺',
    yesLabel:'Reboot Now',noLabel:'Fix Between Innings',
-   yesEffect:{atmo:1},noEffect:{atmo:-2},
+   yesEffect:{},noEffect:{atmo:-2},
    _expireMsg:'No answer in time — the board ran glitched until tech fixed it between innings.'},
 
   {id:'pg30_sponsor_field',
@@ -3005,10 +3009,11 @@ export const PREGAME30_POOL = [
    _expireMsg:'No answer in time — the wrong branding ran all game. The director is furious.'},
 
   {id:'pg30_suite_overlap',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
-   parts:{"open": ["Two corporate accounts both have valid confirmation emails for the same suite today.", "We double-booked a suite: two corporate accounts, both confirmed.", "Two companies showed up with confirmations for the same suite today."], "ask": ["One is a new account, one is a long-term partner, and both are in the lobby. We can upgrade the long-term partner to an available premium suite (we eat the cost), or handle it by standard protocol.", "A new account and a long-term partner, both in the lobby. Move the partner to an open premium suite at our cost, or standard protocol?", "One's new, one's a longtime partner, and both are waiting downstairs. We'd upgrade the partner at our expense, or go by the book."], "stakes": ["Neither of them is happy right now.", "Both are unhappy.", "It's tense in the lobby."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The premium suite we'd give up is worth about {misc_cost_sm}.", "Upgrading them costs us a premium suite, about {misc_cost_sm}."], "open": ["Two corporate accounts both have valid confirmation emails for the same suite today.", "We double-booked a suite: two corporate accounts, both confirmed.", "Two companies showed up with confirmations for the same suite today."], "ask": ["One is a new account, one is a long-term partner, and both are in the lobby. We can upgrade the long-term partner to an available premium suite (we eat the cost), or handle it by standard protocol.", "A new account and a long-term partner, both in the lobby. Move the partner to an open premium suite at our cost, or standard protocol?", "One's new, one's a longtime partner, and both are waiting downstairs. We'd upgrade the partner at our expense, or go by the book."], "stakes": ["Neither of them is happy right now.", "Both are unhappy.", "It's tense in the lobby."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A corporate suite double-booked", "Two accounts, one suite", "A double-booked suite"],
    preview:["A ticket rep sold the same suite twice — both parties are here now…", "Two accounts, one suite…"],
    yesMsg:["The long-term partner is upgraded. They were gracious. The new account got an apology and a discount.", "Upgraded the partner, who was gracious; the new account got an apology and a discount."],
@@ -3016,14 +3021,15 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,_story:'suite',autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Guest Services',avatar:'🏢',
    yesLabel:'Upgrade the Long-Term Partner',noLabel:'Standard Protocol',
-   yesEffect:{atmo:2,morale:1},noEffect:{atmo:-4},
+   yesEffect:{atmo:1},noEffect:{atmo:-2,ownerTrust:-1},_budgetCost:'misc_cost_sm',
    _expireMsg:'No answer in time — we followed standard protocol, and both accounts left annoyed.'},
 
   {id:'pg30_sth_seats',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
-   parts:{"open": ["A longtime season-ticket holder arrived to find their seats taken by a corporate group outing.", "A season-ticket holder of many years just found a group outing sitting in their seats.", "We double-sold a longtime season-ticket holder's seats: a corporate group is in them."], "ask": ["A ticket rep sold the same seats for today's group package by mistake, and both parties are here with us now. We can comp the season-ticket holder to open premium seats, or follow standard protocol.", "A rep sold them into today's group package by mistake; both parties are standing with us. Open premium seats for the season-ticket holder, or the usual protocol?", "It was a rep's mistake on today's group package, and both sides are here. We can move the season-ticket holder to open premium seats, or do it by the book."], "stakes": ["They've been coming for years.", "This is someone who's been with us a long time.", "They've had those seats a long time."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Those premium seats would have sold for about {misc_cost_xs}.", "Comping them costs us about {misc_cost_xs} in premium seats."], "open": ["A longtime season-ticket holder arrived to find their seats taken by a corporate group outing.", "A season-ticket holder of many years just found a group outing sitting in their seats.", "We double-sold a longtime season-ticket holder's seats: a corporate group is in them."], "ask": ["A ticket rep sold the same seats for today's group package by mistake, and both parties are here with us now. We can comp the season-ticket holder to open premium seats, or follow standard protocol.", "A rep sold them into today's group package by mistake; both parties are standing with us. Open premium seats for the season-ticket holder, or the usual protocol?", "It was a rep's mistake on today's group package, and both sides are here. We can move the season-ticket holder to open premium seats, or do it by the book."], "stakes": ["They've been coming for years.", "This is someone who's been with us a long time.", "They've had those seats a long time."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Season-ticket holder — seats sold to a group outing", "Double-sold seats", "A longtime season-ticket holder's seats"],
    preview:["A ticket rep sold a longtime season-ticket holder's seats to today's group outing…", "A double-sold pair of seats…"],
    yesMsg:["Upgraded to premium seats. They were grateful — the relationship is preserved.", "Moved to premium seats. They were grateful."],
@@ -3031,14 +3037,15 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,_sth:true,autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Guest Services',avatar:'🎟️',
    yesLabel:'Comp to Premium Seats',noLabel:'Standard Protocol',
-   yesEffect:{atmo:3},noEffect:{atmo:-5},
+   yesEffect:{atmo:2},noEffect:{atmo:-4},_budgetCost:'misc_cost_xs',
    _expireMsg:'No answer in time — we went by the book. The season-ticket holder left unhappy.'},
 
   {id:'pg30_sth_medical',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
-   parts:{"open": ["A season-ticket holder in the lower bowl is having a medical episode. EMS is already on scene and handling it.", "EMS is with a longtime season-ticket holder in the lower bowl who's having a medical episode.", "There's a medical emergency in the lower bowl: a season-ticket holder. EMS has it."], "ask": ["Their family is asking if the organization can do anything personally — this person has been coming to games for over a decade.", "The family has asked if the club can do something personal; they've been coming for more than ten years.", "The family wants to know if we can do anything personally. This fan has been with us over a decade."], "stakes": ["We can send a team rep and arrange a future game on the house, or let EMS handle it and stay out of the way.", "A team rep and a future game on us, or we let EMS work and stay clear.", "We'd send a rep and invite them back on the house, or stay out of EMS's way."], "close": ["Your call.", "What would you like to do?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["A rep at the hospital and a future game on us runs about {misc_cost_xs}.", "It costs about {misc_cost_xs}, and it's the kind of thing people remember."], "open": ["A season-ticket holder in the lower bowl is having a medical episode. EMS is already on scene and handling it.", "EMS is with a longtime season-ticket holder in the lower bowl who's having a medical episode.", "There's a medical emergency in the lower bowl: a season-ticket holder. EMS has it."], "ask": ["Their family is asking if the organization can do anything personally — this person has been coming to games for over a decade.", "The family has asked if the club can do something personal; they've been coming for more than ten years.", "The family wants to know if we can do anything personally. This fan has been with us over a decade."], "stakes": ["We can send a team rep and arrange a future game on the house, or let EMS handle it and stay out of the way.", "A team rep and a future game on us, or we let EMS work and stay clear.", "We'd send a rep and invite them back on the house, or stay out of EMS's way."], "close": ["Your call.", "What would you like to do?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Medical emergency — a longtime season-ticket holder", "A medical emergency in the lower bowl", "A season-ticket holder needs help"],
    preview:["EMS is with a longtime season-ticket holder — the family is asking if the club can do something personal…", "A medical emergency in the lower bowl…"],
    yesMsg:["Rep sent. The family was moved. We'll get them back for a game when they're ready.", "A rep went down, and the family was moved. They'll be our guests when they're ready."],
@@ -3046,14 +3053,15 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,autoResolve:'no',_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Guest Services',avatar:'🚑',
    yesLabel:'Send a Rep — Arrange Future Game',noLabel:'EMS Has It — Stay Clear',
-   yesEffect:{atmo:4,morale:2},noEffect:{},
+   yesEffect:{atmo:2},noEffect:{},_budgetCost:'misc_cost_xs',
    _expireMsg:'No answer in time — EMS handled it. Nobody from the club went down.'},
 
   {id:'pg30_sth_recognition',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
-   parts:{"open": ["A season-ticket holder celebrating their 30th season with the franchise was promised a pregame field recognition months ago.", "Months ago we promised a pregame recognition on the field to a season-ticket holder in their 30th season with us.", "A fan marking 30 seasons as a season-ticket holder was promised a moment on the field before today's game."], "ask": ["Operations just flagged there's no open time slot in today's schedule. We can cut something from the pregame runsheet to honor the commitment, or postpone to a future game and apologize.", "Operations says there's no room in today's schedule. Cut something from the pregame runsheet, or move it to another game with an apology?", "There's no slot in today's pregame, Operations says. Something comes off the runsheet, or we postpone and apologize."], "stakes": ["It was a promise.", "We gave our word on this one.", "They've been told it's today."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The only thing to cut is a sponsor's segment, and ownership will hear about that.", "Making room means trimming a sponsor's moment, which ownership won't love."], "open": ["A season-ticket holder celebrating their 30th season with the franchise was promised a pregame field recognition months ago.", "Months ago we promised a pregame recognition on the field to a season-ticket holder in their 30th season with us.", "A fan marking 30 seasons as a season-ticket holder was promised a moment on the field before today's game."], "ask": ["Operations just flagged there's no open time slot in today's schedule. We can cut something from the pregame runsheet to honor the commitment, or postpone to a future game and apologize.", "Operations says there's no room in today's schedule. Cut something from the pregame runsheet, or move it to another game with an apology?", "There's no slot in today's pregame, Operations says. Something comes off the runsheet, or we postpone and apologize."], "stakes": ["It was a promise.", "We gave our word on this one.", "They've been told it's today."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A season-ticket holder's pregame recognition — no time slot today", "30 seasons, and no slot", "A promised recognition"],
    preview:["Operations can't fit the committed pregame recognition into today's schedule…", "There's no slot for a promised recognition…"],
    yesMsg:["Made it work. Recognition went smoothly. Thirty seasons deserved that moment.", "We fit it in, and it went well. Thirty seasons earned that."],
@@ -3061,7 +3069,7 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,_noWeatherHold:true,_story:'sth_milestone',autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Guest Services',avatar:'🎖️',
    yesLabel:'Cut Something — Honor the Commitment',noLabel:'Postpone and Apologize',
-   yesEffect:{atmo:3,morale:2},noEffect:{atmo:-3},
+   yesEffect:{atmo:2,ownerTrust:-1},noEffect:{atmo:-3},
    _expireMsg:'No answer in time — the recognition was postponed. We owe them one.'},
 
   {id:'pg30_anthem',
@@ -3107,6 +3115,7 @@ export const PREGAME30_POOL = [
    _expireMsg:'No answer in time — every stand opened short-handed. Lines were slow all night.'},
 
   {id:'pg30_sp_pa_feedback',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
    parts:{"open": ["The PA system is producing intermittent feedback pre-game.", "We've got intermittent feedback on the PA before the game.", "The PA keeps squealing with feedback before the game."], "ask": ["Tech traced it to a grounding issue — fixable in about 15 minutes, but the fix means cutting the PA entirely during the repair.", "It's a grounding problem: 15 minutes to fix, with the PA off the whole time.", "Tech found a grounding fault. Fixing it takes 15 minutes, with the PA cut."], "stakes": ["Pre-game music goes silent, and the lineup announcements are done by hand. Fix it now and take the silence, or run with the feedback and hope it settles.", "No music and lineups read by hand while it's down, or we run with the feedback and hope.", "The music stops and the lineups are read by hand. Or we live with it and hope it settles."], "close": ["Your call.", "Which way?", "Quickly: which?"]},
@@ -3118,14 +3127,15 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🎙️',
    yesLabel:'Fix It — Cut the PA',noLabel:'Run With It',
-   yesEffect:{atmo:1},noEffect:{atmo:-2},
+   yesEffect:{},noEffect:{atmo:-2},
    _expireMsg:'No answer in time — the PA ran with the feedback through the first few innings.'},
 
   {id:'pg30_sp_media_backlog',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["More credentialed media showed up than the gate staff can process before first pitch.", "There are more credentialed media at the gate than we can process before first pitch.", "Spring brought more press than the media gate can check in by first pitch."], "ask": ["They can wave everyone through unprocessed — all credentials are technically valid, just not checked in — or hold them at the media gate until each one is logged.", "Staff can wave them through, valid but unlogged, or hold each one until it's logged.", "We can let them through unprocessed, since the credentials are valid, or log every one first."], "stakes": ["Holding means late arrivals and frustrated press coverage.", "Holding them makes some late, and the coverage grumpy.", "Logging everyone means late arrivals and annoyed reporters."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Waving them through skips security's check, and ownership takes that seriously.", "It's quicker, but it breaks our own credential rules."], "open": ["More credentialed media showed up than the gate staff can process before first pitch.", "There are more credentialed media at the gate than we can process before first pitch.", "Spring brought more press than the media gate can check in by first pitch."], "ask": ["They can wave everyone through unprocessed — all credentials are technically valid, just not checked in — or hold them at the media gate until each one is logged.", "Staff can wave them through, valid but unlogged, or hold each one until it's logged.", "We can let them through unprocessed, since the credentials are valid, or log every one first."], "stakes": ["Holding means late arrivals and frustrated press coverage.", "Holding them makes some late, and the coverage grumpy.", "Logging everyone means late arrivals and annoyed reporters."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["Spring media credential backlog", "Too many media at the gate", "A backup at the media gate"],
    preview:["More credentialed media than expected — gate staff overwhelmed…", "A backup at the media gate…"],
    yesMsg:["Waved through. Coverage started on time. No incidents.", "Waved through; on time, no incidents."],
@@ -3133,7 +3143,7 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,autoResolve:'no',autoResolveTax:{atmo:-1},_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'📰',
    yesLabel:'Wave Them Through Unprocessed',noLabel:'Hold the Line — Log Everyone',
-   yesEffect:{atmo:1},noEffect:{atmo:-1},
+   yesEffect:{ownerTrust:-1},noEffect:{atmo:-1},
    _expireMsg:'No answer in time — the gate logged everyone. Two reporters filed late.'},
 
   {id:'pg30_sp_visiting_bus',_retired:true,_requiresHome:true,_requiresSpring:true,
@@ -3154,10 +3164,11 @@ export const PREGAME30_POOL = [
 export const INGAME_POOL = [
 
   {id:'ig_suite_complaint',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
-   parts:{"open": ["A corporate sponsor in one of our premium suites is calling us between innings: the wrong catering order arrived, and two amenities from their contract are missing.", "A sponsor's suite got the wrong catering, and two amenities from their contract never showed. They're on the phone now.", "Complaint from a sponsor's premium suite: wrong catering, and two contract amenities missing."], "ask": ["Fixing it now is a 15-minute scramble, and it's the kind of service suite holders remember.", "We can scramble and fix it in 15 minutes; suite holders remember that kind of service.", "A fix now is 15 minutes of scrambling, and it's what suite holders remember."], "stakes": ["A formal apology and a credit toward their next event is easier tonight — but sponsors decide over the winter whether to renew, and this one may not.", "An apology and a credit is easier, but renewals are decided over the winter, and this one might not come back.", "The apology-and-credit route is simpler tonight; sponsors renew or don't over the winter, though."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Redoing the catering and pulling staff runs about {misc_cost_xs}.", "Fixing it right costs about {misc_cost_xs} in catering and staff time."], "open": ["A corporate sponsor in one of our premium suites is calling us between innings: the wrong catering order arrived, and two amenities from their contract are missing.", "A sponsor's suite got the wrong catering, and two amenities from their contract never showed. They're on the phone now.", "Complaint from a sponsor's premium suite: wrong catering, and two contract amenities missing."], "ask": ["Fixing it now is a 15-minute scramble, and it's the kind of service suite holders remember.", "We can scramble and fix it in 15 minutes; suite holders remember that kind of service.", "A fix now is 15 minutes of scrambling, and it's what suite holders remember."], "stakes": ["A formal apology and a credit toward their next event is easier tonight — but sponsors decide over the winter whether to renew, and this one may not.", "An apology and a credit is easier, but renewals are decided over the winter, and this one might not come back.", "The apology-and-credit route is simpler tonight; sponsors renew or don't over the winter, though."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A suite complaint — wrong catering, missing amenities", "A sponsor's suite is unhappy", "Trouble in a premium suite"],
    preview:["A corporate sponsor in one of our suites is unhappy…", "A sponsor's suite got the wrong order…"],
    yesMsg:["Fixed between innings. They were impressed by the response time.", "Fixed by the next inning. They noticed how fast."],
@@ -3165,14 +3176,15 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Guest Services',avatar:'🏢',
    yesLabel:'Redirect Staff — Fix It Now',noLabel:'Formal Apology + Credit',
-   yesEffect:{atmo:3},noEffect:{atmo:-2},
+   yesEffect:{atmo:2},noEffect:{atmo:-1,ownerTrust:-1},_budgetCost:'misc_cost_xs',
    },
 
   {id:'ig_broadcast_feed',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["The home broadcast has a technical fault mid-game.", "The home broadcast just went down mid-game.", "{tv_network}'s home feed has a technical problem."], "ask": ["{tv_network}'s crew is asking to run a temporary cable through the home dugout tunnel to fix it.", "{tv_network} wants to run a temporary cable through the home dugout tunnel to get it back.", "The fix {tv_network}'s crew wants is a temporary cable through the home dugout tunnel."], "stakes": ["It's a brief disruption to the dugout area between innings, and the broadcast recovers.", "It would disrupt the dugout area briefly between innings; the broadcast comes back.", "The dugout loses a little room between innings, and the broadcast is back quickly."], "close": ["Or we say no and they troubleshoot from their truck.", "Or we decline, and they work on it from the truck.", "Or they fix it from the truck instead."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["The players won't love a crew in their tunnel mid-game.", "It's the clubhouse's space, and the players will notice the intrusion."], "open": ["The home broadcast has a technical fault mid-game.", "The home broadcast just went down mid-game.", "{tv_network}'s home feed has a technical problem."], "ask": ["{tv_network}'s crew is asking to run a temporary cable through the home dugout tunnel to fix it.", "{tv_network} wants to run a temporary cable through the home dugout tunnel to get it back.", "The fix {tv_network}'s crew wants is a temporary cable through the home dugout tunnel."], "stakes": ["It's a brief disruption to the dugout area between innings, and the broadcast recovers.", "It would disrupt the dugout area briefly between innings; the broadcast comes back.", "The dugout loses a little room between innings, and the broadcast is back quickly."], "close": ["Or we say no and they troubleshoot from their truck.", "Or we decline, and they work on it from the truck.", "Or they fix it from the truck instead."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["The home broadcast has a technical problem", "A broadcast problem mid-game", "{tv_network}'s feed is down"],
    preview:["{tv_network} wants to run a cable through the dugout tunnel…", "The home broadcast has a technical fault…"],
    yesMsg:["Access granted. The broadcast was fixed by the next half-inning. {tv_network} appreciated it.", "The cable went through, and the broadcast was back by the next half-inning."],
@@ -3180,14 +3192,15 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'📺',
    yesLabel:'Allow Temporary Access',noLabel:'Deny — Troubleshoot from Truck',
-   yesEffect:{atmo:2},noEffect:{atmo:-3},
+   yesEffect:{atmo:2,morale:-1},noEffect:{atmo:-2},
    },
 
   {id:'ig_concourse_incident',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["Security contained a minor altercation between two fans in the main concourse. No injuries.", "Two fans got into it in the main concourse. Security separated them; nobody was hurt.", "A scuffle in the main concourse, two fans. Security has it under control, and nobody is hurt."], "ask": ["Do we call the police: a formal report, both fans removed, a short delay in the concourse?", "We can call the police: a formal report, both fans out, and a short delay in the concourse.", "The formal way is to call the police: a report, both fans removed, a brief delay in the concourse."], "stakes": ["Handling it ourselves is faster and less disruptive, but there's no formal record if someone complains later.", "Handling it internally is quicker and quieter, but leaves no record if a complaint comes later.", "Our own people can handle it faster, but there'd be no formal record if it comes back on us."], "close": ["Which way?", "How do we handle it?", "Your call."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["Police in the concourse is a scene the fans will see; handling it quietly leaves ownership exposed if it comes back.", "A formal report is safer for the club and rougher on the evening."], "open": ["Security contained a minor altercation between two fans in the main concourse. No injuries.", "Two fans got into it in the main concourse. Security separated them; nobody was hurt.", "A scuffle in the main concourse, two fans. Security has it under control, and nobody is hurt."], "ask": ["Do we call the police: a formal report, both fans removed, a short delay in the concourse?", "We can call the police: a formal report, both fans out, and a short delay in the concourse.", "The formal way is to call the police: a report, both fans removed, a brief delay in the concourse."], "stakes": ["Handling it ourselves is faster and less disruptive, but there's no formal record if someone complains later.", "Handling it internally is quicker and quieter, but leaves no record if a complaint comes later.", "Our own people can handle it faster, but there'd be no formal record if it comes back on us."], "close": ["Which way?", "How do we handle it?", "Your call."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["A concourse altercation — how do we handle it?", "Trouble in the concourse", "Two fans in the concourse"],
    preview:["Security contained a minor altercation in the main concourse…", "Two fans got into it in the concourse…"],
    yesMsg:["Police called. Both parties removed. A clean process.", "The police handled it. Both fans are out."],
@@ -3195,7 +3208,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🏟️',
    yesLabel:'Call Police — Formal Process',noLabel:'Handle Internally',
-   yesEffect:{atmo:1},noEffect:{atmo:-1},
+   yesEffect:{atmo:-1},noEffect:{ownerTrust:-1},
    },
 
   {id:'ig_injury_report_leak',
@@ -3248,10 +3261,11 @@ export const INGAME_POOL = [
    },
 
   {id:'ig_sp_vendor_beer_cheese',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["The pretzel vendor came up short on beer cheese — a fan staple at this park — and guests are getting turned away.", "We're out of beer cheese at the pretzel stand, a fan favorite here, and people are being turned away.", "The pretzel stand has run out of beer cheese, and fans are unhappy."], "ask": ["We can send staff to a backup vendor 10 minutes away: a short delay for that stand, $200.", "Staff could run to a backup vendor ten minutes away: $200, and a short wait at that stand.", "A backup vendor is ten minutes away; $200 and a short delay."], "stakes": ["Or we sell pretzels without it today and post a sign at the counter.", "Or pretzels without it today, with a sign at the counter.", "Otherwise it's plain pretzels and a sign."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"feel": ["It also pulls a staffer off another stand for a bit.", "That stand's line backs up while we wait."], "open": ["The pretzel vendor came up short on beer cheese — a fan staple at this park — and guests are getting turned away.", "We're out of beer cheese at the pretzel stand, a fan favorite here, and people are being turned away.", "The pretzel stand has run out of beer cheese, and fans are unhappy."], "ask": ["We can send staff to a backup vendor 10 minutes away: a short delay for that stand, $200.", "Staff could run to a backup vendor ten minutes away: $200, and a short wait at that stand.", "A backup vendor is ten minutes away; $200 and a short delay."], "stakes": ["Or we sell pretzels without it today and post a sign at the counter.", "Or pretzels without it today, with a sign at the counter.", "Otherwise it's plain pretzels and a sign."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
    subject:["The pretzel stand is out of beer cheese", "No beer cheese", "A beer cheese shortage"],
    preview:["The vendor came up short on beer cheese, and fans are already asking…", "We're out of beer cheese…"],
    yesMsg:["Staff were back in 12 minutes. Beer cheese restored. Happy fans.", "Back in 12 minutes with the beer cheese. Happy fans."],
@@ -3259,10 +3273,11 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🥨',
    yesLabel:'Send Staff — Get the Beer Cheese',noLabel:'Sell Without It — Post a Sign',
-   yesEffect:{atmo:2},noEffect:{atmo:-2},
+   yesEffect:{atmo:1,funds:-0.2},noEffect:{atmo:-1},
    },
 
   {id:'ig_sp_tv_crew',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
    parts:{"open": ["A local TV crew filming a spring training feature set up a camera in the home dugout tunnel between innings without credential clearance.", "A local TV crew doing a spring feature put a camera in our dugout tunnel, with no clearance.", "There's an uncleared local TV camera in the home dugout tunnel, shooting a spring feature."], "ask": ["Security flagged it. We can escort them out now: they lose the angle and they'll be unhappy, but it's the right call procedurally.", "Security caught it. Escort them out, which is correct and will annoy them, or let them stay.", "Security has flagged them. We could walk them out, properly, and they'd lose the shot."], "stakes": ["Or we let them stay and work around them for the rest of the game.", "Letting them stay means working around them all game.", "If they stay, we work around them the rest of the way."], "close": ["Your call.", "Which way?", "Let us know."]},
@@ -3274,13 +3289,14 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'📺',
    yesLabel:'Escort Them Out',noLabel:'Let Them Stay',
-   yesEffect:{atmo:1},noEffect:{atmo:-1,morale:-1},
+   yesEffect:{},noEffect:{morale:-1},
    },
 
   {id:'ig_sp_vendor_walkout',
+   // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["A concessions vendor is threatening to close their stand in the 4th inning over an unresolved payment dispute from last spring.", "One of our concessions vendors says they'll close in the 4th inning over a payment dispute from last spring.", "A vendor is threatening to shut their stand in the 4th over money from last spring."], "ask": ["Accounting says the records are unclear. We can pay the disputed amount now ($1,500) to keep them open for this game and sort it out later.", "The records aren't clear, accounting says. Paying the $1,500 keeps them open today, and we sort it out after.", "Accounting can't tell who's right. $1,500 now keeps the stand open, and we settle it later."], "stakes": ["Or we let them walk and take the hit on concessions for the rest of the game.", "Or they walk, and concessions take the hit for the rest of the game.", "If they walk, we lose those sales for the rest of the game."], "close": ["Your call.", "Which way?", "Quickly: which?"]},
+   parts:{"open": ["A concessions vendor is threatening to close their stand in the 4th inning over an unresolved payment dispute from last spring.", "One of our concessions vendors says they'll close in the 4th inning over a payment dispute from last spring.", "A vendor is threatening to shut their stand in the 4th over money from last spring."], "ask": ["Accounting says the records are unclear. We can pay the disputed amount now ({misc_cost_xs}) to keep them open for this game and sort it out later.", "The records aren't clear, accounting says. Paying the {misc_cost_xs} keeps them open today, and we sort it out after.", "Accounting can't tell who's right. {misc_cost_xs} now keeps the stand open, and we settle it later."], "stakes": ["Or we let them walk and take the hit on concessions for the rest of the game.", "Or they walk, and concessions take the hit for the rest of the game.", "If they walk, we lose those sales for the rest of the game."], "close": ["Your call.", "Which way?", "Quickly: which?"]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A concessions vendor is threatening to walk mid-game", "A vendor wants to walk", "A payment dispute mid-game"],
    preview:["A vendor says they weren't paid for last spring's final two games…", "A vendor is threatening to walk…"],
@@ -3288,8 +3304,8 @@ export const INGAME_POOL = [
    noMsg:["They walked. Two stands were closed for the final four innings. Fans noticed.", "They walked: two stands closed for the last four innings, and fans noticed."],_requiresHome:true,_requiresSpring:true,
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🏟️',
-   yesLabel:'Pay the $1,500 — Keep Them Running',noLabel:'Let Them Walk',
-   yesEffect:{atmo:2},noEffect:{atmo:-4},
+   yesLabel:'Pay It — Keep Them Running',noLabel:'Let Them Walk',
+   yesEffect:{atmo:1},noEffect:{atmo:-3},_budgetCost:'misc_cost_xs',
    },
 
 

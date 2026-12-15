@@ -104,6 +104,21 @@ const service = ['jersey_patch_wear', 'pg30_sponsor_field', 'pg_sponsor_unhappy'
 check('keeping a sponsor happy is the owner\'s concern, not the crowd\'s', service.every(d => A(d.yesEffect) <= 0 && (d.noEffect?.ownerTrust || 0) < 0));
 check('each says what it costs, in words', ['ad1', 'ad2', 'ad4', 'ad5', 'm3', 'jersey_patch_wear', 'pg_sponsor_unhappy'].every(id => def(id).parts?.feel?.length >= 2 && /\{@feel\}/.test(def(id).body)));
 
+console.log('\nThe park fixes (r392)');
+{
+  const { kindOf } = await import('../../engine/Atmosphere.js');
+  const LATER = new Set(['ms_4_followup', 'wtn_uniforms', 'pg30_anthem', 'lv_fan_on_field']);   // (a report either way, a uniform pick, a chance call, a press call: their own steps)
+  const costs = (d, side) => { const e = (side === 'yes' ? d.yesEffect : d.noEffect) || {};
+    return (side === 'yes' && d._budgetCost) || Object.entries(e).some(([k, v]) => !['atmo', 'atmosphere'].includes(k) && typeof v === 'number' && v < 0); };
+  const comfort = [...pool, ...LIVE_POOL].filter(d => d && !d._retired && kindOf({ _raw: d }) === 'comfort' && !LATER.has(d.id) && (d.yesEffect || d.noEffect));
+  const free = comfort.filter(d => ['yes', 'no'].some(sd => A(sd === 'yes' ? d.yesEffect : d.noEffect) > 0 && A(sd === 'yes' ? d.yesEffect : d.noEffect) > A(sd === 'yes' ? d.noEffect : d.yesEffect) && !costs(d, sd)));
+  check(`every fix at the park that lifts the crowd costs something (${comfort.length} checked)`, free.length === 0, free.map(d => d.id).join(', '));
+  const priced = comfort.filter(d => d._budgetCost && typeof d._budgetCost === 'string');
+  const says = (d) => JSON.stringify([d.parts, d.body]).includes(`{${d._budgetCost}}`);
+  check(`…and a fix with a price says the price (${priced.length})`, priced.every(says), priced.filter(d => !says(d)).map(d => d.id).join(', '));
+  check('no fixed dollar amount in the vendor\'s bill (sized to the club)', !JSON.stringify(def('ig_sp_vendor_walkout')).includes('$1,500'));
+}
+
 console.log('\nThe message view');
 const src = readFileSync(new URL('../../ui/screens/InboxScreen.js', import.meta.url), 'utf8');
 check('Ask buttons in the message view, wired', /function _askHtml\(card, state\)/.test(src) && /data-ask-who/.test(src) && /askAbout\(btn\.dataset\.askCard, btn\.dataset\.askWho\)/.test(src));

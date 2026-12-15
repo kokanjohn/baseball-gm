@@ -20006,3 +20006,44 @@ That's the target: a strong spring ends in the 70s, a strong season reaches the 
 - Records updated.
 
 **App:** `tfo-v2-r391`.
+
+---
+
+## §122.290 r392 — atmosphere step 5 (costs), part 2: a fix at the park costs something
+
+The second group of the plan (§122.289). A fix at the park lifts the crowd less and costs something that fits: money (the club-sized cost tokens), the players (a crew in their tunnel), or the owner (a sponsor's segment cut, a security rule skipped, a league complaint risked). Each one says the price or the cost in words (a `{@feel}` part, two versions).
+
+| Message | Fix (yes) | Pass (no) | Cost |
+|---|---|---|---|
+| ig_suite_complaint | +2 | −1, owner −1 | catering and staff, `misc_cost_xs` |
+| ig_broadcast_feed | +2, morale −1 | −2 | the players' tunnel |
+| ig_concourse_incident (police) | −1 | owner −1 | a scene in the concourse, or no record |
+| ig_sp_vendor_beer_cheese | +1, $200 | −1 | another stand's line |
+| ig_sp_vendor_walkout | +1 | −3 | the disputed bill, now `misc_cost_xs` sized to the club (was a fixed $1,500) |
+| ig_sp_tv_crew | none | morale −1 | (the crowd was never part of it) |
+| pg30_elevator | +2 | −3 | overtime, `misc_cost_xs` |
+| pg30_power (the visitors' clubhouse) | none | owner −2 | the electrician, `misc_cost_sm` |
+| pg30_scoreboard | none | −2 | (rebooting now has no gain) |
+| pg30_suite_overlap | +1 | −2, owner −1 | a premium suite, `misc_cost_sm` |
+| pg30_sth_seats | +2 | −4 | the premium seats, `misc_cost_xs` |
+| pg30_sth_medical | +2 | none | a rep and a game on us, `misc_cost_xs` |
+| pg30_sth_recognition | +2, owner −1 | −3 | a sponsor's segment cut |
+| pg30_sp_pa_feedback | none | −2 | |
+| pg30_sp_media_backlog | owner −1 | −1 | a security rule skipped |
+| pg_sth_complaint | +3 (was +5) | −3 | an account credit, `misc_cost_xs` |
+| lv_last_train | +2 | −1 | the transit overtime, `misc_cost_xs` |
+
+Also: the spring compliance reviews (sp_hint1, sp_hint2) and the live proposal now say their price.
+
+Left for later steps: the anthem volunteer (a chance call, for the backfire work), the fan on the field (press), the store renovation report (the same either way: a notice), and the Opening Day uniforms.
+
+**Measured** (contender, Full GM):
+- Spring, atmosphere-first: 68 → 78. Spring, yes to all: 68 → 74.
+- Full season, atmosphere-first: 78 after spring, 79–90, 90 at the end.
+- Funds in that run end at −$5.3M from +$3.3M (about the same before this step).
+
+So the costs are charged, but nothing stops a GM from spending into the red: an answer's cost isn't checked against the funds. This finding is for the user (§122.290 report).
+
+**Checks:** check-ask-advice (30): every comfort-kind decision that lifts the crowd costs something (53 checked, four left for later steps); each priced fix says its price; no fixed dollar amount in the vendor's bill. Records updated.
+
+**App:** `tfo-v2-r392`.
