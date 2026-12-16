@@ -123,7 +123,7 @@ export const MOMENT_CARDS = Object.freeze({
    yesMsg:["An hour turned into two. A kid asked if you'd trade for a favorite player from another club. You said you'd look into it.", "An hour became two. One kid asked you to trade for a favorite player; you promised to look into it."],
    noMsg:["The crowd thinned out early. Somebody posted a photo of the closed blinds.", "The crowd drifted off. Someone posted the closed blinds."],type:'good',tag:'CULTURE',sender:'Community Relations',avatar:'📣',
      yesLabel:'Go Out and Meet Them',noLabel:'Stay in Meetings',
-     yesEffect:{atmo:3},noEffect:{atmo:-1},
+     yesEffect:{atmo:2},noEffect:{atmo:-1},
      },
   ],
 

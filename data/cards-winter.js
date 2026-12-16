@@ -213,7 +213,7 @@ export const WINTER_POOL = [
    yesMsg:["I'll set it up for a weekend in January.", "A January weekend, then."],
    noMsg:["Not this winter. I'll tell them next year.", "Not this year; next winter, maybe."],_winter:'any',autoResolve:'no',type:'good',tag:'MARKETING',sender:'{pitching_coach_name} (Pitching Coach)',avatar:'⚾',
    yesLabel:'Run the Clinic',noLabel:'Not This Winter',
-   yesEffect:{atmo:2},noEffect:{},
+   yesEffect:{atmo:1,morale:-1},noEffect:{},
    _relYes:{pc_nm:1}},
 
   {id:'wt_uniform',

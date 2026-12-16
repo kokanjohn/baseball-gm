@@ -237,7 +237,7 @@ export const OFFDAY_POOL = [
    noMsg:["The note goes out tomorrow.", "A note from you, in every account's mailbox."],
    autoResolve:'no',_weight:0.9,type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
    _offDayAtHome:true,_minGames:20,_repeat:{gapDays:40,max:1},_offDayBy:13,
-   yesEffect:{atmo:2,gate:{price:0,fill:0.02,homeGames:3}},noEffect:{atmo:1}},
+   yesEffect:{atmo:1,gate:{price:0,fill:0.02,homeGames:3}},noEffect:{}},   /* r394 §122.292 (the hard questions: a chance it goes badly, in the backfire step) */
 
   // The groundskeeper's off-day project: a fix done today (paid; the next rain costs less to get ready for), or wait.
   {id:'od_field_project', from:"dept:grounds", _gmReason:'ballpark',

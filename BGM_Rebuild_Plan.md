@@ -20090,3 +20090,28 @@ So the costs are charged, but nothing stops a GM from spending into the red: an 
 **Measured** (contender, atmosphere-first, a full season, Full GM): missing every live message, 76 at the end (r393: 70); answering every one, 71 (r393: 51): each yes spends a little, and the money runs out sooner. The money is the next question.
 
 The fan and community gestures (branch `wip-r394`, unmerged) become r395 when they ship.
+
+
+---
+
+## §122.293 r395 — fan and community gestures
+
+The third group of the atmosphere plan (§122.288): the gestures toward the fans, the season-ticket holders and the city. Each one that lifts the crowd now costs something (money, the players' evenings or mood, or a little of the owner's patience), and a few that were free gains became smaller or plain.
+
+- **Priced:** `mem_favor_community` (comps and staff, `{misc_cost_xs}`, said in its feel line); `fr2` (the video crew, `misc_cost_xs`). `lv_milestone_ball` says its price in the ask.
+- **Costs the clubhouse:** `fr1` (a player's evening, morale −1; "the players and the fans" → "the fans"); `wt_clinic` (morale −1).
+- **Smaller or gone:** `mem_favor_city` and `city_first_pitch` no longer lift the crowd (the first pitch earns the owner's trust instead); `pg_fan_moment` +1, no cost to pass; `mo_take_fans` +2; `sth_upgrade` +2/−1; `od_sth_town_hall` +1 with nothing for passing (its backfire comes with the press step).
+- **sth_delinquency:** working with the holders is +2 and costs a little; cutting them off brings the money in and costs the crowd −3.
+- Each gets a `{@feel}` line in versions, never numbers.
+
+**Checks:** check-ask-advice widened to the fans and community kinds (60 checked, 45 with a price say it); the cost rule counts an answer that brings in more money as the cost of the other. Records updated.
+
+
+**Held, then measured again (Dec 15–16).** First measured on a branch, the season looked to end in the 30s. The trace behind §122.292 showed why: the season test never answered a live message, and its GM said yes to everything neutral (signings, trades, spending), about $4.5M of salary and over $1M of trade cash a year, so it went broke and every spending answer after was held back. Crowd spending mostly pays for itself (a full park took in about $5.4M more at the gate than an empty one). With a sensible test GM (chases the crowd; where the crowd isn't at stake, skips roster moves and takes the cheaper answer; answers live messages):
+
+| | Crowd in season | End | Money at the end | Answers held back |
+|---|---|---|---|---|
+| r394 | 90–95 | 95 (94, second seed) | +$744K (+$415K) | 29 (8) |
+| r395 | 85–95 | 80 | −$236K | 46, mostly late |
+
+The money rules stay as they are: a careful GM meets them only late in the year, which is the choosing the user asked for.

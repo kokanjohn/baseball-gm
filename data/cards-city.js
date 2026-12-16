@@ -48,7 +48,7 @@ export const CITY_POOL = [
     preview: ['The mayor\'s schedule has opened up…', 'A request ahead of {game_day}…'],
     yesLabel: ['Welcome the mayor', 'Yes, the first pitch', 'Make room for it'], noLabel: ['Not this year', 'Keep the ceremony ours', 'Decline'],
     yesMsg: ['The mayor will throw the first pitch.', 'Done; City Hall is thrilled.'], noMsg: ['We declined; City Hall noticed.', 'The ceremony stays ours.'],
-    yesEffect: { atmo: 1, ownerTrust: 1 }, noEffect: {} }),
+    yesEffect: { ownerTrust: 1 }, noEffect: {} }),   // (r394 §122.292 City Hall's moment, not the crowd's)
 
   base('city_celebration', 'city', '🎆', {
     partyAsk: 'request', partyMoment: { yes: 'the club\'s part in the city celebration', no: 'the celebration the club sat out' },
