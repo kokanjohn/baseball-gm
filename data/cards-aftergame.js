@@ -682,7 +682,7 @@ export const AFTER_POOL = [
     noLabel: ['Let Them Work', 'Not in Camp', 'Not Now'],
     yesMsg: ['The writers had their story.', 'Ten minutes, and a good story.'],
     noMsg: ['Back to work in camp.', 'The writers will wait.'],
-    yesEffect: { atmo: 2, morale: 1 }, noEffect: {},
+    yesEffect: { atmo: 1 }, _followup: { on: 'yes', chance: 0.15, delayMin: 0.5, delayMax: 1.5, backfire: true }, noEffect: {},
   },
 
   // ── r383 §122.284 a spring home game's mornings after ──────────────────────────
@@ -785,7 +785,7 @@ export const AFTER_POOL = [
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Say Yes', 'Send Someone', 'Yes'], noLabel: ['Not This Spring', 'No', 'Pass'],
     yesMsg: ['A player in the booth, and a good inning of radio.', 'They\'ll have someone.'], noMsg: ['We passed this time.', 'Not this spring.'],
-    yesEffect: { atmo: 1 }, noEffect: {},
+    yesEffect: { atmo: 1 }, _followup: { on: 'yes', chance: 0.15, delayMin: 0.3, delayMax: 1, backfire: true }, noEffect: {},
   },
 
   // ── r390 §122.288 a bad night at home: a make-good for the crowd, or the goodwill it costs ─────────────────────────

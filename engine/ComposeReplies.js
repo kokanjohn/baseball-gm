@@ -1347,9 +1347,12 @@ function payrollWords(f, o) {
   const seasons = (y) => `${num(y)} more season${y === 1 ? '' : 's'}`;
   const signed = (ids) => (ids || []).map(id => st.players[id]).filter(p => p && (p.contractSalary || 0) > 0 && yearsAfterThis(p, st) > 0);
   const inL = signed(o.incomingIds), outL = signed(o.outgoingIds);
-  if (inL.length) parts.push(`Beyond this season, ${list(inL.map(p => `${p.name} is signed for ${seasons(yearsAfterThis(p, st))} at ${formatK(p.contractSalary)}`))}.`);
+  // r397 §122.295 every reply that ends with the payroll has named the deal's players already (§122.72: each once),
+  // so here they're the player coming in or going out, by position when there's more than one.
+  const ref = (p, ids, way) => ((ids || []).length > 1 ? `the ${posLabel(p)} ${way}` : `the player ${way}`);
+  if (inL.length) parts.push(`Beyond this season, ${list(inL.map(p => `${ref(p, o.incomingIds, 'coming in')} is signed for ${seasons(yearsAfterThis(p, st))} at ${formatK(p.contractSalary)}`))}.`);
   else if ((o.incomingIds || []).length) parts.push('Nobody coming in is signed past this season.');
-  if (outL.length) parts.push(`${list(outL.map(p => `${poss(p.name)} ${formatK(p.contractSalary)} (${seasons(yearsAfterThis(p, st))})`))} ${outL.length === 1 ? 'comes' : 'come'} off our books.`);
+  if (outL.length) parts.push(`${Cap(list(outL.map(p => `${ref(p, o.outgoingIds, 'going out')} (${formatK(p.contractSalary)} a year, ${seasons(yearsAfterThis(p, st))})`)))} ${outL.length === 1 ? 'comes' : 'come'} off our books.`);
   return parts.join(' ');
 }
 

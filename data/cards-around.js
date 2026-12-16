@@ -364,7 +364,7 @@ export const AROUND_POOL = [
     noLabel: ['Keep the focus on the next game', 'Statement only', 'Turn them down'],
     yesMsg: ['The manager was on every morning show.', 'The rounds are booked: TV, radio and the papers.'],
     noMsg: ['A short statement went out instead.', 'The clubhouse stayed quiet.'],
-    yesEffect: { atmo: 2, morale: -1 }, noEffect: { atmo: -1 },
+    yesEffect: { atmo: 2, morale: -1 }, _followup: { on: 'yes', chance: 0.15, delayMin: 0.5, delayMax: 1.5, backfire: true }, noEffect: { atmo: -1 },
     autoResolve: 'no', _ttl: 1,
     _angles: {
       road: {},   // (its versions above; a road series' morning show)
@@ -1021,7 +1021,7 @@ export const AROUND_POOL = [
     noLabel: ['Pass', 'Not This Trip', 'Decline'],
     yesMsg: ['It\'s set for three o\'clock.', 'Set up for before the game.'],
     noMsg: ['We passed, politely.', 'Not this time; they understood.'],
-    yesEffect: { atmo: 2, morale: -1 }, noEffect: {},
+    yesEffect: { atmo: 2, morale: -1 }, _followup: { on: 'yes', chance: 0.15, delayMin: 0.3, delayMax: 1, backfire: true }, noEffect: {},
     autoResolve: 'no', _ttl: 1,
     _angles: {
       home: {

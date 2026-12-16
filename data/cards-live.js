@@ -231,7 +231,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Lifetime Ban', 'Ban Them', 'Ban'], noLabel: ['Standard Ejection', 'Eject', 'Eject Them'],
     yesMsg: ['Banned for life, and the papers have it.', 'A lifetime ban, announced.'], noMsg: ['Ejected and done.', 'A standard ejection.'],
-    yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no',
+    yesEffect: { atmo: 1 }, _followup: { on: 'yes', chance: 0.2, delayMin: 0.1, delayMax: 0.4, backfire: true }, noEffect: {}, autoResolve: 'no',
   },
 
   { id: 'lv_celebrity', _live: 'celebrity', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '⭐', type: 'urgent',

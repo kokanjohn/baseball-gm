@@ -20133,3 +20133,32 @@ The fourth group of the atmosphere plan (§122.288): the Ticket Office, Partners
 **Measured** (the sensible test GM, §122.293), end of season over three seeds: r396 95, 75, 95; r395 80, 78, 91. The seeds differ far more than the releases: this group's change is a few points, inside the noise.
 
 **App:** `tfo-v2-r396`.
+
+---
+
+## §122.295 r397 — the press, and answers that can go wrong
+
+The fifth group of the atmosphere plan (§122.288): the press and media appearances, with the first backfires. The rule the user set (Dec 15): some messages hint at the risk and some don't, and a message always says what happened.
+
+**How a backfire works:** a message's `_followup: { on, chance, delayMin, delayMax, backfire: true }` rolls when that answer is given (the existing follow-up chain, `Promises._maybeChainFollowup`). On a hit, a notice from `data/cards-backfire.js` (spread into `FOLLOWUP_POOL`) arrives after the delay and says what went wrong. It decides nothing; its cost lands when it's read or when it lapses, so the crowd never moves before the word does. The notices name no one: a follow-up's tokens aren't the original's, so they never name a player or an outlet.
+
+**The nine** (chance; the cost; hinted or a surprise):
+- `ag_media_win`, the media rounds after a big win: 15%, a line taken as a dig at the fans; a surprise.
+- `ag_road_media`, a player's interview on the road: 15%, a quote about the home park; a surprise.
+- `ag_spring_radio`, a player in the spring radio booth: 15%, too honest about the roster battles (the clubhouse feels it too); a surprise.
+- `ag_spring_star`, the beat writers with a star in camp: now +1 (was +2 and a clubhouse lift); 15%, the story reads as bragging; a surprise.
+- `tier_media_feature`, the long-form feature: now +4 and a smaller clubhouse lift (was +7); 25%, a closed-door scene goes public, a week or so later; hinted ("places you might prefer to control"). Its ask now states the hosting price.
+- `wt_studio`, the winter studio show: 25%, a remark about a trade partner; hinted ("choose your words").
+- `od_sth_town_hall`, the season-ticket town hall: 25%, the evening turns tense and a clip gets out; hinted ("some of the questions will be hard").
+- `pg30_anthem`, the volunteer anthem singer (a "no"): now +2 (was +3); 35%, it goes rough; hinted ("could be memorable, could be rough").
+- `lv_fan_on_field`, the lifetime ban: 20%, the fan was a teenager on a dare and the ban reads as heavy-handed; a surprise.
+
+**Also:** `pg_media_access`, the GM's call that clears a reporter's credential, keeps a bad story away rather than lifting the crowd (yes nothing, no −1). The live calls (`ig_injury_report_leak`, `lv_celebrity`) stay small rewards for answering; the league's dynasty honor is a big moment, left alone.
+
+**Checks:** new check-backfire (19): the pairs, the notice (decides nothing, costs, names no one, gender-neutral, no game numbers, three versions), the roll (a miss or the other answer sends nothing, a hit sends it after the delay), and the cost landing only with the word. check-ask-advice's cost rule now covers the press too (118 checked), and counts a backfire chance, a roster step, and the other answer's gain for the clubhouse, owner or manager as costs. check-card-pools knows the around, after-game and live sets lead to follow-ups. Records updated (three backfires in the recorded runs).
+
+**Fixed on the way:** the payroll line that ends a trade reply (shopping a player, a deal, an offer) named the players again when one was signed past this season ("Beyond this season, <name> is signed…", "<name>'s salary comes off our books"), against §122.72's each-name-once; the season test caught it once the runs drifted. It now says the player coming in or going out, by position when there's more than one.
+
+**Measured** (the sensible test GM, two seeds): end of season 98 and 86. Still noisy; the backfires take a few points a season.
+
+**App:** `tfo-v2-r397`.

@@ -92,7 +92,7 @@ export const WINTER_POOL = [
    yesMsg:["Booked. A car picks you up at five.", "Booked; a car comes at five."],
    noMsg:["Passed. They'll ask again next year.", "We passed; they'll ask next year."],_winter:'out',autoResolve:'no',type:'normal',tag:'MARKETING',sender:'PR Dept.',avatar:'🎙️',
    yesLabel:'Do the Show',noLabel:'Pass',
-   yesEffect:{atmo:2},noEffect:{},
+   yesEffect:{atmo:2},_followup: { on: 'yes', chance: 0.25, delayMin: 0.5, delayMax: 2, backfire: true },noEffect:{},
    },
 
   {id:'wtn_series',_retired:true,_retiredWhy:'merged into wt_scouts_october (§122.196)',_winter:'out',_winterMax:2,_needsSeries:true,autoResolve:'yes',type:'normal',tag:'SCOUTING',sender:'Scouting',avatar:'📺',_toastOnly:true,

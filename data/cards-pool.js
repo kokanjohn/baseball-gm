@@ -12,6 +12,8 @@
  *   - Pitcher handedness appended by CardEngine token resolver, not card authors
  *   - All budget cost tokens ({misc_cost_xs} etc.) resolve to $K display strings
  */
+import { BACKFIRE_FOLLOWUPS } from './cards-backfire.js';   // r397 §122.295 when a yes goes wrong
+
 // NOTE: _onResolve callbacks reference state, pickName, etc. — these are
 //       runtime dependencies supplied by CardEngine at resolve time, not
 //       module-level state references. This file contains only data.
@@ -728,9 +730,9 @@ export const DECISIONS_POOL = [
        'A week of access: the clubhouse, the front office, a sit-down with you about where this is going.',
      ],
      stakes: [
-       'The exposure is meaningful: the kind of coverage that changes how players and agents see us. Access means cameras in places you might prefer to control.',
-       'Coverage like this changes how the league sees us. It also means a crew where we usually keep the doors shut.',
-       'Players and agents read pieces like this. The cost is a few days of cameras in the clubhouse.',
+       'The exposure is meaningful: the kind of coverage that changes how players and agents see us. Access means cameras in places you might prefer to control, and hosting the crew runs about {misc_cost_xs}.',
+       'Coverage like this changes how the league sees us. It also means a crew where we usually keep the doors shut, at about {misc_cost_xs} to host.',
+       'Players and agents read pieces like this. The cost is a few days of cameras in the clubhouse and about {misc_cost_xs} to host them.',
      ],
      close: ['Do we grant it?', 'Your call.', 'Shall we open the doors?'],
    },
@@ -738,7 +740,7 @@ export const DECISIONS_POOL = [
    preview: ['{media_outlet} is asking for access for a long-form feature…', 'A request from {media_outlet}…'],
    body:'{@open} {@ask} {@stakes} {@close}',
    yesLabel:['Grant full access','Open the doors','Do the feature'],noLabel:['Decline, keep it internal','Not this season','Pass'],
-   yesEffect:{atmo:7,morale:3},noEffect:{atmo:-2},
+   yesEffect:{atmo:4,morale:2},_followup:{ on:'yes',chance:0.25,delayMin:6,delayMax:12,backfire:true },noEffect:{atmo:-2},
    yesMsg:['Confirmed. It runs mid-season, a genuine national profile.','The feature is on; the crew starts next week.'],
    noMsg:['Passed. Some opportunities are not worth the exposure.','We passed, politely.'],
    _budgetCost:'misc_cost_xs',
@@ -2784,6 +2786,7 @@ export const FOLLOWUP_POOL = [
   }},
 
 
+  ...BACKFIRE_FOLLOWUPS,   // r397 §122.295
 ];
 
 export const PREGAME_POOL = [
@@ -2832,7 +2835,7 @@ export const PREGAME_POOL = [
    yesMsg:["Call made. The reporter was in with 10 minutes to spare.", "Cleared. They were in with ten minutes to spare."],
    noMsg:["We worked through channels. The reporter made it for the 2nd inning. Minor friction.", "Through channels: in by the second inning, a little annoyed."],_requiresHome:true,autoResolve:'skip',_ttl:1,type:'normal',tag:'OPERATIONS',sender:'PR Dept.',avatar:'📰',
    yesLabel:'Make the call — clear them now',noLabel:'Let PR handle through channels',
-   yesEffect:{morale:1,atmo:2},noEffect:{atmo:-2},
+   yesEffect:{},noEffect:{atmo:-1},
    _isPreGame:true},
 
   {id:'pg_weather_prep',_retired:true,   // §122.56 r181 retired: random weather, unconnected to the radar
@@ -3085,7 +3088,7 @@ export const PREGAME30_POOL = [
    _isPreGame30:true,_noWeatherHold:true,autoResolve:'yes',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🎤',
    yesLabel:'Pre-Recorded Track',noLabel:'Find Someone in the Building',
-   yesEffect:{},noEffect:{atmo:3},
+   yesEffect:{},noEffect:{atmo:2},_followup: { on: 'no', chance: 0.35, delayMin: 0.02, delayMax: 0.05, backfire: true },
    _expireMsg:'No answer in time — the PA ran the recorded anthem. Nobody noticed.'},
 
   {id:'pg30_sp_infield',_retired:true,_requiresHome:true,_requiresSpring:true,
