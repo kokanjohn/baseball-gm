@@ -719,7 +719,7 @@ export const AFTER_POOL = [
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Open the Lawn', 'Sell Them', 'Yes'], noLabel: ['Keep It as Is', 'No', 'Not Now'],
     yesMsg: ['More lawn tickets on sale.', 'The extra lawn is open.'], noMsg: ['Same lawn as always.', 'We\'ll keep it as is.'],
-    yesEffect: { budget: 0.002, atmo: 1 }, noEffect: {},
+    yesEffect: { budget: 0.002 }, noEffect: {},   // r396 §122.294 money, and a more crowded lawn: no lift on top
   },
 
   { id: 'ag_spring_weather', _around: 'springWeather', _gmReason: 'fans', _tier: 'optional', from: 'dept:guest_services', sender: 'Guest Services', tag: 'OPERATIONS', avatar: '🌡️', type: 'normal',

@@ -112,7 +112,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Let Them Move Down', 'Open the Sections', 'Yes'], noLabel: ['Keep Seats as Sold', 'No', 'Leave It'],
     yesMsg: ['The lower bowl filled back up.', 'Moved down, and loud.'], noMsg: ['Seats stayed as sold.', 'No moving.'],
-    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no',
+    yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no',   // r396 §122.294 a quick live call: small
   },
 
   { id: 'lv_benches', _live: 'benches', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'urgent',

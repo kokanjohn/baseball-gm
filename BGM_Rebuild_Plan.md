@@ -20115,3 +20115,21 @@ The third group of the atmosphere plan (§122.288): the gestures toward the fans
 | r395 | 85–95 | 80 | −$236K | 46, mostly late |
 
 The money rules stay as they are: a careful GM meets them only late in the year, which is the choosing the user asked for.
+
+---
+
+## §122.294 r396 — tickets and the crowd
+
+The fourth group of the atmosphere plan (§122.288): the Ticket Office, Partnerships and Finance messages (the `deals` kind) that lifted the crowd for free.
+
+- **Money, no lift on top:** `ag_spring_packed` (the extra lawn: money and more crowding), `ag_standing_room` (the money, a louder park and grumbling regulars even out).
+- **Smaller:** `lv_blowout` +1 (a quick live call); `ms_8`, the throwback line, +1 up front with nothing for passing (the follow-up carries how it sold), and its ask now states the production price (`{misc_cost_sm}`).
+- **Not the crowd's:** `fn3`, the early broadcast renewal, is money only (it lifted the crowd and the clubhouse); its dead `_expireFx` (crowd −5) is gone.
+- **Already real choices, kept:** `ag_crowd_hot` (raise prices or hold them), `ag_crowd_soft` (a discount for a fuller park), `ag_promo_left` (sell or donate), `wt_renewals`, `ms_6`. `mem_favor_sponsor` (+1, a partner's thank-you for an earlier yes) and `fr4` (+1) stay small.
+- Later candidate for the backfire audit: `fn3`'s "wait for better terms" has no outcome yet.
+
+**Checks:** check-ask-advice's cost rule now covers the `deals` kind too (95 checked, 52 with a price say it), and counts a ticket price up or down and a yes that brings in revenue (`_revenueToken`) as money. Records updated.
+
+**Measured** (the sensible test GM, §122.293), end of season over three seeds: r396 95, 75, 95; r395 80, 78, 91. The seeds differ far more than the releases: this group's change is a few points, inside the noise.
+
+**App:** `tfo-v2-r396`.

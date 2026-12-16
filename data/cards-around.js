@@ -838,7 +838,7 @@ export const AROUND_POOL = [
     yesMsg: ['Standing room goes on sale at ten.', 'Standing-room tickets are on sale.'],
     noMsg: ['We stay at capacity.', 'No standing room tomorrow.'],
     _revenueToken: 'sro_amt',
-    yesEffect: { atmo: 2 }, noEffect: {},
+    yesEffect: {}, noEffect: {},   // r396 §122.294 the money, a louder park and grumbling regulars: it evens out
     autoResolve: 'no', _ttl: 1 },
 
   // ── r322 §122.221 Hardcore's new sets, shared by Normal and Hardcore (AroundSets.js; each a GM decision, §122.214) ──

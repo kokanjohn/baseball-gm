@@ -681,7 +681,7 @@ export const DECISIONS_POOL = [
   {id:'ms_8',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["A vendor is proposing a limited throwback line celebrating {ms8_era} — classic logos, era-specific designs, a limited run.", "There's a proposal for a limited throwback line for {ms8_era}: classic logos and designs, a short run.", "A vendor wants to make a limited heritage line celebrating {ms8_era}."], "ask": ["Pre-order interest from the fan base is strong. The upfront production commitment is real and the timeline is tight.", "Fans are pre-ordering, but we'd commit to production up front on a tight timeline.", "The pre-order interest is strong; the production commitment is up front and the schedule is tight."], "stakes": ["Similar lines have both succeeded and fallen flat for comparable clubs — the vendor is honest about that. If it moves, the revenue and goodwill are meaningful. If not, we eat the production cost.", "Lines like this have worked and flopped elsewhere, the vendor admits. If it sells, it's real money and goodwill; if not, we eat the cost.", "It's hit or miss for clubs like ours, honestly. A hit means revenue and goodwill; a miss, the production cost."], "close": ["Do we approve it?", "Your call.", "Shall we?"]},
+   parts:{"open": ["A vendor is proposing a limited throwback line celebrating {ms8_era} — classic logos, era-specific designs, a limited run.", "There's a proposal for a limited throwback line for {ms8_era}: classic logos and designs, a short run.", "A vendor wants to make a limited heritage line celebrating {ms8_era}."], "ask": ["Pre-order interest from the fan base is strong. The production commitment is about {misc_cost_sm} up front, and the timeline is tight.", "Fans are pre-ordering, but we'd commit about {misc_cost_sm} to production up front, on a tight timeline.", "The pre-order interest is strong; the production commitment, about {misc_cost_sm}, is up front and the schedule is tight."], "stakes": ["Similar lines have both succeeded and fallen flat for comparable clubs — the vendor is honest about that. If it moves, the revenue and goodwill are meaningful. If not, we eat the production cost.", "Lines like this have worked and flopped elsewhere, the vendor admits. If it sells, it's real money and goodwill; if not, we eat the cost.", "It's hit or miss for clubs like ours, honestly. A hit means revenue and goodwill; a miss, the production cost."], "close": ["Do we approve it?", "Your call.", "Shall we?"]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A throwback merchandise line", "A heritage line?", "Throwbacks for {ms8_era}"],
    preview:["A vendor is proposing a limited heritage line…", "A throwback merchandise line…"],
@@ -689,7 +689,7 @@ export const DECISIONS_POOL = [
    noMsg:["Passed. The vendor is taking the concept to another club.", "Passed; the vendor will try another club."],autoResolve:'yes',_weight:0.8,type:'good',tag:'MARKETING',sender:'Partnerships',avatar:'👕',
    _requiresHome:true,_requiresRegular:true,_oncePerSeason:true,_minGames:10,_maxGames:90,
    yesLabel:'Approve the throwback line',noLabel:'Pass this season',
-   yesEffect:{atmo:5},noEffect:{atmo:-2},
+   yesEffect:{atmo:1},noEffect:{},   /* r396 §122.294 the follow-up carries how it sold (a hit lifts the crowd) */
    _budgetCost:'misc_cost_sm',_oncePerSeason:true,
    _followup:{on:'yes',chance:1.0,delayMin:15,delayMax:25,subtype:['A','B']}},
 
@@ -1342,8 +1342,8 @@ export const DECISIONS_POOL = [
    yesMsg:["Locked in at {rev_amount}. Stable revenue — though we probably left {broadcast_gap} on the table.", "Locked in. Steady money, and likely {broadcast_gap} left behind."],
    noMsg:["Holding out for full market value. A calculated risk.", "We'll wait for full value. A calculated risk."], party:'broadcaster', partyAsk:'offer', partyMoment:{ yes:'the early renewal' },  /* r298 §122.185 memory */autoResolve:'yes',_minGames:20,_notWhilePending:['m2'],type:'good',tag:'FINANCE',sender:'Partnerships',avatar:'💰',
    yesLabel:'Lock It In',noLabel:'Wait for Better Terms',
-   yesEffect:{morale:2,atmo:2},noEffect:{atmo:1},
-   _revenueToken:'rev_amount',_ttl:2,_expireMsg:'Early renewal window closed — network moved on. Back to standard terms at contract end.',_expireFx:{atmo:-5,morale:-2}},
+   yesEffect:{},noEffect:{},   /* r396 §122.294 a broadcast deal is money, not the crowd's or the clubhouse's */
+   _revenueToken:'rev_amount',_ttl:2,_expireMsg:'Early renewal window closed — network moved on. Back to standard terms at contract end.'},
   {id:'fn4',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:finance",
