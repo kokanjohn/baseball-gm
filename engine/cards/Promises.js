@@ -197,9 +197,21 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
   if (!instance || instance.resolved) return;
   // r219 §122.98 a decision left to lapse: the staff decided (the profile notes it). r296 not when the GM's setting
   // gave it to them (Important only): that isn't neglect.
-  if (!staff) StateManager.mutate(s => { GMP.recordDecision(s, instance, 'auto', atMs); });
+  if (!staff && !instance._live) StateManager.mutate(s => { GMP.recordDecision(s, instance, 'auto', atMs); });
 
   const before = Impact.snapshot(StateManager.get(), instance, atMs);   // r255 §122.134
+  // r394 §122.292 a live message missed during a game costs nothing (the user's call, Dec 15): it closes as passed,
+  // with no effects, no tax and no sequel, and the profile doesn't count it as left to lapse. Answering is the reward.
+  if (instance._live) {
+    StateManager.mutate(s => {
+      const card = s.inbox.find(c => c.instanceId === instanceId);
+      if (card) { card.resolved = true; card.choice = 'auto'; card.autoChoice = 'no'; card._missed = true;
+                  card.resolvedAt = s.currentGameIndex || 0; card.resolvedAtMs = atMs; if (staff) card._staffHandled = true; }
+      _logChoice(s, instance, 'no');
+    });
+    _keepImpact(instanceId, before, 'no', instance);   // (what changed: nothing, kept like every decision)
+    return;
+  }
   if (instance.autoResolve === 'roster') {
     StateManager.mutate(s => {
       const card = s.inbox.find(c => c.instanceId === instanceId);

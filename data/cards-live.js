@@ -1,7 +1,7 @@
 /**
  * data/cards-live.js — r383 §122.284 the live messages: a quick decision during one of our games, from what happens in
  * it (engine/LiveMoments.js) — each lands as its play is shown, has a few minutes to answer (LIVE.window), and, left
- * unanswered, the staff take the cautious side and a little is lost (autoResolveTax). In versions, filled with the game's
+ * unanswered, it passes and costs nothing (r394 §122.292). In versions, filled with the game's
  * facts ({lv_…}); a kind that comes back can say so (`againAtLeast`), and the versions rotate across seasons.
  *
  *   lv_no_hitter      a no-hitter through seven (home: commemorative tickets and the broadcast; road: the press after)
@@ -49,7 +49,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Get Ready', 'Do It Now', 'Yes, Set It Up'], noLabel: ['Don\'t Jinx It', 'Wait', 'Not Yet'],
     yesMsg: ['Ready if it holds.', 'Set, either way.'], noMsg: ['We\'ll wait and see.', 'Nothing until it\'s done.'],
-    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_milestone_ball', _live: 'milestoneBall', _gmReason: 'fans', _tier: 'optional', from: 'dept:fan_relations', sender: 'Fan Relations', tag: 'MARKETING', avatar: '⚾', type: 'urgent',
@@ -75,7 +75,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Get the Ball', 'Make the Offer', 'Go Now'], noLabel: ['Let Them Keep It', 'Leave It', 'No'],
     yesMsg: ['The ball is back, and the fan has a bat and a story.', 'Done: the ball for a signed bat.'], noMsg: ['The fan kept the ball.', 'It went home with the fan.'],
-    yesEffect: { morale: 1, atmo: 1 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { morale: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { morale: 1, atmo: 1 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_extra', _live: 'extra', _gmReason: 'money', _tier: 'optional', from: 'dept:concessions', sender: 'Concessions', tag: 'OPERATIONS', avatar: '🌭', type: 'urgent',
@@ -90,7 +90,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Keep Them Open', 'Pay the Overtime', 'Open'], noLabel: ['Close as Planned', 'Close Them', 'No'],
     yesMsg: ['The stands stayed open; the fans stayed too.', 'Open late, and busy.'], noMsg: ['The stands closed on time.', 'Closed on schedule.'],
-    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_blowout', _live: 'blowout', _gmReason: 'fans', _tier: 'optional', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'TICKETS', avatar: '🎟️', type: 'urgent',
@@ -112,7 +112,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Let Them Move Down', 'Open the Sections', 'Yes'], noLabel: ['Keep Seats as Sold', 'No', 'Leave It'],
     yesMsg: ['The lower bowl filled back up.', 'Moved down, and loud.'], noMsg: ['Seats stayed as sold.', 'No moving.'],
-    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 },
+    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no',
   },
 
   { id: 'lv_benches', _live: 'benches', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'urgent',
@@ -128,7 +128,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['Put Out a Statement', 'Say Something', 'Statement'], noLabel: ['No Comment', 'Say Nothing', 'Let It Pass'],
     yesMsg: ['The statement is out.', 'We said our piece.'], noMsg: ['No comment from us.', 'We stayed quiet.'],
-    yesEffect: { morale: 2 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { morale: -1 },
+    yesEffect: { morale: 2 }, noEffect: {}, autoResolve: 'no',
   },
 
   { id: 'lv_crowd', _live: 'crowd', _gmReason: 'money', _tier: 'optional', from: 'dept:concessions', sender: 'Concessions', tag: 'OPERATIONS', avatar: '🌭', type: 'urgent',
@@ -143,7 +143,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Open the Carts', 'Roll Them Out', 'Yes'], noLabel: ['Make Do', 'No', 'Leave It'],
     yesMsg: ['Lines moving; the carts sold out.', 'The carts paid for themselves.'], noMsg: ['The lines stayed long.', 'We made do.'],
-    yesEffect: { atmo: 2, budget: 0.002 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 2, budget: 0.002 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_grand_slam', _live: 'grandSlam', _gmReason: 'money', _tier: 'optional', from: 'dept:partnerships', sender: 'Partnerships', tag: 'SPONSORSHIP', avatar: '🤝', type: 'urgent',
@@ -158,7 +158,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@feel} {@close}',
     yesLabel: ['Take the Deal', 'Announce It', 'Yes'], noLabel: ['Let the Moment Be', 'No', 'Pass'],
     yesMsg: ['Announced, and paid for.', 'The giveaway is set for the next home game.'], noMsg: ['No ad on the moment.', 'We let it be.'],
-    yesEffect: { budget: 0.004, atmo: -1 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { ownerTrust: -1 },   // (r391 §122.289 an ad on the moment: money, and a little of the moment's feel; missed, the owner notices the money)
+    yesEffect: { budget: 0.004, atmo: -1 }, noEffect: {}, autoResolve: 'no',   // (r391 §122.289 an ad on the moment: money, and a little of the moment's feel; missed, the owner notices the money)
   },
 
   { id: 'lv_tie_beer', _live: 'tieBeer', _gmReason: 'money', _tier: 'optional', from: 'dept:concessions', sender: 'Concessions', tag: 'OPERATIONS', avatar: '🍺', type: 'urgent',
@@ -173,7 +173,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@stakes} {@close}',
     yesLabel: ['One More Inning', 'Keep Them Open', 'Yes'], noLabel: ['Last Call as Usual', 'Close Them', 'No'],
     yesMsg: ['Sales stayed open; it stayed loud.', 'An extra inning of sales.'], noMsg: ['Last call on time.', 'Closed as usual.'],
-    yesEffect: { budget: 0.003 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 },
+    yesEffect: { budget: 0.003 }, noEffect: {}, autoResolve: 'no',
   },
 
   { id: 'lv_rally', _live: 'rally', _gmReason: 'fans', _tier: 'optional', from: 'dept:marketing', sender: 'Marketing', tag: 'MARKETING', avatar: '📺', type: 'urgent',
@@ -187,7 +187,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Run It', 'Go Big', 'Yes'], noLabel: ['Keep It Simple', 'No', 'Not Now'],
     yesMsg: ['The place came apart.', 'Loudest it\'s been all year.'], noMsg: ['The usual board.', 'We kept it simple.'],
-    yesEffect: { atmo: 3 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 3 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_proposal', _live: 'proposal', _gmReason: 'fans', _tier: 'optional', from: 'dept:guest_services', sender: 'Guest Services', tag: 'OPERATIONS', avatar: '💍', type: 'urgent',
@@ -202,7 +202,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Comp Them', 'Send the Champagne', 'Yes'], noLabel: ['Just the Board', 'No', 'Not Needed'],
     yesMsg: ['They said yes, and the crowd went wild.', 'A yes, with champagne.'], noMsg: ['The board did its job.', 'Just the board.'],
-    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_bees', _live: 'bees', _gmReason: 'ballpark', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🐝', type: 'urgent',
@@ -217,7 +217,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Call the Beekeeper', 'Call Now', 'Yes'], noLabel: ['Wait It Out', 'Wait', 'No'],
     yesMsg: ['The bees are gone; the crowd cheered the beekeeper.', 'Back to baseball.'], noMsg: ['A long wait, then they moved on.', 'They left on their own, eventually.'],
-    yesEffect: { atmo: 1 }, noEffect: { atmo: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_fan_on_field', _live: 'fanOnField', _gmReason: 'press', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🏃', type: 'urgent',
@@ -231,7 +231,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Lifetime Ban', 'Ban Them', 'Ban'], noLabel: ['Standard Ejection', 'Eject', 'Eject Them'],
     yesMsg: ['Banned for life, and the papers have it.', 'A lifetime ban, announced.'], noMsg: ['Ejected and done.', 'A standard ejection.'],
-    yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 },
+    yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no',
   },
 
   { id: 'lv_celebrity', _live: 'celebrity', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '⭐', type: 'urgent',
@@ -245,7 +245,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Invite Them to the Booth', 'The Booth', 'Invite Them'], noLabel: ['Just the Video Board', 'The Board', 'Leave Them Be'],
     yesMsg: ['An inning in the booth, all over the highlights.', 'The booth was a hit.'], noMsg: ['A wave on the board.', 'The board, and a cheer.'],
-    yesEffect: { atmo: 2 }, noEffect: { atmo: 1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 },
+    yesEffect: { atmo: 2 }, noEffect: { atmo: 1 }, autoResolve: 'no',
   },
 
   { id: 'lv_video_board', _live: 'videoBoard', _gmReason: 'ballpark', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '📺', type: 'urgent',
@@ -260,7 +260,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Call the Crew', 'Fix It Now', 'Yes'], noLabel: ['Run the Backup', 'Backup', 'No'],
     yesMsg: ['The board was back by the next inning.', 'Fixed.'], noMsg: ['The backup boards for the rest of the game.', 'We made do.'],
-    yesEffect: { atmo: 1 }, noEffect: { atmo: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_weather', _live: 'weather', _gmReason: 'fans', _tier: 'optional', from: 'dept:guest_services', sender: 'Guest Services', tag: 'OPERATIONS', avatar: '🌡️', type: 'urgent',
@@ -287,7 +287,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['On the House', 'Do It', 'Yes'], noLabel: ['Not Tonight', 'No', 'Leave It'],
     yesMsg: ['The fans noticed.', 'A small thing they\'ll remember.'], noMsg: ['They toughed it out.', 'Nothing extra.'],
-    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 
   { id: 'lv_last_train', _live: 'lastTrain', _gmReason: 'relations', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🚆', type: 'urgent',
@@ -301,7 +301,7 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Ask Them to Hold It', 'Call Transit', 'Yes'], noLabel: ['Let It Go', 'No', 'Leave It'],
     yesMsg: ['The train waited. The fans stayed to the end.', 'Transit held it.'], noMsg: ['Fans left early for the train.', 'The train left on time.'],
-    yesEffect: { atmo: 2 }, noEffect: { atmo: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',   // (r392 §122.290 the overtime is ours)
+    yesEffect: { atmo: 2 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',   // (r392 §122.290 the overtime is ours)
   },
 
   { id: 'lv_rival_fans', _live: 'rivalFans', _gmReason: 'fans', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🛡️', type: 'urgent',
@@ -321,6 +321,6 @@ export const LIVE_POOL = Object.freeze([
     body: '{@open} {@ask} {@close}',
     yesLabel: ['Add Security', 'Send Them', 'Yes'], noLabel: ['Leave It', 'No', 'Watch It'],
     yesMsg: ['It stayed loud, not ugly.', 'Calm, and loud.'], noMsg: ['A couple of ejections, nothing worse.', 'It got ugly in places.'],
-    yesEffect: { atmo: 1 }, noEffect: { atmo: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1 }, _budgetCost: 'misc_cost_xs',
+    yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no', _budgetCost: 'misc_cost_xs',
   },
 ]);

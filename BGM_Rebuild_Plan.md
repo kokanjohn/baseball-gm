@@ -20070,3 +20070,23 @@ So the costs are charged, but nothing stops a GM from spending into the red: an 
 **App:** `tfo-v2-r393`.
 
 **Measured** (contender, atmosphere-first, a full season, Full GM): 78 after spring, 88 by game 20. Then the money runs out and the spending answers are held back; the cheaper answers cost the crowd, and it settles at 59–70, ending at 70 with funds at −$1.7M (was 90 and −$5.3M). Atmosphere at any price no longer works.
+
+---
+
+## §122.292 r394 — a missed live message costs nothing
+
+**The finding (Dec 15):** a season traced change by change showed no hidden drain. The crowd's losses came from decisions that ended on their losing side without the GM choosing it: live messages left unanswered during games (about −85 a season: one to three a home game, 5–15 minutes each, with a small tax when missed), spending answers held back once the money ran out (about −70 to −135), and the weather (about −15). Answered messages almost never cost the crowd. (The season test had also never answered a live message: its play-by-play loop skipped the bot, so earlier season figures read high.)
+
+**The user's call:** missing a live message costs nothing. Staying on top of the messages during a game is rewarded; being unable to is not punished.
+
+- `Promises.expire`: a live message (`_live`) that lapses closes as passed (`choice 'auto'`, `autoChoice 'no'`, `_missed`), with no effects, no tax, no sequel, and no entry in the GM's record as a decision left to lapse.
+- `deliverLiveMoments` no longer gives a tax; the 17 taxes in cards-live.js are gone.
+- A "no" costs nothing either, so ignoring is never better than answering: `lv_bees`, `lv_video_board`, `lv_last_train`, `lv_rival_fans`, and the park's own in-game messages (`ig_suite_complaint`, `ig_broadcast_feed`, `ig_injury_report_leak`, `ig_sponsor_activation`, `ig_sp_vendor_beer_cheese`, `ig_sp_vendor_walkout`). Two whose yes had nothing left to win get a small one: `ig_concourse_incident` (the formal process: the owner's trust +1), `ig_sp_tv_crew` (escorting the crew out: the clubhouse +1).
+
+**Checks:** check-live-moments (47): no tax, no loss on a no (the park's too), and a missed one changes nothing (crowd, clubhouse, owner, money, record). Records updated (the runs drift as the crowd holds higher). A missed one keeps its impact note (nothing changed), as every decision does (the season test).
+
+**App:** `tfo-v2-r394`.
+
+**Measured** (contender, atmosphere-first, a full season, Full GM): missing every live message, 76 at the end (r393: 70); answering every one, 71 (r393: 51): each yes spends a little, and the money runs out sooner. The money is the next question.
+
+The fan and community gestures (branch `wip-r394`, unmerged) become r395 when they ship.

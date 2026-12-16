@@ -2700,7 +2700,7 @@ export const AFTER = Object.freeze({
 
 /**
  * r383 §122.284 the live messages (engine/LiveMoments.js, data/cards-live.js; the user's choices, Dec 12): a quick decision
- * during one of our games, landing as its play is shown, a few minutes to answer, a small loss when left (the staff
+ * during one of our games, landing as its play is shown, a few minutes to answer, nothing lost when missed, r394 (the staff
  * take the cautious side). One to three a home game (perGame: the chance of one, of two; the rest three), 25 minutes
  * apart or more; on the road one at most, from the play. Each kind has a season's limit and a gap between (across
  * seasons too), and a window in minutes. In Full GM and Hardcore (the staff have Essentials' and Fantasy's).

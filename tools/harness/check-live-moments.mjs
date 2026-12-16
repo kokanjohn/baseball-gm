@@ -16,6 +16,7 @@ import { gmReason as gmReasonOf } from '../../engine/GmLine.js';
 import { liveUntil } from './drive.mjs';
 import { withHistory } from '../../engine/MessageHistory.js';
 import { dice } from '../../engine/Dice.js';
+import { expire } from '../../engine/cards/Promises.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => {
@@ -142,7 +143,10 @@ console.log('\n[4] the messages');
   check('a message for every kind', want.every(k => lvKinds.has(k)), want.filter(k => !lvKinds.has(k)).join(', '));
   check('the park\'s own in-game ones are all live', LIVE.parkOwn.every(k => ig.some(d => d.id === k)) && ig.every(d => LIVE.parkOwn.includes(d.id)));
   check('each a GM reason', LIVE_POOL.every(d => gmReasonOf(d)), LIVE_POOL.filter(d => !gmReasonOf(d)).map(d => d.id).join(', '));
-  check('each a cautious default and a small loss', LIVE_POOL.every(d => d.autoResolve === 'no' && Object.values(d.autoResolveTax || {}).every(v => v < 0 && v >= -2)));
+  // r394 §122.292 missing costs nothing, and neither does saying no: a live message only helps when answered yes
+  const loses = (e) => Object.entries(e || {}).some(([k, v]) => ['atmo', 'atmosphere', 'morale', 'ownerTrust', 'budget', 'funds'].includes(k) && v < 0);
+  check('each a cautious default, with nothing lost for leaving it', LIVE_POOL.every(d => d.autoResolve === 'no' && !d.autoResolveTax));
+  check('…and nothing lost for a no (the park\'s own too)', [...LIVE_POOL, ...ig].every(d => !loses(d.noEffect) && !d._budgetCostNo), [...LIVE_POOL, ...ig].filter(d => loses(d.noEffect)).map(d => d.id).join(', '));
   check('each a window of 5–15 minutes', Object.values(LIVE.window).every(m => m >= 5 && m <= 15) && want.every(k => LIVE.window[k]));
   const text = JSON.stringify(LIVE_POOL);
   check('no gendered words', !GEN.test(text.replace(/\\'/g, "'")), (text.match(GEN) || [])[0]);
@@ -162,6 +166,18 @@ console.log('\n[5] real games');
   check('three at most a game', per.every(n => n <= 3), JSON.stringify(per));
   const auto = mail.filter(c => c.choice === 'auto');
   check('an unanswered one settled at its deadline, the staff\'s way', auto.length > 0 && auto.every(c => c.autoChoice === 'no' && (!Number.isFinite(c.expiresAtMs) || c.resolvedAtMs === c.expiresAtMs)));
+  // r394 §122.292 a missed one changes nothing: not the crowd, the clubhouse, the owner, the money or the GM's record
+  {
+    const now = clock.get(), id = 'chk-live-missed';
+    SM.mutate(s => { s.inbox.push({ instanceId: id, cardId: 'lv_bees', _live: 'bees', type: 'urgent', resolved: false, arrivedAtMs: now - MIN, expiresAtMs: now,
+      yesLabel: 'Yes', noLabel: 'No', yesEffect: { atmo: 2 }, noEffect: { atmo: -1, morale: -1 }, autoResolve: 'no', autoResolveTax: { atmo: -1, ownerTrust: -1 }, _raw: {} }); });
+    const snap = () => JSON.stringify([S().userTeam.atmosphere, S().userTeam._atmoCarry, S().userTeam.ownerTrust, S().userTeam.finances?.funds,
+      S().userTeam.roster?.map(p => p.morale), (S().gmRecord?.log || []).length]);
+    const before = snap();
+    expire(id, now);
+    const c = S().inbox.find(x => x.instanceId === id);
+    check('a missed one closes and costs nothing', c?.resolved && c.choice === 'auto' && c._missed && snap() === before);
+  }
   check('the season\'s count kept', Object.values(S().live?.n || {}).reduce((a, n) => a + n, 0) === mail.length, JSON.stringify(S().live?.n));
 }
 

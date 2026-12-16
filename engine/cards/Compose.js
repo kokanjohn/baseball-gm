@@ -1039,7 +1039,7 @@ const LIVE_DEFS = Object.freeze(Object.fromEntries([...LIVE_POOL, ...INGAME_POOL
 
 /**
  * At first pitch of one of our games (its plays now simulated): the moments that call for a quick decision, each parked
- * to land as its play is shown, with a few minutes to answer (LIVE.window) and a small loss if left (autoResolveTax).
+ * to land as its play is shown, with a few minutes to answer (LIVE.window). Missed, it costs nothing (r394 §122.292: Promises.expire).
  * Full GM and Hardcore only (in Essentials and Fantasy the staff have these). A game played while the app was closed
  * brings them too, each settled at its deadline (the staff's way): the look-ahead foresees them alike. Returns the cards parked.
  */
@@ -1060,8 +1060,7 @@ export function deliverLiveMoments(gameIndex, context = {}) {
     const inst = _createInstance(def, { ...context, _facts: { values, amountsK: {} }, _angle: angle, _composeAt: at }, StateManager.get());
     if (!inst || !cardFeasible(StateManager.get(), inst)) continue;
     const win = (LIVE.window[m.kind] ?? LIVE.window.park) * 60_000;
-    const card = _deliverAt({ ...inst, type: 'urgent', _urgent: true, expiresAt: null, expiresAtMs: at + win, autoResolve: 'no',
-      autoResolveTax: inst.autoResolveTax || def.autoResolveTax || { atmo: -1 }, _rosterKey: `live:${game.gameTime}:${m.kind}`,
+    const card = _deliverAt({ ...inst, type: 'urgent', _urgent: true, expiresAt: null, expiresAtMs: at + win, autoResolve: 'no', _rosterKey: `live:${game.gameTime}:${m.kind}`,
       _live: m.kind, _liveGame: game.gameTime, ...(m.pid ? { _targetPlayerId: m.pid, _aroundPlayerId: m.pid } : {}) }, at);
     if (!card) continue;
     cards.push(card);

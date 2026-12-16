@@ -3176,7 +3176,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Guest Services',avatar:'🏢',
    yesLabel:'Redirect Staff — Fix It Now',noLabel:'Formal Apology + Credit',
-   yesEffect:{atmo:2},noEffect:{atmo:-1,ownerTrust:-1},_budgetCost:'misc_cost_xs',
+   yesEffect:{atmo:2},noEffect:{},_budgetCost:'misc_cost_xs',
    },
 
   {id:'ig_broadcast_feed',
@@ -3192,7 +3192,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'📺',
    yesLabel:'Allow Temporary Access',noLabel:'Deny — Troubleshoot from Truck',
-   yesEffect:{atmo:2,morale:-1},noEffect:{atmo:-2},
+   yesEffect:{atmo:2,morale:-1},noEffect:{},
    },
 
   {id:'ig_concourse_incident',
@@ -3208,7 +3208,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🏟️',
    yesLabel:'Call Police — Formal Process',noLabel:'Handle Internally',
-   yesEffect:{atmo:-1},noEffect:{ownerTrust:-1},
+   yesEffect:{ownerTrust:1},noEffect:{},
    },
 
   {id:'ig_injury_report_leak',
@@ -3223,7 +3223,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'PR Dept.',avatar:'📣',
    yesLabel:'Confirm — Get Ahead of It',noLabel:'No Comment — Standard Policy',
-   yesEffect:{atmo:2},noEffect:{atmo:-2},
+   yesEffect:{atmo:2},noEffect:{},
    },
 
 
@@ -3241,7 +3241,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'SPONSORSHIP',sender:'Partnerships',avatar:'📣',
    yesLabel:'Cut the Activation',noLabel:'Let It Run',
-   yesEffect:{atmo:1,ownerTrust:-1},noEffect:{atmo:-1},
+   yesEffect:{atmo:1,ownerTrust:-1},noEffect:{},
    },
 
   {id:'ig_grounds_crew',_retired:true,_retiredWhy:"r328 §122.228 the groundskeeper's line: a drag of the infield is the crew's call, told in the next field report",
@@ -3273,7 +3273,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🥨',
    yesLabel:'Send Staff — Get the Beer Cheese',noLabel:'Sell Without It — Post a Sign',
-   yesEffect:{atmo:1,funds:-0.2},noEffect:{atmo:-1},
+   yesEffect:{atmo:1,funds:-0.2},noEffect:{},
    },
 
   {id:'ig_sp_tv_crew',
@@ -3289,7 +3289,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'📺',
    yesLabel:'Escort Them Out',noLabel:'Let Them Stay',
-   yesEffect:{},noEffect:{morale:-1},
+   yesEffect:{morale:1},noEffect:{},
    },
 
   {id:'ig_sp_vendor_walkout',
@@ -3305,7 +3305,7 @@ export const INGAME_POOL = [
    _isInGame:true,autoResolve:'skip',_ttl:1,
    type:'urgent',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🏟️',
    yesLabel:'Pay It — Keep Them Running',noLabel:'Let Them Walk',
-   yesEffect:{atmo:1},noEffect:{atmo:-3},_budgetCost:'misc_cost_xs',
+   yesEffect:{atmo:1},noEffect:{},_budgetCost:'misc_cost_xs',
    },
 
 
