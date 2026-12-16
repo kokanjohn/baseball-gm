@@ -2677,7 +2677,7 @@ export const FOLLOWUP_POOL = [
    yesMsg:["The store is performing well. The revenue trend is confirmed."],
    noMsg:["The store is performing well. The revenue trend is confirmed."],autoResolve:'yes',_toastOnly:true, type:'good', tag:'OPERATIONS', sender:'Stadium Ops.', avatar:'🛍️',
     yesLabel:'Good to hear',noLabel:'Good to hear',
-    yesEffect:{atmo:6},noEffect:{atmo:6},
+    yesEffect:{atmo:3},noEffect:{atmo:3},
     _revenueToken:'rev_amount',
   }},
 
@@ -2692,7 +2692,7 @@ export const FOLLOWUP_POOL = [
    yesMsg:["Online store revenue trend positive — a little more on every payday from here on."],
    noMsg:["Online store revenue trend positive — a little more on every payday from here on."],autoResolve:'yes',_toastOnly:true, type:'good', tag:'FINANCE', sender:'Analytics', avatar:'📊',
     yesLabel:'Good — noted',noLabel:'Good — noted',
-    yesEffect:{atmo:3,local:0.02},noEffect:{atmo:3,local:0.02},
+    yesEffect:{atmo:1,local:0.02},noEffect:{atmo:1,local:0.02},
     _revenueToken:'rev_amount',
   }},
 
@@ -2707,22 +2707,21 @@ export const FOLLOWUP_POOL = [
    yesMsg:["Revenue confirmed. The vendor relationship is strong."],
    noMsg:["Revenue confirmed. The vendor relationship is strong."],autoResolve:'yes',_toastOnly:true, type:'good', tag:'MARKETING', sender:'Partnerships', avatar:'👕',
     yesLabel:'Great result',noLabel:'Great result',
-    yesEffect:{morale:2,atmo:3},noEffect:{morale:2,atmo:3},
+    yesEffect:{atmo:2},noEffect:{atmo:2},   // r398 §122.296 (was +3 and the clubhouse +2: merchandise is the fans')
     _revenueToken:'rev_amount',
   }},
 
   {type:'ms_8', subtype:'B', card:{id:'ms_8_followup_b',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["The throwback line did not sell through as projected.", "The throwback line fell short of what we projected.", "Sales of the throwback line came in under projections."], "ask": ["Fan interest did not match the pre-order signals, and the remaining inventory will need to be cleared or donated. Production costs were not recovered.", "Interest didn't match the pre-orders; what's left will be cleared or donated, and we didn't recover production costs.", "The pre-orders promised more than the fans bought. The rest gets cleared or donated, and the production cost stands."], "stakes": ["The vendor flagged that timing and market conditions were factors — the concept was sound, but the execution window was off.", "The vendor points to timing and the market: a sound idea, the wrong window.", "According to the vendor, the idea was good and the timing wasn't."], "close": ["Lesson learned.", "We'll know better next time.", "Noted for next time."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{"open": ["The throwback line did not sell through as projected.", "The throwback line fell short of what we projected.", "Sales of the throwback line came in under projections."], "more": ["Fan interest did not match the pre-order signals, and the remaining inventory will need to be cleared or donated. Production costs were not recovered. The vendor flagged that timing and market conditions were factors — the concept was sound, but the execution window was off.", "Interest didn't match the pre-orders; what's left will be cleared or donated, and we didn't recover production costs. The vendor points to timing and the market: a sound idea, the wrong window.", "The pre-orders promised more than the fans bought. The rest gets cleared or donated, and the production cost stands. According to the vendor, the idea was good and the timing wasn't."]},
+   body:"{@open} {@more}",
    subject:["The throwback line underperformed — production costs not recovered", "The throwback line fell short", "The heritage line didn't sell"],
    preview:["The heritage line did not move as expected — the budget took a hit…", "The throwback line fell short…"],
    yesMsg:["Loss absorbed. The vendor acknowledged the miss."],
-   noMsg:["Loss absorbed. The vendor acknowledged the miss."],autoResolve:'no', type:'normal', tag:'MARKETING', sender:'Partnerships', avatar:'👕',
+   noMsg:["Loss absorbed. The vendor acknowledged the miss."],autoResolve:'yes',_toastOnly:true, type:'normal', tag:'MARKETING', sender:'Partnerships', avatar:'👕',
     yesLabel:'Noted — lesson learned',noLabel:'Noted — lesson learned',
-    yesEffect:{morale:-1},noEffect:{morale:-1},
-    _rawBudgetCostNo:30,
+    yesEffect:{},noEffect:{},   // r398 §122.296 a notice: the production cost was paid up front (ms_8); nothing more to lose by reading it or not
   }},
 
 

@@ -20162,3 +20162,16 @@ The fifth group of the atmosphere plan (§122.288): the press and media appearan
 **Measured** (the sensible test GM, two seeds): end of season 98 and 86. Still noisy; the backfires take a few points a season.
 
 **App:** `tfo-v2-r397`.
+
+---
+
+## §122.296 r398 — reports that end the same either way
+
+The sixth step of the atmosphere plan (§122.288): the follow-up reports whose two buttons say the same thing are notices, and their lifts are trimmed.
+
+- **The root:** `GMProfile.isDecision` counted a message whose two buttons say the same thing ("Noted — lesson learned" twice) as a decision, so the GM's record read it as one answered or left to lapse. It now reads it as a notice, the way `GmLine.isDecision` and `Selection` already did. check-gm-profile (29) checks it.
+- `ms_8_followup_b`, the throwback line that didn't sell: a notice (`_toastOnly`, what happened and what follows). It cost $30K only when left unread and lowered the clubhouse's mood; the production cost was paid up front (ms_8), so it now costs nothing more either way.
+- `ms_8_followup`, the line that sold out: the crowd +2 (was +3 and the clubhouse +2: merchandise is the fans').
+- `ms_4_followup`, the renovated team store: the crowd +3 (was +6). `ms_5_followup`, the store's new platform: the crowd +1 (was +3), the local money as it was.
+
+**App:** `tfo-v2-r398`.

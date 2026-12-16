@@ -40,7 +40,9 @@ const add = (d, k, v) => { if (v) d[k] = Math.round(((d[k] || 0) + v) * 100) / 1
 
 /** Was this a decision at all (a notice, a piece of news, says nothing)? */
 export function isDecision(card) {
-  return !!card && !!(card.noLabel || card._choices?.length || card._raw?.onYes || card._raw?.onNo) && !card._news && !card._toastOnly;
+  // r398 §122.296 two buttons that say the same thing are one: a notice, not a choice (as GmLine and Selection read it)
+  const same = !!card?.noLabel && card.noLabel === card.yesLabel && !card._choices?.length;
+  return !!card && !!(card.noLabel || card._choices?.length || card._raw?.onYes || card._raw?.onNo) && !card._news && !card._toastOnly && !same;
 }
 
 /**

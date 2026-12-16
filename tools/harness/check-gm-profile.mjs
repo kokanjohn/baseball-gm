@@ -132,5 +132,9 @@ console.log('\nNo message names the profile');
   check('in their own words', bad.length === 0, bad.map(c => c.id).join(', '));
 }
 
+// r398 §122.296 two buttons that say the same thing are a notice, not a decision the profile reads
+check('two buttons that say the same thing are not a decision', !GMP.isDecision({ yesLabel: 'Noted', noLabel: 'Noted', _raw: {} })
+  && GMP.isDecision({ yesLabel: 'Do it', noLabel: 'Pass', _raw: {} }));
+
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
