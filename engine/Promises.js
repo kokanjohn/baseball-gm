@@ -113,7 +113,7 @@ const RESOLVERS = {
       card: {
         sender: P.sender, avatar: P.avatar || '🔧', tag: P.tag || 'OPERATIONS', type: 'normal',
         subject: P.subject,
-        body: `${P.intro} Last season it was ${formatK(was)}; now it's ${formatK(now)}. ${P.yesText} ${P.noText}`,
+        body: `${P.intro} ${P.was || 'Last season'} it was ${formatK(was)}; now it's ${formatK(now)}. ${P.yesText} ${P.noText}`,   // (r400 when it was: put off weeks ago, or last season)
         yesLabel: `${P.yesLabel} (${formatK(now)})`, noLabel: P.noLabel,
         yesEffect: P.yesEffect || {}, noEffect: P.noEffect || {},
         yesMsg: P.yesMsg, noMsg: P.noMsg,
@@ -130,17 +130,26 @@ const RESOLVERS = {
     if (!O) return null;
     const ut = s.userTeam || {}, gp = (ut.wins || 0) + (ut.losses || 0), pct = gp ? (ut.wins || 0) / gp : 0.5;
     const band = pct >= 0.54 ? 'good' : pct <= 0.46 ? 'poor' : 'fair';
-    const fits = O.outcomes.filter(o => !o.record || o.record === band);
+    // (r400 about a player, as the international prospect we passed on: where they are now; ours already, nothing to say)
+    const p = O.about === 'player' ? s.players?.[rec.playerId] : null;
+    if (O.about === 'player' && (!p || p.teamId === 'user')) return null;
+    const club = p && (s.leagueTeams || []).find(t => t.id === p.teamId);
+    const where = !p ? null : p.group === 'freeAgent' || !club ? 'free' : 'signed';
+    const fits = O.outcomes.filter(o => (!o.record || o.record === band) && (!o.player || o.player === where));
     const total = fits.reduce((a, o) => a + (o.weight || 1), 0);
     let r = dice(diceSeed(s), 'promise', rec.id)() * total, o = fits[fits.length - 1];
     for (const x of fits) { r -= (x.weight || 1); if (r < 0) { o = x; break; } }
     const m = o.money, base = !m ? 0 : m.fixed ?? (m.of === 'revenue' ? rec.revenueK : rec.costK) ?? 0;
     const k = m ? Math.max(5, Math.round(base * (m.times ?? 1) / 5) * 5) : 0;
     const pick = (list, part) => { const l = [].concat(list || []); return l[Math.floor(dice(diceSeed(s), 'promise-words', rec.id, part)() * l.length)] || ''; };
-    const words = (t) => t.replace(/\{amount\}/g, formatK(k));
+    const words = (t) => t.replace(/\{amount\}/g, formatK(k)).replace(/\{player\}/g, p?.name || '').replace(/\{club\}/g, club ? `the ${club.name}` : '');
+    // (r400 a coach's own word, under the coach's name as it is now)
+    const c = O.staff && s.userTeam?.coachingStaff?.[O.staff.role];
+    const sender = O.staff ? (c && !c.vacant && c.name ? `${c.name} (${O.staff.title})` : O.staff.title) : O.sender;
     const subject = words(pick(o.subject, 'subject'));
     return {
-      card: { sender: O.sender, avatar: O.avatar || '📋', tag: O.tag || 'NOTE', type: o.type || 'normal', subject,
+      card: { sender, avatar: O.avatar || '📋', tag: O.tag || 'NOTE', type: o.type || 'normal', subject,
+        ...(p ? { _targetPlayerId: p.id, _playerIds: [p.id] } : {}),
         body: words(`${pick(o.open, 'open')} ${pick(o.more, 'more')}`), _notice: true, _gmReason: O.gmReason || 'money' },
       land: { effects: o.effects || null, fundsK: k ? (m.gain ? k : -k) : 0, fundsLabel: subject },
     };

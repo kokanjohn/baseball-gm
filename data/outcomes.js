@@ -7,6 +7,8 @@
  * system (engine/Promises.js `outcome`) picks one of these by weight with the promise's own dice and sends it as a
  * notice: what happened, and what it cost or brought (`land`).
  *
+ * An outcome set may be `about: 'player'` (the promise's player: `{player}` and `{club}` in the words, and each outcome
+ * `player: 'signed' | 'free'` by where they are now; on our club already, nothing is sent) or come from a coach (`staff`).
  * Each outcome: { weight, record?: 'good'|'fair'|'poor' (only when the club's record is that), type, subject, open,
  *   more (versions, `{amount}` the money), effects?, money?: { of: 'cost'|'revenue', times, gain? } }.
  * The money is the original's: its price (`cost`, the card's _budgetCost) or what it would have brought (`revenue`).
@@ -113,5 +115,66 @@ export const OUTCOMES = {
       subject: ['The field project is done', 'A dry stretch, and the field work got done'],
       open: ['A dry stretch gave us time for the field project.', 'The weather held, and we got the field work done.', 'No storms yet, and the project is finished.'],
       more: ['It went in at the usual price, {amount}, on a quiet morning.', 'It cost {amount}, the same as before, and the field is ready for the next storm.', 'We did it for {amount}. Lucky with the weather.'] },
+  ] },
+  // r400 §122.298 batch 2: the people and the timing.
+
+  // f4: the infield resurfacing, waiting for our usual crew.
+  f4_crew: { sender: 'Head Groundskeeper', avatar: '🌱', tag: 'FACILITIES', gmReason: 'ballpark', outcomes: [
+    { weight: 12, type: 'normal', money: { of: 'cost', times: 1.3 }, effects: { morale: 3 },
+      subject: ['Our crew resurfaced the infield', 'The infield is done'],
+      open: ['Our usual crew got to the infield during the road trip.', 'The resurfacing is finished, done by our own people.', 'The infield work we waited on is done.'],
+      more: ['Without the contractor\'s discount it came to {amount}, but the players noticed the first ground ball.', 'It ran {amount} at our crew\'s rates, more than the outside offer, and the surface is true again.', 'Our crew charged {amount}. The players were glad to see it.'] },
+    { weight: 8, type: 'bad', money: null, effects: { morale: -1 },
+      subject: ['The infield waits for the winter', 'Our crew can\'t get to the infield'],
+      open: ['Our usual crew is booked through the season.', 'The crew we waited for can\'t fit the infield in.', 'No window for our own crew this season.'],
+      more: ['The infield stays as it is until the winter, and the players keep mentioning the hops.', 'It waits for the winter. The infielders aren\'t thrilled.', 'We\'ll do it in the winter. Until then, the bad hops stay.'] },
+  ] },
+
+  // sc3: the international prospect we passed on for now. Where they are when it comes due.
+  sc3_prospect: { sender: 'Scouting', avatar: '🔭', tag: 'SCOUTING', gmReason: 'roster', about: 'player', outcomes: [
+    { weight: 1, player: 'signed', type: 'normal',
+      subject: ['The prospect we passed on signed', 'Another club moved in'],
+      open: ['{player}, the international prospect we passed on, has signed with {club}.', 'Another club moved in: {player} signed with {club}.', '{club} flew {player} in and signed them.'],
+      more: ['We\'ll see how it looks in a few years.', 'Nothing to do now but watch how they develop.', 'It happens. We\'ll keep an eye on how they come along.'] },
+    { weight: 1, player: 'free', type: 'normal',
+      subject: ['The prospect we passed on, still unsigned', 'No one has signed the prospect yet'],
+      open: ['{player}, the international prospect we passed on, is still unsigned.', 'Nobody has moved on {player} yet.', 'The prospect we passed on, {player}, is still out there.'],
+      more: ['They\'re in the free-agent pool if you want to make an offer, without a workout to go on.', 'The family is still waiting on offers; the free-agent list has them if you want a second look.', 'Still available in free agency, if you change your mind.'] },
+  ] },
+
+  // bg12: the hitting coach's "we'll see" about something small in a swing.
+  bg12_swing: { staff: { role: 'hittingCoach', title: 'Hitting Coach' }, avatar: '🎯', tag: 'CULTURE', gmReason: 'staff', outcomes: [
+    { weight: 1, type: 'good', money: null,
+      subject: ['The swing sorted itself out', 'Good news on that swing'],
+      open: ['That small thing I flagged in the swing has worked itself out.', 'The swing issue I mentioned is gone.', 'Working it into the routine did the job.'],
+      more: ['The normal work was enough. Bat speed is back where it was.', 'A few rounds of the usual work fixed it.', 'No extra session needed after all.'] },
+    { weight: 1, type: 'bad', money: null, effects: { morale: -1 },
+      subject: ['That swing got worse', 'The swing issue is still there'],
+      open: ['The thing I flagged in the swing has gotten worse.', 'The normal routine didn\'t fix the swing issue.', 'That small swing flaw has grown.'],
+      more: ['It\'s showing up in at-bats now, and the frustration is starting to show too.', 'It\'s costing at-bats, and it\'s getting into their head.', 'The results show it, and so does the mood around the cage.'] },
+  ] },
+
+  // tier_fa_interest: the decorated veteran's early call, "not the right time". When free agency opens.
+  tier_fa_veteran: { sender: 'Scouting', avatar: '🔍', tag: 'ROSTER', gmReason: 'roster', outcomes: [
+    { weight: 13, type: 'normal', money: null,
+      subject: ['The veteran signed elsewhere', 'The veteran who called us has a new club'],
+      open: ['The decorated veteran whose agent called us in the season signed early, somewhere else.', 'The veteran we told it wasn\'t the right time has a new home.', 'The veteran who reached out to us in the season didn\'t make it to the open market.'],
+      more: ['The agent told us they went where the interest came first.', 'They went to the club that showed interest early.', 'The early interest elsewhere made the difference.'] },
+    { weight: 7, type: 'good', money: null, effects: { morale: 1 },
+      subject: ['The veteran\'s agent called again', 'A second call about the veteran'],
+      open: ['The decorated veteran\'s agent called back now that free agency is open.', 'The veteran we passed on in the season is on the market, and their agent called us first.', 'The veteran\'s agent is back on the phone.'],
+      more: ['They still like what we\'re building. They\'re in the free-agent pool if you want to make an offer.', 'The interest is still there. Free agency has them if you want to talk.', 'It isn\'t too late. They\'re on the market now, and they\'d take our call.'] },
+  ] },
+
+  // wt_fanfest: the winter fan fest, put off to the spring. A smaller fan day at camp.
+  wt_fanfest_spring: { sender: 'PR Dept.', avatar: '🎪', tag: 'MARKETING', gmReason: 'fans', outcomes: [
+    { weight: 14, type: 'good', money: { of: 'cost', times: 0.6 }, effects: { atmo: 2 },
+      subject: ['The spring fan day', 'Fans at camp'],
+      open: ['We held the fan day at camp, as we said we would in the winter.', 'The fan day we pushed to the spring happened at camp.', 'Camp opened its gates for the fan day.'],
+      more: ['Smaller than a January fan fest, and cheaper at {amount}, but the families who came had a great morning.', 'It cost {amount}, less than the winter version, and the crowd was happy to be close to the players.', 'A good turnout for {amount}. The fans liked seeing the new faces up close.'] },
+    { weight: 6, type: 'bad', money: { of: 'cost', times: 0.3 },
+      subject: ['The spring fan day was rained out', 'Rain on the fan day'],
+      open: ['The fan day at camp was rained out.', 'The weather wiped out the spring fan day.', 'We had to call off the fan day at camp.'],
+      more: ['We\'d already paid {amount} for the setup. The fans who came got rain checks for a game.', 'The setup cost {amount} and the rain took the rest.', 'It cost us {amount} for nothing but wet tents.'] },
   ] },
 };

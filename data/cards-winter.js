@@ -158,7 +158,7 @@ export const WINTER_POOL = [
    subject:["A winter fan fest", "A fan fest in January?", "Fan fest"],
    preview:["We'd like to open the ballpark for a fan fest in January…", "A January fan fest…"],
    yesMsg:["Fan fest is on the calendar.", "It's on the calendar."],
-   noMsg:["We'll wait for spring.", "Spring, then."],_winter:'winter',autoResolve:'no',type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'🎪',
+   noMsg:["We'll wait for spring.", "Spring, then."], _promise:{no:{kind:'outcome',when:'spring',params:{key:'wt_fanfest_spring'}}},_winter:'winter',autoResolve:'no',type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'🎪',
    yesLabel:'Hold the Fan Fest',noLabel:'Wait for Spring',
    yesEffect:{atmo:4},noEffect:{atmo:-1},
    _budgetCost:'misc_cost_sm'},

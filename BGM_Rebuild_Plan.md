@@ -20197,3 +20197,24 @@ The sixth step of the atmosphere plan (§122.288): the follow-up reports whose t
 **Checks:** new check-outcomes (23): the outcomes and their words (versions, no names or game numbers, a price only where money moves, every record band covered for the broadcast deal), the dice (every outcome reachable, about as often as its weight, the money the original's), end to end (a deferred answer leaves a promise; on its day a notice arrives and the money moves), and a guard: an answer whose own words put something off must have something behind it. The nine waiting for batch 2 are listed (`f1`, `f4`, `sc3`, `bg12`, `od_hs_clubhouse`, `tier_fa_interest`, `wt_fanfest`, `x3`, `captain_gone`), and that list only shrinks. Records updated (outcomes arrive in every recorded run).
 
 **App:** `tfo-v2-r399`.
+
+---
+
+## §122.298 r400 — what comes of putting it off (batch 2 of 2)
+
+The people and the timing. With these, every answer whose own words put something off has something behind it; check-outcomes' waiting list is empty and the guard holds the line for new messages.
+
+- `f1`, the players' renovation, held off ("this will come up again"): 20–35 days later the players raise it again, the quote higher (`deferred_work`, which now takes `afterDays` and says when it was: `was`). Approve it then (the room +6), or hold off again and the room takes it as a no (−3).
+- `f4`, the infield, waiting for our usual crew: 10–25 days. Our crew does it at their rates (1.3× the contractor's discount; the room +3), or they're booked and it waits for the winter (−1).
+- `sc3`, the international prospect, passed on for now: 15–40 days, about the real player (`about: 'player'`). Signed with another club (named), or still unsigned and in the free-agent pool; signed by us since, nothing to say.
+- `bg12`, the hitting coach's "we'll see": 5–12 days, under the coach's name as it is then (`staff`). The swing sorted itself out, or got worse (the room −1).
+- `od_hs_clubhouse`, the road-trip clubhouse refresh, left for the winter: a winter job, priced higher (`deferred_work`).
+- `tier_fa_interest`, the decorated veteran's early call, "not the right time": when free agency opens. Signed early elsewhere, or the agent calls first now that they're on the market (the room +1).
+- `wt_fanfest`, the winter fan fest, "wait for spring": when spring opens. A smaller fan day at camp (0.6× the price, the crowd +2), or rained out (0.3×, nothing for it).
+- `x3`, the captain, "let the clubhouse decide", and `captain_gone`, the captaincy "left open": 21–42 days, the manager says who the room chose and asks again (`x3_followup`, which the first-day ask already used; its first line no longer assumes the first game). A follow-up may now name its card (`_followup.card`) and an entry may be for one answer (`on`). Dropped on arrival if a captain was named since (FirstMoments' moot list, `_whenNoCaptain`).
+
+**Outcomes, extended:** `about: 'player'` (the promise's player: `{player}` and `{club}` in the words, `player: 'signed' | 'free'` by where they are; the name links), and `staff: { role, title }` (a coach's own word under their name).
+
+**Checks:** check-outcomes (31): the player outcomes (by name and club, nothing if ours), a coach's name, the captain chain (both asks, and dropped once a captain is named), the guard with nothing left waiting. Records updated (the outcomes arrive in every recorded run).
+
+**App:** `tfo-v2-r400`.

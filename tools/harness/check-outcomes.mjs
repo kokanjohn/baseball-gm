@@ -33,12 +33,14 @@ console.log('\nThe outcomes');
 check(`every key used exists (${users.length})`, users.every(u => OUTCOMES[u.p.params?.key]), users.filter(u => !OUTCOMES[u.p.params?.key]).map(u => u.d.id).join(', '));
 check(`every outcome is used (${Object.keys(OUTCOMES).length})`, Object.keys(OUTCOMES).every(k => users.some(u => u.p.params.key === k)));
 check('each has a time: a range of days or a moment of the year', users.every(u => (Array.isArray(u.p.afterDays) && u.p.afterDays[0] < u.p.afterDays[1]) || ['season_end', 'winter', 'fa_opens', 'spring'].includes(u.p.when)));
-check('the sender is the one that asked', users.every(u => OUTCOMES[u.p.params.key].sender === u.d.sender || /\{/.test(u.d.sender || '')), users.filter(u => OUTCOMES[u.p.params.key].sender !== u.d.sender).map(u => u.d.id).join(', '));
+check('the sender is the one that asked (a coach by name)', users.every(u => { const O = OUTCOMES[u.p.params.key]; return O.sender === u.d.sender || (O.staff && u.d.from === 'staff:' + O.staff.role) || (!O.staff && /\{/.test(u.d.sender || '')); }), users.filter(u => OUTCOMES[u.p.params.key].sender !== u.d.sender && !/\{/.test(u.d.sender || '')).map(u => u.d.id).join(', '));
 const all = Object.values(OUTCOMES).flatMap(O => O.outcomes);
 const texts = (o) => [o.subject, o.open, o.more].flat();
 check('three ways to tell it, two subjects', all.every(o => o.open.length >= 3 && o.more.length >= 3 && o.subject.length >= 2));
 check('a price only where money moves, and always there', all.every(o => texts(o).some(t => t.includes('{amount}')) === !!o.money));
-check('no other tokens (nothing to name)', all.every(o => texts(o).every(t => !/\{(?!amount\})/.test(t))));
+const named = new Set(Object.values(OUTCOMES).filter(O => O.about === 'player').flatMap(O => O.outcomes));
+check('no other tokens (nothing to name), but the player and their club where it\'s about one', all.every(o => texts(o).every(t => !(named.has(o) ? /\{(?!amount\}|player\}|club\})/ : /\{(?!amount\})/).test(t))));
+check('…and one about a player says who', [...named].every(o => o.open.every(t => t.includes('{player}'))));
 check('no game numbers', all.every(o => texts(o).every(t => !/\b(atmosphere|morale|trust)\b/i.test(t))));
 check('gender-neutral', all.every(o => texts(o).every(t => !/\b(he|she|his|her|him|hers)\b/i.test(t))));
 check('some good, some bad: never a sure thing', Object.values(OUTCOMES).every(O => O.outcomes.length >= 2));
@@ -52,6 +54,7 @@ const S = () => SM.get();
 {
   let reach = true, near = true, money = true;
   for (const [key, O] of Object.entries(OUTCOMES)) {
+    if (O.about) continue;   // (about a player: below)
     const band = O.outcomes.some(o => o.record) ? 'good' : null;
     const st = band ? { ...S(), userTeam: { ...S().userTeam, wins: 60, losses: 40 } } : S();
     const fits = O.outcomes.filter(o => !o.record || o.record === 'good');
@@ -75,6 +78,22 @@ const S = () => SM.get();
   check('a losing club gets the losing club\'s outcomes', [...subs].every(t => OUTCOMES.fn3_tv.outcomes.filter(o => o.record === 'poor').some(o => o.subject.some(x => x.replace('{amount}', '') && t.startsWith(x.split('{')[0])))));
 }
 
+{
+  // about a player: where they are now decides it, and the words name them and the club
+  const fa = Object.values(S().players).find(p => p.group === 'freeAgent');
+  const other = Object.values(S().players).find(p => p.teamId && p.teamId !== 'user' && p.group !== 'freeAgent' && (S().leagueTeams || []).some(t => t.id === p.teamId));
+  const r1 = resolvePromise(S(), { id: 'pf', kind: 'outcome', params: { key: 'sc3_prospect' }, playerId: fa?.id }, 0);
+  const r2 = resolvePromise(S(), { id: 'ps', kind: 'outcome', params: { key: 'sc3_prospect' }, playerId: other?.id }, 0);
+  const t2 = (S().leagueTeams || []).find(t => t.id === other?.teamId);
+  check('a prospect still out there: still unsigned, by name', !!r1 && r1.card.body.includes(fa.name) && /unsigned|yet|still/i.test(r1.card.subject + r1.card.body) && r1.card._targetPlayerId === fa.id);
+  check('one signed elsewhere: by name, with the club', !!r2 && r2.card.body.includes(other.name) && r2.card.body.includes(t2.name));
+  const ours = Object.values(S().players).find(p => p.teamId === 'user');
+  check('one we signed after all: nothing to say', resolvePromise(S(), { id: 'po', kind: 'outcome', params: { key: 'sc3_prospect' }, playerId: ours.id }, 0) === null);
+  const coach = S().userTeam.coachingStaff?.hittingCoach;
+  const r3 = resolvePromise(S(), { id: 'pc', kind: 'outcome', params: { key: 'bg12_swing' } }, 0);
+  check('a coach\'s word comes under the coach\'s name', r3.card.sender === (coach?.name ? `${coach.name} (Hitting Coach)` : 'Hitting Coach'), r3.card.sender);
+}
+
 console.log('\nEnd to end');
 {
   const d = defs.f3, now = clock.get();
@@ -95,10 +114,29 @@ console.log('\nEnd to end');
   check('a deal held out on waits for the season\'s end', (S().promises || []).some(r => r.params?.key === 'fn3_tv' && r.when === 'season_end' && r.revenueK === 200));
 }
 
+console.log('\nThe captain');
+{
+  const { _maybeChainFollowup } = await import('../../engine/cards/Promises.js');
+  const x3 = defs.x3, gone = defs.captain_gone || null;
+  SM.mutate(s => { s.scheduledCards = []; s.userTeam.captainId = null; });
+  _maybeChainFollowup({ instanceId: 'cx', cardId: 'x3', _raw: x3, _tokenPlayers: {} }, 'no', clock.get());
+  check('"let the clubhouse decide": the manager comes back about it', (S().scheduledCards || []).some(c => c.cardId === 'x3_followup'));
+  SM.mutate(s => { s.scheduledCards = []; });
+  const capGone = (await import('../../data/cards-pool.js')).FOLLOWUP_POOL.find(e => e.card?.id === 'captain_gone').card;
+  _maybeChainFollowup({ instanceId: 'cg', cardId: 'captain_gone', _raw: capGone, _tokenPlayers: {} }, 'no', clock.get());
+  const sent = (S().scheduledCards || []).find(c => c.cardId === 'x3_followup');
+  check('the captaincy left open: the same', !!sent);
+  const mine = Object.values(S().players).find(p => p.teamId === 'user');
+  SM.mutate(s => { s.userTeam.captainId = mine.id; });
+  clock.set((sent?.deliverAtMs || clock.get()) + 60_000);
+  releaseDueCards(clock.get());
+  check('…and not if a captain was named since', !S().inbox.some(c => c.cardId === 'x3_followup') && !(S().scheduledCards || []).some(c => c.cardId === 'x3_followup'));
+}
+
 console.log('\nThe guard');
 {
   // A decision whose own answer puts something off has something behind it. Waiting for the next batch (§122.297):
-  const NEXT = new Set(['f1', 'f4', 'sc3', 'bg12', 'od_hs_clubhouse', 'tier_fa_interest', 'wt_fanfest', 'x3', 'captain_gone']);
+  const NEXT = new Set([]);   // (r400 batch 2 done: none waiting)
   // Polite closings, or the outcome comes anyway (the message returns next year; spring comes; resting is the point):
   const FINE = new Set(['m2', 'wt_studio', 'wt_party', 'wt_clinic', 'wt_mentor', 'wt_minicamp', 'wt_winterball', 'mem_favor_city',
     'o1_followup', 'ig_sp_tv_crew', 'ev_wx_move']);
@@ -114,7 +152,7 @@ console.log('\nThe guard');
     }
   }
   check('no answer puts something off with nothing behind it', !bare.length, bare.join(', '));
-  check('the waiting list only shrinks (9)', NEXT.size <= 9);
+  check('none left waiting', NEXT.size === 0);
 }
 
 console.log(fail ? `\nFAILED — ${pass} passed, ${fail} failed` : `\nALL PASSED — ${pass} passed, 0 failed`);

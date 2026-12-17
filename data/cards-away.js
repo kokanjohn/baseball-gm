@@ -180,7 +180,7 @@ export const OFFDAY_POOL = [
    subject:["Freshen up the clubhouse?", "The clubhouse, while it's empty", "A refresh before the homestand"],
    preview:["The clubhouse is empty until the team gets home…", "A good time to freshen up the clubhouse…"],
    yesMsg:["The crew starts today. It'll be done before the team is back.", "Done before they're home."],
-   noMsg:["It waits for the winter.", "We'll leave it."],autoResolve:'no',_weight:0.8,type:'good',tag:'OPERATIONS',sender:'Equipment Mgr.',avatar:'🧰',
+   noMsg:["It waits for the winter.", "We'll leave it."], _promise:{no:{kind:'deferred_work',when:'winter',params:{sender:'Equipment Mgr.',avatar:'🧰',tag:'OPERATIONS',was:'During the season',intro:'The clubhouse freshening we left for the winter is on the list now, and the season wore it down further.',yesLabel:'Freshen It Up',noLabel:'Leave It',yesText:'We can have it done before the players report.',noText:'Or it stays as it is for another year.',yesEffect:{morale:2},noEffect:{morale:-1},yesMsg:['Done before the players report.'],noMsg:['It stays as it is.']}}},autoResolve:'no',_weight:0.8,type:'good',tag:'OPERATIONS',sender:'Equipment Mgr.',avatar:'🧰',
    _offDayBeforeHomestand:true,_minGames:20,_repeat:{gapDays:45,max:1},_offDayBy:12,
    yesLabel:'Freshen It Up',noLabel:'Wait for the Winter',
    yesEffect:{morale:2},noEffect:{},_budgetCost:'misc_cost_xs'},

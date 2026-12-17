@@ -164,7 +164,8 @@ export function _afterLanding(landed, atMs) {
 export function _maybeChainFollowup(instance, choice, atMs) {
   const f = instance._raw?._followup;
   if (!f || (f.on && f.on !== choice) || eventRand() >= (f.chance ?? 1)) return;
-  const options = FOLLOWUP_POOL.filter(e => e?.type === instance.cardId && e.card && !e.card._retired);
+  // (r400 §122.298 a follow-up may name its card, shared by two asks (the captain); an entry may be for one answer)
+  const options = FOLLOWUP_POOL.filter(e => e.card && !e.card._retired && (f.card ? e.card.id === f.card : e?.type === instance.cardId) && (!e.on || e.on === choice));
   if (!options.length) return;
   // (each subtype its own id: r333, the B side was looked up by a shared id and never sent)
   const pick = options[Math.floor(eventRand() * options.length)].card;

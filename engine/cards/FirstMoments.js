@@ -215,7 +215,9 @@ function _releaseDue(nowMs) {
   // before it arrived (a moment faded, or a trade with them since, which the history notes later): not sent
   const tradedSince = (club, since) => Object.values(state.players || {}).some(p => p && Number.isFinite(p._acquiredAtMs) && p._acquiredAtMs >= since
     && ((p.teamId === 'user' && p._tradedFrom === club) || (p._tradedFrom === 'user' && p.teamId === club)));
+  // r400 §122.298 a captain question that arrives after the club named one: not sent
   const moot = due.filter(c => (c.cardId === 'field_prep' && fieldAsked.has(c._fieldGameTime))
+    || (c._raw?._whenNoCaptain && state.userTeam?.captainId)
     || (c._rivalLevel && c._aroundClubId && (levelWith(state, c._aroundClubId, c.deliverAtMs) !== c._rivalLevel
         || tradedSince(c._aroundClubId, c._rivalAt ?? Infinity))));
   if (moot.length) {
