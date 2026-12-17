@@ -29,6 +29,8 @@ import { formatK } from './CardTokens.js';
 import { PLAYER_ORIGIN } from '../data/constants.js';
 import { posLabel } from './Positions.js';   // r163 §122.35
 import { OUTCOMES } from '../data/outcomes.js';   // r399 §122.297
+import { weatherContext } from './WeatherClimate.js';   // r402 §122.300 the weather an outcome tells, as the radar had it
+import { rainTotal } from './WeatherConditions.js';
 
 export const PROMISE_WHEN = Object.freeze(['season_end', 'winter', 'fa_opens', 'spring']);
 
@@ -125,7 +127,7 @@ const RESOLVERS = {
 
   // r399 §122.297 an answer that put something off comes to something (data/outcomes.js): one outcome by weight, on
   // the promise's own dice, among those that fit the club's record; a notice of what happened and what it cost or brought.
-  outcome(s, rec) {
+  outcome(s, rec, atMs) {
     const O = OUTCOMES[rec.params?.key];
     if (!O) return null;
     const ut = s.userTeam || {}, gp = (ut.wins || 0) + (ut.losses || 0), pct = gp ? (ut.wins || 0) / gp : 0.5;
@@ -135,7 +137,17 @@ const RESOLVERS = {
     if (O.about === 'player' && (!p || p.teamId === 'user')) return null;
     const club = p && (s.leagueTeams || []).find(t => t.id === p.teamId);
     const where = !p ? null : p.group === 'freeAgent' || !club ? 'free' : 'signed';
-    const fits = O.outcomes.filter(o => (!o.record || o.record === band) && (!o.player || o.player === where));
+    // (r402 §122.300 an outcome that tells the weather tells the weather there was: the rain at our park in its window,
+    // from the same model as the radar; never random. `weather: { from: 'made' | hoursBefore, wet, dry }` in inches.)
+    let sky = null;
+    if (O.weather) {
+      const ctx = weatherContext(s), park = ctx.map?.parks?.user;
+      const t1 = atMs, t0 = O.weather.from === 'made' ? rec.madeAtMs : atMs - (O.weather.hoursBefore || 24) * 3_600_000;
+      const inches = park && Number.isFinite(t0) && t1 > t0 ? rainTotal(ctx, park.x, park.y, t0, t1, 30) : 0;
+      sky = inches >= O.weather.wet ? 'wet' : inches <= O.weather.dry ? 'dry' : 'mixed';
+    }
+    const fits = O.outcomes.filter(o => (!o.record || o.record === band) && (!o.player || o.player === where)
+      && (!o.weather || [].concat(o.weather).includes(sky)));
     // (r401 §122.299 a lesson: when it went badly the last time and the set says it learns, a bad one is less likely)
     const prev = s.outcomeLog?.[rec.cardId], burned = prev?.went === 'bad' && Number.isFinite(O.learn) ? O.learn : 1;
     const wt = (o) => (o.weight || 1) * (o.type === 'bad' ? burned : 1);

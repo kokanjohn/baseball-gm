@@ -18,6 +18,9 @@ import { resolvePromise } from '../../engine/Promises.js';
 import { _makePromise } from '../../engine/cards/Promises.js';
 import { releaseDueCards } from '../../engine/cards/FirstMoments.js';
 import { OUTCOMES } from '../../data/outcomes.js';
+import { BACKFIRE_FOLLOWUPS } from '../../data/cards-backfire.js';
+import { weatherContext } from '../../engine/WeatherClimate.js';
+import { rainTotal } from '../../engine/WeatherConditions.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : ' — ' + detail}`); };
@@ -54,7 +57,7 @@ const S = () => SM.get();
 {
   let reach = true, near = true, money = true;
   for (const [key, O] of Object.entries(OUTCOMES)) {
-    if (O.about) continue;   // (about a player: below)
+    if (O.about || O.weather) continue;   // (about a player, or the weather's: below)
     const band = O.outcomes.some(o => o.record) ? 'good' : null;
     const st = band ? { ...S(), userTeam: { ...S().userTeam, wins: 60, losses: 40 } } : S();
     const fits = O.outcomes.filter(o => !o.record || o.record === 'good');
@@ -93,6 +96,35 @@ const S = () => SM.get();
   const coach = S().userTeam.coachingStaff?.hittingCoach;
   const r3 = resolvePromise(S(), { id: 'pc', kind: 'outcome', params: { key: 'bg12_swing' } }, 0);
   check('a coach\'s word comes under the coach\'s name', r3.card.sender === (coach?.name ? `${coach.name} (Hitting Coach)` : 'Hitting Coach'), r3.card.sender);
+}
+
+console.log('\nThe weather is the radar\'s (r402)');
+{
+  // the user (Dec 17): the radar is the one word on the weather. An outcome that tells the weather tells the weather there
+  // was, at our park in its window, from the same model; and no other outcome mentions the weather at all.
+  const WX = /\b(rain|rained|storms?|snow\w*|weather|clouds?|cloudy|lightning|thunder\w*|drizzle|downpour|showers?|wet|dry stretch|sleet|hail|wind)\b/i;
+  const told = [];
+  for (const [key, O] of Object.entries(OUTCOMES)) for (const o of O.outcomes.filter(x => !x.none))
+    if (texts(o).some(t => WX.test(t)) && !(O.weather && o.weather)) told.push(key);
+  for (const e of BACKFIRE_FOLLOWUPS) if ([e.card.parts.open, e.card.parts.more, e.card.subject, e.card.preview].flat().some(t => WX.test(t))) told.push(e.card.id);
+  check('no outcome tells the weather unless the weather decides it', !told.length, [...new Set(told)].join(', '));
+  check('…and where it does, every kind of sky has its outcome', Object.values(OUTCOMES).filter(O => O.weather).every(O => ['wet', 'dry', 'mixed'].every(b => O.outcomes.some(o => [].concat(o.weather || []).includes(b)))));
+  const ctx = weatherContext(S()), park = ctx.map.parks.user;
+  let agree = true, n = 0, wet = 0;
+  for (const key of Object.keys(OUTCOMES).filter(k => OUTCOMES[k].weather)) {
+    const O = OUTCOMES[key];
+    for (let d = 0; d < 360; d += 9) {
+      const due = Date.UTC(2026, 0, 1) + d * 864e5 + 15 * 36e5, made = due - 12 * 864e5;
+      const r = resolvePromise(S(), { id: `w-${key}-${d}`, kind: 'outcome', params: { key }, cardId: key, madeAtMs: made, costK: 40 }, due);
+      const t0 = O.weather.from === 'made' ? made : due - (O.weather.hoursBefore || 24) * 36e5;
+      const inch = rainTotal(ctx, park.x, park.y, t0, due, 30);
+      const sky = inch >= O.weather.wet ? 'wet' : inch <= O.weather.dry ? 'dry' : 'mixed';
+      const o = O.outcomes.find(x => x.subject?.includes(r?.card?.subject));
+      if (!o || ![].concat(o.weather).includes(sky)) agree = false;
+      n++; if (sky === 'wet') wet++;
+    }
+  }
+  check(`what it tells agrees with the rain at our park (${n} through the year, ${wet} wet)`, agree && wet > 0 && wet < n);
 }
 
 console.log('\nEnd to end');

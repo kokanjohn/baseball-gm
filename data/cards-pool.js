@@ -470,14 +470,15 @@ export const DECISIONS_POOL = [
   {id:'f2', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["A local contractor quoted us {misc_cost_lg} for a full LED ribbon board replacement.", "We have a quote for new LED ribbon boards: {misc_cost_lg}, from a local contractor.", "A contractor came back at {misc_cost_lg} to replace the ribbon boards with LED."], "ask": ["It would go in during an upcoming road trip, with no game-day disruption.", "They'd install it on a road trip, so no game is affected.", "Installation would be on the next long road trip; no games disrupted.", {"text": "It would go in while we're at camp, ready for opening day.", "when": {"phase": "spring"}}, {"text": "They'd install it this spring, with the park empty, so no game is affected.", "when": {"phase": "spring"}}, {"text": "Installation would happen before the home opener; no games disrupted.", "when": {"phase": "spring"}}], "stakes": ["Fans have complained about the old boards for years. It's the kind of visible investment that tells them we're serious about the fan experience.", "Fans have grumbled about the old boards for years, and this is an investment they'd see.", "The old boards have been a fan complaint for years; new ones show we mean it about the experience."], "close": ["Do we upgrade?", "Your call.", "Shall we go ahead?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After last time's dark board, we'd stage the install and keep a crew on standby.", when: { againWent: 'bad' } }, { text: " The last screens we put in became a draw.", when: { againWent: 'good' } }], "open": ["A local contractor quoted us {misc_cost_lg} for a full LED ribbon board replacement.", "We have a quote for new LED ribbon boards: {misc_cost_lg}, from a local contractor.", "A contractor came back at {misc_cost_lg} to replace the ribbon boards with LED."], "ask": ["It would go in during an upcoming road trip, with no game-day disruption.", "They'd install it on a road trip, so no game is affected.", "Installation would be on the next long road trip; no games disrupted.", {"text": "It would go in while we're at camp, ready for opening day.", "when": {"phase": "spring"}}, {"text": "They'd install it this spring, with the park empty, so no game is affected.", "when": {"phase": "spring"}}, {"text": "Installation would happen before the home opener; no games disrupted.", "when": {"phase": "spring"}}], "stakes": ["Fans have complained about the old boards for years. It's the kind of visible investment that tells them we're serious about the fan experience.", "Fans have grumbled about the old boards for years, and this is an investment they'd see.", "The old boards have been a fan complaint for years; new ones show we mean it about the experience."], "close": ["Do we upgrade?", "Your call.", "Shall we go ahead?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["New scoreboard screens?", "New ribbon boards?", "A quote for the ribbon boards"],
    preview:["A contractor quoted us for a full LED ribbon board replacement…", "A quote for new LED boards…"],
    yesMsg:["Approved. The new boards go in on the next road trip, and the fans already know it.", "Approved: new boards on the next road trip, and the fans have heard."],
    noMsg:["Fans are still grumbling about the old board. This won't go away on its own.", "Not yet. The grumbling about the old boards goes on."],_hosting:{yes:30,no:0},autoResolve:'no',_minGames:10,type:'good',tag:'FACILITIES',sender:'Stadium Ops.',avatar:'🏟️',
    yesLabel:'Upgrade Screens',noLabel:'Not Yet',
-   yesEffect:{morale:3,atmo:11},noEffect:{atmo:-6},
+   _followup: { on: 'yes', delayMin: 3, delayMax: 10, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:3,atmo:6},noEffect:{atmo:-6},
    _budgetCost:'misc_cost_lg',_requeueOnNo:true,_requeueCooldown:25},
   {id:'c1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -2071,40 +2072,43 @@ export const DECISIONS_POOL = [
   {id:'ill5a',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:grounds",
-   parts:{"open": ["My first assistant, who runs pregame prep, is out sick for the homestand.", "The assistant who runs our pregame prep is sick for the whole homestand.", "I've lost my first assistant, the one who runs pregame prep, to illness for the homestand."], "ask": ["Nobody else on the crew has run it solo. A local grounds consultant can cover for {misc_cost_xs}, or we let the crew figure it out.", "No one else on the crew has done it alone. A local consultant could cover for {misc_cost_xs}; or the crew figures it out.", "Nobody else has run it on their own. I can bring in a local consultant for {misc_cost_xs}, or the crew can work it out."], "stakes": ["The field will be game-ready, just not to our usual standard.", "Either way the field will be playable, but not up to our standard without help.", "The field will be ready for games, just not as good as usual."], "close": ["Your call.", "What would you like?", {"text": "I'll make it work either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After the mound complaints last time, the consultant gets our specs.", when: { againWent: 'bad' } }, { text: " The last consultant left the crew a trick we still use.", when: { againWent: 'good' } }], "open": ["My first assistant, who runs pregame prep, is out sick for the homestand.", "The assistant who runs our pregame prep is sick for the whole homestand.", "I've lost my first assistant, the one who runs pregame prep, to illness for the homestand."], "ask": ["Nobody else on the crew has run it solo. A local grounds consultant can cover for {misc_cost_xs}, or we let the crew figure it out.", "No one else on the crew has done it alone. A local consultant could cover for {misc_cost_xs}; or the crew figures it out.", "Nobody else has run it on their own. I can bring in a local consultant for {misc_cost_xs}, or the crew can work it out."], "stakes": ["The field will be game-ready, just not to our usual standard.", "Either way the field will be playable, but not up to our standard without help.", "The field will be ready for games, just not as good as usual."], "close": ["Your call.", "What would you like?", {"text": "I'll make it work either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["My assistant is out sick", "Short a hand for pregame prep", "Pregame prep this homestand"],
    preview:["Nobody else on the crew has run pregame prep solo…", "My first assistant is out sick…"],
    yesMsg:["Consultant in. Field prep covered — no disruption.", "The consultant is in, and prep is covered."],
    noMsg:["The crew is stepping up. We'll see how it goes.", "The crew is covering. We'll see."],_repeat:{gapDays:30,max:2},autoResolve:'yes',_requiresHome:true,_minGames:20,_weight:0.55,type:'normal',tag:'OPERATIONS',sender:'Head Groundskeeper',avatar:'🌱',
    _fieldNote:{days:7,yes:"The consultant is covering pregame prep while my assistant is out.",no:"My assistant is out, and the crew is covering pregame prep on its own.",open:"My assistant is out sick, and I'm waiting on your word about a consultant for pregame prep."},
    yesLabel:'Hire a Consultant',noLabel:'Let the Crew Handle It',
-   yesEffect:{atmo:2},noEffect:{},
+   _followup: { on: 'yes', delayMin: 1, delayMax: 4, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:2},noEffect:{},
    _budgetCost:'misc_cost_xs',onNo:'ill5a_crew',_ttl:1},
   {id:'ill5b',   // r357 §122.258 "the next game", not "today's": it can come on a day without one
   
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["Our mascot is out sick and won't make the next game.", "The mascot is out sick.", "No mascot for the next game: they're out sick."], "ask": ["A stand-in is available for {misc_cost_xs}.", "We can get a stand-in for {misc_cost_xs}.", "A stand-in would cost {misc_cost_xs}."], "stakes": ["The kids expect the full experience. Or we go without and hope nobody notices.", "Kids expect the mascot; otherwise we go without and hope it isn't missed.", "The kids will look for them. We could go without and hope nobody notices."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " The last stand-in took a tumble.", when: { againWent: 'bad' } }, { text: " The last stand-in was a hit.", when: { againWent: 'good' } }], "open": ["Our mascot is out sick and won't make the next game.", "The mascot is out sick.", "No mascot for the next game: they're out sick."], "ask": ["A stand-in is available for {misc_cost_xs}.", "We can get a stand-in for {misc_cost_xs}.", "A stand-in would cost {misc_cost_xs}."], "stakes": ["The kids expect the full experience. Or we go without and hope nobody notices.", "Kids expect the mascot; otherwise we go without and hope it isn't missed.", "The kids will look for them. We could go without and hope nobody notices."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["The mascot is out sick", "No mascot for the next game?", "Our mascot is sick"],
    preview:["Our mascot won't make the next game…", "The mascot is out sick…"],
    yesMsg:["Stand-in booked. The show goes on.", "A stand-in is booked; the show goes on."],
    noMsg:["No mascot for the next game. The crowd's on its own.", "No mascot. The crowd will have to manage."],_repeat:{gapDays:30,max:2},autoResolve:'yes',_minGames:20,_weight:0.55,type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🎭',
    yesLabel:'Hire a Stand-In',noLabel:'Go Without',
-   yesEffect:{atmo:2},noEffect:{},
+   _followup: { on: 'yes', delayMin: 0.3, delayMax: 1.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:2},noEffect:{},
    _budgetCost:'misc_cost_xs',onNo:'ill5b_mascot',_ttl:1,_requiresHome:true},
   {id:'ill5c',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["Our PA announcer called in sick.", "The PA announcer is out sick today.", "We've lost the PA announcer today: sick."], "ask": ["A fill-in is available for {misc_cost_xs}.", "We can book a fill-in for {misc_cost_xs}.", "A fill-in would cost {misc_cost_xs}."], "stakes": ["The alternative is pulling someone from the front office — they know the roster but have never called a game.", "Or someone from the front office takes the mic: they know the roster, but they've never called a game.", "Otherwise it's someone from the front office, who knows the roster and has never called a game."], "close": ["Your call.", "Which way?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After the last fill-in had trouble with names, we'd send a pronunciation sheet.", when: { againWent: 'bad' } }, { text: " Fans loved the last fill-in.", when: { againWent: 'good' } }], "open": ["Our PA announcer called in sick.", "The PA announcer is out sick today.", "We've lost the PA announcer today: sick."], "ask": ["A fill-in is available for {misc_cost_xs}.", "We can book a fill-in for {misc_cost_xs}.", "A fill-in would cost {misc_cost_xs}."], "stakes": ["The alternative is pulling someone from the front office — they know the roster but have never called a game.", "Or someone from the front office takes the mic: they know the roster, but they've never called a game.", "Otherwise it's someone from the front office, who knows the roster and has never called a game."], "close": ["Your call.", "Which way?", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["The PA announcer is out sick today", "No PA announcer today", "The booth needs a voice"],
    preview:["Our PA announcer called in sick…", "The PA announcer is out sick…"],
    yesMsg:["Fill-in confirmed. The booth is covered.", "A fill-in is booked; the booth is covered."],
    noMsg:["Someone from the front office is on the mic today. Should be fine.", "A front-office volunteer has the mic. It should be fine."],_repeat:{gapDays:30,max:2},autoResolve:'yes',_minGames:20,_weight:0.55,type:'normal',tag:'OPERATIONS',sender:'Stadium Ops.',avatar:'🎙️',
    yesLabel:'Book the Fill-In',noLabel:'Use Front Office Staff',
-   yesEffect:{atmo:2},noEffect:{},
+   _followup: { on: 'yes', delayMin: 0.3, delayMax: 1.5, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:2},noEffect:{},
    _budgetCost:'misc_cost_xs',onNo:'ill5c_pa',_ttl:1,_requiresHome:true},
 
   // ── SPRING TRAINING DECISIONS (st_) ──────────────────────────────────────
@@ -2150,14 +2154,15 @@ export const DECISIONS_POOL = [
   {id:'sp4',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:concessions",
-   parts:{"open": ["We'd like to bring in a new local food vendor for the season — a premium option that's been popular at other ballparks.", "We want a new local food vendor this season: a premium option that's done well at other parks.", "There's a local food vendor we'd like this season, a premium option popular at other ballparks."], "ask": ["Setup costs {misc_cost_xs}, and the lift to the fan experience is real.", "It's {misc_cost_xs} to set up, and fans would notice.", "Setting up runs {misc_cost_xs}, and it's a real upgrade for fans."], "stakes": ["Sticking with the current setup saves the money.", "The current setup costs nothing more.", "Or we keep what we have and save the money."], "close": ["Do we bring them in?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After the last vendor's inspection trouble, we'd have this one inspected before it opens.", when: { againWent: 'bad' } }, { text: " The last vendor we brought in became the park's signature food.", when: { againWent: 'good' } }], "open": ["We'd like to bring in a new local food vendor for the season — a premium option that's been popular at other ballparks.", "We want a new local food vendor this season: a premium option that's done well at other parks.", "There's a local food vendor we'd like this season, a premium option popular at other ballparks."], "ask": ["Setup costs {misc_cost_xs}, and the lift to the fan experience is real.", "It's {misc_cost_xs} to set up, and fans would notice.", "Setting up runs {misc_cost_xs}, and it's a real upgrade for fans."], "stakes": ["Sticking with the current setup saves the money.", "The current setup costs nothing more.", "Or we keep what we have and save the money."], "close": ["Do we bring them in?", "Your call.", "Shall we?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["A new concessions vendor?", "A new food vendor", "A premium vendor for the season?"],
    preview:["We'd like to bring in a new local food vendor this season…", "A new concessions vendor…"],
    yesMsg:["New vendor signed. The fans will love it.", "Signed; fans will love it."],
    noMsg:["Staying with the current setup this season.", "Same setup this season."],autoResolve:'yes',_weight:0.9,type:'normal',tag:'OPERATIONS',sender:'Concessions Mgmt.',avatar:'🍺',
    yesLabel:'Bring In the New Vendor',noLabel:'Stick With Current Setup',
-   yesEffect:{atmo:3},noEffect:{atmo:-2},
+   _followup: { on: 'yes', delayMin: 10, delayMax: 25, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:3},noEffect:{atmo:-2},
    _budgetCost:'misc_cost_xs',_requiresSpring:true,_requiresHome:true},
 
   {id:'sp5',
@@ -2176,14 +2181,15 @@ export const DECISIONS_POOL = [
   {_weight:1.5,id:'sp6',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:equipment",
-   parts:{"open": ["The vendor making our new alternate jerseys is running behind.", "Our new alternate jerseys are late: the vendor is behind.", "The alternate jerseys are behind schedule at the vendor."], "ask": ["Expediting the shipment costs {misc_cost_xs} and gets them here in time for the early home games.", "For {misc_cost_xs} we can expedite them in time for the early home games.", "A rush is {misc_cost_xs}, and they'd be here for the early home games."], "stakes": ["Waiting means we open without them — and the players have been looking forward to wearing them.", "If we wait, we open without them, and the players were looking forward to them.", "Waiting means opening without them; the players have been excited."], "close": ["Expedite?", "Your call.", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After the typo last time, we'd have every name checked before it ships.", when: { againWent: 'bad' } }], "open": ["The vendor making our new alternate jerseys is running behind.", "Our new alternate jerseys are late: the vendor is behind.", "The alternate jerseys are behind schedule at the vendor."], "ask": ["Expediting the shipment costs {misc_cost_xs} and gets them here in time for the early home games.", "For {misc_cost_xs} we can expedite them in time for the early home games.", "A rush is {misc_cost_xs}, and they'd be here for the early home games."], "stakes": ["Waiting means we open without them — and the players have been looking forward to wearing them.", "If we wait, we open without them, and the players were looking forward to them.", "Waiting means opening without them; the players have been excited."], "close": ["Expedite?", "Your call.", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["Alternate jerseys — the vendor is running behind", "The alternate jerseys are late", "Rush the alternates?"],
    preview:["The vendor making our new alternate jerseys is running behind…", "The alternates are late…"],
    yesMsg:["Expedited. The jerseys arrive in time.", "Rushed; they'll arrive in time."],
    noMsg:["Delayed. The players are a little disappointed.", "Late, and the players are a bit disappointed."],autoResolve:'no',type:'normal',tag:'OPERATIONS',sender:'Equipment Mgr.',avatar:'🧢',
    yesLabel:'Expedite the Order',noLabel:'Wait It Out',
-   yesEffect:{morale:2},noEffect:{morale:-1},
+   _followup: { on: 'yes', delayMin: 10, delayMax: 25, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:2},noEffect:{morale:-1},
    _budgetCost:'misc_cost_xs',_minSpringGame:0,_maxSpringGame:4,_requiresSpring:true,_ttl:3},
 
   {id:'sp7',

@@ -20256,3 +20256,47 @@ The first batch of the backfire review (§122.288's last step), with two things 
 4. The postseason rain-start finding above.
 
 **App:** `tfo-v2-r401`.
+
+---
+
+## §122.300 r402 — comfort events and promotions; the weather is the radar's
+
+The backfire review, batch 2 of 4: the comfort group's events and promotions, and a rule the user set (Dec 17).
+
+**The weather is never luck.** The radar is the one word on the weather. An outcome that says it rained has to be one where it rained. So:
+- An outcome set may read the weather: `weather: { from: 'made' | hoursBefore, wet, dry }` is the rain at our park in that window, in inches, from the radar's model (`rainTotal`). Each of its outcomes is for a sky: `weather: 'wet' | 'dry' | 'mixed'`. Only the one that fits is told. It's never a roll.
+- The groundskeeper's held field project (§122.297) now reads the rain from the answer to the word:
+  - an inch or more: the storm came first;
+  - a third of an inch or less: a dry stretch;
+  - in between: a new outcome, done between showers at 1.3×.
+- The spring fan day (§122.298) is rained out only if it rained in the day before the word.
+- The caravan's bad luck (§122.299) was a snowstorm. It's now a breakdown, and so is its "last time" line.
+- The new ones below have causes that aren't weather. The flyover is called off because the jets were reassigned, and the logo is smeared by a sprinkler head.
+- check-outcomes now guards this:
+  - no outcome or luck notice mentions the weather unless the weather decides it;
+  - every sky has its outcome;
+  - what is told agrees with the rain at our park on 80 dates through the year.
+
+**Comfort events and promotions** (bad .2, good .15; a "last time" line each; a lesson where a precaution fits):
+- `f2`, the new screens:
+  - a dark board for the opener, or a draw (the lesson: stage the install);
+  - the lift trimmed from 11 to 6, which was twice anything else in the group.
+- `sp4`, the new food vendor: closed by an inspection, or the park's signature food with its share of the money (the lesson: inspect before opening).
+- `wt_flyover`, an outcome when spring opens: the jets reassigned, or the base sends its team and the pilots throw a first pitch. Nothing either way 65%; only the line, no lesson.
+- `ag_gk_logo`: smeared by a sprinkler, or on every broadcast (the lesson: seal it).
+- `ag_tc_trip`, the radio crew on the charter: a story from the plane on air, or the best broadcasts of the year (the lesson: ground rules).
+- `ag_family_trip`: hectic, or the room together (the lesson: a tighter schedule).
+- `ill5b`, the stand-in mascot: a tumble, or a hit. Only the line, no lesson.
+- `ill5c`, the PA fill-in: names mangled, or a voice the fans loved (the lesson: a pronunciation sheet).
+- `ill5a`, the groundskeeper's consultant: a mound the pitchers grumble about, or a trick the crew keeps (the lesson: our specs).
+- `sp6`, expedited jerseys: a misspelled name, bad only (the lesson: check every name).
+
+**Checks:** check-outcomes (34) with the weather above. Records updated.
+
+**The queue:**
+1. Backfire review: clubhouse outings, then outside partners. Candidates first.
+2. The recurring-situations audit for "last time" lines. When a weather call comes into it, the line reads what happened (`outcomeLog`) and never invents the sky.
+3. check-player-work at a fixed start.
+4. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r402`.

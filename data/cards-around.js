@@ -1321,7 +1321,7 @@ export const AROUND_POOL = [
   // The family road trip (Travel): once a season, the players ask to bring their families on a long trip.
   { id: 'ag_family_trip', _around: 'familyTrip', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '✈️', type: 'good',
     _gmReason: 'money', _tier: 'optional',
-    parts: {
+    parts: { last: [{ text: " The last family trip got hectic, so we'd keep the schedule tighter this time.", when: { againWent: 'bad' } }, { text: " The last family trip brought the room together.", when: { againWent: 'good' } }], 
       open: [
         'The players have a request for the next road trip, the {trip_games}-game swing through {trip_cities} that starts with {trip_when}.',
         'A request from the clubhouse about the long trip coming up: {trip_games} games, {trip_cities}, starting with {trip_when}.',
@@ -1345,12 +1345,13 @@ export const AROUND_POOL = [
     },
     subject: ['A family trip?', 'Families on the next trip', 'A request from the player reps', 'The family road trip'],
     preview: ['The players have a request for the next road trip…', 'A family trip for the swing through {trip_cities}…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Make It Happen', 'Bring the Families', 'Book the Family Trip'],
     noLabel: ['Not This Year', 'Doesn\'t Fit', 'Pass'],
     yesMsg: ['Booked. The families fly with us.', 'Done. The clubhouse is thrilled.'],
     noMsg: ['We told the reps it doesn\'t fit this year.', 'Not this year; they took it well enough.'],
     _budgetCost: 'family_cost',
+    _followup: { on: 'yes', delayMin: 5, delayMax: 12, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
     yesEffect: { morale: 2 }, noEffect: { morale: -1 },
     autoResolve: 'no', _ttl: 3 },
 
@@ -1519,7 +1520,7 @@ export const AROUND_POOL = [
   // The groundskeeper while we're on the road: a new logo behind the plate for the homestand.
   { id: 'ag_gk_logo', _around: 'gkAway', from: 'dept:grounds', sender: 'Head Groundskeeper', tag: 'OPERATIONS', avatar: '🌱', type: 'normal',
     _gmReason: 'ballpark', _tier: 'optional',
-    parts: {
+    parts: { last: [{ text: " After the last logo smeared, we'd seal this one.", when: { againWent: 'bad' } }, { text: " The last logo was all over the broadcasts.", when: { againWent: 'good' } }], 
       open: [
         "While you're away, the crew has the field to themselves.",
         'With the club on the road, we have a few quiet days on the field.',
@@ -1544,12 +1545,13 @@ export const AROUND_POOL = [
     },
     subject: ['A new logo behind the plate?', 'Paint for the homestand', 'Something new on the field'],
     preview: ["While you're away, the crew has the field…", 'A new logo behind home plate…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Paint It', 'Go Ahead', 'Do It'],
     noLabel: ['Leave the Grass', 'Not Now', 'Skip It'],
     yesMsg: ["The logo goes in before you're home.", "Paint ordered. It'll be ready for the homestand."],
     noMsg: ['The grass stays as it is.', 'No paint this time.'],
     _budgetCost: 'gk_cost',
+    _followup: { on: 'yes', delayMin: 2, delayMax: 6, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
     yesEffect: { atmo: 2 }, noEffect: {},
     autoResolve: 'no', _ttl: 2 },
 
@@ -1557,7 +1559,7 @@ export const AROUND_POOL = [
   // equipment truck can't make the jump in time).
   { id: 'ag_tc_trip', _around: 'tcHome', from: 'dept:travel', sender: 'Travel Coordinator', tag: 'OPERATIONS', avatar: '✈️', type: 'normal',
     _gmReason: 'money', _tier: 'optional',
-    parts: {
+    parts: { last: [{ text: " After the story from the last flight made the air, we'd set ground rules about the plane.", when: { againWent: 'bad' } }, { text: " The last time they flew with us, the broadcasts were the best of the year.", when: { againWent: 'good' } }], 
       open: [
         'Our radio crew asked whether they can fly with us on the trip to {tc_city} that starts {tc_when}.',
         'The broadcasters would like seats on our charter to {tc_city} for {tc_when}.',
@@ -1577,12 +1579,13 @@ export const AROUND_POOL = [
     },
     subject: ['The radio crew on our charter?', 'Seats for the broadcasters', 'The next trip: a request from the booth'],
     preview: ['Our radio crew asked to fly with us…', 'The broadcasters would like seats on our charter…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Bring Them Along', 'Upsize the Plane', 'Seats for the Booth'],
     noLabel: ['Commercial, as Usual', 'Not This Trip', 'Save the Money'],
     yesMsg: ["They're on the manifest. The booth is thrilled.", 'Bigger plane booked; the radio crew flies with us.'],
     noMsg: ["They'll fly commercial, as usual.", 'Commercial for the booth this time.'],
     _budgetCost: 'tc_cost',
+    _followup: { on: 'yes', delayMin: 3, delayMax: 8, learn: 0.5 },   /* r402 §122.300 luck both ways (cards-backfire.js) */
     yesEffect: { atmo: 1 }, noEffect: {},
     autoResolve: 'no', _ttl: 2,
     _angles: {

@@ -217,10 +217,10 @@ export const BACKFIRE_FOLLOWUPS = [
 
   notice('wt_caravan', 'wt_caravan_bad', 'Community Relations', 'MARKETING', '🚌', 'fans', { funds: -15 }, {
     from: 'dept:community',
-    open: ['A snowstorm stranded the caravan bus for two days.', 'The winter caravan got caught in a storm.', 'Weather cut the caravan short.'],
-    more: ['We paid for the extra hotel nights and lost three stops. The towns we missed were disappointed.', 'The extra nights on the road cost us, and a few stops had to be canceled.', 'Two towns waited for a bus that never came, and the extra nights cost us.'],
-    subject: ['The caravan got snowed in', 'A storm on the caravan route'],
-    preview: ['A snowstorm stranded the caravan…', 'The winter caravan got caught in a storm…'],
+    open: ['The caravan bus broke down two days into the trip.', 'The winter caravan lost its bus to a breakdown.', 'A breakdown stranded the caravan for two days.'],
+    more: ['We paid for a replacement and the extra hotel nights, and lost three stops. The towns we missed were disappointed.', 'The repair and the extra nights cost us, and a few stops had to be canceled.', 'Two towns waited for a bus that never came, and the extra nights cost us.'],
+    subject: ['The caravan bus broke down', 'A breakdown on the caravan route'],
+    preview: ['The caravan bus broke down…', 'A breakdown stranded the caravan…'],
   }, { p: 0.2 }),
   notice('wt_caravan', 'wt_caravan_good', 'Community Relations', 'MARKETING', '🚌', 'fans', { funds: 30, atmo: 1 }, {
     from: 'dept:community',
@@ -297,4 +297,133 @@ export const BACKFIRE_FOLLOWUPS = [
     subject: ['A record toy drive', 'The holiday drive set a record'],
     preview: ['The holiday toy drive set a record…', 'The toy drive was the biggest yet…'],
   }, { p: 0.2, good: true }),
+  // ── r402 §122.300 comfort events and promotions: luck both ways, none of it weather (the radar is the weather's word) ──
+
+  notice('f2', 'f2_bad', 'Stadium Ops.', 'FACILITIES', '🏟️', 'ballpark', { atmo: -2 }, {
+    from: 'dept:ops',
+    open: ['The new screens weren\'t ready for the homestand opener.', 'The scoreboard install ran over.', 'The ribbon boards went dark for the first night back.'],
+    more: ['The contractor hit a wiring problem, and the crowd got a blank board for a night. It\'s working now.', 'We opened the homestand with half the boards dark. The fans noticed.', 'One night of a dead board while the crew finished. Not the debut we wanted.'],
+    subject: ['The new screens ran late', 'A dark board for the opener'],
+    preview: ['The new screens weren\'t ready…', 'The scoreboard install ran over…'],
+  }, { p: 0.2 }),
+  notice('f2', 'f2_good', 'Stadium Ops.', 'FACILITIES', '🏟️', 'ballpark', { atmo: 2 }, {
+    from: 'dept:ops',
+    open: ['The new screens are a hit.', 'People are coming early to see the new boards.', 'The ribbon boards have become a thing.'],
+    more: ['The replays and the light shows have the crowd on its feet between innings.', 'Fans are filming the board as much as the field.', 'The between-innings shows are the talk of the concourse.'],
+    subject: ['The new screens are a hit', 'Everyone\'s watching the new boards'],
+    preview: ['The new screens are a hit…', 'People are coming early for the boards…'],
+  }, { p: 0.15, good: true }),
+
+  notice('sp4', 'sp4_bad', 'Concessions Mgmt.', 'OPERATIONS', '🍺', 'ballpark', { atmo: -2 }, {
+    from: 'dept:concessions',
+    open: ['The health inspector closed the new vendor\'s stand.', 'The new food stand failed its first inspection.', 'We had to shut the new vendor down for a week.'],
+    more: ['Temperature logs weren\'t kept, and the stand was dark for a week while they fixed it. The local news had it.', 'They\'re back open now, but the story ran, and the line hasn\'t come back.', 'A week of a closed stand with our name over it. The fans who\'d heard the buzz were disappointed.'],
+    subject: ['The new vendor was shut down', 'A failed inspection at the new stand'],
+    preview: ['The inspector closed the new stand…', 'The new food stand failed inspection…'],
+  }, { p: 0.2 }),
+  notice('sp4', 'sp4_good', 'Concessions Mgmt.', 'OPERATIONS', '🍺', 'ballpark', { atmo: 1, funds: 15 }, {
+    from: 'dept:concessions',
+    open: ['The new vendor is the hit of the season.', 'The line at the new stand is the longest in the park.', 'Fans have found their new favorite thing to eat here.'],
+    more: ['It\'s become the park\'s signature food, and our cut is coming in ahead of plan.', 'Food writers have come out for it, and our share is running ahead of projections.', 'People are coming for the food, and the revenue share shows it.'],
+    subject: ['The new vendor is a hit', 'The park has a signature food'],
+    preview: ['The new vendor is the hit of the season…', 'The line at the new stand…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ag_gk_logo', 'ag_gk_logo_bad', 'Head Groundskeeper', 'OPERATIONS', '🌱', 'ballpark', { atmo: -1 }, {
+    from: 'dept:grounds',
+    open: ['A sprinkler head went off over the new logo overnight.', 'The logo behind the plate got smeared before it set.', 'The paint behind the plate didn\'t hold.'],
+    more: ['We repainted it, but the first broadcast showed the smudged version.', 'The crew fixed it, but the TV shots caught it half-faded first.', 'It\'s been redone, after a night of looking sloppy on camera.'],
+    subject: ['The logo smeared', 'A problem with the new logo'],
+    preview: ['A sprinkler went off over the new logo…', 'The logo got smeared before it set…'],
+  }, { p: 0.2 }),
+  notice('ag_gk_logo', 'ag_gk_logo_good', 'Head Groundskeeper', 'OPERATIONS', '🌱', 'ballpark', { atmo: 1 }, {
+    from: 'dept:grounds',
+    open: ['The TV crews love the new logo behind the plate.', 'The new logo is on every center-field shot.', 'The logo turned out better than the sketch.'],
+    more: ['The broadcast keeps lingering on it, and fans are asking for it on a shirt.', 'It looks sharp on camera, and people are noticing.', 'The broadcast team mentioned it on air twice.'],
+    subject: ['The logo looks great on TV', 'The new logo got noticed'],
+    preview: ['The TV crews love the new logo…', 'The new logo is on every shot…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ag_tc_trip', 'ag_tc_trip_bad', 'Travel Coordinator', 'OPERATIONS', '✈️', 'press', { morale: -1 }, {
+    from: 'dept:travel',
+    open: ['One of the radio crew told a story from the charter on air.', 'Something said on the plane made the broadcast.', 'The radio crew shared a little too much from the flight.'],
+    more: ['It was meant to be funny. Some of the players didn\'t think so.', 'A card game on the plane became an on-air bit, and a couple of players were annoyed.', 'The players felt the plane should stay the plane.'],
+    subject: ['A story from the charter, on air', 'The plane made the broadcast'],
+    preview: ['A story from the charter went on air…', 'Something from the plane made the broadcast…'],
+  }, { p: 0.2 }),
+  notice('ag_tc_trip', 'ag_tc_trip_good', 'Travel Coordinator', 'OPERATIONS', '✈️', 'fans', { atmo: 1 }, {
+    from: 'dept:travel',
+    open: ['The road broadcasts have been the best of the year.', 'Traveling with the club gave the radio crew a lot to work with.', 'The radio crew had a great trip.'],
+    more: ['The stories from the road are landing with listeners, and the ratings ticked up.', 'Fans back home say it felt like they were on the trip.', 'The broadcasts had a warmth to them, and people noticed.'],
+    subject: ['Great broadcasts from the road', 'The radio crew\'s trip paid off'],
+    preview: ['The road broadcasts have been the best of the year…', 'The radio crew had a great trip…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ag_family_trip', 'ag_family_trip_bad', 'Travel Coordinator', 'OPERATIONS', '✈️', 'roster', { morale: -1 }, {
+    from: 'dept:travel',
+    open: ['The family trip was more of a distraction than we hoped.', 'The families on the trip made for a busy week.', 'The trip got hectic with everyone along.'],
+    more: ['Late nights, early pickups, a lost stroller at the airport. The manager mentioned the focus.', 'The players were stretched thin, and the manager wasn\'t thrilled.', 'It was a lot to juggle, and the clubhouse felt it.'],
+    subject: ['The family trip, in hindsight', 'A hectic family trip'],
+    preview: ['The family trip was a distraction…', 'The trip got hectic…'],
+  }, { p: 0.2 }),
+  notice('ag_family_trip', 'ag_family_trip_good', 'Travel Coordinator', 'OPERATIONS', '✈️', 'roster', { morale: 2 }, {
+    from: 'dept:travel',
+    open: ['The family trip brought the room together.', 'Having the families along was a great idea.', 'The players are still talking about the family trip.'],
+    more: ['Dinners together, kids in the hotel lobby: the clubhouse feels closer for it.', 'It\'s the loosest the room has been all year.', 'The families got to know each other, and so did the players.'],
+    subject: ['A great family trip', 'The family trip paid off'],
+    preview: ['The family trip brought the room together…', 'Having the families along was a great idea…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ill5b', 'ill5b_bad', 'Stadium Ops.', 'OPERATIONS', '🎭', 'fans', { atmo: -1 }, {
+    from: 'dept:ops',
+    open: ['The stand-in mascot took a tumble on the dugout roof.', 'The fill-in mascot had a rough night.', 'The stand-in in the costume fell during the seventh-inning stretch.'],
+    more: ['Nobody was hurt, but the clip is everywhere, and not because it was charming.', 'It\'s been shared all over, with the club\'s name attached.', 'The costume is fine. The clip is getting laughs at our expense.'],
+    subject: ['The stand-in mascot\'s tumble', 'A rough night for the fill-in mascot'],
+    preview: ['The stand-in mascot took a tumble…', 'The fill-in mascot had a rough night…'],
+  }, { p: 0.2 }),
+  notice('ill5b', 'ill5b_good', 'Stadium Ops.', 'OPERATIONS', '🎭', 'fans', { atmo: 1 }, {
+    from: 'dept:ops',
+    open: ['The fans loved the stand-in mascot.', 'The fill-in mascot was a hit.', 'People are asking for the stand-in back.'],
+    more: ['A dance-off with a kid in the stands went over big.', 'They worked the crowd all night, and the kids followed them everywhere.', 'It was a better show than we\'ve had in a while.'],
+    subject: ['The stand-in mascot was a hit', 'Fans loved the fill-in'],
+    preview: ['The fans loved the stand-in…', 'The fill-in mascot was a hit…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ill5c', 'ill5c_bad', 'Stadium Ops.', 'OPERATIONS', '🎙️', 'fans', { morale: -1 }, {
+    from: 'dept:ops',
+    open: ['The fill-in PA announcer mispronounced several names.', 'Our fill-in at the mic had trouble with the lineup.', 'The substitute announcer got a few of our players\' names wrong.'],
+    more: ['A couple of players heard their names mangled at home and weren\'t amused.', 'The players noticed, and so did the crowd.', 'It\'s a small thing, but the players felt it.'],
+    subject: ['The fill-in announcer\'s rough night', 'Names on the PA'],
+    preview: ['The fill-in announcer mispronounced names…', 'The substitute had trouble with the lineup…'],
+  }, { p: 0.2 }),
+  notice('ill5c', 'ill5c_good', 'Stadium Ops.', 'OPERATIONS', '🎙️', 'fans', { atmo: 1 }, {
+    from: 'dept:ops',
+    open: ['Fans loved the fill-in PA announcer.', 'People keep asking who was on the mic.', 'The substitute announcer was a hit.'],
+    more: ['The voice gave the night an old-ballpark feel, and the requests are coming in.', 'The crowd took to the style right away.', 'It added something to the night, and people said so.'],
+    subject: ['The fill-in announcer was a hit', 'Who was on the PA?'],
+    preview: ['Fans loved the fill-in announcer…', 'People keep asking who was on the mic…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ill5a', 'ill5a_bad', 'Head Groundskeeper', 'OPERATIONS', '🌱', 'ballpark', { morale: -1 }, {
+    from: 'dept:grounds',
+    open: ['The consultant set the mound differently than our pitchers are used to.', 'The pitchers didn\'t like the mound the consultant left.', 'The fill-in work on the mound got complaints.'],
+    more: ['A couple of the starters said the landing spot felt off. It\'s back to normal now.', 'It took a game to fix, and the bullpen let us know.', 'We\'ve set it back our way, but the pitchers grumbled.'],
+    subject: ['The mound, after the consultant', 'Complaints about the mound'],
+    preview: ['The consultant set the mound differently…', 'The pitchers didn\'t like the mound…'],
+  }, { p: 0.2 }),
+  notice('ill5a', 'ill5a_good', 'Head Groundskeeper', 'OPERATIONS', '🌱', 'ballpark', { morale: 1 }, {
+    from: 'dept:grounds',
+    open: ['The consultant left us a better way to work the clay.', 'We picked up a trick from the consultant.', 'The fill-in taught the crew something.'],
+    more: ['The infield plays truer with it, and the infielders noticed.', 'The crew is keeping it, and the players like the surface.', 'It\'s a small change the players can feel.'],
+    subject: ['A trick from the consultant', 'The consultant left something behind'],
+    preview: ['The consultant left us a better way…', 'We picked up a trick…'],
+  }, { p: 0.15, good: true }),
+
+  notice('sp6', 'sp6_bad', 'Equipment Mgr.', 'OPERATIONS', '🧢', 'ballpark', { atmo: -1 }, {
+    from: 'dept:equipment',
+    open: ['The rushed batch of alternate jerseys came with a misspelled name.', 'One of the expedited jerseys has a typo on the back.', 'The fast-tracked jerseys arrived with a mistake.'],
+    more: ['A player wore it for an inning before anyone caught it, and the photo got around.', 'It made it onto the field, and the internet noticed first.', 'We\'ve fixed it, after a few innings and a lot of screenshots.'],
+    subject: ['A typo on the alternate jerseys', 'The rushed jerseys had a mistake'],
+    preview: ['The rushed jerseys came with a misspelled name…', 'A typo on the back…'],
+  }, { p: 0.2 }),
 ];

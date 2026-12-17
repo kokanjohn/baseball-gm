@@ -9,6 +9,8 @@
  *
  * An outcome set may be `about: 'player'` (the promise's player: `{player}` and `{club}` in the words, and each outcome
  * `player: 'signed' | 'free'` by where they are now; on our club already, nothing is sent) or come from a coach (`staff`).
+ * r402 §122.300 weather is never luck: a set with `weather: { from: 'made' | hoursBefore, wet, dry }` (inches at our park in
+ * that window, the radar's model) gives each outcome `weather: 'wet' | 'dry' | 'mixed'`, and only the one that fits the sky is told.
  * An outcome may be `none: true`: nothing came of it (no message; remembered as quiet for the next time).
  * Each outcome: { weight, record?: 'good'|'fair'|'poor' (only when the club's record is that), type, subject, open,
  *   more (versions, `{amount}` the money), effects?, money?: { of: 'cost'|'revenue', times, gain? } }.
@@ -107,12 +109,17 @@ export const OUTCOMES = {
   ] },
 
   // od_field_project: the groundskeeper's off-day project, held for later.
-  od_field_project: { sender: 'Head Groundskeeper', avatar: '🌱', tag: 'FACILITIES', gmReason: 'ballpark', outcomes: [
-    { weight: 12, type: 'bad', money: { of: 'cost', times: 2 },
+  od_field_project: { sender: 'Head Groundskeeper', avatar: '🌱', tag: 'FACILITIES', gmReason: 'ballpark',
+    weather: { from: 'made', wet: 1.0, dry: 0.3 }, outcomes: [   // (r402 the storm only if there was one)
+    { weight: 1, weather: 'wet', type: 'bad', money: { of: 'cost', times: 2 },
       subject: ['The storm found the field', 'The field work we held off on'],
       open: ['The storm came through before we got to the field work.', 'Heavy rain hit the field we were going to prepare.', 'The weather beat us to the project we put off.'],
       more: ['The cleanup took the crew two long days and cost {amount}, about twice what the project would have.', 'Getting it playable again cost {amount}, double the original job.', 'The fix after the storm came to {amount}. Doing it first would have been cheaper.'] },
-    { weight: 8, type: 'good', money: { of: 'cost', times: 1 },
+    { weight: 1, weather: 'mixed', type: 'normal', money: { of: 'cost', times: 1.3 },
+      subject: ['The field project, between showers', 'The field work got done, slowly'],
+      open: ['We got the field project done between the showers.', 'The rain kept stopping us, but the field work is finished.', 'Between the wet days, the crew finished the project.'],
+      more: ['Working around the weather added overtime: {amount}.', 'The stops and starts pushed it to {amount}.', 'It came to {amount} with the extra hours, and the field is ready.'] },
+    { weight: 1, weather: 'dry', type: 'good', money: { of: 'cost', times: 1 },
       subject: ['The field project is done', 'A dry stretch, and the field work got done'],
       open: ['A dry stretch gave us time for the field project.', 'The weather held, and we got the field work done.', 'No storms yet, and the project is finished.'],
       more: ['It went in at the usual price, {amount}, on a quiet morning.', 'It cost {amount}, the same as before, and the field is ready for the next storm.', 'We did it for {amount}. Lucky with the weather.'] },
@@ -168,12 +175,13 @@ export const OUTCOMES = {
   ] },
 
   // wt_fanfest: the winter fan fest, put off to the spring. A smaller fan day at camp.
-  wt_fanfest_spring: { sender: 'PR Dept.', avatar: '🎪', tag: 'MARKETING', gmReason: 'fans', outcomes: [
-    { weight: 14, type: 'good', money: { of: 'cost', times: 0.6 }, effects: { atmo: 2 },
+  wt_fanfest_spring: { sender: 'PR Dept.', avatar: '🎪', tag: 'MARKETING', gmReason: 'fans',
+    weather: { hoursBefore: 24, wet: 0.3, dry: 0.3 }, outcomes: [   // (r402 rained out only if it rained)
+    { weight: 1, weather: ['dry', 'mixed'], type: 'good', money: { of: 'cost', times: 0.6 }, effects: { atmo: 2 },
       subject: ['The spring fan day', 'Fans at camp'],
       open: ['We held the fan day at camp, as we said we would in the winter.', 'The fan day we pushed to the spring happened at camp.', 'Camp opened its gates for the fan day.'],
       more: ['Smaller than a January fan fest, and cheaper at {amount}, but the families who came had a great morning.', 'It cost {amount}, less than the winter version, and the crowd was happy to be close to the players.', 'A good turnout for {amount}. The fans liked seeing the new faces up close.'] },
-    { weight: 6, type: 'bad', money: { of: 'cost', times: 0.3 },
+    { weight: 1, weather: 'wet', type: 'bad', money: { of: 'cost', times: 0.3 },
       subject: ['The spring fan day was rained out', 'Rain on the fan day'],
       open: ['The fan day at camp was rained out.', 'The weather wiped out the spring fan day.', 'We had to call off the fan day at camp.'],
       more: ['We\'d already paid {amount} for the setup. The fans who came got rain checks for a game.', 'The setup cost {amount} and the rain took the rest.', 'It cost us {amount} for nothing but wet tents.'] },
@@ -188,6 +196,18 @@ export const OUTCOMES = {
       subject: ['The scarves caught on', 'Everyone wants a scarf'],
       open: ['The scarves are already a thing, and Opening Day hasn\'t happened yet.', 'The preview photos of the scarves went over big.', 'Fans have been asking about the scarves all spring.'],
       more: ['Season-ticket holders want extras, and the fan pages are planning a scarf wave for the first pitch.', 'People are planning to bring them every game. That\'s the kind of thing a crowd grows around.', 'They\'re already being called a tradition. The crowd will be wearing them all year.'] },
+    { weight: 65, none: true },
+  ] },
+  // r402 §122.300 wt_flyover: the Opening Day flyover, requested in the winter. The word comes as spring opens (never the weather).
+  wt_flyover_word: { sender: 'Stadium Ops.', avatar: '✈️', tag: 'OPERATIONS', gmReason: 'fans', outcomes: [
+    { weight: 20, type: 'bad', money: null, effects: { atmo: -1 },
+      subject: ['No flyover for Opening Day', 'The flyover was called off'],
+      open: ['The base called: the jets for our Opening Day flyover have been reassigned.', 'Our flyover request was pulled for an operational need.', 'The military canceled our Opening Day flyover.'],
+      more: ['There\'s no appeal. We\'d already announced it, and fans have been asking.', 'It happens with flyovers. The fans who were looking forward to it are disappointed.', 'We\'ll announce it, but some of the Opening Day buzz just went out of the room.'] },
+    { weight: 15, type: 'good', money: null, effects: { atmo: 2 },
+      subject: ['The flyover crew wants to meet the team', 'Good news on the flyover'],
+      open: ['The flyover is confirmed, and the crew asked to meet the players.', 'The base is sending its demonstration team for Opening Day.', 'The flyover is on, with a bigger formation than we asked for.'],
+      more: ['The pilots will throw out a first pitch too. People are already talking about it.', 'It\'s the kind of moment Opening Day photos are made of.', 'The announcement went over big. Opening Day just got bigger.'] },
     { weight: 65, none: true },
   ] },
 };
