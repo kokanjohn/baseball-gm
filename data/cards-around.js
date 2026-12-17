@@ -316,7 +316,7 @@ export const AROUND_POOL = [
 
   // ── A big win (PR) ─────────────────────────────────────────────────────────
   { id: 'ag_media_win', _around: 'media', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
-    parts: {
+    parts: { last: [{ text: " Last time a line from the rounds got away from us, so we'd keep the answers short.", when: { againWent: 'bad' } }], 
       open: [
         'Everyone wants a piece of {game_line}.',
         'The phones have been going since {game_line}.',
@@ -359,7 +359,7 @@ export const AROUND_POOL = [
     },
     subject: ['Media requests after last night', 'Everyone wants a word', 'TV and radio calling', 'After the big win'],
     preview: ['The requests started after {game_line}…', 'TV wants the manager…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Book them', 'Say yes to all of it', 'Do the rounds'],
     noLabel: ['Keep the focus on the next game', 'Statement only', 'Turn them down'],
     yesMsg: ['The manager was on every morning show.', 'The rounds are booked: TV, radio and the papers.'],
@@ -992,7 +992,7 @@ export const AROUND_POOL = [
   // The local press in a road city (PR): a player of ours (a hometown player first), or the GM.
   { id: 'ag_road_media', _around: 'roadMedia', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
     _gmReason: 'press', _tier: 'optional',
-    parts: {
+    parts: { last: [{ text: " The last road interview made it back home the wrong way, so we'll go over it first.", when: { againWent: 'bad' } }], 
       open: [
         '{media_outlet_cap} called ahead of the series with {media_opp}.',
         'We heard from {media_outlet_local} this morning, before the series.',
@@ -1016,7 +1016,7 @@ export const AROUND_POOL = [
     },
     subject: ['{media_outlet_cap} wants {media_player}', 'An interview in {media_city}', 'The press in {media_city}'],
     preview: ['{media_outlet_cap} called ahead of the series…', 'An interview request in {media_city}…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Set It Up', 'Make {media_player} Available', 'Do the Interview'],
     noLabel: ['Pass', 'Not This Trip', 'Decline'],
     yesMsg: ['It\'s set for three o\'clock.', 'Set up for before the game.'],
@@ -1080,7 +1080,7 @@ export const AROUND_POOL = [
   { id: 'ag_charity_visit', _around: 'charity', from: 'dept:community', sender: 'Community Relations', tag: 'MARKETING', avatar: '🤝', type: 'good',
     _gmReason: 'fans', _tier: 'optional',
     partyAsk: 'request', partyMoment: { yes: 'the players\' visit' },
-    parts: {
+    parts: { last: [{ text: " After the photo from the last visit, we'd talk with the players beforehand this time.", when: { againWent: 'bad' } }, { text: " Our last visit went over so well that they asked for us again.", when: { againWent: 'good' } }], 
       open: [
         '{party_name_cap} asked whether a few of our players could visit.',
         'A request from {party_name}: a visit from some of our players.',
@@ -1105,12 +1105,13 @@ export const AROUND_POOL = [
     },
     subject: ['A visit for {party_name}', '{party_name_cap} asks for a visit', 'A morning with {party_name}'],
     preview: ['{party_name_cap} asked whether a few players could visit…', 'A request from {party_name}…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Send a Few Players', 'Ask for Volunteers', 'Say Yes'],
     noLabel: ['Send Our Regrets', 'Not This Time', 'Pass'],
     yesMsg: ['Four players signed up, and the visit is set.', 'Volunteers already; the hospital has the list.'],   // (r338 §122.239 no pictures promised)
     noMsg: ['We sent our regrets.', 'Not this time.'],
     _budgetCost: 'charity_cost',
+    _followup: { on: 'yes', delayMin: 1, delayMax: 3, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
     yesEffect: { atmo: 2, morale: 1 }, noEffect: { atmo: -1 },
     autoResolve: 'no', _ttl: 2,
     _angles: {

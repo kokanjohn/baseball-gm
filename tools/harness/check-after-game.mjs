@@ -115,7 +115,7 @@ check('…and nothing after a close loss', !find(AG.tvRatingCandidate, won(game(
 console.log('The words');
 const parts = AFTER_POOL.flatMap(d => [d.subject, d.preview, ...Object.values(d.parts)].flat()).map(v => typeof v === 'string' ? v : v.text).join(' ');
 check(`twenty-seven messages, every one the GM's for a reason, no gendered words (${AFTER_POOL.length})`, AFTER_POOL.length === 27 && AFTER_POOL.every(d => d._gmReason) && !GEN.test(parts));
-check('every part has two versions or more', AFTER_POOL.every(d => Object.values(d.parts).every(v => v.length >= 2)));
+check('every part has two versions or more (an optional line, as how it went last time, may have one)', AFTER_POOL.every(d => Object.entries(d.parts).every(([k, v]) => k === 'last' || v.length >= 2)));   // (r401 §122.299)
 
 console.log('The answers');
 SM.mutate(s => { s.tradeRapport = s.tradeRapport || {}; });

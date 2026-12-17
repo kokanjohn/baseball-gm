@@ -9,6 +9,7 @@
  *
  * An outcome set may be `about: 'player'` (the promise's player: `{player}` and `{club}` in the words, and each outcome
  * `player: 'signed' | 'free'` by where they are now; on our club already, nothing is sent) or come from a coach (`staff`).
+ * An outcome may be `none: true`: nothing came of it (no message; remembered as quiet for the next time).
  * Each outcome: { weight, record?: 'good'|'fair'|'poor' (only when the club's record is that), type, subject, open,
  *   more (versions, `{amount}` the money), effects?, money?: { of: 'cost'|'revenue', times, gain? } }.
  * The money is the original's: its price (`cost`, the card's _budgetCost) or what it would have brought (`revenue`).
@@ -176,5 +177,17 @@ export const OUTCOMES = {
       subject: ['The spring fan day was rained out', 'Rain on the fan day'],
       open: ['The fan day at camp was rained out.', 'The weather wiped out the spring fan day.', 'We had to call off the fan day at camp.'],
       more: ['We\'d already paid {amount} for the setup. The fans who came got rain checks for a game.', 'The setup cost {amount} and the rain took the rest.', 'It cost us {amount} for nothing but wet tents.'] },
+  ] },
+  // r401 §122.299 wt_scarves: the Opening Day scarves, ordered in the winter. Word comes as spring opens.
+  wt_scarves_day: { sender: 'Community Relations', avatar: '🎟️', tag: 'CULTURE', gmReason: 'fans', learn: 0.5, outcomes: [
+    { weight: 20, type: 'bad', money: null, effects: { atmo: -2 },
+      subject: ['The scarves are running late', 'A problem with the Opening Day scarves'],
+      open: ['The scarf shipment is stuck, and it won\'t make Opening Day.', 'The supplier missed the date on the scarves.', 'Bad news on the scarves: they\'re late.'],
+      more: ['We\'ll hand out what we have and mail the rest, but about half the fans will miss out at the gate.', 'Half the order will be here in time. The other half comes in May, and we\'ve already had to tell the season-ticket holders.', 'We announced them for Opening Day, and now we have to walk it back. The fans aren\'t happy.'] },
+    { weight: 15, type: 'good', money: null, effects: { atmo: 2 },
+      subject: ['The scarves caught on', 'Everyone wants a scarf'],
+      open: ['The scarves are already a thing, and Opening Day hasn\'t happened yet.', 'The preview photos of the scarves went over big.', 'Fans have been asking about the scarves all spring.'],
+      more: ['Season-ticket holders want extras, and the fan pages are planning a scarf wave for the first pitch.', 'People are planning to bring them every game. That\'s the kind of thing a crowd grows around.', 'They\'re already being called a tradition. The crowd will be wearing them all year.'] },
+    { weight: 65, none: true },
   ] },
 };

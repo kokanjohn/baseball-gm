@@ -136,7 +136,7 @@ export const CITY_POOL = [
 
   base('city_street_closure', 'council', '🏘️', {
     partyAsk: 'request', partyMoment: { yes: 'the block party outside the ballpark', no: 'the block party the club passed on' },
-    parts: {
+    body: '{@open}{@last} {@ask} {@stakes} {@close}', parts: { last: [{ text: " After the trouble at the gates last time, the district wants more security and an earlier end.", when: { againWent: 'bad' } }, { text: " The last block party was the district's favorite night, and they'd love another.", when: { againWent: 'good' } }], 
       open: [
         'The district would love a block party outside the ballpark for the weekend series.',
         'Neighbors have been asking for a street fair on a game weekend.',
@@ -160,7 +160,8 @@ export const CITY_POOL = [
     preview: ['A block party outside the ballpark…', 'A request for this weekend…'],
     yesLabel: ['Throw the party', 'Cover the setup', 'Yes'], noLabel: ['Not this weekend', 'Pass', 'Decline'],
     yesMsg: ['The street closes before the game; the party is on.', 'Done; the block will be full.'], noMsg: ['No street party this time.', 'We passed.'],
-    _budgetCost: 'city_cost', yesEffect: { atmo: 2 }, noEffect: {} }),
+    _budgetCost: 'city_cost', _followup: { on: 'yes', delayMin: 2, delayMax: 4, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
+    yesEffect: { atmo: 2 }, noEffect: {} }),
 
   base('city_parking', 'council', '🅿️', {
     partyAsk: 'request', partyMoment: { yes: 'the shuttle that cleared the neighborhood streets', no: 'the parking complaints the club let sit' },
@@ -252,7 +253,7 @@ export const CITY_POOL = [
 
   base('city_chamber_lunch', 'chamber', '💼', {
     partyAsk: 'request', partyMoment: { yes: 'the players at the business luncheon', no: 'the luncheon the club skipped' },
-    parts: {
+    body: '{@open}{@last} {@ask} {@stakes} {@close}', parts: { last: [{ text: " The last luncheon didn't go well, so the Chamber would like the talks short and prepared this time.", when: { againWent: 'bad' } }, { text: " The last talk turned into a sponsorship, and the members want to hear more.", when: { againWent: 'good' } }], 
       open: [
         'The Chamber\'s monthly luncheon is next week, and the business community would love to hear from the club.',
         'A request from the downtown business community.',
@@ -276,6 +277,7 @@ export const CITY_POOL = [
     preview: ['The Chamber\'s monthly luncheon…', 'A request from the downtown business community…'],
     yesLabel: ['Send two players', 'Join the luncheon', 'Yes'], noLabel: ['Not this month', 'The players need rest', 'Decline'],
     yesMsg: ['Two players and the front office will be there.', 'Done; the Chamber is delighted.'], noMsg: ['Not this month.', 'We declined.'],
+    _followup: { on: 'yes', delayMin: 7, delayMax: 12, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
     yesEffect: { morale: -1, ownerTrust: 1, atmo: 1 }, noEffect: {} }),
 
   base('city_visitors_push', 'visitors', '🧳', {
@@ -372,7 +374,7 @@ export const CITY_POOL = [
 
   base('city_budget_hearing', 'council', '🏛️', {
     partyAsk: 'request', _winterCity: true, _ttl: 4, partyMoment: { yes: 'the testimony at the budget hearing', no: 'the budget hearing the club skipped' },
-    parts: {
+    body: '{@open}{@last} {@ask} {@stakes} {@close}', parts: { last: [{ text: " Last year's hearing turned on the lease, so this time we'd want the club ready for it.", when: { againWent: 'bad' } }, { text: " The club's testimony helped last year, and the council hasn't forgotten.", when: { againWent: 'good' } }], 
       open: [
         'The council\'s budget hearings are next month.',
         'Budget season at City Hall, and the ballpark district is on the agenda.',
@@ -396,11 +398,12 @@ export const CITY_POOL = [
     preview: ['The council\'s budget hearings are next month…', 'Budget season at City Hall…'],
     yesLabel: ['Testify', 'Be there', 'Speak up'], noLabel: ['Not this year', 'Pass', 'Decline'],
     yesMsg: ['The club will testify at the hearing.', 'Done; the council has us on the list.'], noMsg: ['We passed this year.', 'We declined.'],
+    _followup: { on: 'yes', delayMin: 25, delayMax: 35, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
     yesEffect: { ownerTrust: 1 }, noEffect: {} }),
 
   base('city_holiday_drive', 'city', '🎁', {
     partyAsk: 'request', _winterCity: true, _ttl: 4, partyMoment: { yes: 'the holiday drive at the ballpark', no: 'the holiday drive the club sat out' },
-    parts: {
+    body: '{@open}{@last} {@ask} {@stakes} {@close}', parts: { last: [{ text: " Last year's drive set a record, and the office hopes to beat it.", when: { againWent: 'good' } }], 
       open: [
         'The city\'s holiday toy drive needs a home this year.',
         'A holiday request from City Hall.',
@@ -424,7 +427,8 @@ export const CITY_POOL = [
     preview: ['The city\'s holiday toy drive…', 'A holiday request…'],
     yesLabel: ['Host the drive', 'Yes, at the ballpark', 'Happy to'], noLabel: ['Not this year', 'Pass', 'Decline'],
     yesMsg: ['The ballpark hosts the drive this year.', 'Done; the lights go up next week.'], noMsg: ['Not this year.', 'We declined.'],
-    _budgetCost: 'city_cost', yesEffect: { atmo: 1 }, noEffect: {} }),
+    _budgetCost: 'city_cost', _followup: { on: 'yes', delayMin: 15, delayMax: 30 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
+    yesEffect: { atmo: 1 }, noEffect: {} }),
 
   base('city_season_planning', 'police', '🚓', {
     partyAsk: 'request', _winterCity: true, _ttl: 4, partyMoment: { yes: 'the winter planning session', no: 'the planning session the club missed' },

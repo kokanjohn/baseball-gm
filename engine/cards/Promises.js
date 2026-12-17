@@ -139,6 +139,8 @@ export function _landPromises(s, landed, atMs) {
     if (!land) continue;
     if (land.effects) _applySoftEffects(s, land.effects, 'yes', card || {});
     if (land.fundsK) Finance.post(s.userTeam.finances, land.fundsK, 'cards', land.fundsLabel || card?.subject || 'Front office', atMs);
+    // (r401 §122.299 an outcome remembered for the next time its message comes)
+    if (land.went && land.cardId) s.outcomeLog = { ...(s.outcomeLog || {}), [land.cardId]: { went: land.went, atMs, season: s.seasonNum || 1 } };
     // (r352 §122.253 a step slow: speed; its own message tells it)
     if (land.dip && s.players[land.dip]) Development.setCondition(s, land.dip, { amount: 2, games: 3, reason: 'promise', subRating: 'speed', lead: 'Running on fumes', what: 'running on fumes', atMs });
     if (land.scouted && s.players[land.scouted]) s.players[land.scouted]._scoutedAt = atMs;
@@ -163,15 +165,36 @@ export function _afterLanding(landed, atMs) {
 
 export function _maybeChainFollowup(instance, choice, atMs) {
   const f = instance._raw?._followup;
-  if (!f || (f.on && f.on !== choice) || eventRand() >= (f.chance ?? 1)) return;
+  if (!f || (f.on && f.on !== choice)) return;
   // (r400 §122.298 a follow-up may name its card, shared by two asks (the captain); an entry may be for one answer)
   const options = FOLLOWUP_POOL.filter(e => e.card && !e.card._retired && (f.card ? e.card.id === f.card : e?.type === instance.cardId) && (!e.on || e.on === choice));
-  if (!options.length) return;
-  // (each subtype its own id: r333, the B side was looked up by a shared id and never sent)
-  const pick = options[Math.floor(eventRand() * options.length)].card;
   const days = (f.delayMin ?? 2) + eventRand() * Math.max(0, (f.delayMax ?? f.delayMin ?? 4) - (f.delayMin ?? 2));
+  const at = atMs + days * 86_400_000;
+  // r401 §122.299 luck: how it went the last time (s.outcomeLog), and a lesson learned from a bad one (`learn`: the odds
+  // of it going wrong again, times this)
+  const prev = StateManager.get()?.outcomeLog?.[instance.cardId];
+  const burned = prev?.went === 'bad' && prev.atMs <= atMs && Number.isFinite(f.learn) ? f.learn : 1;
+  const luck = options.some(e => Number.isFinite(e.p));
+  let pick = null;
+  if (luck) {
+    // each outcome its own odds (`p`: a bad one's times the lesson); what's left, nothing comes of it
+    let r = eventRand();
+    for (const e of options) { const q = (e.p || 0) * (e.card._backfire ? burned : 1); if (r < q) { pick = e.card; break; } r -= q; }
+  } else {
+    if (eventRand() >= (f.chance ?? 1) * (f.backfire ? burned : 1) || !options.length) { if (f.backfire) _recordWent(instance.cardId, 'quiet', atMs); return; }
+    // (each subtype its own id: r333, the B side was looked up by a shared id and never sent)
+    pick = options[Math.floor(eventRand() * options.length)].card;
+  }
+  if (luck || f.backfire) _recordWent(instance.cardId, !pick ? 'quiet' : pick._backfire ? 'bad' : pick._goodLuck ? 'good' : 'quiet', pick ? at : atMs);
+  if (!pick) return;
   const preset = Object.fromEntries(Object.entries(instance._tokenPlayers || {}).filter(([, id]) => id));
-  _deliverFollowupDef(pick.id, preset, atMs + days * 86_400_000);
+  _deliverFollowupDef(pick.id, preset, at);
+}
+
+/** r401 §122.299 how a message turned out, for the next time it comes (MessageParts `againWent`): known from `atMs`. */
+export function _recordWent(cardId, went, atMs) {
+  if (!cardId) return;
+  StateManager.mutate(s => { s.outcomeLog = { ...(s.outcomeLog || {}), [cardId]: { went, atMs, season: s.seasonNum || 1 } }; });
 }
 
 

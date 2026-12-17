@@ -191,18 +191,19 @@ function _card(st, kind, cand, game, at) {
   }
 
   const { p, sub, part } = cand, X = p.name, B = sub?.name || 'the next player';
+  // (r401 §122.299 every closing says "we" in every version, so no draw of a department's message goes without it)
   if (kind === 'armcare') {
     const k = costK(st, TRAINER_WATCH.armShare, 10);
     const w = keepWords(composeText(st, at, { id: 'trainer_flag:armcare', from, body: '{@see} {@ask} {@else}',
       subject: [`${X}'s recovery between starts`, `${X}'s arm is slow to bounce back`, `Arm care for ${X}`, `${X} before the next start`],
       preview: ['The arm is slow to come back between starts.', 'Recovery between starts is slipping.', 'A slower bounce-back.'],
       parts: {
-        see: [`${X}'s arm is slow to bounce back between starts: the range of motion is short on the second day, and the soreness lingers.`,
+        see: [`We're seeing ${X}'s arm slow to bounce back between starts: the range of motion is short on the second day, and the soreness lingers.`,   // (r401 every version says "we": a department's message)
               `We've been tracking ${X}'s recovery between starts, and it's slipping. The shoulder is taking a day longer to come around.`,
               `${X} is recovering slower than we like between starts. Nothing is hurt, but the arm is behind where it should be.`],
         ask: [`For ${fmtK(k)} we can bring in recovery work: a manual therapist and the compression gear, through the next start.`,
               `We'd like to add recovery work before the start ${when}: a therapist and the equipment, ${fmtK(k)}.`,
-              `Recovery work would get the arm back in time for ${when}: ${fmtK(k)} for the therapist and the gear.`],
+              `Recovery work would get the arm back in time for ${when}: we'd bring in the therapist and the gear for ${fmtK(k)}.`],
         else: [`Or push the start back, and ${B} takes the turn.`, `The other way is to push ${X}'s start back a turn; ${B} would start instead.`,
                `Or ${X} skips the turn and ${B} starts.`],
       } }));
@@ -228,8 +229,8 @@ function _card(st, kind, cand, game, at) {
         ask: [`With treatment (an outside specialist, a night of work on it) ${X} plays ${when} at full strength: ${fmtK(k)}.`,
               `For ${fmtK(k)} we bring in a specialist tonight, and ${X} is close to full strength ${when}.`,
               `An outside specialist and a night of treatment, ${fmtK(k)}, and ${X} goes ${when} close to a hundred percent.`],
-        else: [`Or we sit ${X} that game, and ${B} plays.`, `The safe way is to sit ${X} ${when}; ${B} would play.`,
-               `Otherwise ${X} sits ${when} and ${B} takes the spot.`],
+        else: [`Or we sit ${X} that game, and ${B} plays.`, `The safe way: we sit ${X} ${when}, and ${B} plays.`,
+               `Otherwise we sit ${X} ${when} and ${B} takes the spot.`],
       } }));
     if (!w) return null;
     return _rosterCard(st, { ...base, ...w, _gmReason: 'roster', _budgetCost: k, _targetPlayerId: p.id, _playerIds: [sub.id],
@@ -253,7 +254,7 @@ function _card(st, kind, cand, game, at) {
               `A short conditioning program would turn it around. ${X} would sit ${when} to start it.`,
               `We'd start a conditioning program now: ${X} sits ${when}, then works it in between games.`],
         else: [`Or ${X} keeps playing, and we manage it as we go.`, `The other way, ${X} plays and we keep the fluids coming.`,
-               `Otherwise ${X} plays on, a little more tired each week.`],
+               `Otherwise ${X} plays on, and we watch the tiredness build each week.`],
       } }));
     if (!w) return null;
     return _rosterCard(st, { ...base, ...w, _gmReason: 'roster', _targetPlayerId: p.id, _playerIds: [sub.id],
@@ -275,8 +276,8 @@ function _card(st, kind, cand, game, at) {
             `${X}'s ${part} has been barking since the last series. Tight, not hurt.`],
       ask: [`One game off ${when} and it should loosen up.`, `We'd sit ${X} ${when} and treat it; a day usually does it.`,
             `A day off ${when} would get ahead of it.`],
-      else: [`If ${X} plays through it, this is the kind of thing that turns into a strain.`,
-             `Played on, a tight ${part} like this can go on us.`, `If not, we tape it and hope it holds.`],
+      else: [`If ${X} plays through it, we're looking at the kind of thing that turns into a strain.`,
+             `Played on, a tight ${part} like this is how we end up with a strain.`, `If not, we tape it and hope it holds.`],
     } }));
   if (!w) return null;
   return _rosterCard(st, { ...base, ...w, _gmReason: 'roster', _targetPlayerId: p.id, _playerIds: [sub.id],

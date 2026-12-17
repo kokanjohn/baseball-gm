@@ -718,7 +718,7 @@ export const DECISIONS_POOL = [
   // (mem_favor_media, merged in) as the `favor` angle (AroundGame's memory, the outlet named as the party).
   {id:'tier_media_feature', from:'dept:media_relations', party:'outlet', /* r305 §122.198 the national outlet */ autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
    _minTier:2,_requiresRegular:true,_oncePerSeason:true,_minGames:20,_maxGames:100,
-   parts: {
+   parts: { last: [{ text: " After the last feature showed a scene we'd have kept private, we'd agree on ground rules first.", when: { againWent: 'bad' } }], 
      open: [
        '{media_outlet} is asking for access for a long-form feature on the franchise.',
        'A request from {media_outlet}: a long feature on the club, the kind that runs nationally.',
@@ -738,9 +738,9 @@ export const DECISIONS_POOL = [
    },
    subject: ['{media_outlet} wants a feature on the franchise', 'A national feature on the club?', 'A long-form piece from {media_outlet}'],
    preview: ['{media_outlet} is asking for access for a long-form feature…', 'A request from {media_outlet}…'],
-   body:'{@open} {@ask} {@stakes} {@close}',
+   body:'{@open}{@last} {@ask} {@stakes} {@close}',
    yesLabel:['Grant full access','Open the doors','Do the feature'],noLabel:['Decline, keep it internal','Not this season','Pass'],
-   yesEffect:{atmo:4,morale:2},_followup:{ on:'yes',chance:0.25,delayMin:6,delayMax:12,backfire:true },noEffect:{atmo:-2},
+   yesEffect:{atmo:4,morale:2},_followup:{ on:'yes',chance:0.25,delayMin:6,delayMax:12,backfire:true, learn: 0.5 },noEffect:{atmo:-2},
    yesMsg:['Confirmed. It runs mid-season, a genuine national profile.','The feature is on; the crew starts next week.'],
    noMsg:['Passed. Some opportunities are not worth the exposure.','We passed, politely.'],
    _budgetCost:'misc_cost_xs',
@@ -1008,18 +1008,19 @@ export const DECISIONS_POOL = [
   {id:'fr1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:boosters",
-   parts:{"feel": ["It does take a few players' evenings, and not all of them will love that.", "A handful of players would have to give up a night for it."], "open": ["We'd like to organize a fundraising game night — a raffle and a silent auction, with a local business sponsor covering the event costs.", "We'd love to run a fundraising game night: a raffle, a silent auction, and a local sponsor paying the event costs.", "We want to put on a fundraiser game night, raffle and silent auction, with a local business covering costs."], "ask": ["We project {rev_amount} net to the franchise after expenses. It's a low lift on your end — we just need your sign-off.", "We expect {rev_amount} for the club after expenses, and all we need from you is a yes.", "After expenses, about {rev_amount} goes to the club. We only need your sign-off."], "stakes": ["It would go over well with the fans, too. If it's a no, we'll be disappointed, and we'll be back next spring to ask again.", "The players and fans would enjoy it. If you say no, we'll be disappointed and ask again next spring.", "Fans and players would love it; a no would disappoint us, and we'd be back next spring."], "close": ["Can we go ahead?", "What do you say?", "Let us know!"]},
-   body:"{@open} {@ask} {@stakes} {@feel} {@close}",
+   parts:{ last: [{ text: " Last time the sponsor backed out at the last minute, so this time we'd have them sign before we announce anything.", when: { againWent: 'bad' } }, { text: " Last year's game night was the best one the boosters have had, and they want to do it again.", when: { againWent: 'good' } }], "feel": ["It does take a few players' evenings, and not all of them will love that.", "A handful of players would have to give up a night for it."], "open": ["We'd like to organize a fundraising game night — a raffle and a silent auction, with a local business sponsor covering the event costs.", "We'd love to run a fundraising game night: a raffle, a silent auction, and a local sponsor paying the event costs.", "We want to put on a fundraiser game night, raffle and silent auction, with a local business covering costs."], "ask": ["We project {rev_amount} net to the franchise after expenses. It's a low lift on your end — we just need your sign-off.", "We expect {rev_amount} for the club after expenses, and all we need from you is a yes.", "After expenses, about {rev_amount} goes to the club. We only need your sign-off."], "stakes": ["It would go over well with the fans, too. If it's a no, we'll be disappointed, and we'll be back next spring to ask again.", "The players and fans would enjoy it. If you say no, we'll be disappointed and ask again next spring.", "Fans and players would love it; a no would disappoint us, and we'd be back next spring."], "close": ["Can we go ahead?", "What do you say?", "Let us know!"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@feel} {@close}",
    subject:["A fundraiser game night?", "A Booster Club fundraiser", "Game night for a good cause"],
    preview:["We'd like to run a fundraising game night, with a local sponsor covering costs…", "A fundraiser game night…"],
    yesMsg:["Thank you! It's on the calendar, and the sponsor has already pledged.", "Thank you! It's on the calendar, and the sponsor has pledged."],
    noMsg:["We're disappointed. We'll try again next season.", "Disappointed, but we'll try again next season."], party:'boosters', partyMoment:{ yes:'the fundraiser night', no:'the fundraiser night you turned down' },  /* r298 §122.185 memory */ _promise:{no:{kind:'redeal',when:'spring',redeal:'fr1'}},autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Booster Club',avatar:'💵',
    yesLabel:'Approve It',noLabel:'Decline',
-   yesEffect:{atmo:2,morale:-1},noEffect:{atmo:-1},
+   _followup: { on: 'yes', delayMin: 3, delayMax: 8, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:2,morale:-1},noEffect:{atmo:-1},
    _revenueToken:'rev_amount',},
   // r305 §122.198 the alumni pledge drive in parts; the alumni remember (party 'alumni')
   {id:'fr2',from:'party:alumni',party:'alumni',partyMoment:{ yes:'the thank-you video for the pledge drive', no:'the pledge drive you passed on' },autoResolve:'yes',type:'good',tag:'REVENUE',sender:'Booster Club',relay:"{legend_name}",avatar:'💵',
-   parts: {
+   parts: { last: [{ text: " The last pledge drive came up short, and the alumni want another chance to get it right.", when: { againWent: 'bad' } }, { text: " The last drive passed its goal, and the alumni want to go bigger.", when: { againWent: 'good' } }], 
      feel: ["A proper video with a crew would run about {misc_cost_xs}.", "Doing it right means a small video crew, about {misc_cost_xs}."],
      open: [
        '{legend_name}, {legend_who}, is leading a pledge drive among former players and long-time fans from {legend_era}, aiming for {rev_amount} for the club.',
@@ -1042,13 +1043,14 @@ export const DECISIONS_POOL = [
    },
    subject:['{legend_name} is leading an alumni pledge drive', 'An alumni pledge drive', '{legend_name} and the alumni'],
    preview:['{legend_name} is organizing an alumni pledge drive…', 'The alumni are raising money for the club…'],
-   body:'{@open} {@ask} {@stakes} {@feel} {@close}',
+   body:'{@open}{@last} {@ask} {@stakes} {@feel} {@close}',
    yesLabel:['Record the Video','Record it','Happy to'],noLabel:['Pass','Not this time','Decline'],
-   yesEffect:{atmo:2,morale:1},noEffect:{morale:-1,atmo:-1},_budgetCost:'misc_cost_xs',
+   _followup: { on: 'yes', delayMin: 10, delayMax: 20 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:2,morale:1},noEffect:{morale:-1,atmo:-1},_budgetCost:'misc_cost_xs',
    yesMsg:["The drive is launched. The community is rallying behind the rebuild.", 'The video is out, and the pledges are coming in.'],noMsg:["We told {legend_name}. Community goodwill dips.", 'We passed. {legend_name} took it graciously; the alumni less so.'],_revenueToken:'rev_amount'},
   {id:'fr3', from:'party:boosters', party:'boosters', partyMoment:{ yes:'the youth camp', no:'the youth camp you passed on' },  /* r298 §122.185 memory */autoResolve:'no',type:'normal',tag:'REVENUE',sender:'Booster Club',avatar:'💵',
    _hosting:{yes:10,no:0},
-   parts: {
+   parts: { last: [{ text: " After the injury at last year's camp, we'd double the coaches on the field this time.", when: { againWent: 'bad' } }, { text: " Last year's camp filled up fast, and the families are already asking about this one.", when: { againWent: 'good' } }], 
      open: [
        'We\'re proposing a youth baseball camp under the franchise banner.',
        'We\'d like to run a youth baseball camp this summer, free for families who can\'t pay, with the club\'s name on it.',
@@ -1069,9 +1071,10 @@ export const DECISIONS_POOL = [
    },
    subject:["A youth baseball camp — can the club support it?", 'A youth camp under the club\'s name', 'A camp for the kids in town'],
    preview:["We're proposing a youth baseball camp under the franchise banner…", 'A youth baseball camp this summer…'],
-   body:'{@open} {@ask} {@stakes} {@close}',
+   body:'{@open}{@last} {@ask} {@stakes} {@close}',
    yesLabel:['Sponsor It','Approve It','Back the camp'],noLabel:['Pass This Year','Skip This Year','Not this year'],
-   yesEffect:{morale:2,atmo:4},noEffect:{morale:-1,atmo:-3},
+   _followup: { on: 'yes', delayMin: 5, delayMax: 15, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:2,atmo:4},noEffect:{morale:-1,atmo:-3},
    yesMsg:["The camp is set for the next free week, and registrations are already covering it: {camp_revenue} back against the {camp_cost}.", 'The camp is set for the next off week. The city is already talking about it.'],noMsg:["We're disappointed. Community goodwill takes a small hit.", 'We\'ll sit this one out.'],
    _budgetCost:'camp_cost',_revenueToken:'camp_revenue'},
   {id:'ad1', _offDayToo:true,
@@ -1337,8 +1340,8 @@ export const DECISIONS_POOL = [
   {id:'fn3', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["{tv_network} is offering a {rev_amount} early-renewal premium to lock in the broadcast deal now.", "{tv_network} wants to renew the broadcast deal early, with a {rev_amount} premium.", "An early-renewal offer from {tv_network}: {rev_amount} to lock in the broadcast deal now."], "ask": ["We project the deal's full market value at {broadcast_market} when it expires — a gap of roughly {broadcast_gap}.", "At expiry we think it's worth {broadcast_market}, about {broadcast_gap} more.", "Our projection at expiry is {broadcast_market}, roughly {broadcast_gap} above this."], "stakes": ["Locking in early gives us certainty. Waiting captures more if the season holds, but gives the network a chance to walk or renegotiate down if our record slips.", "Locking in now is certain. Waiting gets more if we keep winning, and lets the network walk or cut the price if we slip.", "Early means certainty. Waiting means more money if the season holds up, or less if our record slides."], "close": ["Your call.", "Lock it in, or wait?", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " The last time we waited, the network walked.", when: { againWent: 'bad' } }, { text: " The last time we waited, it paid off.", when: { againWent: 'good' } }], "open": ["{tv_network} is offering a {rev_amount} early-renewal premium to lock in the broadcast deal now.", "{tv_network} wants to renew the broadcast deal early, with a {rev_amount} premium.", "An early-renewal offer from {tv_network}: {rev_amount} to lock in the broadcast deal now."], "ask": ["We project the deal's full market value at {broadcast_market} when it expires — a gap of roughly {broadcast_gap}.", "At expiry we think it's worth {broadcast_market}, about {broadcast_gap} more.", "Our projection at expiry is {broadcast_market}, roughly {broadcast_gap} above this."], "stakes": ["Locking in early gives us certainty. Waiting captures more if the season holds, but gives the network a chance to walk or renegotiate down if our record slips.", "Locking in now is certain. Waiting gets more if we keep winning, and lets the network walk or cut the price if we slip.", "Early means certainty. Waiting means more money if the season holds up, or less if our record slides."], "close": ["Your call.", "Lock it in, or wait?", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["{tv_network} — an early renewal offer", "An early renewal from {tv_network}", "The broadcast deal, early"],
    preview:["{tv_network} is offering {rev_amount} now — we project more at expiry…", "An early renewal offer from {tv_network}…"],
    yesMsg:["Locked in at {rev_amount}. Stable revenue — though we probably left {broadcast_gap} on the table.", "Locked in. Steady money, and likely {broadcast_gap} left behind."],
@@ -2134,8 +2137,8 @@ export const DECISIONS_POOL = [
   {id:'sp3',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["We need a maintenance window to push a scoreboard software update.", "The scoreboard needs a software update, and we need a window for it.", "There's a scoreboard software update to push, and spring is the time."], "ask": ["It costs {misc_cost_xs}. Doing it now, during spring training, is clean and low-risk.", "It's {misc_cost_xs}, and doing it during spring training is clean and safe.", "For {misc_cost_xs}, we do it now in spring, with little risk."], "stakes": ["Deferring saves the money now — we can find a window mid-season — but scheduling around live games is harder, and a failed update during a broadcast is a real possibility.", "We could wait and find a mid-season window, but working around live games is harder, and a failed update during a broadcast could happen.", "Waiting saves the money for now; mid-season windows are tight, and an update could fail during a broadcast."], "close": ["Do it now?", "Your call.", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " Last year the scoreboard froze before we found a window.", when: { againWent: 'bad' } }], "open": ["We need a maintenance window to push a scoreboard software update.", "The scoreboard needs a software update, and we need a window for it.", "There's a scoreboard software update to push, and spring is the time."], "ask": ["It costs {misc_cost_xs}. Doing it now, during spring training, is clean and low-risk.", "It's {misc_cost_xs}, and doing it during spring training is clean and safe.", "For {misc_cost_xs}, we do it now in spring, with little risk."], "stakes": ["Deferring saves the money now — we can find a window mid-season — but scheduling around live games is harder, and a failed update during a broadcast is a real possibility.", "We could wait and find a mid-season window, but working around live games is harder, and a failed update during a broadcast could happen.", "Waiting saves the money for now; mid-season windows are tight, and an update could fail during a broadcast."], "close": ["Do it now?", "Your call.", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["A scoreboard software update — the window is now", "The scoreboard update", "A spring window for the scoreboard"],
    preview:["We need a maintenance window for a scoreboard update…", "The scoreboard needs an update…"],
    yesMsg:["Update pushed. Ready for Opening Day.", "Pushed; ready for Opening Day."],
@@ -2160,8 +2163,8 @@ export const DECISIONS_POOL = [
   {id:'sp5',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:security",
-   parts:{"open": ["We finished our preseason audit and found a few areas that need attention — {sp5_areas}.", "The preseason security audit is done, and a few areas need work: {sp5_areas}.", "Our preseason audit found some problems: {sp5_areas}."], "ask": ["The full package runs {misc_cost_xs}.", "Fixing them is {misc_cost_xs}.", "It's {misc_cost_xs} for the full package."], "stakes": ["Skipping it is a risk heading into a full season of traffic.", "Skipping it is risky with a season of crowds ahead.", "Without it, we go into a full season of traffic exposed."], "close": ["Do we approve it?", "Your call.", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " Last year someone got through one of the gaps we left.", when: { againWent: 'bad' } }, { text: " Last year nothing came of the gaps, but the list is longer now.", when: { againWent: 'good' } }], "open": ["We finished our preseason audit and found a few areas that need attention — {sp5_areas}.", "The preseason security audit is done, and a few areas need work: {sp5_areas}.", "Our preseason audit found some problems: {sp5_areas}."], "ask": ["The full package runs {misc_cost_xs}.", "Fixing them is {misc_cost_xs}.", "It's {misc_cost_xs} for the full package."], "stakes": ["Skipping it is a risk heading into a full season of traffic.", "Skipping it is risky with a season of crowds ahead.", "Without it, we go into a full season of traffic exposed."], "close": ["Do we approve it?", "Your call.", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["Preseason security audit", "The security audit", "A few security fixes"],
    preview:["We finished our preseason audit and found a few areas to address…", "The security audit is done…"],
    yesMsg:["Upgrades approved. The stadium is ready.", "Approved; the stadium is ready."],
@@ -2186,8 +2189,8 @@ export const DECISIONS_POOL = [
   {id:'sp7',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["The preseason inspection flagged {sp7_item} before the first night game.", "Before the first night game, the inspection flagged {sp7_item}.", "The preseason inspection turned up {sp7_item}, ahead of the first night game."], "ask": ["Fixing it now costs {misc_cost_xs} and is straightforward.", "It's a straightforward fix now, {misc_cost_xs}.", "A simple fix now: {misc_cost_xs}."], "stakes": ["Waiting risks a failure during a broadcast game.", "Waiting risks it failing during a broadcast.", "If we wait, it could fail on a broadcast night."], "close": ["Fix it now?", "Your call.", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " Last year we waited on the lights, and they failed on a broadcast.", when: { againWent: 'bad' } }, { text: " Last year the lights held and the fix was cheap, but we wouldn't count on that twice.", when: { againWent: 'good' } }], "open": ["The preseason inspection flagged {sp7_item} before the first night game.", "Before the first night game, the inspection flagged {sp7_item}.", "The preseason inspection turned up {sp7_item}, ahead of the first night game."], "ask": ["Fixing it now costs {misc_cost_xs} and is straightforward.", "It's a straightforward fix now, {misc_cost_xs}.", "A simple fix now: {misc_cost_xs}."], "stakes": ["Waiting risks a failure during a broadcast game.", "Waiting risks it failing during a broadcast.", "If we wait, it could fail on a broadcast night."], "close": ["Fix it now?", "Your call.", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["Field lights — the inspection flagged a problem", "A lighting problem", "The lights, before the first night game"],
    preview:["The preseason inspection flagged {sp7_item}…", "The inspection flagged the lights…"],
    yesMsg:["Lights repaired. Ready for night games.", "Repaired; ready for night games."],
@@ -3078,8 +3081,8 @@ export const PREGAME30_POOL = [
   {id:'pg30_anthem',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:ops",
-   parts:{"open": ["The performer for today's national anthem just cancelled, with first pitch coming up.", "Today's anthem singer pulled out, and first pitch isn't far off.", "We've lost today's anthem performer, close to first pitch."], "ask": ["We can go with the pre-recorded track (clean, reliable, no fanfare), or find someone in the building willing to step up.", "The pre-recorded track is clean and safe. Or someone in the building steps up.", "It's the recorded track, reliable and plain, or a volunteer from the building."], "stakes": ["A volunteer is higher variance — could be memorable, could be rough.", "A volunteer could be memorable, or rough.", "Someone from the building might be great, or might not."], "close": ["We need a decision now.", "Which way?", "Quickly: which?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " The last time a volunteer stepped in, it didn't go well.", when: { againWent: 'bad' } }], "open": ["The performer for today's national anthem just cancelled, with first pitch coming up.", "Today's anthem singer pulled out, and first pitch isn't far off.", "We've lost today's anthem performer, close to first pitch."], "ask": ["We can go with the pre-recorded track (clean, reliable, no fanfare), or find someone in the building willing to step up.", "The pre-recorded track is clean and safe. Or someone in the building steps up.", "It's the recorded track, reliable and plain, or a volunteer from the building."], "stakes": ["A volunteer is higher variance — could be memorable, could be rough.", "A volunteer could be memorable, or rough.", "Someone from the building might be great, or might not."], "close": ["We need a decision now.", "Which way?", "Quickly: which?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["The national anthem performer cancelled", "No anthem singer", "The anthem, with no performer"],
    preview:["Today's anthem performer just pulled out — we need a decision now…", "The anthem singer cancelled…"],
    yesMsg:["Recorded track. Clean and professional. Nobody noticed.", "The recorded track. Clean; nobody noticed."],

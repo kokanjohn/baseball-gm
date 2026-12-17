@@ -136,9 +136,13 @@ const RESOLVERS = {
     const club = p && (s.leagueTeams || []).find(t => t.id === p.teamId);
     const where = !p ? null : p.group === 'freeAgent' || !club ? 'free' : 'signed';
     const fits = O.outcomes.filter(o => (!o.record || o.record === band) && (!o.player || o.player === where));
-    const total = fits.reduce((a, o) => a + (o.weight || 1), 0);
+    // (r401 §122.299 a lesson: when it went badly the last time and the set says it learns, a bad one is less likely)
+    const prev = s.outcomeLog?.[rec.cardId], burned = prev?.went === 'bad' && Number.isFinite(O.learn) ? O.learn : 1;
+    const wt = (o) => (o.weight || 1) * (o.type === 'bad' ? burned : 1);
+    const total = fits.reduce((a, o) => a + wt(o), 0);
     let r = dice(diceSeed(s), 'promise', rec.id)() * total, o = fits[fits.length - 1];
-    for (const x of fits) { r -= (x.weight || 1); if (r < 0) { o = x; break; } }
+    for (const x of fits) { r -= wt(x); if (r < 0) { o = x; break; } }
+    if (o.none) return { card: null, land: { went: 'quiet', cardId: rec.cardId } };   // (r401 nothing came of it: remembered, unsaid)
     const m = o.money, base = !m ? 0 : m.fixed ?? (m.of === 'revenue' ? rec.revenueK : rec.costK) ?? 0;
     const k = m ? Math.max(5, Math.round(base * (m.times ?? 1) / 5) * 5) : 0;
     const pick = (list, part) => { const l = [].concat(list || []); return l[Math.floor(dice(diceSeed(s), 'promise-words', rec.id, part)() * l.length)] || ''; };
@@ -151,7 +155,8 @@ const RESOLVERS = {
       card: { sender, avatar: O.avatar || '📋', tag: O.tag || 'NOTE', type: o.type || 'normal', subject,
         ...(p ? { _targetPlayerId: p.id, _playerIds: [p.id] } : {}),
         body: words(`${pick(o.open, 'open')} ${pick(o.more, 'more')}`), _notice: true, _gmReason: O.gmReason || 'money' },
-      land: { effects: o.effects || null, fundsK: k ? (m.gain ? k : -k) : 0, fundsLabel: subject },
+      land: { effects: o.effects || null, fundsK: k ? (m.gain ? k : -k) : 0, fundsLabel: subject,
+              went: o.type === 'good' ? 'good' : o.type === 'bad' ? 'bad' : 'quiet', cardId: rec.cardId },   // (r401 remembered)
     };
   },
 

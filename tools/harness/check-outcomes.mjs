@@ -34,7 +34,7 @@ check(`every key used exists (${users.length})`, users.every(u => OUTCOMES[u.p.p
 check(`every outcome is used (${Object.keys(OUTCOMES).length})`, Object.keys(OUTCOMES).every(k => users.some(u => u.p.params.key === k)));
 check('each has a time: a range of days or a moment of the year', users.every(u => (Array.isArray(u.p.afterDays) && u.p.afterDays[0] < u.p.afterDays[1]) || ['season_end', 'winter', 'fa_opens', 'spring'].includes(u.p.when)));
 check('the sender is the one that asked (a coach by name)', users.every(u => { const O = OUTCOMES[u.p.params.key]; return O.sender === u.d.sender || (O.staff && u.d.from === 'staff:' + O.staff.role) || (!O.staff && /\{/.test(u.d.sender || '')); }), users.filter(u => OUTCOMES[u.p.params.key].sender !== u.d.sender && !/\{/.test(u.d.sender || '')).map(u => u.d.id).join(', '));
-const all = Object.values(OUTCOMES).flatMap(O => O.outcomes);
+const all = Object.values(OUTCOMES).flatMap(O => O.outcomes).filter(o => !o.none);   // (r401 `none`: nothing to say)
 const texts = (o) => [o.subject, o.open, o.more].flat();
 check('three ways to tell it, two subjects', all.every(o => o.open.length >= 3 && o.more.length >= 3 && o.subject.length >= 2));
 check('a price only where money moves, and always there', all.every(o => texts(o).some(t => t.includes('{amount}')) === !!o.money));
@@ -62,8 +62,9 @@ const S = () => SM.get();
     for (let i = 0; i < N; i++) {
       const rec = { id: `chk-${key}-${i}`, kind: 'outcome', params: { key }, costK: 40, revenueK: 200 };
       const r = resolvePromise(st, rec, Date.now());
-      const o = fits.find(x => x.subject.includes(r.card.subject.replace(/\$[\d.,]+[KM]?/g, '{amount}'))) || fits.find(x => x.subject.some(s => s === r.card.subject));
+      const o = !r.card ? fits.find(x => x.none) : fits.find(x => x.subject?.includes(r.card.subject.replace(/\$[\d.,]+[KM]?/g, '{amount}'))) || fits.find(x => x.subject?.some(s => s === r.card.subject));
       const i2 = fits.indexOf(o); seen.set(i2, (seen.get(i2) || 0) + 1);
+      if (!r.card && r.land?.fundsK) money = false;
       if (o?.money) { const want = o.money.fixed ?? (o.money.of === 'revenue' ? 200 : 40) * (o.money.times ?? 1); if (Math.abs(Math.abs(r.land.fundsK) - want) > 5 || (r.land.fundsK > 0) !== !!o.money.gain) money = false; }
       else if (o && r.land.fundsK) money = false;
     }

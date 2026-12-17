@@ -56,15 +56,16 @@ export const OFFDAY_POOL = [
   {id:'od4',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:community",
-   parts:{"open": ["We've been asked to bring a few players to {od_community_event} today, with {leader_player_name} leading the group.", "An invitation for today: {od_community_event}, and they'd love {leader_player_name} and a few teammates there.", "{od_community_event} is today, and the organizers asked for a few players, {leader_player_name} among them."], "ask": ["It's the kind of thing the city remembers.", "It's the kind of day the city doesn't forget.", "Moments like this are what people remember about a club."], "stakes": ["The players who go always come back glad they did. It's also their one day off, and asking them to give it up has a cost in the clubhouse.", "Players who go always come back glad, but it is their one day off, and that has a cost in the clubhouse.", "It would mean giving up their one day off, and the clubhouse feels that, even if the players who go are glad they did."], "close": ["Shall we send a group?", "Should we put a group together?", "Do we ask them?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " We were late to the last one, so this time the bus leaves an hour early.", when: { againWent: 'bad' } }, { text: " The last one made the evening news, and they'd love to have us back.", when: { againWent: 'good' } }], "open": ["We've been asked to bring a few players to {od_community_event} today, with {leader_player_name} leading the group.", "An invitation for today: {od_community_event}, and they'd love {leader_player_name} and a few teammates there.", "{od_community_event} is today, and the organizers asked for a few players, {leader_player_name} among them."], "ask": ["It's the kind of thing the city remembers.", "It's the kind of day the city doesn't forget.", "Moments like this are what people remember about a club."], "stakes": ["The players who go always come back glad they did. It's also their one day off, and asking them to give it up has a cost in the clubhouse.", "Players who go always come back glad, but it is their one day off, and that has a cost in the clubhouse.", "It would mean giving up their one day off, and the clubhouse feels that, even if the players who go are glad they did."], "close": ["Shall we send a group?", "Should we put a group together?", "Do we ask them?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["A few players for {od_community_event}?", "An invitation: {od_community_event}", "{od_community_event} today"],
    preview:["We've been asked to bring a few players to {od_community_event}…", "An invitation for today…"],
    yesMsg:["{leader_player_name} has the group together, and they're on their way.", "The group is going, with {leader_player_name} in front."],   // (r338 §122.239 no pictures promised)
    noMsg:["We passed this time. They'll ask again.", "Not this time. They said they'd ask again."],autoResolve:'no',_weight:0.9,type:'good',tag:'MARKETING',sender:'Community Relations',avatar:'🤝',
    _repeat:{gapDays:15,max:3},_offDayBy:11,
    yesLabel:'Send a Group',noLabel:'Give Them the Day',
-   yesEffect:{atmo:3,morale:-1},noEffect:{},
+   _followup: { on: 'yes', delayMin: 0.3, delayMax: 1.5, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:3,morale:-1},noEffect:{},
    _relYes:{ldr_nm:1}},
 
   {id:'od5',
@@ -223,12 +224,12 @@ export const OFFDAY_POOL = [
   // ── r332 §122.233 off days: three more sets (the user's choice) ──
   // The season-ticket holders' town hall: the GM answers their questions (renewals and the crowd), or a letter.
   {id:'od_sth_town_hall', from:"dept:ticket_office", _gmReason:'fans',
-   parts:{
+   parts:{ last: [{ text: " After the last town hall turned tense, we'd bring in a moderator this time.", when: { againWent: 'bad' } }], 
      open:["Our full-season fans' advisory group asked for an evening with you, here tonight, since we're off.", "The advisory group for our full-season accounts wants a town hall tonight, with you at the microphone.", "Our longest-standing subscribers asked whether you'd sit for a question-and-answer night this evening."],
      ask:["Thirty or forty of them, the ones who've had seats for decades. They'll ask about the roster, the prices, the bullpen.", "It's the long-time accounts, a few dozen. Expect questions about the trades, the prices and the parking.", "A room of the most loyal accounts and a microphone. Nothing is off-limits."],
      stakes:["Renewals move when the GM shows up in person, and some of the questions will be hard.", "Fans who get an hour with the GM come back next year. They'll also say what they think, to your face.", "Nights like this do more for renewals than any mailing, even when the room gets tough."],
      close:["Or we mail them a note from you instead.", "If tonight doesn't work, a note from you is the fallback.", {"text":"We'd love to have you there.","when":{"tone":"warm"}}, {"text":"Your call.","when":{"tone":"cool"}}]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["A town hall with our longest-standing fans?", "The advisory group wants an evening", "A Q&A night with our full-season accounts"],
    preview:["Our full-season fans' advisory group asked for an evening with you…", "A town hall tonight, with you…"],
    yesLabel:["I'll Be There", "Hold the Town Hall", "Take Their Questions"],
@@ -237,7 +238,7 @@ export const OFFDAY_POOL = [
    noMsg:["The note goes out tomorrow.", "A note from you, in every account's mailbox."],
    autoResolve:'no',_weight:0.9,type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
    _offDayAtHome:true,_minGames:20,_repeat:{gapDays:40,max:1},_offDayBy:13,
-   yesEffect:{atmo:1,gate:{price:0,fill:0.02,homeGames:3}},noEffect:{},_followup: { on: 'yes', chance: 0.25, delayMin: 0.5, delayMax: 1.5, backfire: true }},   /* r397 §122.295 the hard questions: a chance it goes badly */
+   yesEffect:{atmo:1,gate:{price:0,fill:0.02,homeGames:3}},noEffect:{},_followup: { on: 'yes', chance: 0.25, delayMin: 0.5, delayMax: 1.5, backfire: true, learn: 0.5 }},   /* r397 §122.295 the hard questions: a chance it goes badly */
 
   // The groundskeeper's off-day project: a fix done today (paid; the next rain costs less to get ready for), or wait.
   {id:'od_field_project', from:"dept:grounds", _gmReason:'ballpark',

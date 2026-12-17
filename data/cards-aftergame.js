@@ -653,7 +653,7 @@ export const AFTER_POOL = [
 
   // ── r382 §122.283 a standout spring game: the beat writers want the player ──
   { id: 'ag_spring_star', _around: 'springStar', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '📰', type: 'normal',
-    parts: {
+    parts: { last: [{ text: " Last spring's camp story came out as bragging.", when: { againWent: 'bad' } }], 
       open: [
         '{star_player} had {star_line} yesterday, and the beat writers noticed.',
         '{star_line_cap} from {star_player} has the writers talking about camp.',
@@ -677,7 +677,7 @@ export const AFTER_POOL = [
     },
     subject: ['The writers want {star_player}', 'A big day in camp', '{star_player}\'s spring day', 'A request from the beat writers'],
     preview: ['{star_player} had {star_line}…', 'The beat writers want {star_player}…', 'After yesterday in camp…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Set It Up', 'Make the Time', 'Yes'],
     noLabel: ['Let Them Work', 'Not in Camp', 'Not Now'],
     yesMsg: ['The writers had their story.', 'Ten minutes, and a good story.'],
@@ -687,7 +687,7 @@ export const AFTER_POOL = [
 
   // ── r383 §122.284 a spring home game's mornings after ──────────────────────────
   { id: 'ag_spring_fence', _around: 'springFence', _gmReason: 'fans', _tier: 'optional', from: 'dept:fan_relations', sender: 'Fan Relations', tag: 'MARKETING', avatar: '✍️', type: 'normal',
-    parts: {
+    parts: { last: [{ text: " After the dealers crowded the kids out last time, we'd rope off a line just for kids.", when: { againWent: 'bad' } }, { text: " The last time we did this, a kid's moment at the fence went everywhere.", when: { againWent: 'good' } }], 
       open: ['About {fence_n} fans waited along the fence after yesterday\'s game, hoping for autographs.', 'Yesterday the fence down the lines was lined with fans ({fence_n} or so) waiting for signatures.',
              'A crowd of maybe {fence_n} stayed after yesterday\'s game, hoping someone would come sign.', 'We counted about {fence_n} fans at the fence after the last out, programs in hand.',
              { text: 'The fence was full again after yesterday\'s game, about {fence_n} people.', when: { againDaysAtMost: 20 } },
@@ -699,9 +699,10 @@ export const AFTER_POOL = [
     },
     subject: ['Fans at the fence', 'An autograph hour?', 'After yesterday\'s game', 'The fence after the game'],
     preview: ['Fans waited along the fence…', 'An autograph hour before {next_home}…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Set It Up', 'Do It', 'Yes'], noLabel: ['Not This Spring', 'Not Now', 'Leave It'],
     yesMsg: ['The autograph hour is set.', 'Tables and pens, before the next home game.'], noMsg: ['No autograph hour this time.', 'Not this time.'],
+    _followup: { on: 'yes', delayMin: 0.5, delayMax: 2, learn: 0.5 },   /* r401 §122.299 luck both ways (cards-backfire.js) */
     yesEffect: { atmo: 2 }, noEffect: {}, _budgetCost: 'misc_cost_xs',
   },
 
@@ -772,7 +773,7 @@ export const AFTER_POOL = [
   },
 
   { id: 'ag_spring_radio', _around: 'springRadio', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '📻', type: 'normal',
-    parts: {
+    parts: { last: [{ text: " Last spring the booth got a little too honest about the roster.", when: { againWent: 'bad' } }], 
       open: ['The local radio station called after yesterday\'s game.', 'Our spring radio partner liked yesterday\'s broadcast and wants more.', 'The town\'s radio station has a request.',
              { text: 'The local station is back with the same request as last spring.', when: { againAtLeast: 1, againDaysAtLeast: 150 } }],
       ask: ['They\'d like a player in the booth for an inning during {next_home}. One of the players who won\'t be in the game.', 'They want one of our non-starters in the booth for an inning at {next_home}.',
@@ -782,7 +783,7 @@ export const AFTER_POOL = [
     },
     subject: ['The local radio station', 'A player in the booth?', 'A spring radio request'],
     preview: ['The local radio station called…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Say Yes', 'Send Someone', 'Yes'], noLabel: ['Not This Spring', 'No', 'Pass'],
     yesMsg: ['A player in the booth, and a good inning of radio.', 'They\'ll have someone.'], noMsg: ['We passed this time.', 'Not this spring.'],
     yesEffect: { atmo: 1 }, _followup: { on: 'yes', chance: 0.15, delayMin: 0.3, delayMax: 1, backfire: true }, noEffect: {},

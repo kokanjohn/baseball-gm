@@ -31,6 +31,7 @@ const MARKERS = {
   _requiresBPCoverage: 'the action\'s own feasibility (CardActions.canSpare)', _requiresCatcherCoverage: 'the action\'s own feasibility (CardActions.canSpare)',
   _expireFx: 'superseded by the default answer plus autoResolveTax (§78.8)',
   _backfire: 'author note: a notice that a yes went wrong (check-backfire, r397 §122.295)',
+  _goodLuck: 'author note: a notice that it went better than expected (check-backfire, r401 §122.299)',
 };
 
 const all = [];
@@ -68,7 +69,7 @@ check('no two live cards share an id', dup.length === 0, [...new Set(dup)].join(
 // 4. Every live follow-up hangs off a live card that chains it.
 const byId = new Map(live.filter(x => x.pool !== 'FOLLOWUP_POOL').map(x => [x.d.id, x.d]));
 // (r397 §122.295 the around, after-game and live sets lead to follow-ups too: their backfires)
-for (const f of ['cards-around', 'cards-aftergame', 'cards-live']) for (const v of Object.values(await import(`../../data/${f}.js`)))
+for (const f of ['cards-around', 'cards-aftergame', 'cards-live', 'cards-city']) for (const v of Object.values(await import(`../../data/${f}.js`)))
   if (Array.isArray(v)) for (const d of v) if (d?.id && !d._retired && !byId.has(d.id)) byId.set(d.id, d);
 const outcomeOf = new Set(live.flatMap(x => (x.d._outcomes || []).map(([id]) => id)));   // r217 a booking's outcomes (CardActions park_event)
 // (r355 §122.256 or one of its angles chains it: x3's first-day ask → x3_followup)

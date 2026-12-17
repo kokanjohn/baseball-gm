@@ -20218,3 +20218,41 @@ The people and the timing. With these, every answer whose own words put somethin
 **Checks:** check-outcomes (31): the player outcomes (by name and club, nothing if ours), a coach's name, the captain chain (both asks, and dropped once a captain is named), the guard with nothing left waiting. Records updated (the outcomes arrive in every recorded run).
 
 **App:** `tfo-v2-r400`.
+
+---
+
+## §122.299 r401 — luck both ways, and how it went last time
+
+The first batch of the backfire review (§122.288's last step), with two things the user added (Dec 17): good surprises as well as backfires, and messages that remember how it went the last time.
+
+**Luck both ways.** A follow-up entry may carry its own odds (`p`): a bad one (`_backfire`) or a good one (`_goodLuck`); what's left of the odds, nothing comes of it (`Promises._maybeChainFollowup`, luck mode). The 12 community and fan messages (a bad one at .2, a good one at .15; each a notice from the department, a few days later, in `data/cards-backfire.js`):
+- `fr1` the boosters' fundraiser night: the sponsor pulls out and the club covers it / the best night the boosters have had.
+- `fr2` the alumni pledge drive: well short, an awkward look / past its goal, the extra to the club.
+- `fr3` the youth camp: a camper's sprain and a complaint in the paper / a parent's post goes around town.
+- `ag_charity_visit`: a bored player in the photo / a moment that goes everywhere.
+- `od4` players at a community event: late, the hosts put out / a warm piece on the news.
+- `wt_caravan`: snowed in, extra nights and lost stops / big crowds and a bump in season plans.
+- `wt_scarves`: an outcome promise when spring opens (`none` added: nothing came of it, remembered as quiet). Late, half the fans miss out / they catch on.
+- `city_street_closure` the block party: noise and a scuffle / the district's favorite night.
+- `city_chamber_lunch`: a talk falls flat, the owner hears / a sponsor from the room.
+- `city_budget_hearing`: grilled on the lease / the vote goes our way.
+- `ag_spring_fence`: dealers crowd out the kids / a kid's moment gets shared.
+- `city_holiday_drive`: a record drive (good only, .2).
+
+**How it went last time.** `s.outcomeLog[cardId] = { went: 'bad' | 'good' | 'quiet', atMs, season }`, written when a luck follow-up or a backfire is rolled (known from the moment its word arrives) and when an outcome promise lands. A message version reads it with `againWent` (MessageParts; `sameBefore` carries it). The line goes in a new optional part, `last` (`OPTIONAL_PARTS`): joined straight after the opening (`{@open}{@last}`, its versions start with a space), said only when a version fits, nothing otherwise (and an angle with its own parts and no such line says nothing). Lines for the 12, the 9 press backfires, and the outcomes that come back each year (`sp7`, `sp3`, `sp5`, `fn3`).
+
+**Learning, where it makes sense** (the user: a mix of learning where it fits, otherwise just mentioning it). `_followup.learn` (a factor on the odds of a backfire after a bad last time; on the luck and the backfire modes) and an outcome set's `learn` (its bad outcomes' weight). At .5 for the 10 community and fan messages with a sensible precaution, the scarves (order early), and three press ones (the feature: ground rules; the studio: prep; the town hall: a moderator); each one's line names the precaution. The rest only say what happened. A good surprise's odds never change.
+
+**Checks:** check-backfire (31): luck both ways (odds leave room for nothing; good no likelier than bad; good brings, bad costs; the same read or not), the odds as rolled, the lesson after a bad one, remembered, and the line said only after a bad or good one, not before its word arrived. check-outcomes takes `none`. check-message-parts and check-after-game know the optional part. check-card-pools knows the city's follow-ups. Records updated.
+
+**Fixed on the way:** the trainers' messages (TrainerWatch: arm care, October, summer, the nag) could draw a combination with no "we" in it (a department writes "we"); check-trainer-watch caught one once the runs drifted. Every closing version now says it, and arm care's opening and ask too.
+
+**Noted, not changed:** check-situation-words once flagged a rain-start warning ("tonight's game") on a postseason off day, in a run that drifted onto it; the current run doesn't reach it. To look into (a postseason game moved after the warning went out is the likely cause).
+
+**The queue (so the additions don't derail the plan):**
+1. The backfire review, batch 2: comfort events and promotions; then clubhouse outings; then outside partners. Each: the candidates first, for the user.
+2. The recurring-situations audit (the user, Dec 17): where a "last time" line or a lesson fits (weather calls, prices, promotion nights, rest and workload, field calls), a short list first.
+3. check-player-work starts at the wall clock and is sometimes flaky: start it at a fixed time.
+4. The postseason rain-start finding above.
+
+**App:** `tfo-v2-r401`.

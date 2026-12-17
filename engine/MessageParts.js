@@ -51,6 +51,9 @@ export const TEXT_FIELDS = Object.freeze(['subject', 'preview', 'body', 'sender'
 export const CORE_PARTS = Object.freeze(['open', 'ask', 'stakes', 'close']);
 export const MIN_VERSIONS = 3;
 export const NOTICE_PARTS = Object.freeze(['open', 'more']);   // r300 a notice's parts
+// r401 §122.299 parts a message may have or not, said only when a version fits: `last`, how it went the last time
+// (`againWent`), joined straight after the opening ('{@open}{@last}', its versions start with a space)
+export const OPTIONAL_PARTS = Object.freeze(['last']);
 /** What a version's `when` may name. */
 export const CONDITIONS = Object.freeze({
   first:            'the first message from them (true), or not the first (false)',
@@ -70,6 +73,8 @@ export const CONDITIONS = Object.freeze({
   againLast:        "how the last of this same message was answered: 'yes', 'no' or 'ignored'",
   againDaysAtMost:  'days since this same message last came, at most',
   againDaysAtLeast: 'days since this same message last came, at least (r383: "like last spring")',
+  // r401 §122.299 how it turned out the last time (s.outcomeLog: a backfire, a good surprise, or nothing; known once its word arrived)
+  againWent:        "how this same message turned out the last time: 'bad', 'good' or 'quiet' (or a list of them)",
   // r298 §122.185 memory: a message that names its party (`party`) reads the club's standing with it
   standing:         "the standing with the message's party: 'warm', 'neutral', 'cool' or 'sour' (or a list of them)",
   recall:           'a moment with the party fits the standing (true), so a version may call back to it ({party_moment})',
@@ -164,7 +169,9 @@ export function sameBefore(state, id, atMs) {
   const mine = withHistory(state).filter(c => (c._partsId || c.cardId) === id && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs < atMs)
     .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
   const last = mine[mine.length - 1] || null;
-  return { times: mine.length, last: last ? _answer(last) : null, daysSince: last ? (atMs - last.arrivedAtMs) / DAY : null };
+  const o = state?.outcomeLog?.[id];   // (r401 §122.299 how it went, once the word of it came)
+  return { times: mine.length, last: last ? _answer(last) : null, daysSince: last ? (atMs - last.arrivedAtMs) / DAY : null,
+           went: o && Number.isFinite(o.atMs) && o.atMs <= atMs ? o.went : null };
 }
 
 /** Does `when` hold for history `h`? An unknown condition throws (partsProblems finds it first). */
@@ -196,6 +203,7 @@ export function holds(when, h) {
       case 'againLast': if ((h.again?.last ?? null) !== v) return false; break;
       case 'againDaysAtMost': if (h.again?.daysSince == null || h.again.daysSince > v) return false; break;
       case 'againDaysAtLeast': if (h.again?.daysSince == null || h.again.daysSince < v) return false; break;
+      case 'againWent': if (!(Array.isArray(v) ? v : [v]).includes(h.again?.went ?? null)) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
     }
   }
@@ -327,6 +335,7 @@ export function compose(def, state, atMs, angle = null) {
     const picks = {}, fresh = [];
     const choose = (field, list) => {
       const v = _pick(list, h, memo[field], dice(diceSeed(state), 'parts', def.id, field, n, ...(k ? [k] : []), ...(relax ? ['relax'] : [])), field === relax);
+      if (!v && OPTIONAL_PARTS.includes(field.slice(1))) return '';   // (r401 an optional part: nothing fits, nothing said)
       if (!v) throw new Error(`no version of '${field}' fits`);
       picks[field] = v.i;
       if (v.fresh) fresh.push(field);
@@ -338,6 +347,7 @@ export function compose(def, state, atMs, angle = null) {
     // its words come from the same memory here. Before, only around the game passed them in, and a pool message (fr3)
     // that drew that version went out unfilled and was dropped.
     const join = (text, field) => String(text).replace(PART_REF, (_, name) => {
+      if (!(name in parts) && OPTIONAL_PARTS.includes(name)) return '';   // (r401 an angle with its own parts and no such line)
       if (!(name in parts)) throw new Error(`'${field}' joins in {@${name}}, which isn't a part`);
       return parts[name];
     }).replace(/\{party_moment\}/g, (m) => h.moment || m);
@@ -430,7 +440,7 @@ export function partsProblems(def) {
       const t = typeof v === 'string' ? v : v?.text;
       if (typeof t !== 'string' || !t.trim()) out.push(`${id}.${where}[${i}]: no text`);
       for (const k of Object.keys((typeof v === 'object' && v?.when) || {})) if (!(k in CONDITIONS)) out.push(`${id}.${where}[${i}]: unknown condition '${k}'`);
-      for (const [, name] of String(t || '').matchAll(PART_REF)) if (!(name in parts)) out.push(`${id}.${where}[${i}]: {@${name}} isn't a part`);
+      for (const [, name] of String(t || '').matchAll(PART_REF)) if (!(name in parts) && !OPTIONAL_PARTS.includes(name)) out.push(`${id}.${where}[${i}]: {@${name}} isn't a part`);
     });
   };
   for (const [name, list] of Object.entries(parts)) {

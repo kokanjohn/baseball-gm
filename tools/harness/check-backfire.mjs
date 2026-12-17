@@ -22,7 +22,10 @@ const files = ['cards-pool', 'cards-around', 'cards-aftergame', 'cards-live', 'c
 const defs = {};
 for (const f of files) { const m = await import('../../data/' + f + '.js'); for (const v of Object.values(m)) if (Array.isArray(v)) for (const d of v) if (d?.id && !defs[d.id]) defs[d.id] = d; }
 const withBackfire = Object.values(defs).filter(d => d._followup?.backfire && !d._retired);
-const notices = FOLLOWUP_POOL.filter(e => e?.card?._backfire);
+const notices = FOLLOWUP_POOL.filter(e => e?.card?._backfire && !Number.isFinite(e.p));
+// r401 §122.299 luck both ways: entries with their own odds (`p`), a bad one (_backfire) or a good one (_goodLuck)
+const lucky = FOLLOWUP_POOL.filter(e => Number.isFinite(e.p));
+const withLuck = Object.values(defs).filter(d => d._followup && !d._retired && lucky.some(e => e.type === d.id));
 
 console.log('\nThe pairs');
 check(`every backfire has its one notice (${withBackfire.length})`, withBackfire.every(d => notices.filter(e => e.type === d.id).length === 1),
@@ -33,15 +36,23 @@ check('the odds a chance, not a sure thing (10–40%)', withBackfire.every(d => 
 check('on the answer that lifts the crowd', withBackfire.every(d => { const a = (e) => (e?.atmo || 0) + (e?.atmosphere || 0); const s = d._followup.on;
   return a(s === 'yes' ? d.yesEffect : d.noEffect) > 0; }), withBackfire.map(d => d.id).join(', '));
 
+console.log('\nLuck both ways (r401)');
+check(`every message with luck has its outcomes in the pool (${withLuck.length})`, withLuck.length >= 11 && withLuck.every(d => lucky.filter(e => e.type === d.id).every(e => e.card._backfire || e.card._goodLuck)));
+check('the odds leave room for nothing to happen (at most half)', withLuck.every(d => lucky.filter(e => e.type === d.id).reduce((a, e) => a + e.p, 0) <= 0.5));
+check('a good surprise is no likelier than a backfire, where there is one', withLuck.every(d => { const l = lucky.filter(e => e.type === d.id); const b = l.filter(e => e.card._backfire).reduce((a, e) => a + e.p, 0), g = l.filter(e => e.card._goodLuck).reduce((a, e) => a + e.p, 0); return !b || g <= b; }));
+check('a good one brings something, a bad one costs', lucky.every(e => Object.values(e.card.yesEffect).some(v => e.card._goodLuck ? v > 0 : v < 0)));
+check('…the same read or not', lucky.every(e => JSON.stringify(e.card.yesEffect) === JSON.stringify(e.card.noEffect)));
+
 console.log('\nThe notice');
 const words = (c) => [...Object.values(c.parts || {}).flat(), ...[c.subject, c.preview].flat()].map(x => typeof x === 'string' ? x : x?.text || '');
-check('a notice: nothing to decide', notices.every(e => e.card._toastOnly && e.card.yesLabel === e.card.noLabel && e.card.autoResolve === 'yes'));
+const allN = [...notices, ...lucky];
+check('a notice: nothing to decide', allN.every(e => e.card._toastOnly && e.card.yesLabel === e.card.noLabel && e.card.autoResolve === 'yes'));
 check('the same cost read or not, and a cost', notices.every(e => JSON.stringify(e.card.yesEffect) === JSON.stringify(e.card.noEffect) && Object.values(e.card.yesEffect).some(v => v < 0)));
-check('it names no one (no tokens)', notices.every(e => words(e.card).every(w => !/\{(?!@)/.test(w))), notices.filter(e => words(e.card).some(w => /\{(?!@)/.test(w))).map(e => e.card.id).join(', '));
-check('gender-neutral', notices.every(e => words(e.card).every(w => !/\b(he|she|his|her|him|hers)\b/i.test(w))));
-check('no game numbers in it', notices.every(e => words(e.card).every(w => !/\b(atmosphere|morale)\b/i.test(w))));
-check('three ways to say each part', notices.every(e => ['open', 'more'].every(k => (e.card.parts[k] || []).length >= 3)));
-check('a GM reason', notices.every(e => !!e.card._gmReason));
+check('it names no one (no tokens)', allN.every(e => words(e.card).every(w => !/\{(?!@)/.test(w))), allN.filter(e => words(e.card).some(w => /\{(?!@)/.test(w))).map(e => e.card.id).join(', '));
+check('gender-neutral', allN.every(e => words(e.card).every(w => !/\b(he|she|his|her|him|hers)\b/i.test(w))));
+check('no game numbers in it', allN.every(e => words(e.card).every(w => !/\b(atmosphere|morale)\b/i.test(w))));
+check('three ways to say each part', allN.every(e => ['open', 'more'].every(k => (e.card.parts[k] || []).length >= 3)));
+check('a GM reason', allN.every(e => !!e.card._gmReason));
 
 console.log('\nThe roll');
 seedRandom(3);
@@ -80,6 +91,34 @@ console.log('\nThe cost lands with the word');
   check('…still nothing until it\'s read or lapses', S().userTeam.atmosphere === before);
   expire(c.instanceId, clock.get());
   check('then the crowd feels it', S().userTeam.atmosphere < before, `${before} → ${S().userTeam.atmosphere}`);
+}
+
+console.log('\nRemembered, and learned from (r401)');
+{
+  const { _maybeChainFollowup } = await import('../../engine/cards/Promises.js');
+  const { compose } = await import('../../engine/MessageParts.js');
+  const d = defs.ag_spring_fence, now = clock.get();
+  const roll = (n, burned) => { let bad = 0, good = 0;
+    for (let i = 0; i < n; i++) {
+      SM.mutate(s => { s.scheduledCards = []; s.outcomeLog = burned ? { ag_spring_fence: { went: 'bad', atMs: now - 864e5, season: 1 } } : {}; });
+      _maybeChainFollowup({ instanceId: 'f' + i, cardId: d.id, _raw: d, _tokenPlayers: {} }, 'yes', now);
+      const c = (S().scheduledCards || []).find(x => /^ag_spring_fence_/.test(x.cardId));
+      if (c?.cardId === 'ag_spring_fence_bad') bad++; else if (c) good++;
+    } return { bad: bad / n, good: good / n }; };
+  const fresh = roll(600, false), after = roll(600, true);
+  check(`about as often as the odds say (bad ${fresh.bad.toFixed(2)}, good ${fresh.good.toFixed(2)})`, Math.abs(fresh.bad - 0.2) < 0.06 && Math.abs(fresh.good - 0.15) < 0.06);
+  check(`after a bad one, the lesson: less likely to go wrong again (${after.bad.toFixed(2)})`, after.bad < fresh.bad * 0.75 && Math.abs(after.good - fresh.good) < 0.07);
+  SM.mutate(s => { s.outcomeLog = {}; });
+  _maybeChainFollowup({ instanceId: 'q', cardId: d.id, _raw: { ...d, _followup: { ...d._followup } }, _tokenPlayers: {} }, 'yes', now);
+  check('how it went is remembered', ['bad', 'good', 'quiet'].includes(S().outcomeLog?.ag_spring_fence?.went));
+  // the next time it comes, it says so (once the word of it arrived), and says nothing when nothing came of it
+  const said = (went) => { SM.mutate(s => { s.outcomeLog = went ? { ag_spring_fence: { went, atMs: now - 864e5, season: 1 } } : {}; });
+    return compose({ ...d, _angle: null }, S(), now)?.body || ''; };
+  check('a bad last time: the line about it, and the lesson', /dealers crowded the kids out last time/.test(said('bad')));
+  check('a good last time: the line about it', /went everywhere/.test(said('good')));
+  check('nothing came of it, or never before: no line', !/last time|went everywhere/.test(said('quiet')) && !/last time|went everywhere/.test(said(null)));
+  SM.mutate(s => { s.outcomeLog = { ag_spring_fence: { went: 'bad', atMs: now + 864e5, season: 1 } }; });
+  check('…not before the word of it arrived', !/last time/.test(compose({ ...d, _angle: null }, S(), now)?.body || ''));
 }
 
 console.log(fail ? `\nFAILED — ${pass} passed, ${fail} failed` : `\nALL PASSED — ${pass} passed, 0 failed`);

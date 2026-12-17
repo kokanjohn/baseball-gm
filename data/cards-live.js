@@ -221,14 +221,14 @@ export const LIVE_POOL = Object.freeze([
   },
 
   { id: 'lv_fan_on_field', _live: 'fanOnField', _gmReason: 'press', _tier: 'optional', from: 'dept:stadium_ops', sender: 'Stadium Ops.', tag: 'OPERATIONS', avatar: '🏃', type: 'urgent',
-    parts: {
+    parts: { last: [{ text: " The last lifetime ban we handed out turned into a story.", when: { againWent: 'bad' } }], 
       open: ['A fan just ran onto the field in the middle of an at-bat. Security has them.', 'Someone jumped the wall and ran the bases before security caught up.', 'We had a fan on the field; security has them now.'],
       ask: ['We can ban them from the park for life and say so, or handle it as a standard ejection.', 'A lifetime ban sends a message. A standard ejection keeps it quiet.', 'Ban them for life and announce it, or eject them and move on?'],
       close: ['Which?', 'Your call.', 'Now?'],
     },
     subject: ['A fan on the field', 'Security has a fan', 'Ban, or eject?'],
     preview: ['A fan just ran onto the field…', 'Security has them…'],
-    body: '{@open} {@ask} {@close}',
+    body: '{@open}{@last} {@ask} {@close}',
     yesLabel: ['Lifetime Ban', 'Ban Them', 'Ban'], noLabel: ['Standard Ejection', 'Eject', 'Eject Them'],
     yesMsg: ['Banned for life, and the papers have it.', 'A lifetime ban, announced.'], noMsg: ['Ejected and done.', 'A standard ejection.'],
     yesEffect: { atmo: 1 }, _followup: { on: 'yes', chance: 0.2, delayMin: 0.1, delayMax: 0.4, backfire: true }, noEffect: {}, autoResolve: 'no',
