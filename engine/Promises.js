@@ -28,6 +28,7 @@ import { trueOVR } from './Diamonds.js';
 import { formatK } from './CardTokens.js';
 import { PLAYER_ORIGIN } from '../data/constants.js';
 import { posLabel } from './Positions.js';   // r163 §122.35
+import { OUTCOMES } from '../data/outcomes.js';   // r399 §122.297
 
 export const PROMISE_WHEN = Object.freeze(['season_end', 'winter', 'fa_opens', 'spring']);
 
@@ -119,6 +120,29 @@ const RESOLVERS = {
         _budgetCost: now, autoResolve: 'no', _decision: true,
       },
       land: null,
+    };
+  },
+
+  // r399 §122.297 an answer that put something off comes to something (data/outcomes.js): one outcome by weight, on
+  // the promise's own dice, among those that fit the club's record; a notice of what happened and what it cost or brought.
+  outcome(s, rec) {
+    const O = OUTCOMES[rec.params?.key];
+    if (!O) return null;
+    const ut = s.userTeam || {}, gp = (ut.wins || 0) + (ut.losses || 0), pct = gp ? (ut.wins || 0) / gp : 0.5;
+    const band = pct >= 0.54 ? 'good' : pct <= 0.46 ? 'poor' : 'fair';
+    const fits = O.outcomes.filter(o => !o.record || o.record === band);
+    const total = fits.reduce((a, o) => a + (o.weight || 1), 0);
+    let r = dice(diceSeed(s), 'promise', rec.id)() * total, o = fits[fits.length - 1];
+    for (const x of fits) { r -= (x.weight || 1); if (r < 0) { o = x; break; } }
+    const m = o.money, base = !m ? 0 : m.fixed ?? (m.of === 'revenue' ? rec.revenueK : rec.costK) ?? 0;
+    const k = m ? Math.max(5, Math.round(base * (m.times ?? 1) / 5) * 5) : 0;
+    const pick = (list, part) => { const l = [].concat(list || []); return l[Math.floor(dice(diceSeed(s), 'promise-words', rec.id, part)() * l.length)] || ''; };
+    const words = (t) => t.replace(/\{amount\}/g, formatK(k));
+    const subject = words(pick(o.subject, 'subject'));
+    return {
+      card: { sender: O.sender, avatar: O.avatar || '📋', tag: O.tag || 'NOTE', type: o.type || 'normal', subject,
+        body: words(`${pick(o.open, 'open')} ${pick(o.more, 'more')}`), _notice: true, _gmReason: O.gmReason || 'money' },
+      land: { effects: o.effects || null, fundsK: k ? (m.gain ? k : -k) : 0, fundsLabel: subject },
     };
   },
 

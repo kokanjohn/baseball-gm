@@ -63,10 +63,12 @@ export function _makePromise(instance, choice, atMs) {
     id: diceId(dice(diceSeed(st), 'promise', instance.instanceId, choice)),
     kind: def.kind, cardId: instance.cardId, choice: choice === 'auto' ? (instance.autoResolve === 'yes' ? 'yes' : 'no') : choice,
     madeAtMs: atMs, season: st.seasonNum || 1, playerId,
-    costK: instance._budgetCost || null, costNoK: instance._budgetCostNo || null,
+    costK: instance._budgetCost || null, costNoK: instance._budgetCostNo || null, revenueK: instance._revenueK || null,   // (r399 what the deal would have brought)
     params: def.params || null, when: def.when || null, redeal: def.redeal || null,
   };
-  if (def.afterDays) { _schedulePromise(rec, atMs + def.afterDays * 86_400_000); return; }
+  // (r399 §122.297 a range of days: when it comes is the promise's own dice)
+  const after = Array.isArray(def.afterDays) ? def.afterDays[0] + dice(diceSeed(st), 'promise-when', rec.id)() * (def.afterDays[1] - def.afterDays[0]) : def.afterDays;
+  if (after) { _schedulePromise(rec, atMs + Math.round(after * 86_400_000)); return; }
   StateManager.mutate(s => { s.promises = [...(s.promises || []), rec]; });
 }
 
@@ -122,10 +124,12 @@ export function _writePromise(state, c) {
     // r331 §122.232 a promise come due, told: a word to the room about it, kept or not (the room), or Thank You. (What it brought, `land`,
     // comes either way.)
     ...(decision ? { autoResolve: 'no', _raw: {}, expiresAtMs: c.expiresAtMs }
+      // (r399 §122.297 an outcome from a department: a notice, read and done; what it brought lands with it)
+      : f._notice ? { yesLabel: 'Understood', noLabel: null, yesEffect: {}, noEffect: {}, autoResolve: 'skip', _toastOnly: true, _noRec: true, _raw: {} }
       : { yesLabel: ['A Word to the Room About It', 'Talk to the Club About It', 'Address It With the Players'][(String(rec.id || '').length) % 3], noLabel: 'Thank You',
           yesEffect: { morale: 1 }, noEffect: {}, autoResolve: 'skip', _noRec: true, _result: true, _gmReason: 'relations', _raw: {} }),
   };
-  delete card._decision;
+  delete card._decision; delete card._notice;
   return { card, land: res.land };
 }
 

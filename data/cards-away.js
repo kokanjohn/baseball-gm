@@ -252,7 +252,7 @@ export const OFFDAY_POOL = [
    yesLabel:["Do It Today ({misc_cost_xs})", "Get It Done ({misc_cost_xs})", "Go Ahead ({misc_cost_xs})"],
    noLabel:["Hold It for Later", "Not Today", "It Can Wait"],
    yesMsg:["We start at seven. Done by dark.", "Finished by sundown. You'll see the difference."],
-   noMsg:["It'll wait until we're away.", "Later, then."],
+   noMsg:["It'll wait until we're away.", "Later, then."], _promise:{no:{kind:'outcome',afterDays:[7,25],params:{key:'od_field_project'}}},
    autoResolve:'no',_weight:0.8,type:'normal',tag:'OPERATIONS',sender:'Head Groundskeeper',avatar:'🌱',
    _offDayAtHome:true,_minGames:15,_repeat:{gapDays:35,max:2},_offDayBy:10,
    onYes:'field_project',_budgetCost:'misc_cost_xs',yesEffect:{},noEffect:{}},

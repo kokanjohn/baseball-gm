@@ -20175,3 +20175,25 @@ The sixth step of the atmosphere plan (§122.288): the follow-up reports whose t
 - `ms_4_followup`, the renovated team store: the crowd +3 (was +6). `ms_5_followup`, the store's new platform: the crowd +1 (was +3), the local money as it was.
 
 **App:** `tfo-v2-r398`.
+
+---
+
+## §122.297 r399 — what comes of putting it off (batch 1 of 2)
+
+**The audit (Dec 17).** The user: every decision that waits, defers or holds out ("wait for better terms") has to come to something later; no decision in a vacuum. The game already had four ways for an answer to echo: follow-ups (`_followup`), promises kept at a moment of the year (`_promise`, engine/Promises.js), callbacks from the GM's record (Callbacks.js), and a party's memory (`partyMoment`, rapport). About 60 decisions say something will happen later. 26 answers had nothing behind them: 16 real deferrals, the rest polite closings or outcomes that come anyway (the message returns next year, spring arrives, resting is the point, the exit talk has a callback).
+
+**The mechanism: an outcome promise.** `_promise: { no: { kind: 'outcome', afterDays: [min, max] | when, params: { key } } }`. When it's due, `Promises.outcome` picks one of `data/outcomes.js[key].outcomes` by weight on the promise's own dice (so the look-ahead agrees), among those that fit the club's record (`record: good | fair | poor`, by win percentage), and sends a notice from the department that asked: what happened, and what it cost or brought, in money that scales from the original (its price, `costK`, or what the deal would have brought, `revenueK`, now kept on the promise). A notice (`_notice`): Understood, nothing to decide; what it brought lands with it. `afterDays` may be a range, its day on the promise's dice.
+
+**Batch 1, the money and repair deferrals** (good / bad):
+- `fn3`, the early broadcast renewal, waited on: at the season's end. A winning year: usually a bigger premium (1.5×), sometimes about the same. A middling one: usually less (0.8×), sometimes a rival network pushes it up (1.2×). A losing one: usually no premium at all and the owner notices, sometimes half.
+- `f3`, the burst pipe, deferred at the risk of a fine: 5–12 days. A fine and a rushed repair (1.6× the price), or a warning and the repair at the usual price.
+- `sp7`, the lighting before night games, watched: 10–30 days. It fails during a broadcast (a delay, the crowd −2, 1.5× the price), or holds and an off-day fix costs half.
+- `sp3`, the scoreboard update, put off to a window in the season: 10–30 days. Done with overtime (1.25×), or it freezes mid-game first (the crowd −2, 1.5×).
+- `sp5`, the security fixes, skipped: 25–40 days. Quiet so far (the staff cover it), or a fan gets into a restricted area (the crowd −1, the owner −1, the fixes at 1.2×).
+- `fn1`, the overspend, spending kept: 25–35 days. It runs over again ($50K, the owner −1), or the gate covers it.
+- `od_field_project`, the groundskeeper's off-day project, held: 7–25 days. The storm comes first (twice the price), or a dry stretch and it's done at the usual price.
+- `sp2`, the clubhouse backlog, deferred again: comes back in the winter, priced higher (the existing `deferred_work`).
+
+**Checks:** new check-outcomes (23): the outcomes and their words (versions, no names or game numbers, a price only where money moves, every record band covered for the broadcast deal), the dice (every outcome reachable, about as often as its weight, the money the original's), end to end (a deferred answer leaves a promise; on its day a notice arrives and the money moves), and a guard: an answer whose own words put something off must have something behind it. The nine waiting for batch 2 are listed (`f1`, `f4`, `sc3`, `bg12`, `od_hs_clubhouse`, `tier_fa_interest`, `wt_fanfest`, `x3`, `captain_gone`), and that list only shrinks. Records updated (outcomes arrive in every recorded run).
+
+**App:** `tfo-v2-r399`.
