@@ -40,14 +40,21 @@ console.log('\nLuck both ways (r401)');
 check(`every message with luck has its outcomes in the pool (${withLuck.length})`, withLuck.length >= 11 && withLuck.every(d => lucky.filter(e => e.type === d.id).every(e => e.card._backfire || e.card._goodLuck)));
 check('the odds leave room for nothing to happen (at most half)', withLuck.every(d => lucky.filter(e => e.type === d.id).reduce((a, e) => a + e.p, 0) <= 0.5));
 check('a good surprise is no likelier than a backfire, where there is one', withLuck.every(d => { const l = lucky.filter(e => e.type === d.id); const b = l.filter(e => e.card._backfire).reduce((a, e) => a + e.p, 0), g = l.filter(e => e.card._goodLuck).reduce((a, e) => a + e.p, 0); return !b || g <= b; }));
-check('a good one brings something, a bad one costs', lucky.every(e => Object.values(e.card.yesEffect).some(v => e.card._goodLuck ? v > 0 : v < 0)));
-check('…the same read or not', lucky.every(e => JSON.stringify(e.card.yesEffect) === JSON.stringify(e.card.noEffect)));
+check('a good one brings something, a bad one costs (the result, `_fx`)', lucky.every(e => Object.values(e.card._fx || e.card.yesEffect).some(v => e.card._goodLuck ? v > 0 : v < 0)));
+// r404 §122.302 a result is a decision: the result lands whichever answer; the first answer costs something and wins some
+// back (or builds on it), the second is free and is what a lapsed message takes (Thank You, after a good one)
+const dec = allLuck => allLuck.filter(e => !e.card._toastOnly);
+check('…a decision: the result in both answers, the response on top', dec(lucky).every(e => ['yesEffect', 'noEffect'].every(f => Object.keys(e.card._fx).every(k => k in e.card[f]))) && dec(lucky).length >= 21);
+check('…the first answer costs something (money, the room or the owner) and gives something', dec([...lucky, ...FOLLOWUP_POOL.filter(e => e.card?._backfire && !Number.isFinite(e.p))]).every(e => {
+  const c = e.card, d = Object.fromEntries(Object.keys({ ...c.yesEffect, ...c.noEffect }).map(k => [k, (c.yesEffect[k] || 0) - (c.noEffect[k] || 0)]));
+  return Object.values(d).some(v => v > 0) && (!!c._budgetCost || Object.values(d).some(v => v < 0)); }));
+check('…the free one is what a lapsed message takes; after a good one it\'s Thank You', dec(lucky).every(e => e.card.autoResolve === 'no' && (!e.card._goodLuck || [].concat(e.card.noLabel).includes('Thank You'))));
 
 console.log('\nThe notice');
 const words = (c) => [...Object.values(c.parts || {}).flat(), ...[c.subject, c.preview].flat()].map(x => typeof x === 'string' ? x : x?.text || '');
 const allN = [...notices, ...lucky];
-check('a notice: nothing to decide', allN.every(e => e.card._toastOnly && e.card.yesLabel === e.card.noLabel && e.card.autoResolve === 'yes'));
-check('the same cost read or not, and a cost', notices.every(e => JSON.stringify(e.card.yesEffect) === JSON.stringify(e.card.noEffect) && Object.values(e.card.yesEffect).some(v => v < 0)));
+check('a notice: nothing to decide (those not yet a decision)', allN.filter(e => e.card._toastOnly).every(e => e.card.yesLabel === e.card.noLabel && e.card.autoResolve === 'yes'));
+check('the result costs, whichever the answer', notices.every(e => Object.values(e.card._fx || e.card.yesEffect).some(v => v < 0) && ['yesEffect', 'noEffect'].every(f => Object.keys(e.card._fx || {}).every(k => k in e.card[f]))));
 check('it names no one (no tokens)', allN.every(e => words(e.card).every(w => !/\{(?!@)/.test(w))), allN.filter(e => words(e.card).some(w => /\{(?!@)/.test(w))).map(e => e.card.id).join(', '));
 check('gender-neutral', allN.every(e => words(e.card).every(w => !/\b(he|she|his|her|him|hers)\b/i.test(w))));
 check('no game numbers in it', allN.every(e => words(e.card).every(w => !/\b(atmosphere|morale)\b/i.test(w))));

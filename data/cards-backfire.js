@@ -4,21 +4,95 @@
  *
  * Each entry is a follow-up (FOLLOWUP_POOL's shape, spread into it in cards-pool.js) to the message named in `type`,
  * sent by that message's `_followup` ({ on, chance, delayMin, delayMax, backfire: true }) when the roll goes wrong.
- * A notice (nothing to decide): its effect is the backfire, applied once it's read or when it lapses.
+ * r404 §122.302 a result is a decision (§122.228): the result lands whichever answer, and the GM chooses the response
+ * (ANSWERS). Those without answers yet are still notices (Understood).
  * r401 §122.299 luck: a message whose entries carry odds (`p`) can go wrong (`_backfire`) or better than expected
  * (`_goodLuck`); what's left of the odds, nothing comes of it. How it went is remembered for the next time it comes.
  * The words name no one: the follow-up's tokens aren't the original's, so it never names a player or an outlet.
  */
 
-const notice = (type, id, sender, tag, avatar, gmReason, fx, words, luck = null) => ({
-  type, subtype: luck?.good ? 'A' : 'B', ...(luck ? { p: luck.p } : {}), card: {
-    id, from: words.from, parts: { open: words.open, more: words.more }, body: '{@open} {@more}',
-    subject: words.subject, preview: words.preview,
-    yesLabel: 'Understood', noLabel: 'Understood', yesMsg: ['Noted.'], noMsg: ['Noted.'],
-    autoResolve: 'yes', _toastOnly: true, ...(luck?.good ? { _goodLuck: true } : { _backfire: true }), _gmReason: gmReason,
-    type: 'normal', tag, sender, avatar, yesEffect: fx, noEffect: fx,
-  },
-});
+// ── r404 §122.302 a result is a decision (§122.228): how the GM responds. The result lands whichever; the first answer
+// costs something and wins some of it back (or builds on it), the second is free (letting it pass, or Thank You), and
+// it's what a lapsed message takes. Keyed by the notice's id.
+const THANKS = { label: ['Thank You'], thanks: true, msg: ['Thanked.', 'A thank-you went back.'] };
+const XS = 'misc_cost_xs';
+const ANSWERS = {
+  // the press (r397)
+  ag_media_win_bf: { yes: { label: ['Put Out the Full Quote and Thank the Fans', 'A Statement and a Fan Thank-You'], cost: XS, fx: { atmo: 1 }, msg: ['The full quote is out, with a thank-you to the fans.', 'Statement out. It took some of the sting away.'] },
+    no: { label: ['Let It Blow Over', 'Ride It Out'], msg: ['We\'ll let it blow over.', 'Riding it out.'] } },
+  ag_road_media_bf: { yes: { label: ['Clarify It on the Home Broadcast', 'Have It Cleared Up at Home'], fx: { atmo: 1, morale: -1 }, msg: ['Cleared up on the home broadcast. Not everyone in the room liked being asked.', 'Clarified at home.'] },
+    no: { label: ['Let It Go', 'Leave It Alone'], msg: ['We\'re letting it go.', 'Left alone.'] } },
+  ag_spring_radio_bf: { yes: { label: ['Take the Players Who Were Named to Dinner', 'Dinner With the Players Named'], cost: XS, fx: { morale: 1 }, msg: ['Dinner with the players named, and an apology from the front office.', 'Dinner, and an apology.'] },
+    no: { label: ['Let Camp Move On', 'Leave It'], msg: ['Camp will move on.', 'Left it.'] } },
+  ag_spring_star_bf: { yes: { label: ['Ask the Paper to Run the Full Transcript', 'Get the Full Interview Out'], cost: XS, fx: { atmo: 1 }, msg: ['The full transcript ran. It reads better in context.', 'The whole interview is out now.'] },
+    no: { label: ['Let It Run Its Course', 'Leave the Story Alone'], msg: ['It\'ll run its course.', 'Leaving it alone.'] } },
+  tier_media_feature_bf: { yes: { label: ['Ask the Outlet to Cut the Clip', 'Push Back on the Clip'], cost: XS, fx: { morale: 1, atmo: 1 }, msg: ['They trimmed the clip after our call. The players noticed we tried.', 'The clip came down a notch.'] },
+    no: { label: ['Let the Feature Stand', 'Leave It As It Ran'], msg: ['The feature stands as it ran.', 'Left as it ran.'] } },
+  wt_studio_bf: { yes: { label: ['Call Their GM to Clear the Air', 'A Call to Smooth It Over'], fx: { atmo: 1, ownerTrust: -1 }, msg: ['The call cleared the air. The owner wondered why it was needed.', 'Smoothed over.'] },
+    no: { label: ['Let It Pass', 'Say Nothing More'], msg: ['We\'ll let it pass.', 'Nothing more said.'] } },
+  od_sth_town_hall_bf: { yes: { label: ['Call the Holders Who Walked Out', 'Reach Out to Them One by One'], cost: XS, fx: { atmo: 1 }, msg: ['We called them, with tickets for a game. Most took the call well.', 'Calls made.'] },
+    no: { label: ['Let It Settle', 'Give It Time'], msg: ['We\'ll let it settle.', 'Giving it time.'] } },
+  pg30_anthem_bf: { yes: { label: ['Invite the Singer Back on a Better Night', 'Give Them Another Chance'], cost: XS, fx: { atmo: 1 }, msg: ['The singer is coming back, and the crowd likes a comeback.', 'Invited back.'] },
+    no: { label: ['Move On', 'Leave It Behind'], msg: ['Moving on.', 'Left behind.'] } },
+  lv_fan_on_field_bf: { yes: { label: ['Reduce It to a One-Season Ban', 'Ease the Ban'], fx: { atmo: 1, ownerTrust: -1 }, msg: ['A season, not a lifetime. The story cooled; the owner wanted a harder line.', 'Ban eased.'] },
+    no: { label: ['Stand by the Ban', 'Keep the Ban'], msg: ['The ban stands.', 'Kept.'] } },
+
+  // community and fans (r401)
+  fr1_bad: { yes: { label: ['Thank the Volunteers With Tickets', 'Tickets for the Boosters Who Worked It'], cost: XS, fx: { atmo: 1 }, msg: ['The volunteers got tickets and a thank-you.', 'Tickets sent.'] },
+    no: { label: ['Let It Go', 'Chalk It Up'], msg: ['Chalked up.', 'Let go.'] } },
+  fr1_good: { yes: { label: ['Give the Boosters a Night at the Park', 'Host the Boosters at a Game'], cost: XS, fx: { atmo: 1 }, msg: ['The boosters get a night at the park.', 'Hosted.'] }, no: THANKS },
+  fr2_bad: { yes: { label: ['Host the Organizers at a Game', 'Bring the Organizers Out to the Park'], cost: XS, fx: { atmo: 1 }, msg: ['The organizers will be our guests.', 'Invited out.'] },
+    no: { label: ['Let It Pass', 'Leave It'], msg: ['We\'ll let it pass.', 'Left it.'] } },
+  fr2_good: { yes: { label: ['Host the Alumni at a Game', 'An Alumni Night at the Park'], cost: XS, fx: { atmo: 1 }, msg: ['The alumni get a night at the park.', 'Alumni night set.'] }, no: THANKS },
+  fr3_bad: { yes: { label: ['Call the Family and Add Coaches', 'Reach Out, and More Coaches'], cost: XS, fx: { atmo: 1 }, msg: ['We called the family, and the camp gets more coaches.', 'Done.'] },
+    no: { label: ['Let the Boosters Handle It', 'Leave It to the Boosters'], msg: ['The boosters will handle it.', 'Left to the boosters.'] } },
+  fr3_good: { yes: { label: ['Fund Scholarships for the Youth Camp', 'Pay for Kids Who Couldn\'t Afford It'], cost: XS, fx: { atmo: 1 }, msg: ['The club funded scholarships for the youth camp.', 'Scholarships funded.'] }, no: THANKS },
+  ag_charity_visit_bad: { yes: { label: ['Send That Player Back on Their Own Time', 'A Second Visit From That Player'], fx: { atmo: 1, morale: -1 }, msg: ['They\'ll go back. Not thrilled about it.', 'A second visit is set.'] },
+    no: { label: ['Let It Pass', 'Leave It'], msg: ['We\'ll let it pass.', 'Left it.'] } },
+  ag_charity_visit_good: { yes: { label: ['Make It a Regular Visit', 'Go Back Every Month'], cost: XS, fx: { atmo: 1 }, msg: ['A regular visit, then.', 'Monthly, from now on.'] }, no: THANKS },
+  od4_bad: { yes: { label: ['Send the Hosts a Signed Bat and an Apology', 'An Apology and Something Signed'], cost: XS, fx: { atmo: 1 }, msg: ['A signed bat and an apology went over.', 'Sent.'] },
+    no: { label: ['Let It Go', 'Leave It'], msg: ['Let go.', 'Left it.'] } },
+  od4_good: { yes: { label: ['Run It on Our Channels', 'Share the Story Everywhere'], cost: XS, fx: { atmo: 1 }, msg: ['It\'s on all our channels.', 'Shared.'] }, no: THANKS },
+  wt_caravan_bad: { yes: { label: ['Send Tickets to the Towns We Missed', 'Make It Up to the Missed Towns'], cost: XS, fx: { atmo: 1 }, msg: ['The towns we missed get tickets.', 'Made up to them.'] },
+    no: { label: ['Let It Go', 'Leave It'], msg: ['Let go.', 'Left it.'] } },
+  wt_caravan_good: { yes: { label: ['Send Pocket Schedules to Every Town', 'Mail Every Town a Schedule and a Thank-You'], cost: XS, fx: { atmo: 1 }, msg: ['Every caravan town got a schedule and a thank-you.', 'Mailed.'] }, no: THANKS },
+  city_street_closure_bad: { yes: { label: ['Pay the District\'s Cleanup and Security Bill', 'Cover the District\'s Costs'], cost: XS, fx: { atmo: 1 }, msg: ['The club covered the district\'s bill.', 'Covered.'] },
+    no: { label: ['Leave It to the District', 'The District\'s Call'], msg: ['It\'s the district\'s to handle.', 'Left to them.'] } },
+  city_street_closure_good: { yes: { label: ['Thank the Shops With a Club Night', 'A Night at the Park for the Street\'s Shops'], cost: XS, fx: { atmo: 1 }, msg: ['The shops on the street get a night at the park.', 'Hosted.'] }, no: THANKS },
+  city_chamber_lunch_bad: { yes: { label: ['Send the Members Tickets and a Note', 'A Note and Tickets for the Chamber'], cost: XS, fx: { ownerTrust: 1 }, msg: ['The members got tickets and a note from the club.', 'Sent.'] },
+    no: { label: ['Let It Go', 'Leave It'], msg: ['Let go.', 'Left it.'] } },
+  city_chamber_lunch_good: { yes: { label: ['Bring the New Sponsor to a Game', 'Host the Sponsor in a Suite'], cost: XS, fx: { ownerTrust: 1 }, msg: ['The new sponsor gets a suite night. The owner liked that.', 'Hosted.'] }, no: THANKS },
+  city_budget_hearing_bad: { yes: { label: ['Send the Council a Lease Proposal', 'Answer the Lease Questions in Writing'], cost: XS, fx: { ownerTrust: 1 }, msg: ['A written answer on the lease went to the council.', 'Proposal sent.'] },
+    no: { label: ['Let It Lie', 'Leave It'], msg: ['We\'ll let it lie.', 'Left it.'] } },
+  city_budget_hearing_good: { yes: { label: ['Thank the Council in Public', 'A Public Thank-You to the Council'], cost: XS, fx: { atmo: 1 }, msg: ['A public thank-you went out.', 'Thanked in public.'] }, no: THANKS },
+  ag_spring_fence_bad: { yes: { label: ['Invite the Kids Back for a Signing', 'A Signing Just for Kids'], cost: XS, fx: { atmo: 1 }, msg: ['A kids-only signing is set.', 'Invited back.'] },
+    no: { label: ['Let It Pass', 'Leave It'], msg: ['We\'ll let it pass.', 'Left it.'] } },
+  ag_spring_fence_good: { yes: { label: ['Send the Family Tickets', 'Tickets for That Family'], cost: XS, fx: { atmo: 1 }, msg: ['The family gets tickets.', 'Sent.'] }, no: THANKS },
+  city_holiday_drive_good: { yes: { label: ['Match the Drive With a Donation', 'Add a Club Donation'], cost: XS, fx: { atmo: 1 }, msg: ['The club matched the drive.', 'Donation made.'] }, no: THANKS },
+};
+
+const plus = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) o[k] = (o[k] || 0) + v; return o; };
+
+const notice = (type, id, sender, tag, avatar, gmReason, fx, words, luck = null) => {
+  const a = ANSWERS[id];
+  // (r404 §122.302 with its answers, a result as a decision: the result in both answers' effects, so it lands
+  // whichever; the first answer's own cost and effect on top; the second, free, is what a lapsed message takes)
+  const asks = a ? {
+    yesLabel: a.yes.cost ? a.yes.label.map(l => `${l} ({${a.yes.cost}})`) : a.yes.label, noLabel: a.no.label,   // (a paid answer says its price)
+    yesMsg: a.yes.msg, noMsg: a.no.msg,
+    yesEffect: plus(fx, a.yes.fx), noEffect: plus(fx, a.no.fx), autoResolve: 'no', _result: true,
+    ...(a.yes.cost ? { _budgetCost: a.yes.cost } : {}),
+    ...(a.no.thanks ? { onNo: 'report_thanks' } : {}),
+  } : { yesLabel: 'Understood', noLabel: 'Understood', yesMsg: ['Noted.'], noMsg: ['Noted.'], autoResolve: 'yes', _toastOnly: true, yesEffect: fx, noEffect: fx };
+  return {
+    type, subtype: luck?.good ? 'A' : 'B', ...(luck ? { p: luck.p } : {}), card: {
+      id, from: words.from, parts: { open: words.open, more: words.more }, body: '{@open} {@more}',
+      subject: words.subject, preview: words.preview, ...asks,
+      ...(luck?.good ? { _goodLuck: true } : { _backfire: true }), _gmReason: gmReason, _fx: fx,
+      type: 'normal', tag, sender, avatar,
+    },
+  };
+};
 
 export const BACKFIRE_FOLLOWUPS = [
 

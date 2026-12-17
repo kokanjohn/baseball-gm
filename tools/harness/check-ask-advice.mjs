@@ -123,7 +123,7 @@ console.log('\nThe park fixes (r392), the fan and community gestures (r395), tic
   const free = comfort.filter(d => ['yes', 'no'].some(sd => A(sd === 'yes' ? d.yesEffect : d.noEffect) > 0 && A(sd === 'yes' ? d.yesEffect : d.noEffect) > A(sd === 'yes' ? d.noEffect : d.yesEffect) && !costs(d, sd)));
   check(`every fix at the park and every gesture that lifts the crowd costs something (${comfort.length} checked)`, free.length === 0, free.map(d => d.id).join(', '));
   const priced = comfort.filter(d => d._budgetCost && typeof d._budgetCost === 'string');
-  const says = (d) => JSON.stringify([d.parts, d.body]).includes(`{${d._budgetCost}}`);
+  const says = (d) => JSON.stringify([d.parts, d.body, d.yesLabel]).includes(`{${d._budgetCost}}`);   // (r404 or the answer that costs it says so: a result's response)
   check(`…and one with a price says the price (${priced.length})`, priced.every(says), priced.filter(d => !says(d)).map(d => d.id).join(', '));
   check('no fixed dollar amount in the vendor\'s bill (sized to the club)', !JSON.stringify(def('ig_sp_vendor_walkout')).includes('$1,500'));
 }

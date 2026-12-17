@@ -20336,3 +20336,38 @@ Senders with a name token (the manager, the owner) are filled in when the word a
 4. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r403`.
+
+---
+
+## §122.302 r404 — a result is a decision: the press and the community
+
+**The miss (the user, Dec 17):** the backfires, good surprises and outcomes since r397 were "Understood" notices with nothing to decide. That's against §122.228: a result of the GM's decision offers a real next step, with Thank You where it fits. This release starts putting it right, in batches with a stop after each:
+1. the press and the community (this release);
+2. comfort and the clubhouse;
+3. the deferral outcomes (data/outcomes.js);
+4. then the outside partners, built as decisions from the start.
+
+**How it reads:** the result lands whichever answer the GM gives (it's in both answers' effects, kept as `_fx`), and the GM chooses the response (`ANSWERS` in data/cards-backfire.js, keyed by the notice's id):
+- **After a bad one:** a step that costs something (money, the room or the owner) and wins some of it back, or letting it pass. Examples: put out the full quote with a thank-you to the fans; cover the district's cleanup and security bill; reduce the lifetime ban to a season (the owner wanted a harder line).
+- **After a good one:** build on it for a small price, or Thank You (`report_thanks`). Examples: host the boosters at a game; fund scholarships for the youth camp; match the toy drive with a club donation.
+- The free answer is what a lapsed message takes. A paid answer says its price in its label. Each is a result (`_result`: what happened, what follows; its choices are its labels).
+- **No promises of later:** the guard in check-outcomes caught answers that promised something later ("make it a yearly night", "next winter, then") with nothing behind them. Each was reworded to something that happens now.
+
+30 of the 65 outcome messages are decisions now: the 9 press backfires and the 21 community and fan outcomes.
+
+**Checks:** check-backfire (34):
+- the result is in both answers;
+- the first answer costs something and gives something;
+- the free one is what a lapse takes, and Thank You after a good one;
+- the rest still notices until their batch.
+
+Also: check-ask-advice accepts the price on the paid answer; check-card-pools knows `_fx`. Records updated.
+
+**The queue:**
+1. Results as decisions: comfort and the clubhouse (35), then the deferral outcomes.
+2. The outside partners, as decisions.
+3. The recurring-situations audit for "last time" lines.
+4. check-player-work at a fixed start.
+5. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r404`.

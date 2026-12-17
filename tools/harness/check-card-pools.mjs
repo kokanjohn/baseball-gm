@@ -31,6 +31,7 @@ const MARKERS = {
   _requiresBPCoverage: 'the action\'s own feasibility (CardActions.canSpare)', _requiresCatcherCoverage: 'the action\'s own feasibility (CardActions.canSpare)',
   _expireFx: 'superseded by the default answer plus autoResolveTax (§78.8)',
   _backfire: 'author note: a notice that a yes went wrong (check-backfire, r397 §122.295)',
+  _fx: 'author note: the result a response is on top of (check-backfire, r404 §122.302)',
   _goodLuck: 'author note: a notice that it went better than expected (check-backfire, r401 §122.299)',
 };
 
