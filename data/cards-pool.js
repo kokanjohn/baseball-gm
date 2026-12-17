@@ -497,14 +497,15 @@ export const DECISIONS_POOL = [
   {id:'c2',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:analytics",
-   parts:{"open": ["{coach_name} — {coach_background} — is between jobs and willing to consult part-time for {misc_cost_sm}.", "{coach_name}, {coach_background}, is between jobs and would consult part-time for {misc_cost_sm}.", "There's an analytics consultant available: {coach_name}, {coach_background}, part-time for {misc_cost_sm}."], "ask": ["That data-driven approach has helped other clubs. We heard before the rest of the league noticed.", "The approach has helped other clubs, and we heard before anyone else.", "Their data work has helped other clubs; we got word early."], "stakes": ["Passing means falling further behind analytically.", "If we pass, we fall further behind on analytics.", "Passing leaves us further behind."], "close": ["Do we hire them?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After the friction last time, we'd set clear roles with the coaches first.", when: { againWent: 'bad' } }, { text: " The last consultant's idea is still in use.", when: { againWent: 'good' } }], "open": ["{coach_name} — {coach_background} — is between jobs and willing to consult part-time for {misc_cost_sm}.", "{coach_name}, {coach_background}, is between jobs and would consult part-time for {misc_cost_sm}.", "There's an analytics consultant available: {coach_name}, {coach_background}, part-time for {misc_cost_sm}."], "ask": ["That data-driven approach has helped other clubs. We heard before the rest of the league noticed.", "The approach has helped other clubs, and we heard before anyone else.", "Their data work has helped other clubs; we got word early."], "stakes": ["Passing means falling further behind analytically.", "If we pass, we fall further behind on analytics.", "Passing leaves us further behind."], "close": ["Do we hire them?", "Your call.", "Shall we?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["An analytics consultant — {coach_name}", "{coach_name} is available", "An analytics hire?"],
    preview:["{coach_name} is between jobs and available…", "An analytics consultant is available…"],
    yesMsg:["{coach_name} is on board. Our decisions are getting smarter.", "{coach_name} is in. Smarter decisions ahead."],
    noMsg:["The old-school approach continues.", "We stay old-school."],autoResolve:'no',_maxGames:50,autoResolveTax:{morale:-1},type:'good',tag:'COACHING',sender:'Analytics',avatar:'📋',
    yesLabel:'Hire Them',noLabel:'Skip',
-   yesEffect:{morale:6},noEffect:{morale:-1},
+   _followup: { on: 'yes', delayMin: 15, delayMax: 30, learn: 0.5 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:6},noEffect:{morale:-1},
    _budgetCost:'misc_cost_sm',_oncePerSeason:true},
   {id:'c3',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -985,14 +986,15 @@ export const DECISIONS_POOL = [
   {id:'x1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:player_rep",
-   parts:{"open": ["The players asked me to bring you an idea: a {outing_activity} to build clubhouse chemistry.", "I'm bringing you an idea from the players: a {outing_activity}, for chemistry.", "The players want a {outing_activity} together, and asked me to bring it to you."], "ask": ["It costs {misc_cost_xs}{streak_context_clause}.", "It would cost {misc_cost_xs}{streak_context_clause}.", "The cost is {misc_cost_xs}{streak_context_clause}."], "stakes": ["The timing is good — the clubhouse has been looking for a release valve, and this could be exactly what they need.{captain_or_leader_note}", "The timing's right: the room could use a release, and this might be it.{captain_or_leader_note}", "It's a good moment for it; the clubhouse has been wanting a break.{captain_or_leader_note}"], "close": ["What should I tell them?", "Your call.", "Can I tell them yes?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After last time's outing got heated, we'd pick something lower-key.", when: { againWent: 'bad' } }, { text: " The last outing brought the room together.", when: { againWent: 'good' } }], "open": ["The players asked me to bring you an idea: a {outing_activity} to build clubhouse chemistry.", "I'm bringing you an idea from the players: a {outing_activity}, for chemistry.", "The players want a {outing_activity} together, and asked me to bring it to you."], "ask": ["It costs {misc_cost_xs}{streak_context_clause}.", "It would cost {misc_cost_xs}{streak_context_clause}.", "The cost is {misc_cost_xs}{streak_context_clause}."], "stakes": ["The timing is good — the clubhouse has been looking for a release valve, and this could be exactly what they need.{captain_or_leader_note}", "The timing's right: the room could use a release, and this might be it.{captain_or_leader_note}", "It's a good moment for it; the clubhouse has been wanting a break.{captain_or_leader_note}"], "close": ["What should I tell them?", "Your call.", "Can I tell them yes?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["The players want a team outing", "A team outing?", "An idea from the players"],
    preview:["The players asked me to bring you an idea…", "An idea from the players…"],
    yesMsg:["Approved — I told them. They're planning it for the next off day.", "I told them yes; it's planned for the next off day."],
    noMsg:["I passed it on. They understand, mostly.", "I told them. Mostly, they understand."],autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'CULTURE',sender:'Player Rep.',relay:"the players",avatar:'🤝',
    yesLabel:'Approve It',noLabel:'Not Right Now',
-   yesEffect:{morale:4},noEffect:{morale:-2},
+   _followup: { on: 'yes', delayMin: 2, delayMax: 5, learn: 0.5 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:4},noEffect:{morale:-2},
    _budgetCost:'misc_cost_xs'},
   {id:'x2', _offDayToo:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
@@ -1051,7 +1053,7 @@ export const DECISIONS_POOL = [
    yesMsg:["The drive is launched. The community is rallying behind the rebuild.", 'The video is out, and the pledges are coming in.'],noMsg:["We told {legend_name}. Community goodwill dips.", 'We passed. {legend_name} took it graciously; the alumni less so.'],_revenueToken:'rev_amount'},
   {id:'fr3', from:'party:boosters', party:'boosters', partyMoment:{ yes:'the youth camp', no:'the youth camp you passed on' },  /* r298 §122.185 memory */autoResolve:'no',type:'normal',tag:'REVENUE',sender:'Booster Club',avatar:'💵',
    _hosting:{yes:10,no:0},
-   parts: { last: [{ text: " After the injury at last year's camp, we'd double the coaches on the field this time.", when: { againWent: 'bad' } }, { text: " Last year's camp filled up fast, and the families are already asking about this one.", when: { againWent: 'good' } }], 
+   parts: { last: [{ text: " After the injury at last year's camp, we'd double the coaches on the field this time.", when: { againWent: 'bad' } }, { text: " Last year's youth camp filled up fast, and the families are already asking about this one.", when: { againWent: 'good' } }], 
      open: [
        'We\'re proposing a youth baseball camp under the franchise banner.',
        'We\'d like to run a youth baseball camp this summer, free for families who can\'t pay, with the club\'s name on it.',
@@ -1298,14 +1300,15 @@ export const DECISIONS_POOL = [
   {id:'c4',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["Our bullpen catcher is causing communication breakdowns with the relievers.", "There are communication problems between our bullpen catcher and the relievers.", "The relievers and our bullpen catcher aren't on the same page."], "ask": ["{coach_name} — {bp_catcher_background} — is available for {misc_cost_sm}.", "{coach_name} is available: {bp_catcher_background}. It's {misc_cost_sm}.", "We could hire {coach_name}, {bp_catcher_background}, for {misc_cost_sm}."], "stakes": ["It's a meaningful upgrade in reliever prep that would pay for itself quickly.", "It'd be a real upgrade in how the relievers get ready, and it pays for itself.", "The relievers would be much better prepared; it'd pay off fast."], "close": ["Your call.", {"text": "I'd really like this one.", "when": {"tone": "warm"}}, {"text": "I think it's worth it, if you agree.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " The last change in the bullpen took a while to settle.", when: { againWent: 'bad' } }, { text: " The last bullpen hire worked out.", when: { againWent: 'good' } }], "open": ["Our bullpen catcher is causing communication breakdowns with the relievers.", "There are communication problems between our bullpen catcher and the relievers.", "The relievers and our bullpen catcher aren't on the same page."], "ask": ["{coach_name} — {bp_catcher_background} — is available for {misc_cost_sm}.", "{coach_name} is available: {bp_catcher_background}. It's {misc_cost_sm}.", "We could hire {coach_name}, {bp_catcher_background}, for {misc_cost_sm}."], "stakes": ["It's a meaningful upgrade in reliever prep that would pay for itself quickly.", "It'd be a real upgrade in how the relievers get ready, and it pays for itself.", "The relievers would be much better prepared; it'd pay off fast."], "close": ["Your call.", {"text": "I'd really like this one.", "when": {"tone": "warm"}}, {"text": "I think it's worth it, if you agree.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["A new bullpen catcher — {coach_name} is available", "A new bullpen catcher?", "{coach_name} for the bullpen"],
    preview:["Our bullpen catcher is causing communication breakdowns with the relievers…", "Trouble with our bullpen catcher…"],
    yesMsg:["New bullpen catcher on board. The relievers are responding well.", "{coach_name} is on board, and the relievers like it."],
    noMsg:["The current catcher stays. I'm frustrated.", "We keep the current catcher. I'm frustrated."],autoResolve:'no',_maxGames:50,autoResolveTax:{morale:-1},type:'normal',tag:'COACHING',sender:"{manager_name} (Manager)",avatar:'📋',
    yesLabel:'Approve the Hire',noLabel:'Keep Current Staff',
-   yesEffect:{morale:5},noEffect:{morale:-2},
+   _followup: { on: 'yes', delayMin: 7, delayMax: 15 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:5},noEffect:{morale:-2},
    _budgetCost:'misc_cost_sm',_oncePerSeason:true},
   
   {id:'r3',_retired:true,   // §122.56 r181 retired: a random player; the wear-based rest messages and roster advice do this for real
@@ -1529,7 +1532,7 @@ export const DECISIONS_POOL = [
    onYes:'scouting_indie_tip',_budgetCost:'misc_cost_sm'},
   // r305 §122.198 the Legends Night in parts; the alumni remember (party 'alumni', the legends their faces)
   {id:'o3',from:'owner',party:'alumni',partyMoment:{ yes:'the Legends Night', no:'the Legends Night you passed on' },autoResolve:'no',autoResolveTax:{morale:-1},type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
-   parts: {
+   parts: { last: [{ text: " After last time's speeches, I want the program scripted.", when: { againWent: 'bad' } }, { text: " Last time it packed the house.", when: { againWent: 'good' } }], 
      open: [
        'I\'d like to host a Legends Night headlined by {legend_name}, {legend_who}, and the teammates from {legend_era}.',
        'I want to bring {legend_name} back to the ballpark: a Legends Night with {legend_who} and the players from {legend_era}.',
@@ -1551,9 +1554,10 @@ export const DECISIONS_POOL = [
    },
    subject:['A Legends Night with {legend_name}', 'Bringing {legend_name} home', 'A night for the legends'],
    preview:["I'd like to host a Legends Night headlined by {legend_name}…", 'I want to bring {legend_name} back to the ballpark…'],
-   body:'{@open} {@ask} {@stakes} {@close}',
+   body:'{@open}{@last} {@ask} {@stakes} {@close}',
    yesLabel:['Approve the Event','Bring them home','Make it happen'],noLabel:['Not This Season','Not this year','Pass'],
-   yesEffect:{morale:3,atmo:7},noEffect:{morale:-2,atmo:-3},
+   _followup: { on: 'yes', delayMin: 3, delayMax: 10, learn: 0.5 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:3,atmo:7},noEffect:{morale:-2,atmo:-3},
    yesMsg:["Legends Night is on. I can't wait.", 'Legends Night is set. The alumni are thrilled.'],noMsg:["Shelved. I'm disappointed.", 'No Legends Night this year. The alumni noticed.'],
    _budgetCost:'misc_cost_lg'},
   {id:'o4',_retired:true,_retiredWhy:'merged into ag_crowd_soft owner angle (§122.195)',autoResolve:'no',autoResolveTax:{morale:-1},_maxTier:2,type:'normal',tag:'OWNERSHIP',sender:'{owner_name}',avatar:'💼',
@@ -2860,14 +2864,15 @@ export const PREGAME_POOL = [
   {id:'pg_locker_room', _gmReason:'relations',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["Something is different in there today. I can't explain it — the music is a little louder, nobody's on their phone.", "There's something in the clubhouse today. The music's louder, nobody's on a phone.", "It feels different in there today: louder music, phones away. I can't explain it."], "ask": ["I've seen this before. Do you want to come down and say something to the group before we go?", "I've felt this before. Would you come down and say a few words before we go out?", "I've seen it before. Want to come down and talk to them before the game?"], "stakes": ["It doesn't have to be long. Two minutes. But if you feel what I'm feeling, it could be the right call.", "Two minutes is plenty. If you feel it too, it could be the right moment.", "Just two minutes. If you're feeling what I am, it could be the right call."], "close": ["Up to you.", {"text": "I'd love to have you down here.", "when": {"tone": "warm"}}, {"text": "Either way, I think we're ready.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Up to you.", "when": {"tone": "cool"}}, "Your call."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " Last time the talk didn't land, so maybe let them be.", when: { againWent: 'bad' } }, { text: " What you said last time stuck.", when: { againWent: 'good' } }], "open": ["Something is different in there today. I can't explain it — the music is a little louder, nobody's on their phone.", "There's something in the clubhouse today. The music's louder, nobody's on a phone.", "It feels different in there today: louder music, phones away. I can't explain it."], "ask": ["I've seen this before. Do you want to come down and say something to the group before we go?", "I've felt this before. Would you come down and say a few words before we go out?", "I've seen it before. Want to come down and talk to them before the game?"], "stakes": ["It doesn't have to be long. Two minutes. But if you feel what I'm feeling, it could be the right call.", "Two minutes is plenty. If you feel it too, it could be the right moment.", "Just two minutes. If you're feeling what I am, it could be the right call."], "close": ["Up to you.", {"text": "I'd love to have you down here.", "when": {"tone": "warm"}}, {"text": "Either way, I think we're ready.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Up to you.", "when": {"tone": "cool"}}, "Your call."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["Something is different in there today", "A feeling in the clubhouse", "Come down before the game?"],
    preview:["Something is different in there today. I can't explain it…", "There's something in the clubhouse today…"],
    yesMsg:["You came down. Two minutes, then out. They felt it.", "Two minutes from you, then out the door. They felt it."],
    noMsg:["We left it alone. They took the field with it.", "We let it be, and they took it onto the field."],_repeat:{gapDays:30,max:2},autoResolve:'skip',_ttl:1,type:'good',tag:'CULTURE',sender:"{manager_name} (Manager)",avatar:'📋',
    yesLabel:'Go down and say something',noLabel:'Let it build on its own',
-   yesEffect:{morale:6},noEffect:{morale:3},
+   _followup: { on: 'yes', delayMin: 0.5, delayMax: 1.5 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:6},noEffect:{morale:3},
    _isPreGame:true},
 
   // pg_sponsor_unhappy: Sponsor rep in building unhappy with recent coverage

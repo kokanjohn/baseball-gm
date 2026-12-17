@@ -406,7 +406,7 @@ export const AFTER_POOL = [
   },
 
   { id: 'ag_comeback', _around: 'comeback', _gmReason: 'money', _tier: 'optional', from: 'staff:manager', sender: '{manager_name} (Manager)', tag: 'CULTURE', avatar: '📋', type: 'normal',
-    parts: {
+    parts: { last: [{ text: " After the photo from the last dinner, I'd make it an early night.", when: { againWent: 'bad' } }, { text: " The last one of these was the best night we had.", when: { againWent: 'good' } }], 
       open: [
         'Down {down_by} and we came back to win. That was the best clubhouse I\'ve seen all year.',
         'We were down {down_by} last night and won it. The room hasn\'t calmed down yet.',
@@ -426,11 +426,12 @@ export const AFTER_POOL = [
     },
     subject: ['After the comeback', 'A team dinner?', 'Down {down_by}, and won'],
     preview: ['Down {down_by} and we came back…', 'A team dinner?…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Dinner on the Club', 'Do It', 'Yes'],
     noLabel: ['A Handshake Will Do', 'Not This Time', 'No'],
     yesMsg: ['Dinner was loud. Good loud.', 'The club had its dinner.'],
     noMsg: ['A handshake and back to work.', 'Back to work.'],
+    _followup: { on: 'yes', delayMin: 1, delayMax: 3, learn: 0.5 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
     yesEffect: { morale: 3 }, noEffect: {},
     _budgetCost: 'misc_cost_xs',
   },

@@ -121,5 +121,16 @@ console.log('\nRemembered, and learned from (r401)');
   check('…not before the word of it arrived', !/last time/.test(compose({ ...d, _angle: null }, S(), now)?.body || ''));
 }
 
+console.log('\nOff the day\'s count (r403)');
+{
+  const { isOutcomeWord, onDay, dayKey } = await import('../../engine/DayPlan.js');
+  const { _deliverFollowupDef } = await import('../../engine/cards/PlayerCards.js');
+  const at = clock.get() + 3 * 864e5, key = dayKey(at);
+  SM.mutate(s => { s.scheduledCards = []; });
+  const before = onDay(S(), key);
+  _deliverFollowupDef('x1_bad', {}, at); _deliverFollowupDef('ag_spring_fence_good', {}, at);
+  check('the word of how it went doesn\'t take a place in the day (the user\'s choice)', onDay(S(), key) === before && (S().scheduledCards || []).filter(isOutcomeWord).length === 2);
+}
+
 console.log(fail ? `\nFAILED — ${pass} passed, ${fail} failed` : `\nALL PASSED — ${pass} passed, 0 failed`);
 process.exit(fail ? 1 : 0);

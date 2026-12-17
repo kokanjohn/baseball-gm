@@ -20300,3 +20300,39 @@ The backfire review, batch 2 of 4: the comfort group's events and promotions, an
 4. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r402`.
+
+---
+
+## §122.301 r403 — the clubhouse: luck both ways, about people only
+
+The backfire review, batch 3 of 4. The rule for this group: an outcome is about people, and never claims a game, an injury or a player's development. Those come from the real systems, and a message must not contradict them (the same principle as the radar). Bad .2, good .15. Clubhouse results land on the clubhouse's mood, crowd results on the crowd. Each has a "last time" line, and a lesson where a precaution fits.
+
+- `x1` the team outing: too competitive, two players not speaking / the room closer than all year (the lesson: something lower-key).
+- `ag_comeback` dinner on the club: a late-night photo / the staff joins and it's the best night (the lesson: an early night).
+- `wt_mentor` the veteran's winter workouts: friction with one of the kids / they arrive sharp. Only the line, no lesson.
+- `wt_minicamp`: the new staff's way doesn't land with a few / they show up ahead (the lesson: ease into it).
+- `o3` the owner's Legends Night: a speech goes off script / a packed house and the merchandise table nearly empty (the lesson: a scripted program).
+- `c2` the analytics consultant: clashes with the coaches / an idea that sticks (the lesson: clear roles).
+- `c4` the bullpen catcher: doesn't click / the relievers love working with them. Only the line, no lesson.
+- `pg_locker_room` "go down and say something": falls flat / the room carries it. Only the line, no lesson.
+- `wtn_checkin` the GM's winter calls: one ends up in a column / a player says thanks in public. Only the line, no lesson.
+
+Senders with a name token (the manager, the owner) are filled in when the word arrives, so it's whoever holds the job then.
+
+**The day's count (the user's choice, Dec 17).** The day plan counts every message toward a day's ceiling, so the word of how things turned out (about 15 a season by now) was taking an off day's few places: off-day sets fell from 24, 23 and 23 to 16, 19 and 23 over three seeds. The user chose to let them add to the day instead. More messages are welcome after a long stretch of too few, and new kinds of message shouldn't be held back. `DayPlan.isOutcomeWord` (a backfire, a good surprise, an outcome promise) is left out of `onDay`. A new decision still counts. check-backfire checks it. check-offday-sets passes again on its seed.
+
+**Fixed on the way:** check-rivals judged each series reminder by the history as it stands at the end of the run. A moment recorded later, dated before the reminder, could make a reminder sent to a rival look like one sent to a neutral club. It now judges each by the history when it arrived.
+
+**Fixed on the way:** check-situation-words caught the youth camp's outcomes saying "from camp" and "at camp" in midseason, which reads as spring training. They now say "the youth camp", and so does its "last time" line.
+
+**Left out:** family leave, illness and injuries; discipline (already followed up); signings, scouting, training (the real systems decide); the advance report (its outcome is the games).
+
+**Checks:** check-backfire, check-card-pools, check-message-parts and the rest as before. Records updated.
+
+**The queue:**
+1. Backfire review: outside partners (the last batch). Candidates first.
+2. The recurring-situations audit for "last time" lines (weather lines read `outcomeLog`, never invent the sky).
+3. check-player-work at a fixed start.
+4. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r403`.

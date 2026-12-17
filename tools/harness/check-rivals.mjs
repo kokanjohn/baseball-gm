@@ -168,13 +168,18 @@ SM.mutate(s => { s.rivals = { moments: [], done: {}, briefed: s.rivals?.briefed 
 clock.set(d0.getTime());
 const answered = new Set();
 const arrivedSeries = [];
-watchEntry((via, where, cards) => { if (where === 'inbox') for (const c of cards) if (c?.cardId === 'riv_series' && !arrivedSeries.some(x => x.instanceId === c.instanceId)) arrivedSeries.push({ ...c }); });
+// (r403 each reminder judged by the history as it stood when it arrived: a moment recorded later, dated before it, can
+// change what the history says about that day after the fact)
+watchEntry((via, where, cards) => { if (where === 'inbox') for (const c of cards) if (c?.cardId === 'riv_series' && !arrivedSeries.some(x => x.instanceId === c.instanceId)) {
+  const t = S().leagueTeams.find(t => c.body?.includes(t.name));
+  arrivedSeries.push({ ...c, _levelThen: t ? R.levelWith(S(), t.id, c.arrivedAtMs ?? clock.get()) : null });
+} });
 const gm = () => { for (const c of CE.getInbox()) { if (answered.has(c.instanceId)) continue; answered.add(c.instanceId); try { CE.resolve(c.instanceId, 'yes', c.choices?.length ? { pick: c.choices[0].key } : {}); } catch { /* */ } } };
 const reg = S().schedule.filter(g => !g.isSpring && !g.isPlayoff);
 await liveUntil(reg[50].gameTime + 6 * HOUR, { onStep: gm });
 // (r328 as they arrived: with a report a day, the older answered messages are kept as notes sooner)
 const series = arrivedSeries;
-check(`played: the series reminder before a series with a club with history (${series.length}), facts filled`, series.length >= 1 && series.every(c => !/\{[a-z_]+\}/.test(`${c.subject} ${c.body}`) && S().leagueTeams.some(t => c.body.includes(t.name) && R.levelWith(S(), t.id, c.arrivedAtMs) !== 'neutral')), series.map(c => c.body.slice(0, 140)).join(' || '));
+check(`played: the series reminder before a series with a club with history (${series.length}), facts filled`, series.length >= 1 && series.every(c => !/\{[a-z_]+\}/.test(`${c.subject} ${c.body}`) && c._levelThen && c._levelThen !== 'neutral'), series.map(c => `${c._levelThen}: ${c.body.slice(0, 120)}`).join(' || '));
 
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

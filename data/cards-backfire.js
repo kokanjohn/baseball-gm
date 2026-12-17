@@ -172,15 +172,15 @@ export const BACKFIRE_FOLLOWUPS = [
 
   notice('fr3', 'fr3_bad', 'Booster Club', 'REVENUE', '💵', 'fans', { atmo: -2 }, {
     from: 'party:boosters',
-    open: ['A camper was hurt at the youth camp. It\'s minor: a sprained wrist.', 'There was an injury at the youth camp, nothing serious.', 'One of the kids at camp went home with a sprained ankle.'],
+    open: ['A camper was hurt at the youth camp. It\'s minor: a sprained wrist.', 'There was an injury at the youth camp, nothing serious.', 'One of the kids at the youth camp went home with a sprained ankle.'],
     more: ['The parents went to the local paper about the supervision, and the story ran with our name on it.', 'A parent complained publicly about how many coaches were on the field, and it got picked up.', 'The family is fine, but their complaint about the staffing made the news.'],
     subject: ['An injury at the youth camp', 'A complaint from the youth camp'],
     preview: ['A camper was hurt at the youth camp…', 'There was an injury at the camp…'],
   }, { p: 0.2 }),
   notice('fr3', 'fr3_good', 'Booster Club', 'REVENUE', '💵', 'fans', { atmo: 2 }, {
     from: 'party:boosters',
-    open: ['A parent\'s post about the youth camp has gone around town.', 'The youth camp is the talk of the youth leagues.', 'One family\'s story from camp is everywhere this week.'],
-    more: ['Their kid met a player who stayed late to help with a swing, and half the city has seen the photo.', 'The camp is already full for next year, and the families are bringing it up at the ballpark.', 'The goodwill is real, and people are mentioning it at the gate.'],
+    open: ['A parent\'s post about the youth camp has gone around town.', 'The youth camp is the talk of the youth leagues.', 'One family\'s story from the youth camp is everywhere this week.'],
+    more: ['Their kid met a player who stayed late to help with a swing, and half the city has seen the photo.', 'The youth camp is already full for next year, and the families are bringing it up at the ballpark.', 'The goodwill is real, and people are mentioning it at the gate.'],
     subject: ['The youth camp got noticed', 'A great week at the youth camp'],
     preview: ['A parent\'s post about the camp has gone around…', 'The youth camp is the talk of the leagues…'],
   }, { p: 0.15, good: true }),
@@ -426,4 +426,140 @@ export const BACKFIRE_FOLLOWUPS = [
     subject: ['A typo on the alternate jerseys', 'The rushed jerseys had a mistake'],
     preview: ['The rushed jerseys came with a misspelled name…', 'A typo on the back…'],
   }, { p: 0.2 }),
+  // ── r403 §122.301 the clubhouse: luck both ways, about people only (never a game, an injury or a player's development) ──
+
+  notice('x1', 'x1_bad', 'Player Rep.', 'CULTURE', '🤝', 'roster', { morale: -1 }, {
+    from: 'dept:player_rep',
+    open: ['The team outing got more competitive than anyone planned.', 'The outing ended with two players not speaking.', 'Things got heated at the team outing.'],
+    more: ['A friendly bet turned into an argument, and it followed them back into the clubhouse.', 'It started as trash talk and ended with a cold shoulder that\'s still going.', 'The rest of the room had a good time. Those two didn\'t, and everyone can tell.'],
+    subject: ['The outing, and a falling-out', 'A heated team outing'],
+    preview: ['The team outing got more competitive than planned…', 'Two players aren\'t speaking after the outing…'],
+  }, { p: 0.2 }),
+  notice('x1', 'x1_good', 'Player Rep.', 'CULTURE', '🤝', 'roster', { morale: 2 }, {
+    from: 'dept:player_rep',
+    open: ['The team outing was exactly what the room needed.', 'The players came back from the outing closer than they\'ve been all year.', 'The outing worked.'],
+    more: ['The inside jokes from it are all over the clubhouse now.', 'Players who barely talked before are sitting together on the bus.', 'It\'s the loosest the room has been in months.'],
+    subject: ['The outing brought them together', 'A good team outing'],
+    preview: ['The team outing was what the room needed…', 'The players came back closer…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ag_comeback', 'ag_comeback_bad', '{manager_name} (Manager)', 'CULTURE', '📋', 'press', { atmo: -1 }, {
+    from: 'staff:manager',
+    open: ['A photo from the comeback dinner is going around.', 'Somebody posted a picture from the team dinner.', 'The dinner after the comeback made the rounds online.'],
+    more: ['It was late, it looked rowdier than it was, and the timing made it look worse. A few fans weren\'t happy.', 'Out of context it looks like a party at two in the morning. The talk shows had fun with it.', 'Nothing happened, but the picture tells a different story.'],
+    subject: ['A photo from the team dinner', 'The comeback dinner, online'],
+    preview: ['A photo from the dinner is going around…', 'Somebody posted a picture from the dinner…'],
+  }, { p: 0.2 }),
+  notice('ag_comeback', 'ag_comeback_good', '{manager_name} (Manager)', 'CULTURE', '📋', 'roster', { morale: 1 }, {
+    from: 'staff:manager',
+    open: ['The dinner after the comeback was the best night we\'ve had.', 'That team dinner is still all they talk about.', 'The coaches came to the dinner, and it turned into something.'],
+    more: ['The staff and the players stayed late telling stories. That room believes in itself right now.', 'It turned a good win into a real moment for the club.', 'Everyone came out of it a little more together.'],
+    subject: ['A great team dinner', 'The comeback dinner'],
+    preview: ['The dinner was the best night we\'ve had…', 'That team dinner is still all they talk about…'],
+  }, { p: 0.15, good: true }),
+
+  notice('wt_mentor', 'wt_mentor_bad', '{manager_name} (Manager)', 'CULTURE', '📋', 'roster', { morale: -1 }, {
+    from: 'staff:manager',
+    open: ['The winter workouts hit a snag.', 'There\'s been friction at the winter workouts.', 'The veteran\'s workouts didn\'t go smoothly for everyone.'],
+    more: ['One of the young players clashed with the routine and went home early. They\'ll be fine, but it\'s awkward.', 'One of the kids pushed back on the routine, and it got personal. I\'ll smooth it over before camp.', 'It worked for most of them. One left early, and the two of them aren\'t on great terms.'],
+    subject: ['A snag at the winter workouts', 'Friction at the workouts'],
+    preview: ['The winter workouts hit a snag…', 'There\'s been friction at the workouts…'],
+  }, { p: 0.2 }),
+  notice('wt_mentor', 'wt_mentor_good', '{manager_name} (Manager)', 'CULTURE', '📋', 'roster', { morale: 2 }, {
+    from: 'staff:manager',
+    open: ['The winter workouts went better than I hoped.', 'The young players came back from the workouts different.', 'The month with the veteran did a lot for the kids.'],
+    more: ['They picked up the habits, and they\'ll walk into camp sharp and sure of themselves.', 'You can hear it in how they talk now: they want to be here early.', 'They\'re acting like big leaguers already.'],
+    subject: ['The winter workouts paid off', 'The young players grew up this winter'],
+    preview: ['The winter workouts went better than hoped…', 'The young players came back different…'],
+  }, { p: 0.15, good: true }),
+
+  notice('wt_minicamp', 'wt_minicamp_bad', 'Player Development', 'TRAINING', '🏋️', 'staff', { morale: -1 }, {
+    from: 'dept:player_dev',
+    open: ['The January minicamp didn\'t land with everyone.', 'Some of the young players pushed back at the minicamp.', 'The minicamp was a mixed week.'],
+    more: ['The new staff\'s approach rubbed a few of them the wrong way, and we\'ll have work to do in the spring.', 'A few players found the new way of doing things too much, too soon.', 'Not everyone bought in. It\'s early, but we noticed.'],
+    subject: ['A mixed minicamp', 'The minicamp, and some pushback'],
+    preview: ['The minicamp didn\'t land with everyone…', 'Some young players pushed back…'],
+  }, { p: 0.2 }),
+  notice('wt_minicamp', 'wt_minicamp_good', 'Player Development', 'TRAINING', '🏋️', 'staff', { morale: 1 }, {
+    from: 'dept:player_dev',
+    open: ['The January minicamp was a good week.', 'The young players took to the minicamp.', 'The minicamp worked.'],
+    more: ['They know what the staff expects now, and they\'ll show up to spring ahead.', 'The new staff and the young players hit it off.', 'They left asking when the next one is.'],
+    subject: ['A good minicamp', 'The minicamp paid off'],
+    preview: ['The January minicamp was a good week…', 'The young players took to the minicamp…'],
+  }, { p: 0.15, good: true }),
+
+  notice('o3', 'o3_bad', '{owner_name}', 'OWNERSHIP', '💼', 'press', { atmo: -2 }, {
+    from: 'owner',
+    open: ['Legends Night went off script at the microphone.', 'One of the legends\' speeches went somewhere it shouldn\'t have.', 'The Legends Night speeches got away from us.'],
+    more: ['A shot at the current roster got the headline instead of the night. I\'m not pleased.', 'An old grudge came out on the mic, and that\'s what people are talking about.', 'It was a great night until the speeches. Now it\'s a story for the wrong reason.'],
+    subject: ['Legends Night went off script', 'A speech at Legends Night'],
+    preview: ['Legends Night went off script…', 'One speech went somewhere it shouldn\'t…'],
+  }, { p: 0.2 }),
+  notice('o3', 'o3_good', '{owner_name}', 'OWNERSHIP', '💼', 'fans', { atmo: 2, funds: 20 }, {
+    from: 'owner',
+    open: ['Legends Night was everything I wanted.', 'What a Legends Night.', 'The Legends Night packed the house.'],
+    more: ['Sold out, and people will talk about it all summer. The merchandise table nearly emptied.', 'The old players had the crowd on its feet, and the sales came with it.', 'A full house and a full register. That\'s the kind of night this club should have.'],
+    subject: ['Legends Night was a hit', 'A packed Legends Night'],
+    preview: ['Legends Night was everything I wanted…', 'What a Legends Night…'],
+  }, { p: 0.15, good: true }),
+
+  notice('c2', 'c2_bad', 'Analytics', 'COACHING', '📋', 'staff', { morale: -2 }, {
+    from: 'dept:analytics',
+    open: ['The consultant and the coaches aren\'t getting along.', 'There\'s friction between the consultant and the staff.', 'The coaches have pushed back on the consultant.'],
+    more: ['A few of the recommendations came across as second-guessing, and the staff took it personally.', 'The coaches feel lectured, and the players can feel the tension.', 'It\'s turned into a standoff over who decides what.'],
+    subject: ['Friction with the consultant', 'The consultant and the coaches'],
+    preview: ['The consultant and the coaches aren\'t getting along…', 'There\'s friction with the staff…'],
+  }, { p: 0.2 }),
+  notice('c2', 'c2_good', 'Analytics', 'COACHING', '📋', 'staff', { morale: 1 }, {
+    from: 'dept:analytics',
+    open: ['One of the consultant\'s ideas has caught on with the staff.', 'The coaches have adopted something from the consultant.', 'The consultant made a real difference.'],
+    more: ['The coaches use the new prep sheets every series, and the players like them.', 'It\'s become part of the routine, and nobody wants to go back.', 'The staff asked us to keep the consultant\'s reports coming.'],
+    subject: ['The consultant\'s idea caught on', 'A win from the consultant'],
+    preview: ['One of the consultant\'s ideas caught on…', 'The coaches adopted something…'],
+  }, { p: 0.15, good: true }),
+
+  notice('c4', 'c4_bad', '{manager_name} (Manager)', 'COACHING', '📋', 'staff', { morale: -1 }, {
+    from: 'staff:manager',
+    open: ['The new bullpen catcher isn\'t clicking with the relievers.', 'The bullpen hasn\'t warmed to the new catcher.', 'It\'s not working with the new bullpen catcher yet.'],
+    more: ['A couple of the arms say the setup is off, and the warmups are taking longer.', 'The relievers miss the old routine, and they\'re letting me know.', 'It may take time. Right now the bullpen is grumbling.'],
+    subject: ['The new bullpen catcher', 'Growing pains in the bullpen'],
+    preview: ['The new bullpen catcher isn\'t clicking…', 'The bullpen hasn\'t warmed to the new catcher…'],
+  }, { p: 0.2 }),
+  notice('c4', 'c4_good', '{manager_name} (Manager)', 'COACHING', '📋', 'staff', { morale: 1 }, {
+    from: 'staff:manager',
+    open: ['The relievers love the new bullpen catcher.', 'The new bullpen catcher was the right call.', 'The bullpen has taken to the new catcher.'],
+    more: ['The communication problems are gone, and the warmups are crisp.', 'The arms say they\'ve never felt more ready coming in.', 'It\'s a small hire that changed the mood out there.'],
+    subject: ['The bullpen catcher fits', 'A good hire for the bullpen'],
+    preview: ['The relievers love the new bullpen catcher…', 'The new catcher was the right call…'],
+  }, { p: 0.15, good: true }),
+
+  notice('pg_locker_room', 'pg_locker_room_bad', '{manager_name} (Manager)', 'CULTURE', '📋', 'roster', { morale: -1 }, {
+    from: 'staff:manager',
+    open: ['Your talk in the clubhouse didn\'t land the way you meant it.', 'The room didn\'t quite know what to do with what you said.', 'Honestly, the visit to the clubhouse fell a little flat.'],
+    more: ['It broke the mood they had going. They\'ll get it back, but I\'d let them be next time.', 'Whatever was building in there went quiet after. No harm meant, but they noticed.', 'They were in their own rhythm, and it interrupted it.'],
+    subject: ['About your visit to the clubhouse', 'The clubhouse talk'],
+    preview: ['Your talk didn\'t land the way you meant…', 'The room didn\'t know what to do with it…'],
+  }, { p: 0.2 }),
+  notice('pg_locker_room', 'pg_locker_room_good', '{manager_name} (Manager)', 'CULTURE', '📋', 'roster', { morale: 2 }, {
+    from: 'staff:manager',
+    open: ['What you said in the clubhouse stuck.', 'The players are still repeating what you told them.', 'Your visit to the clubhouse was the right call.'],
+    more: ['They took it and ran with it. You could feel it in the dugout.', 'A couple of the veterans have made it their line now.', 'It gave them something to rally around.'],
+    subject: ['Your clubhouse talk stuck', 'The room heard you'],
+    preview: ['What you said in the clubhouse stuck…', 'The players are still repeating it…'],
+  }, { p: 0.15, good: true }),
+
+  notice('wtn_checkin', 'wtn_checkin_bad', '{manager_name} (Manager)', 'CULTURE', '📋', 'press', { morale: -1 }, {
+    from: 'staff:manager',
+    open: ['One of your winter calls went badly.', 'A player you called vented to a reporter afterward.', 'Not every call this winter went well.'],
+    more: ['They took the call as pressure and said so in an interview. I\'ll talk to them.', 'Something about the call rubbed them wrong, and it ended up in a column.', 'The quote is out there now. It\'ll blow over, but the room read it.'],
+    subject: ['A winter call that went badly', 'About one of the calls'],
+    preview: ['One of your winter calls went badly…', 'A player vented to a reporter…'],
+  }, { p: 0.2 }),
+  notice('wtn_checkin', 'wtn_checkin_good', '{manager_name} (Manager)', 'CULTURE', '📋', 'roster', { morale: 1 }, {
+    from: 'staff:manager',
+    open: ['One of the players you called said so in public.', 'Your winter calls got noticed.', 'A player brought up your call in an interview.'],
+    more: ['They said it meant a lot to hear from the front office in January. The others read it too.', 'It\'s a small thing that the whole room heard about.', 'They talked about feeling wanted here. That travels.'],
+    subject: ['Your winter call got noticed', 'A thank-you, in public'],
+    preview: ['One of the players you called said so in public…', 'Your winter calls got noticed…'],
+  }, { p: 0.15, good: true }),
 ];

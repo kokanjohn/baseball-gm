@@ -246,27 +246,29 @@ export const WINTER_POOL = [
   {id:'wt_mentor',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["{leader_player_name} offered to have our young players work out with them this winter — a month together, their place, their routine.", "{leader_player_name} wants our young players to train with them this winter: a month, their place, their routine.", "An offer from {leader_player_name}: a month of winter workouts with the young players, at their place."], "ask": ["It's the kind of thing that builds a clubhouse. The club would cover the travel and the housing, {misc_cost_xs}.", "That builds a clubhouse. We'd cover travel and housing, {misc_cost_xs}.", "It's how clubhouses get built; the travel and housing would be {misc_cost_xs} on us."], "stakes": ["Or everyone trains at home.", "Or they all train at home.", "Otherwise everyone works out at home."], "close": ["Your call.", {"text": "I love the idea.", "when": {"tone": "warm"}}, {"text": "I think it's a good one.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " Last winter's workouts had some friction.", when: { againWent: 'bad' } }, { text: " Last winter's workouts did a lot for the kids.", when: { againWent: 'good' } }], "open": ["{leader_player_name} offered to have our young players work out with them this winter — a month together, their place, their routine.", "{leader_player_name} wants our young players to train with them this winter: a month, their place, their routine.", "An offer from {leader_player_name}: a month of winter workouts with the young players, at their place."], "ask": ["It's the kind of thing that builds a clubhouse. The club would cover the travel and the housing, {misc_cost_xs}.", "That builds a clubhouse. We'd cover travel and housing, {misc_cost_xs}.", "It's how clubhouses get built; the travel and housing would be {misc_cost_xs} on us."], "stakes": ["Or everyone trains at home.", "Or they all train at home.", "Otherwise everyone works out at home."], "close": ["Your call.", {"text": "I love the idea.", "when": {"tone": "warm"}}, {"text": "I think it's a good one.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["{leader_player_name}'s winter workouts", "Winter workouts with {leader_player_name}", "A month with {leader_player_name}"],
    preview:["{leader_player_name} offered to have the young players work out with them…", "Winter workouts with {leader_player_name}…"],
    yesMsg:["Covered. The young ones are excited.", "Covered; the young players are excited."],
    noMsg:["At home this winter. I'll let them know.", "Home workouts this winter; I'll tell them."],_winter:'any',autoResolve:'no',type:'good',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',
    yesLabel:'Cover the Travel',noLabel:'Train at Home',
-   yesEffect:{morale:2},noEffect:{},
+   _followup: { on: 'yes', delayMin: 20, delayMax: 35 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:2},noEffect:{},
    _relYes:{ldr_nm:2},_relNo:{ldr_nm:-1},_budgetCost:'misc_cost_xs'},
 
   {id:'wt_minicamp',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:player_dev",
-   parts:{"open": ["We'd like to bring the young players in for a week in January — conditioning, fundamentals, a first look at the new staff's way of doing things.", "We want the young players in for a January week: conditioning, fundamentals, and the staff's way of doing things.", "A January minicamp for the young players, a week of conditioning and fundamentals, is our idea."], "ask": ["It's {misc_cost_xs}, and they come to camp a step ahead.", "It costs {misc_cost_xs}, and they arrive at camp a step ahead.", "{misc_cost_xs}, and they're ahead when camp opens."], "stakes": ["The veterans won't be invited, and a few will notice.", "The veterans aren't invited, and some will notice.", "A few veterans will notice they weren't asked."], "close": ["Do we hold it?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " Last year's minicamp didn't land with everyone, so we'd ease into it this time.", when: { againWent: 'bad' } }, { text: " Last year's minicamp worked.", when: { againWent: 'good' } }], "open": ["We'd like to bring the young players in for a week in January — conditioning, fundamentals, a first look at the new staff's way of doing things.", "We want the young players in for a January week: conditioning, fundamentals, and the staff's way of doing things.", "A January minicamp for the young players, a week of conditioning and fundamentals, is our idea."], "ask": ["It's {misc_cost_xs}, and they come to camp a step ahead.", "It costs {misc_cost_xs}, and they arrive at camp a step ahead.", "{misc_cost_xs}, and they're ahead when camp opens."], "stakes": ["The veterans won't be invited, and a few will notice.", "The veterans aren't invited, and some will notice.", "A few veterans will notice they weren't asked."], "close": ["Do we hold it?", "Your call.", "Shall we?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["A January minicamp", "A minicamp for the young players?", "January, with the young players"],
    preview:["We'd like to bring the young players in for a week in January…", "A January minicamp…"],
    yesMsg:["Minicamp is set for the second week of January.", "Set for the second week of January."],
    noMsg:["We'll wait for camp.", "Camp, then."],_winter:'winter',autoResolve:'no',type:'normal',tag:'TRAINING',sender:'Player Development',avatar:'🏋️',
    yesLabel:'Hold the Minicamp',noLabel:'Wait for Camp',
-   yesEffect:{morale:1},noEffect:{},
+   _followup: { on: 'yes', delayMin: 7, delayMax: 14, learn: 0.5 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:1},noEffect:{},
    _budgetCost:'misc_cost_xs'},
 
   // ── the winter's news ──
@@ -328,12 +330,13 @@ export const WINTER_POOL = [
   {id:'wtn_checkin',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["I've been calling around to the players.", "I've been checking in with the players by phone.", "I've made the rounds with the players this week."], "more": ["{leader_player_name} is already throwing and hitting again, and most of the others are resting the way they should. Nobody is hurt.", "{leader_player_name} is back to throwing and hitting already; the rest are mostly resting, as they should. No one's hurt.", "{leader_player_name} has started throwing and hitting again. Most of the others are resting properly, and nobody is hurt."]},
-   body:"{@open} {@more}",
+   parts:{ last: [{ text: " One of last winter's calls ended up in a column.", when: { againWent: 'bad' } }, { text: " Last winter's calls got noticed.", when: { againWent: 'good' } }], "open": ["I've been calling around to the players.", "I've been checking in with the players by phone.", "I've made the rounds with the players this week."], "more": ["{leader_player_name} is already throwing and hitting again, and most of the others are resting the way they should. Nobody is hurt.", "{leader_player_name} is back to throwing and hitting already; the rest are mostly resting, as they should. No one's hurt.", "{leader_player_name} has started throwing and hitting again. Most of the others are resting properly, and nobody is hurt."]},
+   body:"{@open}{@last} {@more}",
    subject:["Checking in on the players", "The players this winter", "A winter check-in"],
    preview:["I've been calling around to the players…", "Checking in with the players…"],_winter:'any',_winterMax:2,autoResolve:'skip',type:'normal',tag:'CULTURE',sender:'{manager_name} (Manager)',avatar:'📋',
    _result:true,_gmReason:'relations',_noRec:true,   // r331 §122.232 a call from the GM to the players too, or Thank You (the manager)
    yesLabel:['I\'ll Call a Few of Them Myself', 'A Call From Me to the Players', 'Let Me Call Them Too'],noLabel:'Thank You',onYes:null,onNo:'report_thanks',_thanks:{staff:'manager'},
    yesMsg:['The players were surprised to hear from you, in a good way.', 'A few calls, and they appreciated every one.'],noMsg:['Glad to help.', 'Anytime.'],
-   yesEffect:{morale:1},noEffect:{}},
+   _followup: { on: 'yes', delayMin: 5, delayMax: 15 },   /* r403 §122.301 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:1},noEffect:{}},
 ];

@@ -60,9 +60,19 @@ export function dayTarget(state, kind, key) {
  */
 export function onDay(state, key) {
   let n = 0;
-  for (const c of state?.inbox || []) if (Number.isFinite(c?.arrivedAtMs) && dayKey(c.arrivedAtMs) === key) n++;
-  for (const c of state?.scheduledCards || []) if (Number.isFinite(c?.deliverAtMs) && dayKey(c.deliverAtMs) === key) n++;
+  for (const c of state?.inbox || []) if (Number.isFinite(c?.arrivedAtMs) && dayKey(c.arrivedAtMs) === key && !isOutcomeWord(c)) n++;
+  for (const c of state?.scheduledCards || []) if (Number.isFinite(c?.deliverAtMs) && dayKey(c.deliverAtMs) === key && !isOutcomeWord(c)) n++;
   return n;
+}
+
+/**
+ * r403 §122.301 the word of how something turned out (a backfire, a good surprise, an outcome promise): not counted
+ * toward the day (the user's choice, Dec 17: it adds to the day rather than taking a set's place; more messages are
+ * welcome). A new decision still counts.
+ */
+export function isOutcomeWord(c) {
+  return !!(c?._backfire || c?._goodLuck || c?._raw?._backfire || c?._raw?._goodLuck
+    || c?._promiseKind === 'outcome' || c?._promiseRec?.kind === 'outcome');
 }
 
 /**
