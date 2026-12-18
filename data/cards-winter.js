@@ -220,14 +220,15 @@ export const WINTER_POOL = [
   {id:'wt_uniform',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:partnerships",
-   parts:{"open": ["Our apparel partner has designs for an alternate uniform — the city's colors, worn on Friday nights.", "The apparel partner has designed an alternate uniform: the city's colors, for Friday nights.", "There are designs from our apparel partner for an alternate uniform in the city's colors, for Fridays."], "ask": ["It's {misc_cost_sm} to produce, and the merchandise usually pays it back over a season or two.", "Production is {misc_cost_sm}, usually paid back by merchandise in a season or two.", "It costs {misc_cost_sm}, which merchandise tends to repay over a season or two."], "stakes": ["The traditionalists will grumble.", "Traditionalists won't love it.", "Some purists will grumble."], "close": ["Do we approve it?", "Your call.", "Shall we?"]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " After last year's reaction, we'd show the design to the season-ticket holders first.", when: { againWent: 'bad' } }, { text: " The last alternate uniform caught on.", when: { againWent: 'good' } }], "open": ["Our apparel partner has designs for an alternate uniform — the city's colors, worn on Friday nights.", "The apparel partner has designed an alternate uniform: the city's colors, for Friday nights.", "There are designs from our apparel partner for an alternate uniform in the city's colors, for Fridays."], "ask": ["It's {misc_cost_sm} to produce, and the merchandise usually pays it back over a season or two.", "Production is {misc_cost_sm}, usually paid back by merchandise in a season or two.", "It costs {misc_cost_sm}, which merchandise tends to repay over a season or two."], "stakes": ["The traditionalists will grumble.", "Traditionalists won't love it.", "Some purists will grumble."], "close": ["Do we approve it?", "Your call.", "Shall we?"]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["An alternate uniform", "Friday-night uniforms?", "The city's colors"],
    preview:["An apparel partner has designs for an alternate uniform…", "An alternate uniform…"],
    yesMsg:["Approved. The unveiling will be at the fan fest.", "Approved; unveiled at the fan fest."],
    noMsg:["Keeping what we have.", "We'll keep what we have."],_winter:'winter',autoResolve:'no',type:'good',tag:'MARKETING',sender:'Partnerships',avatar:'👕',
    yesLabel:'Approve the Uniform',noLabel:'Keep What We Have',
-   yesEffect:{atmo:3},noEffect:{},
+   _followup: { on: 'yes', delayMin: 15, delayMax: 30, learn: 0.5 },   /* r407 §122.305 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:3},noEffect:{},
    _budgetCost:'misc_cost_sm'},
 
   {id:'wt_analyst',

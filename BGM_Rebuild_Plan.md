@@ -20441,3 +20441,42 @@ Records updated.
 4. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r406`.
+
+## §122.305 r407 — the outside partners: luck both ways, as decisions
+
+The last group of §122.299's luck review, built as decisions from the start (§122.302). Eight messages with an outside partner now have a later turn, good or bad, and each turn asks what to do about it.
+
+**The eight, with their delay and memory:**
+- the jersey run (ms_1, 10–20 days, learns);
+- the helmet logo (ad4, 10–25 days);
+- the kids' field day (fn4, 5–12 days, learns);
+- the promotion night (ag_promo_night, 21–24 days, since the night is booked 10–20 days ahead; learns);
+- the big-night shirts (ag_big_night, 5–12 days, learns);
+- the alternate uniform (wt_uniform, 15–30 days, learns);
+- the charity golf day (od_charity_golf, 1–5 days);
+- the open house (od_open_house, 2–8 days).
+
+Each has a "last time" line (§122.299) when the same thing went well or badly before.
+
+**Some of the answers:**
+- The jerseys didn't sell: give the extra stock to the youth leagues, or keep it in storage.
+- The logo drew complaints: pull it early (part of the fee back), or let the deal run.
+- The field day was a hit: tickets for every kid who came, or Thank You (the CFO).
+- The giveaways ran out: mail one to everyone who missed out, or apologize.
+- The shirts were misprinted: reprint them now, or sell them as they are.
+- The uniform reveal drew pre-orders: a matching cap in the store, or Thank You.
+- The golf sponsor was unhappy: an apology and a signed ball, or leave it.
+- The open house sold renewals: a gift for early renewers, or Thank You.
+
+The partner money in these turns is a fixed amount, not a share of the deal.
+
+**Fixed on the way:** the code-written rest request (`rest_ask`, engine/cards/LineupAdvice.js) can mention bullpen sessions in a coach's words, which check-gm-line reads as practice talk. A rest day is who plays, so both builds now name `_gmReason: 'roster'`.
+
+**Checks:** check-backfire (34), check-outcomes (41), check-gm-line (21), check-card-pools, check-ask-advice, check-message-timing, check-duplicates, check-situation-words, check-offday-sets, check-message-parts. Records updated.
+
+**The queue:**
+1. The recurring-situations audit for "last time" lines (weather calls, prices, promotion nights, rest, field calls). Weather lines read the outcome log and never invent the sky. Present a short list first.
+2. check-player-work at a fixed start.
+3. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r407`.

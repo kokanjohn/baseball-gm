@@ -139,15 +139,16 @@ export const OFFDAY_POOL = [
 
   {id:'od_open_house',
    from:"dept:ticket_office", _gmReason:'fans',
-   parts:{"open": ["Renewal season isn't far off, and the park is empty today.", "With the park closed today, we have an idea for the season-ticket holders.", "An empty park and season-ticket renewals coming: a good combination."], "ask": ["We'd open it to the season-ticket holders this afternoon: the clubhouse, the dugouts, the field, the press box.", "We'd like to give the season-ticket holders tours this afternoon: the clubhouse, the dugouts, a walk on the field.", "Our idea: an open house for the season-ticket holders, with tours of the clubhouse and the field."], "stakes": ["Guides, security and the clubhouse staff are {misc_cost_xs}, and the people who pay for the full season would see the places they never get to.", "It's {misc_cost_xs} for the staff. Holders who feel like insiders renew.", "The staff runs {misc_cost_xs}; it's the kind of thing holders talk about at renewal time."], "close": ["Or we save it for another day.", "Or the park stays closed.", "Let us know."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   parts:{ last: [{ text: " Last time one holder took the open house to the press.", when: { againWent: 'bad' } }, { text: " Last time, renewals jumped after it.", when: { againWent: 'good' } }], "open": ["Renewal season isn't far off, and the park is empty today.", "With the park closed today, we have an idea for the season-ticket holders.", "An empty park and season-ticket renewals coming: a good combination."], "ask": ["We'd open it to the season-ticket holders this afternoon: the clubhouse, the dugouts, the field, the press box.", "We'd like to give the season-ticket holders tours this afternoon: the clubhouse, the dugouts, a walk on the field.", "Our idea: an open house for the season-ticket holders, with tours of the clubhouse and the field."], "stakes": ["Guides, security and the clubhouse staff are {misc_cost_xs}, and the people who pay for the full season would see the places they never get to.", "It's {misc_cost_xs} for the staff. Holders who feel like insiders renew.", "The staff runs {misc_cost_xs}; it's the kind of thing holders talk about at renewal time."], "close": ["Or we save it for another day.", "Or the park stays closed.", "Let us know."]},
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["An open house for the season-ticket holders?", "Tours for the season-ticket holders", "The park, open to the holders"],
    preview:["The park is empty today, and renewals are coming…", "An open house for the season-ticket holders…"],
    yesMsg:["The tours start at two. We've emailed every holder.", "Open house this afternoon; every holder is invited."],
    noMsg:["Another day, then.", "The park stays closed today."],autoResolve:'no',_weight:0.8,type:'good',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
    _minGames:25,_repeat:{gapDays:40,max:1},_offDayBy:11,   // (r320 §122.219 any off day: the tours don't need the team)
    yesLabel:'Open the Park to Them',noLabel:'Not Today',
-   yesEffect:{atmo:3},noEffect:{},_budgetCost:'misc_cost_xs'},
+   _followup: { on: 'yes', delayMin: 2, delayMax: 8 },   /* r407 §122.305 luck both ways (cards-backfire.js) */
+    yesEffect:{atmo:3},noEffect:{},_budgetCost:'misc_cost_xs'},
 
   // ── r320 §122.219 the off day before a homestand: the park gets ready while the team is on its way home ──
   {id:'od_hs_staffing',
@@ -261,12 +262,12 @@ export const OFFDAY_POOL = [
   // A sponsor's charity golf day: the GM and two players (the sponsor warmer; the players' day off spent), or a signed item.
   {id:'od_charity_golf', from:"dept:partnerships", _gmReason:'relations', party:'bank', partyAsk:'request', partyMoment:{ yes:'the charity golf day' },
    partyW:{ yes:1.5, no:0.5, ignored:-0.5 },
-   parts:{
+   parts:{ last: [{ text: " Last year a comment on the course ended up in their newsletter.", when: { againWent: 'bad' } }, { text: " Last year they renewed early, and bigger.", when: { againWent: 'good' } }], 
      open:["{golf_sponsor} is holding its charity golf day this afternoon, and they called.", "{golf_sponsor}'s charity outing is today, and we have an invitation.", "Today is {golf_sponsor}'s charity golf tournament, for the children's hospital."],
      ask:["They'd like you in a foursome, and two of our players to hit with donors on the first tee.", "The ask: you, plus two players for an hour at the first tee with the donors.", "They want you to play, and a couple of our players to sign and hit a few with the donors."],
      stakes:["The sponsor will remember it, and the two players give up part of their day off.", "It's goodwill with a sponsor we'd like to keep, at the cost of two players' afternoon.", "Sponsors notice who shows up. The players would rather rest."],
      close:["Or we send a signed bat for the auction.", "Otherwise, a signed jersey for their auction.", "If not, a signed item for the raffle."]},
-   body:"{@open} {@ask} {@stakes} {@close}",
+   body:"{@open}{@last} {@ask} {@stakes} {@close}",
    subject:["{golf_sponsor}'s charity golf day", "A golf invitation from {golf_sponsor}", "Charity golf this afternoon"],
    preview:["{golf_sponsor} is holding its charity golf day…", "An invitation to the charity outing…"],
    yesLabel:["We'll Be There", "Tee It Up", "Send Two Players and Me"],
@@ -275,7 +276,8 @@ export const OFFDAY_POOL = [
    noMsg:["The bat is signed and on its way.", "A signed jersey went over this morning."],
    autoResolve:'no',_weight:0.8,type:'normal',tag:'MARKETING',sender:'Partnerships',avatar:'⛳',
    _offDayAtHome:true,_minGames:15,_repeat:{gapDays:45,max:1},_offDayBy:12,
-   yesEffect:{morale:-1,atmo:1},noEffect:{}},
+   _followup: { on: 'yes', delayMin: 1, delayMax: 5 },   /* r407 §122.305 luck both ways (cards-backfire.js) */
+    yesEffect:{morale:-1,atmo:1},noEffect:{}},
 ];
 
 export const ROAD_POOL = [

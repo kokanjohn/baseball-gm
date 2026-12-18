@@ -570,7 +570,7 @@ function _restCard(st, cand, game, at) {
   }
   const { subject, preview, body } = words || { subject: `A day for ${X}`, preview: `${n} straight starts.`, body: `I'd give ${X} a day off ${when}. ${cover}${mgrSits}` };
   return _rosterCard(st, {
-    cardId: 'rest_ask', tag: 'LINEUP', sender, avatar, type: 'normal',
+    cardId: 'rest_ask', tag: 'LINEUP', sender, avatar, type: 'normal', _gmReason: 'roster',   // (r407 a rest day is who plays: the GM's, named, since the words can talk practice)
     _rosterKey: `rest:${p.id}:${game.index}:${game.gameTime}`, _targetPlayerId: p.id, _playerIds: [sub.id], _restWorn: !!w.worn,
     _restGame: { index: game.index, gameTime: game.gameTime },   // (our games have no id: the index, and the time — a game moved by weather is a new question)
     subject, preview, body, ...(words ? { _parts: words._parts, _partsId: words._partsId, _from: words._from, ...(words._partsRound ? { _partsRound: words._partsRound } : {}) } : {}),
@@ -654,7 +654,7 @@ function _armRestCard(st, { p, w, arm, sub }, game, at) {
   }
   const { subject, preview, body } = words || { subject: `${X}'s arm`, preview: 'A heavy load lately.', body: `I'd ${what}. ${cover}${mgrSits}` };
   return _rosterCard(st, {
-    cardId: 'rest_ask', tag: 'LINEUP', sender, avatar, type: 'normal',
+    cardId: 'rest_ask', tag: 'LINEUP', sender, avatar, type: 'normal', _gmReason: 'roster',   // (r407 a rest day is who plays: the GM's, named, since the words can talk practice)
     _rosterKey: `rest:${p.id}:${game.index}:${game.gameTime}`, _targetPlayerId: p.id, _playerIds: sub ? [sub.id] : [], _restWorn: !!w.worn,
     _restArm: arm, _restGame: { index: game.index, gameTime: game.gameTime },
     subject, preview, body, ...(words ? { _parts: words._parts, _partsId: words._partsId, _from: words._from, ...(words._partsRound ? { _partsRound: words._partsRound } : {}) } : {}),

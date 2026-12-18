@@ -28,7 +28,7 @@
 export const AFTER_POOL = [
 
   { id: 'ag_big_night', _around: 'bigNight', _gmReason: 'money', _tier: 'optional', from: 'dept:marketing', sender: 'Marketing', tag: 'MARKETING', avatar: '👕', type: 'normal',
-    parts: {
+    parts: { last: [{ text: " After the typo last time, we'd proof the shirt before it prints.", when: { againWent: 'bad' } }, { text: " The last one of these was the store's best seller.", when: { againWent: 'good' } }], 
       open: [
         '{night_line_cap} last night, and the team store had people asking for it this morning.',
         'After {night_line} last night, the store has had calls about a shirt.',
@@ -49,11 +49,12 @@ export const AFTER_POOL = [
     },
     subject: ['A shirt for {night_player}\'s night?', '{night_player}\'s night, on a shirt', 'Fans want the shirt'],
     preview: ['After {night_line}…', 'A shirt for the night?…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Print It', 'Run the Shirts', 'Do It'],
     noLabel: ['Not This Time', 'Skip It', 'Let It Pass'],
     yesMsg: ['The shirts sold out in two days.', 'The run is in the store.'],
     noMsg: ['No shirt this time.', 'We let it pass.'],
+    _followup: { on: 'yes', delayMin: 5, delayMax: 12, learn: 0.5 },   /* r407 §122.305 luck both ways (cards-backfire.js) */
     yesEffect: { atmo: 1, budget: 0.02 }, noEffect: {},
     _budgetCost: 'misc_cost_xs',
   },

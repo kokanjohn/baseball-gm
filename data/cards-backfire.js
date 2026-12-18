@@ -125,6 +125,31 @@ const ANSWERS = {
   wtn_checkin_bad: { yes: { label: ['Fly Out to See the Player', 'Make It Right in Person'], cost: XS, fx: { morale: 1 }, msg: ['A visit in person smoothed it over.', 'Visited.'] },
     no: { label: ['Leave It to the Manager', 'The Manager\'s to Handle'], msg: ['The manager has it.', 'Left to the manager.'] } },
   wtn_checkin_good: { yes: { label: ['Send the Player a Signed Note and a Gift', 'A Gift and a Note'], cost: XS, fx: { morale: 1 }, msg: ['A note and a gift went out.', 'Sent.'] }, no: { ...THANKS, thanks: { staff: 'manager' } } },
+  // outside partners (r407 §122.305): decisions from the start
+  ms_1_bad: { yes: { label: ['Donate the Extra Stock to Youth Leagues', 'Give the Leftovers to the Youth Leagues'], cost: XS, fx: { atmo: 1 }, msg: ['The extra jerseys went to the youth leagues.', 'Donated.'] },
+    no: { label: ['Hold It in Storage', 'Store It'], msg: ['It stays in storage.', 'Stored.'] } },
+  ms_1_good: { yes: { label: ['Approve a Second Run', 'Order More'], cost: XS, fx: { funds: 20 }, msg: ['A second run is in the store.', 'Ordered.'] }, no: THANKS },
+  ad4_bad: { yes: { label: ['Pull the Logo Early', 'Take the Logo Off the Helmets'], fx: { atmo: 1, funds: -20 }, msg: ['The logo is off. We gave back part of the fee.', 'Pulled.'] },
+    no: { label: ['Keep the Logo On', 'Honor the Deal'], msg: ['The deal stands.', 'Kept.'] } },
+  ad4_good: { yes: { label: ['Supply Players for the Shoot', 'Send a Few Players to the Shoot'], fx: { funds: 20, morale: -1 }, msg: ['A few players did the shoot. It paid; they gave up an off day.', 'Done.'] }, no: THANKS },
+  fn4_bad: { yes: { label: ['Thank the City in Public for the Grant', 'A Public Thank-You to the City'], cost: XS, fx: { ownerTrust: 1 }, msg: ['A public thank-you went out. The owner liked that we kept face.', 'Thanked.'] },
+    no: { label: ['Move On', 'Leave It'], msg: ['Moving on.', 'Left it.'] } },
+  fn4_good: { yes: { label: ['Send the Kids Tickets to a Game', 'Tickets for Every Kid Who Came'], cost: XS, fx: { atmo: 1 }, msg: ['Every kid from the field day gets a ticket.', 'Sent.'] }, no: THANKS },
+  ag_promo_night_bad: { yes: { label: ['Mail Giveaways to Everyone Who Missed Out', 'Send the Rest by Mail'], cost: XS, fx: { atmo: 1 }, msg: ['Everyone who missed out gets one in the mail.', 'Mailed.'] },
+    no: { label: ['Apologize at the Gates', 'An Apology on the Board'], msg: ['An apology at the gates.', 'Apologized.'] } },
+  ag_promo_night_good: { yes: { label: ['Put the Giveaway in the Team Store', 'Sell It at the Store'], cost: XS, fx: { funds: 15 }, msg: ['It\'s in the team store now.', 'In the store.'] }, no: THANKS },
+  ag_big_night_bad: { yes: { label: ['Reprint Them Right Away', 'Fix the Shirts Now'], cost: XS, fx: { atmo: 1 }, msg: ['The corrected shirts are printing.', 'Reprinted.'] },
+    no: { label: ['Sell the Misprints as Collectibles', 'Call Them Collector\'s Items'], fx: { funds: 5 }, msg: ['The misprints sold as collector\'s items. Some fans laughed; some didn\'t.', 'Sold as they are.'] } },
+  ag_big_night_good: { yes: { label: ['Print a Second Design', 'Add Another Shirt'], cost: XS, fx: { funds: 15 }, msg: ['A second design is in the store.', 'Printed.'] }, no: THANKS },
+  wt_uniform_bad: { yes: { label: ['Let the Fans Vote on Changes', 'Put Tweaks to a Fan Vote'], cost: XS, fx: { atmo: 1 }, msg: ['The fans will vote on the tweaks.', 'Vote set.'] },
+    no: { label: ['Keep the Design', 'Stand by It'], msg: ['The design stays.', 'Kept.'] } },
+  wt_uniform_good: { yes: { label: ['Add a Matching Cap to the Store', 'A Friday-Night Cap'], cost: XS, fx: { funds: 15 }, msg: ['A matching cap is in the store.', 'Added.'] }, no: THANKS },
+  od_charity_golf_bad: { yes: { label: ['Send the Sponsor a Signed Apology', 'An Apology and Something Signed'], cost: XS, fx: { ownerTrust: 1 }, msg: ['The sponsor got an apology and a signed ball.', 'Sent.'] },
+    no: { label: ['Let It Pass', 'Leave It'], msg: ['We\'ll let it pass.', 'Left it.'] } },
+  od_charity_golf_good: { yes: { label: ['Host the Sponsor in a Suite', 'A Suite Night for the Sponsor'], cost: XS, fx: { ownerTrust: 1 }, msg: ['The sponsor gets a suite night.', 'Hosted.'] }, no: THANKS },
+  od_open_house_bad: { yes: { label: ['Call the Holder Personally', 'A Personal Call to the Holder'], cost: XS, fx: { atmo: 1 }, msg: ['We called, with a seat upgrade. They came around.', 'Called.'] },
+    no: { label: ['Let It Pass', 'Leave It'], msg: ['We\'ll let it pass.', 'Left it.'] } },
+  od_open_house_good: { yes: { label: ['Give Early Renewers a Perk', 'A Gift for Everyone Who Renews Early'], cost: XS, fx: { atmo: 1 }, msg: ['Early renewers get a gift.', 'Done.'] }, no: THANKS },
 };
 
 const plus = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) o[k] = (o[k] || 0) + v; return o; };
@@ -691,5 +716,126 @@ export const BACKFIRE_FOLLOWUPS = [
     more: ['They said it meant a lot to hear from the front office in January. The others read it too.', 'It\'s a small thing that the whole room heard about.', 'They talked about feeling wanted here. That travels.'],
     subject: ['Your winter call got noticed', 'A thank-you, in public'],
     preview: ['One of the players you called said so in public…', 'Your winter calls got noticed…'],
+  }, { p: 0.15, good: true }),
+  // ── r407 §122.305 outside partners: luck both ways, decisions from the start ──
+
+  notice('ms_1', 'ms_1_bad', 'Partnerships', 'MARKETING', '👕', 'money', { funds: -15 }, {
+    from: 'dept:partnerships',
+    open: ['The alternate jersey pre-orders didn\'t turn into sales.', 'The alternate jersey is sitting on the shelves.', 'The jersey run sold slower than the pre-orders promised.'],
+    more: ['We\'re holding a lot of stock, and clearing it will cost us.', 'The vendor\'s projections were rosy. The storage bill is ours.', 'A good share of the run is still in boxes.'],
+    subject: ['The alternate jersey didn\'t sell', 'Slow sales on the jersey'],
+    preview: ['The pre-orders didn\'t turn into sales…', 'The alternate jersey is sitting on the shelves…'],
+  }, { p: 0.2 }),
+  notice('ms_1', 'ms_1_good', 'Partnerships', 'MARKETING', '👕', 'money', { funds: 25 }, {
+    from: 'dept:partnerships',
+    open: ['The alternate jersey sold out.', 'Every alternate jersey is gone.', 'The jersey run sold out in days.'],
+    more: ['The vendor wants a second run, and our share came in ahead of plan.', 'Our cut beat the projection, and the vendor is asking for more.', 'It beat every projection, and the vendor called the next morning.'],
+    subject: ['The alternate jersey sold out', 'A sellout on the jersey'],
+    preview: ['The alternate jersey sold out…', 'Every jersey is gone…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ad4', 'ad4_bad', 'Marketing Dept.', 'SPONSORSHIP', '🤝', 'press', { atmo: -2 }, {
+    from: 'dept:marketing',
+    open: ['The brand on our helmets is in the middle of a public controversy.', 'Our helmet sponsor is taking heat this week.', 'The helmet brand landed in the news for the wrong reasons.'],
+    more: ['The photos of the story keep showing our helmets, and fans are asking why we\'re attached.', 'Our logo next to theirs is in every picture, and people are noticing.', 'Fans want to know why our players are wearing it.'],
+    subject: ['Our helmet sponsor\'s controversy', 'Trouble for the helmet brand'],
+    preview: ['The brand on our helmets is in a controversy…', 'Our helmet sponsor is taking heat…'],
+  }, { p: 0.2 }),
+  notice('ad4', 'ad4_good', 'Marketing Dept.', 'SPONSORSHIP', '🤝', 'fans', { atmo: 1 }, {
+    from: 'dept:marketing',
+    open: ['The helmet brand wants to feature our club in a national ad.', 'Our helmet sponsor is putting us in a national spot.', 'The brand on our helmets loved the partnership.'],
+    more: ['They\'d like a few players for a shoot, and the exposure alone is worth something.', 'It would run on national TV with our colors in it.', 'Our fans would see the club in a national campaign.'],
+    subject: ['A national ad with our club', 'The helmet brand wants us in a spot'],
+    preview: ['The helmet brand wants to feature our club…', 'A national spot…'],
+  }, { p: 0.15, good: true }),
+
+  notice('fn4', 'fn4_bad', '{cfo_name} (CFO)', 'FINANCE', '💰', 'money', { funds: -20 }, {
+    from: 'dept:finance',
+    open: ['The local business co-sponsoring the field day backed out.', 'We lost the field day\'s co-sponsor.', 'The field day went ahead without its co-sponsor.'],
+    more: ['We carried the event ourselves to keep the grant, and it cost us.', 'The grant\'s terms meant we had to cover the gap.', 'We kept our word to the city, at our own expense.'],
+    subject: ['The field day lost its co-sponsor', 'We carried the field day'],
+    preview: ['The co-sponsor backed out…', 'We lost the field day\'s co-sponsor…'],
+  }, { p: 0.2 }),
+  notice('fn4', 'fn4_good', '{cfo_name} (CFO)', 'FINANCE', '💰', 'relations', { atmo: 1 }, {
+    from: 'dept:finance',
+    open: ['The city\'s field day was a hit.', 'The youth field day went better than anyone planned.', 'The grant\'s field day got great reviews.'],
+    more: ['The council mentioned it at its next meeting, by name.', 'The city wants to point to it as a model.', 'Families are still talking about it.'],
+    subject: ['The field day was a hit', 'Good news from the field day'],
+    preview: ['The city\'s field day was a hit…', 'The field day went better than planned…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ag_promo_night', 'ag_promo_night_bad', 'Ticket Office', 'MARKETING', '🎁', 'fans', { atmo: -1 }, {
+    from: 'dept:ticket_office',
+    open: ['The giveaway shipment came up short for the promotion night.', 'We ran out of giveaways at the gates.', 'The promotion night\'s giveaway didn\'t stretch.'],
+    more: ['Hundreds of fans who came for it went home without one, and they let us know.', 'The vendor shorted the order, and the fans at the back of the line felt it.', 'The gates ran dry early. Not the night we promised.'],
+    subject: ['The giveaway ran short', 'Not enough giveaways'],
+    preview: ['The giveaway came up short…', 'We ran out at the gates…'],
+  }, { p: 0.2 }),
+  notice('ag_promo_night', 'ag_promo_night_good', 'Ticket Office', 'MARKETING', '🎁', 'fans', { atmo: 1, funds: 20 }, {
+    from: 'dept:ticket_office',
+    open: ['The promotion night sold out.', 'We sold every seat for the promotion night.', 'The promotion drew a full house.'],
+    more: ['The giveaway was a hit, and people are asking where to get one.', 'Walk-up sales were the best of the year.', 'A packed park, and the gate showed it.'],
+    subject: ['A sellout for the promotion', 'The promotion night sold out'],
+    preview: ['The promotion night sold out…', 'We sold every seat…'],
+  }, { p: 0.15, good: true }),
+
+  notice('ag_big_night', 'ag_big_night_bad', 'Marketing', 'MARKETING', '👕', 'fans', { atmo: -1 }, {
+    from: 'dept:marketing',
+    open: ['The printer got the name wrong on the first batch of shirts.', 'The big-night shirts came back misspelled.', 'The first run of the shirt has a typo.'],
+    more: ['A few sold before anyone caught it, and the photos are out there.', 'Fans noticed before we did.', 'It\'s a small thing, but it\'s the kind people remember.'],
+    subject: ['A typo on the shirts', 'The shirts came back wrong'],
+    preview: ['The printer got the name wrong…', 'The shirts came back misspelled…'],
+  }, { p: 0.2 }),
+  notice('ag_big_night', 'ag_big_night_good', 'Marketing', 'MARKETING', '👕', 'money', { funds: 25 }, {
+    from: 'dept:marketing',
+    open: ['The big-night shirt is the team store\'s best seller this month.', 'That shirt is flying off the shelves.', 'The shirt sold through its first run.'],
+    more: ['People want more of it, and the margin is good.', 'We\'re reordering, and our share is well ahead.', 'It\'s outselling the regular gear.'],
+    subject: ['The shirt is a best seller', 'The big-night shirt sold out'],
+    preview: ['The big-night shirt is the best seller…', 'That shirt is flying off the shelves…'],
+  }, { p: 0.15, good: true }),
+
+  notice('wt_uniform', 'wt_uniform_bad', 'Partnerships', 'MARKETING', '👕', 'fans', { atmo: -2 }, {
+    from: 'dept:partnerships',
+    open: ['The fans don\'t like the alternate uniform.', 'The reaction to the new uniform hasn\'t been kind.', 'The alternate uniform is getting panned.'],
+    more: ['The comments are rough, and the season-ticket holders are writing in.', 'People are calling it a jersey ad, not a uniform.', 'It\'s become a joke on the fan pages.'],
+    subject: ['The fans don\'t like the new uniform', 'A rough reaction to the uniform'],
+    preview: ['The fans don\'t like the alternate uniform…', 'The reaction hasn\'t been kind…'],
+  }, { p: 0.2 }),
+  notice('wt_uniform', 'wt_uniform_good', 'Partnerships', 'MARKETING', '👕', 'money', { atmo: 1, funds: 25 }, {
+    from: 'dept:partnerships',
+    open: ['The alternate uniform\'s reveal went over big.', 'People love the new uniform.', 'The city-colors uniform is a hit before it\'s been worn.'],
+    more: ['Replica pre-orders are the strongest we\'ve had, and fans are already planning their Friday nights.', 'The store can\'t keep the replicas in stock.', 'It\'s on pace to be the best-selling jersey we\'ve had in years.'],
+    subject: ['The new uniform caught on', 'A hit with the fans'],
+    preview: ['The alternate uniform has caught on…', 'People love the new uniform…'],
+  }, { p: 0.15, good: true }),
+
+  notice('od_charity_golf', 'od_charity_golf_bad', 'Partnerships', 'MARKETING', '⛳', 'relations', { ownerTrust: -1 }, {
+    from: 'dept:partnerships',
+    open: ['Something one of our players said on the course ended up in the sponsor\'s newsletter.', 'A comment from the golf day made the sponsor\'s newsletter.', 'The sponsor\'s newsletter quoted one of our players, and not kindly.'],
+    more: ['It was a joke about the bank\'s fees. The owner\'s friends at the bank didn\'t laugh.', 'It read worse in print than it sounded on the course, and the owner heard about it.', 'A throwaway line about the sponsor got printed. The owner got a call.'],
+    subject: ['A comment from the golf day', 'The sponsor\'s newsletter'],
+    preview: ['A comment from the golf day ended up in print…', 'The sponsor\'s newsletter quoted a player…'],
+  }, { p: 0.2 }),
+  notice('od_charity_golf', 'od_charity_golf_good', 'Partnerships', 'MARKETING', '⛳', 'money', { funds: 30 }, {
+    from: 'dept:partnerships',
+    open: ['The golf day sponsor renewed early, and bigger.', 'The sponsor from the golf day wants to do more.', 'The charity golf day turned into a bigger deal.'],
+    more: ['They were so pleased with the players that they added to their sponsorship.', 'They upped their commitment on the spot.', 'They renewed before we asked, at a higher level.'],
+    subject: ['The sponsor renewed early', 'A bigger deal from the golf day'],
+    preview: ['The sponsor renewed early, and bigger…', 'The sponsor wants to do more…'],
+  }, { p: 0.15, good: true }),
+
+  notice('od_open_house', 'od_open_house_bad', 'Ticket Office', 'MARKETING', '🎟️', 'fans', { atmo: -1 }, {
+    from: 'dept:ticket_office',
+    open: ['A season-ticket holder cornered a reporter at the open house.', 'The open house made the paper, for one holder\'s complaint.', 'One holder used the open house to talk to the press about prices.'],
+    more: ['The quote about renewal prices ran in the morning paper.', 'It was one voice, but it\'s the one that got printed.', 'The rest of the day went well; that\'s not what ran.'],
+    subject: ['A complaint at the open house', 'The open house made the paper'],
+    preview: ['A holder cornered a reporter…', 'The open house made the paper…'],
+  }, { p: 0.2 }),
+  notice('od_open_house', 'od_open_house_good', 'Ticket Office', 'MARKETING', '🎟️', 'money', { funds: 25 }, {
+    from: 'dept:ticket_office',
+    open: ['Renewals are off to a strong start since the open house.', 'The open house is paying off in renewals.', 'Season-ticket renewals jumped after the open house.'],
+    more: ['Holders who came are renewing early, and some are adding seats.', 'The early numbers are the best in years.', 'Word got around, and the renewals followed.'],
+    subject: ['Renewals are off to a strong start', 'The open house paid off'],
+    preview: ['Renewals are off to a strong start…', 'The open house is paying off…'],
   }, { p: 0.15, good: true }),
 ];

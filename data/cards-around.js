@@ -846,7 +846,7 @@ export const AROUND_POOL = [
   // A promotion night, pitched 10–20 days ahead (the Ticket Office): paid now, that night's crowd up.
   { id: 'ag_promo_night', _around: 'promo', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎁', type: 'normal',
     _gmReason: 'fans', _tier: 'optional',
-    parts: {
+    parts: { last: [{ text: " After the giveaways ran short last time, we'd count them when they arrive.", when: { againWent: 'bad' } }, { text: " The last promotion night sold out.", when: { againWent: 'good' } }], 
       open: [
         'We\'re planning ahead for {promo_game}, {promo_days} days out.',
         '{promo_game_cap} is {promo_days} days away, and it\'s open on the promotions calendar.',
@@ -872,12 +872,13 @@ export const AROUND_POOL = [
     },
     subject: ['A promotion night?', 'Planning {promo_game}', 'Something for {promo_game}', 'A night to build up'],
     preview: ['We\'re planning ahead for {promo_game}…', 'A promotion for {promo_game}…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Book the Night', 'Place the Order', 'Make It a Night'],
     noLabel: ['Leave the Date', 'Not This Time', 'Keep It Simple'],
     yesMsg: ['It\'s booked. The order is in.', 'Done. We\'ll start promoting it this week.'],
     noMsg: ['The date stays as it is.', 'No promotion that night.'],
     _budgetCost: 'promo_cost', onYes: 'promo_night',
+    _followup: { on: 'yes', delayMin: 21, delayMax: 24, learn: 0.5 },   /* r407 §122.305 luck both ways (cards-backfire.js) */
     yesEffect: { atmo: 1 }, noEffect: {},
     autoResolve: 'no', _ttl: 2 },
 
