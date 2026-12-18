@@ -138,7 +138,8 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     if (S.index < 0) S.index = nowIdx;
     S.loaded = new Set();
     const rv = renderer.view;   // (r414 §122.312 the view's rain from tiles)
-    S.keys = src.requestView(S.frames, rv, rv.w / rv.h, { first: S.index });
+    // (r417 §122.315 and the padded view around it, after: a drag or a pinch out finds rain there)
+    S.keys = src.requestView(S.frames, rv, rv.w / rv.h, { first: S.index, extra: [{ view: renderer.padView, aspect: rv.w / rv.h }] });
     const scrub = $('.rs-scrub');
     scrub.max = String(S.frames.length - 1);
     scrub.value = String(S.index);
@@ -160,7 +161,11 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     const fr = S.frames[S.index];
     if (!fr) return;
     const f = src.get(S.keys[S.index]);
-    renderer.draw(f, G.xf);   // (r415 §122.313 stretched and moved while a gesture is on)
+    // (r415 §122.313 / r417 §122.315 while a gesture is on: the view the fingers have made, from what's drawn already)
+    const pv = G.to && renderer.padView, v = renderer.view;
+    // (the padded view's rain only once the fingers' view reaches past the view's own)
+    const past = G.to && v && (Math.abs(G.to.cx - v.cx) + G.to.spanKm / 2 > v.spanKm / 2 || Math.abs(G.to.cy - v.cy) + G.to.spanKm * v.h / v.w / 2 > v.spanKm * v.h / v.w / 2);
+    renderer.draw(f, G.to ? { to: G.to, pad: pv && past ? src.getAt(S.keys[S.index], pv, pv.w / pv.h) : null } : null);
     if (renderer.fading && !G.fadeRaf) G.fadeRaf = requestAnimationFrame(() => { G.fadeRaf = 0; _draw(); });   // (r416 the fade's frames)
     $('.rs-time').textContent = formatFrameTime(fr.t, ctx.tzMin, clock());
     const tag = $('.rs-tag');
@@ -205,18 +210,14 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
   }
 
   // ── r415 §122.313 (the radar, phase 3) pinch, drag, double-tap, the wheel ──
-  // While fingers move, the view as drawn is stretched and moved (G.xf: the renderer's transform) toward a view
-  // G.to, kept on the map; when they lift, the radar looks at G.to for real (drawn sharp, its tiles asked for). The
+  // While fingers move, the radar is drawn for the view they make (G.to, kept on the map) from what's already drawn
+  // (r417: the whole map behind, the padded view around, the view itself); when they lift, the radar looks at G.to
+  // for real (drawn sharp, its tiles asked for). The
   // loop keeps playing through it. A preset or Recenter glides there the same way.
-  const G = { pts: new Map(), base: null, start: null, to: null, xf: null, moved: false, lastTap: null, anim: 0, wheelT: 0, trail: null };
+  const G = { pts: new Map(), base: null, start: null, to: null, moved: false, lastTap: null, anim: 0, wheelT: 0, trail: null };
   const size = () => { const v = renderer.view; return v ? { w: v.w, h: v.h } : { w: canvas.clientWidth, h: canvas.clientHeight }; };
   const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   // A view's transform from the one drawn (renderer.view): stretch s, and (dx, dy) putting the new centre mid-screen.
-  function _xfFor(to) {
-    const v = renderer.view, k = v.w / v.spanKm, s2 = v.spanKm / to.spanKm;
-    const px = v.w / 2 + (to.cx - v.cx) * k, py = v.h / 2 - (to.cy - v.cy) * k;
-    return { s: s2, dx: v.w / 2 - s2 * px, dy: v.h / 2 - s2 * py };
-  }
   // The view with the km point under screen point `at` (of view `from`) moved under screen point `now`, `ratio` closer.
   function _viewFrom(from, at, now, ratio) {
     const { w, h } = size(), k0 = w / from.spanKm;
@@ -224,10 +225,10 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     const span = from.spanKm / ratio, k1 = w / span;
     return clampView(map, { cx: qx - (now.x - w / 2) / k1, cy: qy + (now.y - h / 2) / k1, spanKm: span });
   }
-  function _show(to) { G.to = to; G.xf = _xfFor(to); _draw(); }
+  function _show(to) { G.to = to; _draw(); }
   function _settle() {
     const to = G.to;
-    G.xf = null; G.to = null;
+    G.to = null;
     if (!to) { _draw(); return; }
     const v = renderer.view;
     if (Math.abs(to.cx - v.cx) < 1e-6 && Math.abs(to.cy - v.cy) < 1e-6 && Math.abs(to.spanKm - v.spanKm) < 1e-6) { _draw(); return; }
@@ -244,7 +245,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
       // (the width on a log scale, so a big zoom doesn't rush at the start)
       _show({ cx: from.cx + (to.cx - from.cx) * a, cy: from.cy + (to.cy - from.cy) * a, spanKm: Math.exp(Math.log(from.spanKm) + (Math.log(to.spanKm) - Math.log(from.spanKm)) * a) });
       if (a < 1) { G.anim = requestAnimationFrame(step); return; }
-      G.xf = null; G.to = null;
+      G.to = null;
       if (then != null) { S.zoomIdx = then; _setView(); _load({ keepTime: true }); }
       else { S.view = clampView(map, to); S.zoomIdx = null; _setView(); _load({ keepTime: true }); }
     };
@@ -273,7 +274,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     if (!G.moved && Math.hypot(mid.x - G.start.mid.x, mid.y - G.start.mid.y) < 4 && Math.abs(ratio - 1) < 0.02) return;
     G.moved = true;
     // (r416 §122.314 the last moments of a one-finger drag, for a flick)
-    if (ps.length === 1) { const t = performance.now(); G.trail = [...(G.trail || []).filter(q => t - q.t < 100), { t, x: mid.x, y: mid.y }]; } else G.trail = null;
+    if (ps.length === 1) { const t = performance.now(); G.trail = [...(G.trail || []).filter(q => t - q.t < 150).slice(-3), { t, x: mid.x, y: mid.y }]; } else G.trail = null;
     _show(_viewFrom(G.base, G.start.mid, mid, ratio));
   });
   // r416 §122.314 (the radar, phase 4) a flick: a drag let go while moving glides on and slows to a stop, then settles.
@@ -281,7 +282,8 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     cancelAnimationFrame(G.anim);
     let last = performance.now();
     const step = () => {
-      const t = performance.now(), dt = Math.min(48, t - last); last = t;
+      // (at least 8 ms a step: a first frame straight after the lift can come with no time passed, and read as stuck)
+      const t = performance.now(), dt = Math.max(8, Math.min(48, t - last)); last = t;
       const from = G.to || { ...renderer.view }, c = { x: size().w / 2, y: size().h / 2 };
       const next = _viewFrom(from, c, { x: c.x + vx * dt, y: c.y + vy * dt }, 1);
       const stuck = Math.abs(next.cx - from.cx) < 1e-9 && Math.abs(next.cy - from.cy) < 1e-9;   // (at the map's edge)
@@ -300,9 +302,11 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     if (G.pts.size) { _restart(); return; }
     if (!G.moved && G.to) _settle();   // (r416 a touch that stopped a flick: where it stopped)
     if (G.moved) {
-      const tr = (G.trail || []).filter(q => performance.now() - q.t < 100);
+      // (the finger still moving when it lifted: its last move just now, the speed from its last few — however often
+      //  the screen could draw them)
+      const tr = G.trail || [];
       G.trail = null;
-      if (tr.length >= 2) {
+      if (tr.length >= 2 && performance.now() - tr[tr.length - 1].t < 90) {
         const a = tr[0], b = tr[tr.length - 1], dt = Math.max(1, b.t - a.t), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
         if (Math.hypot(vx, vy) > 0.35) { _fling(vx, vy); return; }   // (px a ms: a flick, not a slow lift)
       }

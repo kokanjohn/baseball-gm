@@ -16,7 +16,7 @@
  */
 
 import { createFrameSource } from './RadarFrameSource.js';
-import { createRadarRenderer, formatFrameTime } from './RadarRenderer.js';
+import { createRadarRenderer, formatFrameTime, warmRadarWorld } from './RadarRenderer.js';
 import { frameTimes, DEFAULT_LOOP, LOOP_WINDOWS } from '../../engine/RadarFrames.js';
 import { weatherContext } from '../../engine/WeatherClimate.js';
 import { cityOf } from '../../engine/WeatherMap.js';
@@ -141,6 +141,9 @@ export function createRadarCard({ onOpen = () => {}, nowMs = null } = {}) {
           S.started = true;
           S.w = canvas.clientWidth; S.h = canvas.clientHeight;
           _view(); _load();
+          // (r417 §122.315 the whole map for the full radar's gestures, drawn now while the dashboard is idle, so it's
+          //  there before the radar opens)
+          _idle(() => warmRadarWorld(S.ctx.map, document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', S.state?.userTeam?.city || ''));
         } else {
           _view();   // (the theme may have changed)
           _draw();

@@ -122,7 +122,7 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
     },
 
     /** r414 §122.312 a loop for any view, from tiles: one key a frame (see the top). */
-    requestView(frames, view, aspect, { first = 0 } = {}) {
+    requestView(frames, view, aspect, { first = 0, extra = [] } = {}) {
       if (!base) throw new Error('RadarFrameSource: setContext first');
       gen++;
       const level = levelFor(view.spanKm), tiles = tilesFor(view, aspect, level);
@@ -136,6 +136,12 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
       const order = frames.map((_, i) => i).sort((a, b) => Math.abs(a - first) - Math.abs(b - first));
       const todo = [], seen = new Set();
       for (const i of order) tiles.forEach((t, n) => { const k = tk[i][n]; if (!_cache.has(k) && !seen.has(k)) { seen.add(k); todo.push({ key: k, frame: frames[i], tile: t }); } });
+      // (r417 §122.315 then, when the view's own are done, the tiles of `extra` views — the padded view around it, so a
+      //  drag or a pinch out has rain there already — the frame on screen first; they don't count toward the frames)
+      for (const x of extra) {
+        const xt = tilesFor(x.view, x.aspect, x.level ?? levelFor(x.view.spanKm));
+        for (const i of order) for (const t of xt) { const k = tileKey(base, frames[i], t); if (!_cache.has(k) && !seen.has(k)) { seen.add(k); todo.push({ key: k, frame: frames[i], tile: t }); } }
+      }
       const g0 = gen;
       queueMicrotask(() => {
         if (disposed || g0 !== gen) return;
@@ -147,6 +153,14 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
       if (worker) worker.postMessage({ type: 'frames', gen, items: todo });
       else _fallback(gen, todo);
       return keys;
+    },
+
+    /** r417 §122.315 a frame of the view (its key) put together for another view (the padded one) from the tiles there are. */
+    getAt(key, view2, aspect2, level2 = null) {
+      const [, g, i] = String(key).split('|');
+      if (!vw || +g !== vw.gen) return null;
+      const f = vw.frames[+i];
+      return f ? composeTiles(view2, aspect2, level2 ?? levelFor(view2.spanKm), f, (L, ti, tj) => _cache.get(tileKey(base, f, { level: L, i: ti, j: tj })) || null) : null;
     },
 
     get(key) {

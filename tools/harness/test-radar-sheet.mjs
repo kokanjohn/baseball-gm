@@ -70,6 +70,22 @@ check(`a pinch apart, three times as wide, zooms in three times (${Math.round(s0
   Math.abs(s.view.spanKm - s0.view.spanKm / 3) < s0.view.spanKm * 0.05 && Math.hypot(s.view.cx - s0.view.cx, s.view.cy - s0.view.cy) < s.view.spanKm * 0.03 && s.zoomIdx === null && s.index !== i0g && t >= 0);
 await page.screenshot({ path: `${out}/sheet-pinched.png` });
 s0 = s;
+{ // r417 §122.315 a pinch out shows the map past what was drawn at once: the whole map behind, not bare land
+  await page.waitForTimeout(1500);   // (the padded view and the whole map, drawn when the screen is idle)
+  const strip = () => page.evaluate(() => {
+    const c = document.querySelector('.rs-map canvas'), g = c.getContext('2d');
+    const d = g.getImageData(0, 0, c.width, Math.round(c.height * 0.06)).data, seen = new Set();
+    for (let k = 0; k < d.length; k += 16) seen.add((d[k] >> 3) << 10 | (d[k + 1] >> 3) << 5 | (d[k + 2] >> 3));
+    return seen.size;
+  });
+  await touch('touchStart', [[C.x - 150, C.y], [C.x + 150, C.y]]);
+  for (let k = 1; k <= 8; k++) { await touch('touchMove', [[C.x - 150 + 16 * k, C.y], [C.x + 150 - 16 * k, C.y]]); await page.waitForTimeout(16); }
+  const mid = await strip();
+  await page.screenshot({ path: `${out}/sheet-pinching-out.png` });
+  await touch('touchEnd', []); await page.waitForTimeout(300);
+  check(`pinching out, the map is already there past the old edges (${mid} colours along the top, not bare land)`, mid > 12);
+  s0 = await st();
+}
 await gesture([[C.x, C.y]], [[C.x + 100, C.y + 50]], 8, 200);   // (held a moment before lifting: no flick)
 s = await st();
 const kmPx = s0.view.spanKm / R.w;
@@ -77,14 +93,17 @@ check(`a drag moves the map with the finger (${Math.round(s0.view.cx)} → ${Mat
   Math.abs((s0.view.cx - s.view.cx) - 100 * kmPx) < 1 && Math.abs((s.view.cy - s0.view.cy) - 50 * kmPx) < 1 && Math.abs(s.view.spanKm - s0.view.spanKm) < 1e-6);
 check('…and Recenter shows', !(await page.$eval('.rs-recenter', b => b.hidden)));
 { // r416 §122.314 a flick: let go while moving, and the map glides on past the finger, slows and stops
+  // (from the ballpark at Metro, well inside the map's edge, which would stop it short)
+  await page.evaluate(() => { const p = window.sheet.state.park; window.sheet.lookAt({ cx: p.x, cy: p.y, spanKm: 240 }); }); await page.waitForTimeout(600);
   const a = await st();
-  await gesture([[C.x, C.y]], [[C.x - 120, C.y]], 6);
+  await gesture([[C.x, C.y]], [[C.x - 120, C.y]], 3);   // (three quick steps: a flick however slow the test machine draws)
   await page.waitForTimeout(1500);
   const b = await st(), moved = (b.view.cx - a.view.cx) / (a.view.spanKm / R.w);
   check(`a flick glides on past the finger and stops (${Math.round(moved)} px for a 120 px flick)`, moved > 140 && b.zoomIdx === null);
 }
+const beforeRc = await st();
 await page.click('.rs-recenter'); await page.waitForTimeout(500); s = await st();
-check(`Recenter glides back to the ballpark, at the same width (${Math.round(s.view.cx)}, ${Math.round(s.view.cy)})`, Math.abs(s.view.cx - s.park.x) < 1e-6 && Math.abs(s.view.cy - s.park.y) < 1e-6 && Math.abs(s.view.spanKm - s0.view.spanKm) < 1e-6 && (await page.$eval('.rs-recenter', b => b.hidden)));
+check(`Recenter glides back to the ballpark, at the same width (${Math.round(s.view.cx)}, ${Math.round(s.view.cy)})`, Math.abs(s.view.cx - s.park.x) < 1e-6 && Math.abs(s.view.cy - s.park.y) < 1e-6 && Math.abs(s.view.spanKm - beforeRc.view.spanKm) < 1e-6 && (await page.$eval('.rs-recenter', b => b.hidden)));
 for (let k = 0; k < 6; k++) await gesture([[C.x - 140, C.y], [C.x + 140, C.y]], [[C.x - 20, C.y], [C.x + 20, C.y]], 6);
 s = await st();
 check(`pinching closed zooms out only as far as the whole map (${Math.round(s.view.spanKm)} km)`, s.view.spanKm === 840);

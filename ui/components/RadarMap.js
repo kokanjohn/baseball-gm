@@ -76,7 +76,33 @@ export function bySpan(spanKm, pts) {
   return pts[pts.length - 1][1];
 }
 
+/**
+ * r417 §122.315 the map as drawn: the region's features run to about ±480 km, and past that the radar showed bare
+ * land (zoomed all the way out, state lines, rivers and highways stopped short). For drawing only — the weather
+ * reads the map as it is — the band past ±MAP_DRAWN_KM is stretched out to ±MAP_REACH_KM, so whatever reaches the
+ * data's edge (a state line, a river, a highway leaving the map, a lake on the edge) carries on past anything a view
+ * can show. Inside ±MAP_DRAWN_KM nothing moves.
+ */
+export const MAP_DRAWN_KM = 420, MAP_DATA_KM = 480, MAP_REACH_KM = 1800;
+const _stretch = (v) => {
+  const a = Math.abs(v);
+  return a <= MAP_DRAWN_KM ? v : Math.sign(v) * (MAP_DRAWN_KM + (a - MAP_DRAWN_KM) * (MAP_REACH_KM - MAP_DRAWN_KM) / (MAP_DATA_KM - MAP_DRAWN_KM));
+};
+const _drawn = new WeakMap();
+const _bboxOf = (pts) => pts.reduce((b, [x, y]) => ({ x0: Math.min(b.x0, x), y0: Math.min(b.y0, y), x1: Math.max(b.x1, x), y1: Math.max(b.y1, y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+export function drawnMap(map) {
+  if (_drawn.has(map)) return _drawn.get(map);
+  const st = (pts) => pts.map(([x, y]) => [_stretch(x), _stretch(y)]);
+  const d = { ...map,
+    features: map.features.map(f => { const pts = st(f.pts); return { ...f, pts, bbox: _bboxOf(pts) }; }),
+    roads: map.roads.map(st), local: map.local.map(st),
+    urban: map.urban.map(u => { const pts = st(u.pts); return { ...u, pts, bbox: _bboxOf(pts) }; }) };
+  _drawn.set(map, d);
+  return d;
+}
+
 export function drawBaseMap(ctx, map, view, opts = {}) {
+  map = drawnMap(map);   // (r417 the map as drawn, carried on past the data's edge)
   const C = MAP_PALETTES[opts.theme === 'light' ? 'light' : 'dark'];
   const P = projector(view);
   const zoomIdx = view.spanKm > 400 ? 0 : view.spanKm > 100 ? 1 : 2;

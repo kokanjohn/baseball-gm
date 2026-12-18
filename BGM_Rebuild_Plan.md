@@ -20767,3 +20767,35 @@ Phones with four or more cores also get the second worker.
 1. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r416`.
+
+## §122.315 r417 — the radar: the map is there past the edges; state lines, rivers and highways carry on
+
+**The user (Dec 18):** zooming out or panning showed blank land past what had been drawn until the view settled ("the weather needs to be redrawn but the map itself seems like it could be there"). Zoomed all the way out, state lines, rivers and roads ended abruptly.
+
+**The map behind a gesture** (`RadarRenderer`). While the fingers move, the radar is drawn for the view they make, from what's already drawn:
+- **The whole map**, drawn once per region and theme for the session (2,600 km across, 1,300 px). The dashboard's radar card draws it when the dashboard is idle (`warmRadarWorld`), so it's ready before the full radar opens.
+- **The padded view:** three times as wide all round, map and labels at one canvas pixel per CSS pixel. It's drawn when the screen is idle after each view settles.
+- **The view's own map**, sharp, then the rain, then the labels (the padded view's when the fingers reach past the view, else the view's).
+- Only the layers the fingers' view reaches past are drawn, so a pinch in or a small drag stays as cheap as before.
+- The gesture API is now `renderer.draw(frame, { to, pad })` (the view the fingers made, and the padded view's rain), not a stretch and a shift.
+
+**Rain past the edges:** after the view's own tiles, the frame source asks for the padded view's tiles at its coarser level (`requestView(…, { extra })`; they don't count toward a frame being ready), the frame on screen first. A drag or a pinch out then finds rain there: `getAt` puts the padded view's rain together from whatever tiles there are. Until those come, the rain past the old edge is missing (the map isn't).
+
+**The map's edges** (`RadarMap.drawnMap`, for drawing only: the weather reads the map as it is):
+- The region data runs to about ±480 km (up to ±590 in places). A view can show out to about ±1,175 km (centre at the map's edge, the whole map across, a tall phone).
+- The band past ±420 is now stretched out to ±1,800 when drawn. A state line, a river, a highway leaving the map, or a lake on the edge carries on past anything a view can show. Inside ±420 nothing moves.
+
+**Fixed on the way:** a flick's first step could come with no time passed since the lift and read as stuck at the map's edge, so it stopped at once. Each step now counts at least 8 ms. The flick also reads its speed from the finger's last few moves (still moving within 90 ms of the lift), however often the screen could draw them, not only those in the last 100 ms. The first version missed flicks on a slow test machine.
+
+**Checks:**
+- check-radar-view (8) adds:
+  - every state line, river and highway end at the data's edge (31 across the four regions) reaches past the farthest a view shows;
+  - nothing inside ±420 moves;
+  - the weather's own map is untouched.
+- test-radar-sheet (27) adds that mid pinch-out the strip along the top is the map, not bare land. The flick starts from the ballpark at Metro (well inside the edge). Recenter keeps the width it had.
+- The gate passed.
+
+**The queue:**
+1. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r417`.

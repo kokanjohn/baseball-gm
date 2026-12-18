@@ -46,6 +46,24 @@ const _luts = [RAIN_SCALE, MIX_SCALE, SNOW_SCALE].map((scale, kind) => {
   return lut;
 });
 
+// ── r417 §122.315 the whole map, drawn once ─────────────────────────────────
+// Behind a pinch or a drag, so a view zoomed out or moved past what was drawn has the map there at once (softer, until
+// the view is drawn sharp when the fingers lift). One a region and theme, kept for the session; the dashboard's radar
+// draws it early (warmRadarWorld), so it's ready before the full radar opens.
+export const WORLD_VIEW = Object.freeze({ cx: 0, cy: 0, spanKm: 2600, w: 1300, h: 1300 });   // (CSS px = canvas px)
+const _worlds = new Map();
+export function radarWorld(map, theme, userCity) {
+  const key = `${map.region}|${theme}|${userCity}`;
+  if (_worlds.has(key)) return _worlds.get(key);
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = WORLD_VIEW.w; c.height = WORLD_VIEW.h;
+  drawBaseMap(c.getContext('2d'), map, WORLD_VIEW, { theme, userCity, labels: false });
+  _worlds.set(key, c);
+  return c;
+}
+export const warmRadarWorld = radarWorld;
+
 // ── The renderer ────────────────────────────────────────────────────────────
 
 export function createRadarRenderer(canvas) {
@@ -54,6 +72,11 @@ export function createRadarRenderer(canvas) {
   let fade = null;   // r416 §122.314 { canvas, t0 }: what was on screen before the view changed, fading out over the new
   const FADE_MS = 220;
   const pictures = new Map();   // frame key → canvas (the precipitation, at view size)
+  // r417 §122.315 the view three times as wide all round, drawn when the screen is idle after the view is set (map and
+  // labels at one canvas px a CSS px), behind a drag or a pinch out; and its rain pictures (half that resolution)
+  let pad = null, padTimer = 0;
+  const padPictures = new Map();
+  const PAD = 3;
 
   function _size() {
     dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
@@ -82,6 +105,18 @@ export function createRadarRenderer(canvas) {
     const reserve = [{ x: 0, y: cssH - 30, w: 150, h: 30 }];
     labelLayer = _layer(g => { drawBaseMap(g, opts.map, view, { ...mapOpts, labelsOnly: true, reserve }); _scaleBar(g); });
     pictures.clear();
+    // (r417 the padded view, later: it's for the next gesture, not this draw)
+    pad = null; padPictures.clear();
+    clearTimeout(padTimer);
+    const pv = { cx: view.cx, cy: view.cy, spanKm: view.spanKm * PAD, w: cssW * PAD, h: cssH * PAD };
+    const build = () => {
+      if (!opts || view.cx !== pv.cx || view.cy !== pv.cy || view.spanKm * PAD !== pv.spanKm) return;
+      const mk = (draw) => { const c = document.createElement('canvas'); c.width = pv.w; c.height = pv.h; draw(c.getContext('2d')); return c; };
+      pad = { view: pv, base: mk(g => drawBaseMap(g, opts.map, pv, { ...mapOpts, labels: false })),
+              labels: mk(g => drawBaseMap(g, opts.map, pv, { ...mapOpts, labelsOnly: true })) };
+      radarWorld(opts.map, opts.theme, opts.userCity);
+    };
+    padTimer = setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(build, { timeout: 1500 }) : build()), 120);
   }
 
   function _scaleBar(g) {
@@ -104,19 +139,22 @@ export function createRadarRenderer(canvas) {
 
   /** The precipitation of one frame as a picture the size of the view (cached per frame). */
   function _picture(frame) {
-    const key = `${frame.t}|${frame.issueMs ?? 'T'}|${frame.x0}|${frame.y0}|${frame.nx}|${frame.ny}|${frame.cellKm}|${frame.sig ?? ''}`;   // (r414 sig: a picture from tiles, redrawn as sharper ones come)
-    const hit = pictures.get(key);
-    if (hit) return hit;
     // Drawn at up to 1.25× the CSS size: the smoothness comes from blending
     // the reflectivity, so more pixels add nothing you can see.
     const scale = Math.min(dpr, 1.25);
-    const W = Math.round(cssW * scale), H = Math.round(cssH * scale);
+    return _pictureFor(frame, view, Math.round(cssW * scale), Math.round(cssH * scale), pictures);
+  }
+  /** r417 the same for any view (the padded one), into its own cache. */
+  function _pictureFor(frame, pv, W, H, cache) {
+    const key = `${frame.t}|${frame.issueMs ?? 'T'}|${frame.x0}|${frame.y0}|${frame.nx}|${frame.ny}|${frame.cellKm}|${frame.sig ?? ''}`;   // (r414 sig: a picture from tiles, redrawn as sharper ones come)
+    const hit = cache.get(key);
+    if (hit) return hit;
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const g = c.getContext('2d');
     const img = g.createImageData(W, H);
     const px = img.data;
-    const P = projector({ ...view, w: W, h: H });
+    const P = projector({ ...pv, w: W, h: H });
     const { x0, y1, cellKm, nx, ny, data } = frame;
     // The frame unpacked once into a grid with a one-cell border of "nothing":
     // reflectivity (empty = EDGE_DBZ) and the kind of the nearest wet cell.
@@ -156,8 +194,8 @@ export function createRadarRenderer(canvas) {
       }
     }
     g.putImageData(img, 0, 0);
-    pictures.set(key, c);
-    if (pictures.size > PICTURE_CACHE) pictures.delete(pictures.keys().next().value);
+    cache.set(key, c);
+    if (cache.size > PICTURE_CACHE) cache.delete(cache.keys().next().value);
     return c;
   }
 
@@ -177,6 +215,8 @@ export function createRadarRenderer(canvas) {
       c.getContext('2d').drawImage(canvas, 0, 0);
       fade = { canvas: c, t0: performance.now() };
     },
+    /** r417 §122.315 the padded view (three times as wide all round), for its rain's tiles: { cx, cy, spanKm, w, h }. */
+    get padView() { return view ? { cx: view.cx, cy: view.cy, spanKm: view.spanKm * PAD, w: cssW * PAD, h: cssH * PAD } : null; },
     /** r416 a fade is under way (the caller draws again until it's done). */
     get fading() { return !!fade; },
     /** After the canvas changes size. */
@@ -187,26 +227,47 @@ export function createRadarRenderer(canvas) {
     get grid() { return view?.grid || null; },
     /**
      * Draw a frame (or just the map, with null). Returns ms spent.
-     * r415 §122.313 (the radar, phase 3) `xf` = { s, dx, dy }: the view as drawn, stretched by s and moved by (dx, dy)
-     * CSS px — what a pinch or a drag shows while the fingers move, before the view is drawn again sharp. What the
-     * stretch uncovers is the map's land colour.
+     * r415 §122.313 / r417 §122.315 `xf` = { to, pad }: a gesture's view ({ cx, cy, spanKm }) as the fingers have made
+     * it, drawn from what's already drawn (the whole map, the padded view, the view), before the view is drawn again
+     * sharp; `pad` is the padded view's rain from the tiles there are (a frame, or null). What nothing covers is the
+     * map's land colour.
      */
     draw(frame, xf = null) {
       const t0 = performance.now();
       if (!opts) return 0;
       const g = canvas.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0);
-      if (xf) {
+      if (xf?.to) {
+        // r417 §122.315 a gesture: every layer placed for the view the fingers have made (`to`) — the whole map behind
+        // (drawn once), the padded view's map over it, the view's own map, then the rain (the padded view's from the
+        // tiles there are, `xf.pad`, then the view's own), then the labels (the padded view's, or the view's).
+        const to = xf.to, kt = cssW / to.spanKm;
+        const place = (L, ps) => {
+          const kL = L.w / L.spanKm, a = dpr * kt / (kL * ps);
+          g.setTransform(a, 0, 0, a, dpr * (cssW / 2 + (L.cx - to.cx) * kt - (L.w / 2) * kt / kL), dpr * (cssH / 2 - (L.cy - to.cy) * kt - (L.h / 2) * kt / kL));
+        };
         g.fillStyle = MAP_PALETTES[opts.theme === 'light' ? 'light' : 'dark'].land;
         g.fillRect(0, 0, canvas.width, canvas.height);
-        g.setTransform(xf.s, 0, 0, xf.s, xf.dx * dpr, xf.dy * dpr);
-      }
-      g.drawImage(baseLayer, 0, 0);
-      if (frame) {
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-        g.drawImage(_picture(frame), 0, 0, canvas.width, canvas.height);
+        // (only the layers the fingers' view reaches past: a pinch in or a small drag stays on the view's own)
+        const hw = to.spanKm / 2, hh = hw * cssH / cssW;
+        const covers = (L) => { const lw = L.spanKm / 2, lh = lw * L.h / L.w; return to.cx - hw >= L.cx - lw && to.cx + hw <= L.cx + lw && to.cy - hh >= L.cy - lh && to.cy + hh <= L.cy + lh; };
+        const usePad = !!pad && !covers(view), useWorld = !covers(pad ? pad.view : view);
+        const world = useWorld ? radarWorld(opts.map, opts.theme, opts.userCity) : null;
+        if (world) { place(WORLD_VIEW, 1); g.drawImage(world, 0, 0); }
+        if (usePad) { place(pad.view, 1); g.drawImage(pad.base, 0, 0); }
+        place(view, dpr); g.drawImage(baseLayer, 0, 0);
+        if (usePad && xf.pad) { place(pad.view, 1); g.drawImage(_pictureFor(xf.pad, pad.view, Math.round(pad.view.w / 2), Math.round(pad.view.h / 2), padPictures), 0, 0, pad.view.w, pad.view.h); }
+        if (frame) { place(view, dpr); g.drawImage(_picture(frame), 0, 0, canvas.width, canvas.height); }
+        if (usePad) { place(pad.view, 1); g.drawImage(pad.labels, 0, 0); } else { place(view, dpr); g.drawImage(labelLayer, 0, 0); }
+      } else {
+        g.drawImage(baseLayer, 0, 0);
+        if (frame) {
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+          g.drawImage(_picture(frame), 0, 0, canvas.width, canvas.height);
+        }
+        g.drawImage(labelLayer, 0, 0);
       }
-      g.drawImage(labelLayer, 0, 0);
       g.setTransform(1, 0, 0, 1, 0, 0);
       if (fade) {
         const a = (performance.now() - fade.t0) / FADE_MS;
@@ -219,7 +280,7 @@ export function createRadarRenderer(canvas) {
     pictureOf(frame) { const c = _picture(frame); return { canvas: c, px: (x, y) => projector({ ...view, w: c.width, h: c.height }).x(x), py: (y) => projector({ ...view, w: c.width, h: c.height }).y(y) }; },
     /** Pre-draw a frame's picture (e.g. while the loop's frames arrive). */
     prepare(frame) { if (opts && frame) _picture(frame); },
-    dispose() { pictures.clear(); baseLayer = labelLayer = null; },
+    dispose() { pictures.clear(); padPictures.clear(); clearTimeout(padTimer); pad = null; baseLayer = labelLayer = null; },
   };
 }
 
