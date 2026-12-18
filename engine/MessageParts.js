@@ -75,6 +75,8 @@ export const CONDITIONS = Object.freeze({
   againDaysAtLeast: 'days since this same message last came, at least (r383: "like last spring")',
   // r401 §122.299 how it turned out the last time (s.outcomeLog: a backfire, a good surprise, or nothing; known once its word arrived)
   againWent:        "how this same message turned out the last time: 'bad', 'good' or 'quiet' (or a list of them)",
+  // r408 §122.306 what came of the last one, read from the game's records by its writer (LastTime.js; composeText's `was`)
+  againWas:         "what came of this same message the last time, from the game's records: 'rained', 'dry', … (or a list of them)",
   // r298 §122.185 memory: a message that names its party (`party`) reads the club's standing with it
   standing:         "the standing with the message's party: 'warm', 'neutral', 'cool' or 'sour' (or a list of them)",
   recall:           'a moment with the party fits the standing (true), so a version may call back to it ({party_moment})',
@@ -204,6 +206,7 @@ export function holds(when, h) {
       case 'againDaysAtMost': if (h.again?.daysSince == null || h.again.daysSince > v) return false; break;
       case 'againDaysAtLeast': if (h.again?.daysSince == null || h.again.daysSince < v) return false; break;
       case 'againWent': if (!(Array.isArray(v) ? v : [v]).includes(h.again?.went ?? null)) return false; break;
+      case 'againWas': if (!(Array.isArray(v) ? v : [v]).includes(h.again?.was ?? null)) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
     }
   }
@@ -320,7 +323,7 @@ export function compose(def, state, atMs, angle = null) {
   h.phase = phaseOf(state);   // r356 §122.257 the time of year, and the shape of our next game's day
   h.day = gameDay(state, nextGameOf(state, atMs));
   h.met = metBefore(state, officeOf(def), atMs);   // r366 §122.267
-  h.again = sameBefore(state, def.id, atMs);   // r368 §122.269
+  h.again = { ...sameBefore(state, def.id, atMs), was: def.was ?? null };   // r368 §122.269 (r408 §122.306 `was`: what came of it)
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;
@@ -473,8 +476,8 @@ export function partsProblems(def) {
  *     (the rest ask from the physician or a coach) gives each its own, e.g. 'rest_ask:physician'.
  */
 const _toneV = (list) => Array.isArray(list) ? list.map(v => (v && typeof v === 'object' && v.tone) ? { text: v.text, when: { tone: v.tone } } : v) : list;
-export function composeText(state, atMs, { id, from, parts, subject, preview, body }) {
-  const def = { id, from, body, parts: Object.fromEntries(Object.entries(parts || {}).map(([k, l]) => [k, _toneV(l)])),
+export function composeText(state, atMs, { id, from, parts, subject, preview, body, was = null }) {
+  const def = { id, from, body, ...(was != null ? { was } : {}), parts: Object.fromEntries(Object.entries(parts || {}).map(([k, l]) => [k, _toneV(l)])),
     ...(subject != null ? { subject: _toneV(subject) } : {}), ...(preview != null ? { preview: _toneV(preview) } : {}) };
   const out = compose(def, state, atMs);
   if (!out) return null;

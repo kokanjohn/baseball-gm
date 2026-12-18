@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+/**
+ * check-last-time.mjs — r408 §122.306 a situation that comes up again remembers what came of the last answer.
+ *
+ * The user (Dec 17–18): a mix of learning where it makes sense, otherwise a reference to what happened; the weather
+ * only as the radar had it (never rain that wasn't there).
+ *   1. rain prep (field_prep): the line matches the last answer and the rain the radar had for that game; nothing
+ *      while that game isn't over, and nothing the first time.
+ *   2. the weather calls at home (call off, the crowd's food, a credit, rain checks): the line matches the last call
+ *      and, for a game we waited on, the game's own weather plan; called early, the radar's sky.
+ *   3. the words: no game numbers, gender-neutral, every version a sentence.
+ */
+import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
+import * as SM from '../../store/StateManager.js';
+import { startNewGame } from '../../engine/GameEngine.js';
+import { deliverFieldPrepCard } from '../../engine/cards/WeatherCards.js';
+import { lastFieldPrep, lastWeatherCall, LAST_TIME } from '../../engine/LastTime.js';
+import { decisionWords } from '../../engine/WeatherMessages.js';
+import { weatherContext } from '../../engine/WeatherClimate.js';
+import { rainTotal } from '../../engine/WeatherConditions.js';
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : ' — ' + detail}`); };
+const H = 3_600_000, D = 24 * H;
+
+seedRandom(7);
+const T0 = Date.UTC(2026, 4, 1, 16);
+clock.set(T0);
+await startNewGame({ archetypeId: 'contender', gmName: 'T', city: 'T', nickname: 'T', abbr: 'TST', icon: 'x', bannerColor: '#333', region: 'east', messageMode: 'normal' });
+const S = () => SM.get();
+
+// a wet game window and a dry one at our park, as the radar has them
+const ctx = weatherContext(S()), park = ctx.map.parks.user;
+const rainFor = (gt) => rainTotal(ctx, park.x, park.y, gt - LAST_TIME.beforeH * H, gt + LAST_TIME.gameH * H, 30);
+const skyFor = (gt) => rainTotal(ctx, park.x, park.y, gt, gt + LAST_TIME.gameH * H, 30);
+let wet = null, dry = null, wetSky = null, drySky = null;
+for (let t = T0 - 60 * D; t < T0 - D && !(wet && dry && wetSky && drySky); t += 6 * H) {
+  const r = rainFor(t), k = skyFor(t);
+  if (!wet && r >= 0.3) wet = t;
+  if (!dry && r === 0) dry = t;
+  if (!wetSky && k >= 0.3) wetSky = t;
+  if (!drySky && k === 0) drySky = t;
+}
+check('the radar has a wet game and a dry one in the weeks before', wet && dry && wetSky && drySky);
+
+console.log('\nRain prep');
+const prepCard = (gt, choice, arrived) => ({ instanceId: `lt-${gt}-${choice}`, cardId: 'field_prep', _fieldGameTime: gt, arrivedAtMs: arrived ?? gt - 20 * H,
+  resolved: true, choice, sender: 'Head Groundskeeper', subject: 'x', body: 'x' });
+const setPrep = (cards) => SM.mutate(s => { s.inbox = [...(s.inbox || []).filter(c => c.cardId !== 'field_prep'), ...cards]; s.scheduledCards = (s.scheduledCards || []).filter(c => c.cardId !== 'field_prep'); });
+const ask = () => {
+  const gt = S().schedule.find(g => g.isHome && g.gameTime > clock.get() + 30 * H)?.gameTime ?? clock.get() + 2 * D;
+  deliverFieldPrepCard({ kind: 'rain', wetIn: 0, chance: 60, costK: 12, gameTime: gt, opp: 'Testers' }, clock.get());
+  const c = [...(S().inbox || []), ...(S().scheduledCards || [])].filter(x => x.cardId === 'field_prep' && !x.resolved).pop();
+  return c?.body || '';
+};
+setPrep([]);
+check('the first time: nothing about a last time', !/last time/i.test(ask()));
+const cases = [
+  ['yes', wet, /rain came/i, 'paid, and it rained'], ['yes', dry, /missed us|stayed dry/i, 'paid, and it stayed dry'],
+  ['no', wet, /rain came|rained on/i, 'skipped, and it rained'], ['no', dry, /missed us/i, 'skipped, and it stayed dry'],
+  ['expired', wet, /unanswered.*rain came/i, 'unanswered, and it rained'],
+];
+for (const [choice, gt, re, name] of cases) {
+  setPrep([prepCard(gt, choice)]);
+  const body = ask();
+  check(`${name}: says so`, re.test(body), body);
+}
+setPrep([prepCard(clock.get() + 2 * H, 'yes', clock.get() - H)]);
+check('the last game not over yet: nothing (it isn\'t known)', lastFieldPrep(S(), clock.get()) === null && !/last time/i.test(ask()));
+setPrep([prepCard(wet, 'yes')]);
+check('the line is the radar\'s: wet means rain fell at our park', lastFieldPrep(S(), clock.get()) === 'rained' && rainFor(wet) >= LAST_TIME.wetIn);
+setPrep([prepCard(dry, 'yes')]);
+check('…and dry means none did', lastFieldPrep(S(), clock.get()) === 'dry' && rainFor(dry) < LAST_TIME.wetIn);
+
+console.log('\nThe weather calls at home');
+const setCalls = (calls, games = []) => SM.mutate(s => {
+  s.userTeam.wxCalls = calls;
+  s.schedule = [...s.schedule.filter(g => !g._lt), ...games.map(g => ({ _lt: true, isHome: true, ...g }))];
+});
+const words = (kind) => decisionWords(kind, { id: 'x', at: clock.get(), chance: 70, waitMin: 45, innings: 6 },
+  { gameTime: clock.get() + 3 * H, opp: 'Testers', seed: 1, costK: 5, revenueK: 2, last: lastWeatherCall(S(), kind, clock.get()) }).body;
+setCalls([]);
+check('the first call: nothing about a last time', ['calloff', 'comps', 'sth', 'raincheck'].every(k => !/last time|the last/i.test(words(k))));
+const g0 = T0 - 10 * D;
+const waited = [
+  [{ outcome: 'played', delays: [], startAt: g0 }, /got the game in|game got in/i, 'waited, and it got in'],
+  [{ outcome: 'played', delays: [{ startT: g0 + H, endT: g0 + 2 * H }], startAt: g0 }, /long delay/i, 'waited, through a long delay'],
+  [{ outcome: 'called', delays: [] }, /called early|cut the game short/i, 'waited, and it was called early'],
+  [{ outcome: 'postponed', delays: [] }, /lost the game anyway|lost anyway/i, 'waited, and it was lost'],
+];
+for (const [plan, re, name] of waited) {
+  setCalls([{ atMs: g0 - H, kind: 'calloff', choice: 'no', gameTime: g0 }], [{ gameTime: g0, wx: plan }]);
+  const b = words('calloff');
+  check(`${name}: says so`, re.test(b), b);
+}
+setCalls([{ atMs: wetSky - H, kind: 'calloff', choice: 'yes', gameTime: wetSky }]);
+check('called early, and the radar had rain: says it rained', /rain came|rained through/i.test(words('calloff')));
+setCalls([{ atMs: drySky - H, kind: 'calloff', choice: 'yes', gameTime: drySky }]);
+check('called early, and the radar had none: says it held off', /held off|mostly dry/i.test(words('calloff')));
+setCalls([{ atMs: clock.get() - H, kind: 'calloff', choice: 'no', gameTime: clock.get() + H }], [{ gameTime: clock.get() + H, wx: { outcome: 'played', delays: [] } }]);
+check('the last game not over yet: nothing', lastWeatherCall(S(), 'calloff', clock.get()) === null);
+setCalls([{ atMs: g0, kind: 'calloff', choice: 'no' }]);
+check('an older save\'s call with no game time: nothing', lastWeatherCall(S(), 'calloff', clock.get()) === null);
+for (const [pick, re] of [['free', /free food|on us/i], ['sell', /open and selling/i], ['close', /closed|stands closed/i]]) {
+  setCalls([{ atMs: g0, kind: 'comps', choice: pick === 'close' ? 'no' : 'yes', pick }]);
+  check(`the crowd's food: ${pick}`, re.test(words('comps')));
+}
+setCalls([{ atMs: g0, kind: 'sth', choice: 'yes' }]);
+check('a credit given', /gave the credit|got the credit/i.test(words('sth')));
+setCalls([{ atMs: g0, kind: 'raincheck', choice: 'no' }]);
+check('no rain checks', /no rain checks/i.test(words('raincheck')));
+setCalls([{ atMs: g0, kind: 'sth', choice: 'yes' }]);
+check('one kind\'s call isn\'t another\'s', !/last time/i.test(words('raincheck')));
+
+console.log('\nThe words');
+const src = (await import('node:fs')).readFileSync(new URL('../../engine/WeatherMessages.js', import.meta.url), 'utf8');
+const block = src.slice(src.indexOf('function lastWords'), src.indexOf('export function decisionWords'));
+const wc = (await import('node:fs')).readFileSync(new URL('../../engine/cards/WeatherCards.js', import.meta.url), 'utf8');
+const prep = wc.slice(wc.indexOf('      last: [{ when'), wc.indexOf('      limit: [`It won'));
+const lines = [...(block + prep).matchAll(/'([^']+)'|`([^`]+)`/g)].map(m => m[1] || m[2]).filter(t => / /.test(t));
+check(`no game numbers (${lines.length} lines)`, lines.every(t => !/\b(atmosphere|morale|trust|\d+%)\b/i.test(t)));
+check('gender-neutral', lines.every(t => !/\b(he|she|his|her|him|hers)\b/i.test(t)));
+check('every one a sentence', lines.every(t => /[.]$/.test(t.trim())));
+
+console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

@@ -6,6 +6,7 @@
  */
 import { changeAtmosphere } from '../Atmosphere.js';   // r387 §122.288
 import { say, wordsFor, staffTone } from '../Say.js';   // r307 §122.201
+import { lastFieldPrep } from '../LastTime.js';   // r408 §122.306
 import { composeText } from '../MessageParts.js';   // r317 §122.212
 import { fantasyMode } from '../MessageTiers.js';   // r369 §122.270
 import * as StateManager from '../../store/StateManager.js';
@@ -138,8 +139,8 @@ export function deliverFieldPrepCard(info, atMs) {
   // r317 §122.212 the groundskeeper's words through the season's memory (composeText); the facts in every version
   const head = info.chance >= FIELD_CARE.prep.minChance ? `${what[0].toUpperCase()}${what.slice(1)} in the forecast` : 'A wet field';
   const already = wet ? `, and we've already taken ${inches(info.wetIn)} of rain in the last day` : '';
-  const fw = _wordsOf(composeText(state, atMs, { id: 'field_prep', from: 'dept:grounds',
-    body: `{@sky} {@offer}${info.walked ? ` What we caught walking the field together takes ${formatK(DAY_REPORT.walkOffK)} off it.` : ''} {@limit}${info.drainage ? ' The drainage we put in already helps; this is on top of it.' : ''} {@close}`,
+  const fw = _wordsOf(composeText(state, atMs, { id: 'field_prep', from: 'dept:grounds', was: lastFieldPrep(state, atMs),   // (r408 §122.306 what the last one came to)
+    body: `{@sky}{@last} {@offer}${info.walked ? ` What we caught walking the field together takes ${formatK(DAY_REPORT.walkOffK)} off it.` : ''} {@limit}${info.drainage ? ' The drainage we put in already helps; this is on top of it.' : ''} {@close}`,
     subject: [`${head} for the ${info.opp} game: the extra crew?`, `The extra crew for the ${info.opp} game?`, `${head}: the ${info.opp} game`, `Rain prep for the ${info.opp} game`],
     preview: [`${_wxPct(info.chance)} chance of ${what}${wet ? `, and the field is already wet` : ''}. The extra crew and the full tarp setup: ${cost}.`,
               `${_wxPct(info.chance)} chance of ${what}. The extra crew: ${cost}.`, `The extra crew and the full tarp, ${cost}?`],
@@ -151,6 +152,16 @@ export function deliverFieldPrepCard(info, atMs) {
               `With ${cost} for the extra crew and the full tarp, a rain before the game clears sooner, a stoppage ends sooner, and the infield stays firmer.`,
               `${cost} gets us the extra crew and the full tarp: the field is ready sooner after rain, we're back faster after a stoppage, and the infield holds up.`,
               `The extra crew and the full tarp cost ${cost}. They get the field ready sooner after rain, shorten any stoppage, and keep the infield firm.`],
+      // r408 §122.306 the last time, as the radar had it for that game (LastTime.lastFieldPrep): nothing when it isn't known
+      last: [{ when: { againLast: 'yes', againWas: 'rained' }, text: ` Last time we brought the crew in, the rain came and the field was ready for it.` },
+             { when: { againLast: 'yes', againWas: 'rained' }, text: ` The extra crew earned its money the last time: the rain came.` },
+             { when: { againLast: 'yes', againWas: 'dry' }, text: ` Last time we paid for the crew, the rain missed us.` },
+             { when: { againLast: 'yes', againWas: 'dry' }, text: ` The last time we brought them in, it stayed dry, so that money was spent for nothing.` },
+             { when: { againLast: 'no', againWas: 'rained' }, text: ` Last time we went with the regular crew, the rain came.` },
+             { when: { againLast: 'no', againWas: 'rained' }, text: ` We got rained on the last time we went without the extra crew.` },
+             { when: { againLast: 'ignored', againWas: 'rained' }, text: ` Last time this went unanswered, we had the regular crew, and the rain came.` },
+             { when: { againLast: 'no', againWas: 'dry' }, text: ` Last time we went without the extra crew, the rain missed us.` },
+             { when: { againLast: 'ignored', againWas: 'dry' }, text: ` Last time this went unanswered, the regular crew had it, and the rain missed us.` }],
       limit: [`It won't stop lightning or a downpour, and if the rain misses us, the money is spent.`, `It can't stop lightning or a real downpour, and if the rain misses, the money is spent anyway.`,
               `Lightning or a downpour beats any crew, and if it stays dry, we've spent the money.`],
       close: [`I need an answer ${FIELD_CARE.prep.closeH} hours before first pitch.`, `I'll need to know ${FIELD_CARE.prep.closeH} hours before first pitch.`, `Let me know by ${FIELD_CARE.prep.closeH} hours before first pitch.`,
@@ -302,7 +313,7 @@ function _applyWeatherDecision(kind, choice, instance, atMs) {
     if (auto && kind !== 'bp') atmo(WX_CALLS.autoAtmo);
     if (auto && u.wxStanding) poor = false;   // (r331 §122.232 standing orders: the crew's call, not a poor one of ours)
   });
-  _noteWeatherCall({ kind, choice, poor }, atMs);
+  _noteWeatherCall({ kind, choice, poor, gameTime: gt, ...(kind === 'comps' ? { pick: yes ? (instance._pick || 'free') : 'close' } : {}) }, atMs);   // (r408 §122.306 the game, for what came of it)
 }
 
 

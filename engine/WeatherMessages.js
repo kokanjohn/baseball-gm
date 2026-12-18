@@ -212,11 +212,33 @@ export function postponedMessage({ reason, calledBy, makeup, spring, cancelled }
  *   rain    — a held start that could go ahead in light rain (e: the gap moment)
  * → { subject, body, yesLabel, noLabel, yesMsg, noMsg, sender? }
  */
+/** r408 §122.306 a line on the last call of this kind (null: none yet, or not known yet). Reference only: the sky is the radar's. */
+function lastWords(kind, last, pick) {
+  if (!last) return null;
+  const L = {
+    calloff: last.choice === 'yes'
+      ? { rained: ['Last time we called one early, the rain came as forecast.', 'The last early call was the right one: it rained through the game.'],
+          cleared: ['Last time we called one early, the rain held off.', 'The last time we called one early, it stayed mostly dry.'] }[last.went]
+      : { got_in: ['Last time we waited it out, we got the game in.', 'The last time we waited, the game got in.'],
+          long_delay: ['Last time we waited it out, we got it in after a long delay.', 'The last time we waited, the crowd sat through a long delay before we got it in.'],
+          shortened: ['Last time we waited it out, the game was called early.', 'The last time we waited, the rain cut the game short.'],
+          lost: ['Last time we waited it out, the game was lost anyway, with the fans already in.', 'The last time we waited, we lost the game anyway after the gates opened.'] }[last.went],
+    comps: { free: ['Last time we put out free food and drink.', 'Last time the food and drink were on us.'],
+             sell: ['Last time we kept the stands open and selling.', 'Last time the stands stayed open and selling.'],
+             close: ['Last time we closed the stands.', 'Last time the stands closed for the wait.'] }[last.pick || (last.choice === 'yes' ? 'free' : 'close')],
+    sth: last.choice === 'yes' ? ['Last time we gave the credit.', 'The last one who asked got the credit.'] : ['Last time we said no to a credit.', 'The last one who asked went without a credit.'],
+    raincheck: last.choice === 'yes' ? ['Last time we honored the tickets.', 'Last time the tickets were good for a future game.'] : ['Last time we gave no rain checks.', 'Last time there were no rain checks.'],
+  }[kind];
+  return L ? pick(L) : null;
+}
+
 export function decisionWords(kind, e, game) {
   const g = game, at = _t;
   let np = 0;
   const pick = (opts) => _pick(g?.seed ?? 0, `dw:${kind}:${e?.id ?? e?.at ?? ''}:${np++}`, opts);   // r307 §122.201 its own hash, like the story's
   const k = (n) => `$${n}K`;
+  // r408 §122.306 the last call of this kind, and what came of it (LastTime.lastWeatherCall, from the game's records)
+  const lastLine = () => { const w = lastWords(kind, g?.last, pick); return w ? ` ${w}` : ''; };
   switch (kind) {
     case 'bp': {
       const o = crewMessage(e, game);
@@ -235,7 +257,7 @@ export function decisionWords(kind, e, game) {
     }
     case 'calloff':
       return { subject: 'Call off today\'s game?',
-        body: `The radar shows no window for this one${e.chance != null ? `: a ${e.chance}% chance of rain during the game` : ''}. Call it now and it's made up later. Wait it out and the fans come in; if we still lose it, that's crew overtime and an unhappy crowd.`,
+        body: `The radar shows no window for this one${e.chance != null ? `: a ${e.chance}% chance of rain during the game` : ''}. Call it now and it's made up later. Wait it out and the fans come in; if we still lose it, that's crew overtime and an unhappy crowd.` + lastLine(),
         yesLabel: 'Call It Off', noLabel: 'Wait It Out',
         yesMsg: 'The game is called off.', noMsg: 'We wait it out.' };
     case 'comps': {
@@ -243,19 +265,19 @@ export function decisionWords(kind, e, game) {
       const what = e.inGame ? 'play resumes' : 'first pitch';
       return { sender: 'Stadium Ops', subject: pick(['The crowd during the delay', 'The stands during the delay', 'Keeping the crowd happy']),
         body: pick([`We're looking at about ${e.waitMin} minutes before ${what}.`, `It's about ${e.waitMin} minutes until ${what}.`])
-            + ` We can put out free food and drink (about ${k(g.costK)}), keep the stands open and selling (staff overtime, but the sales cover it), or close the stands until ${what}.`,
+            + ` We can put out free food and drink (about ${k(g.costK)}), keep the stands open and selling (staff overtime, but the sales cover it), or close the stands until ${what}.` + lastLine(),
         choices: [{ key: 'free', label: `Free Food and Drink (${k(g.costK)})` }, { key: 'sell', label: 'Keep the Stands Open' }],
         yesLabel: `Free Food and Drink (${k(g.costK)})`, noLabel: 'Close the Stands',
         yesMsg: 'Done.', noMsg: 'The stands close until play starts.' };
     }
     case 'sth':
       return { sender: 'Guest Services', subject: 'A season-ticket holder wants a credit',
-        body: `A season-ticket holder is at guest services after sitting through the delay${g.opp ? ` against the ${g.opp}` : ''} and wants a credit toward a future game. A credit is about ${k(g.costK)}. If we say no, they won't keep quiet about it.`,
+        body: `A season-ticket holder is at guest services after sitting through the delay${g.opp ? ` against the ${g.opp}` : ''} and wants a credit toward a future game. A credit is about ${k(g.costK)}. If we say no, they won't keep quiet about it.` + lastLine(),
         yesLabel: `Give the Credit (${k(g.costK)})`, noLabel: 'Decline',
         yesMsg: 'The credit is on their account.', noMsg: 'Guest Services will let them know.' };
     case 'raincheck':
       return { sender: 'Ticket Office', subject: 'Rain checks for today\'s crowd?',
-        body: `The game went in the books after ${e.innings} innings. We don't owe rain checks for an official game, but the crowd only saw part of it. Honoring today's tickets at a future game would cost about ${k(g.costK)}.`,
+        body: `The game went in the books after ${e.innings} innings. We don't owe rain checks for an official game, but the crowd only saw part of it. Honoring today's tickets at a future game would cost about ${k(g.costK)}.` + lastLine(),
         yesLabel: `Honor the Tickets (${k(g.costK)})`, noLabel: 'No Rain Checks',
         yesMsg: 'Today\'s tickets are good for a future game.', noMsg: 'No rain checks.' };
     case 'booth':

@@ -20480,3 +20480,30 @@ The partner money in these turns is a fixed amount, not a share of the deal.
 3. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r407`.
+
+## §122.306 r408 — "last time" for recurring situations, batch 1: the weather at home
+
+The recurring-situations audit (agreed Dec 18): situations that come up again and again remember what came of the last answer, read from the game's own records. Seven groups in order: the weather at home (this release), then rest requests and trainer flags, slump talks, next season's ticket prices and the soft-crowd promotion. Left out on purpose: favors with other clubs, the city, sponsors and the media (their standing already remembers, Memory.js), live messages, and reports with nothing to decide. Batting practice in the rain is the crew's call (§122.228), so it has no line.
+
+**The mechanism.** `engine/LastTime.js` (pure) reads what came of the last answer:
+- `lastFieldPrep`: the rain the radar had at our park for the last rain-prep message's game (from 12 hours before first pitch to 3 hours after; 0.1 inch counts as rain). Nothing until that game is over.
+- `lastWeatherCall(kind)`: the last home weather call of that kind, from `userTeam.wxCalls`, which now keeps the game's time (and the crowd's food choice). Called off: the radar's sky over the game's window. Waited: the game's own weather plan (got in, got in after a long delay, called early, or lost anyway). Older saves' calls with no game time say nothing.
+- MessageParts: a new condition `againWas`, which composeText takes as `was` from its writer.
+
+**The lines** (reference only: the sky is the radar's, so nothing changes the odds):
+- Rain prep: "Last time we paid for the crew, the rain missed us." / "We got rained on the last time we went without the extra crew." (by the last answer, unanswered included, and the rain that came).
+- Call off today's game: "Last time we waited it out, we got it in after a long delay." / "Last time we called one early, the rain held off."
+- The crowd during a delay, a season-ticket holder's credit, rain checks: what we did last time.
+
+**Checks:** new check-last-time (28): every combination says what happened, the line is the radar's, nothing while the last game isn't over or the first time, an older save's call says nothing, one kind's call isn't another's, no game numbers, gender-neutral. Records updated (the delay messages and rain prep gain their lines; the weather calls keep the game's time).
+
+**Noted for later:** the owner's "Our weather calls" message shows "(Owner Trust -3.)", a game number in a message.
+
+**The queue:**
+1. The recurring-situations audit, batch 2: rest requests and trainer flags (per player; the coach pushes harder after a play-through ended on the IL), and slump talks.
+2. Batch 3: next season's ticket prices (smaller after a raise cost crowd) and the soft-crowd promotion.
+3. The owner's weather-calls message: drop the game number.
+4. check-player-work at a fixed start.
+5. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r408`.

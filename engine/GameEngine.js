@@ -116,6 +116,7 @@ import { opponentOf, sameOpponent } from './Opponents.js';   // r282 §122.161
 import { newWeatherSeed, calendarAnchor, offseasonAnchor, addCalendarEntry, springStartIso, weatherContext } from './WeatherClimate.js';
 import { gameWeatherPlan, gameConditions, gameRecord, resumptionPlan, forecastForGame, PLAN_OUTCOME, fieldKey, planKey } from './GameWeather.js';
 import { gameStory } from './GameWeatherStory.js';
+import { lastWeatherCall } from './LastTime.js';   // r408 §122.306
 import { pickTold, crewMessage, postponedMessage, decisionWords, pickToldAway, awayMessage, awayPostponedMessage, mustTell } from './WeatherMessages.js';
 import { fieldFor, drainageLevel, drainageCostK, roadWindow, prepCostK, wetHomeGames, settleDrainage } from './FieldCare.js';   // r170
 import { rainTotal } from './WeatherConditions.js';   // r170
@@ -2271,7 +2272,7 @@ function _wxTellOne(st, g, s, e) {
   }
   const report = { reportDay: CardEngine.reportDayOf(st, T, true), home: true };
   const decide = (kind, d, expiresAtMs, extra = {}) => {
-    const w = decisionWords(kind, d, { ...info, ...extra });
+    const w = decisionWords(kind, d, { ...info, ...extra, last: lastWeatherCall(st, kind, d.at) });   // (r408 §122.306 the last call of its kind)
     return CardEngine.deliverWeatherDecision({ key: `wx:dec:${season}:${T}:${kind}`, kind, gameTime: T, ...w, expiresAtMs,
                                                urgent: d.at >= T - 120 * M, ...extra }, d.at);
   };
