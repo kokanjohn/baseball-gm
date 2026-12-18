@@ -81,11 +81,14 @@ function _ask(state, kind, keyParts, args, onPart) {
   }
   if (_waiting.has(key)) {
     const p = _waiting.get(key);
-    if (onPart) p.parts.push(onPart);
+    // r414 §122.312 joining one already under way: the days it has already given first (a 10-day outlook asked
+    // for earlier, say ahead of time on the dashboard, had handed out its first days before the sheet joined, and
+    // the sheet never filled those rows)
+    if (onPart) { p.got.forEach(([i, v]) => onPart(i, v)); p.parts.push(onPart); }
     return p;
   }
-  const parts = onPart ? [onPart] : [];
-  const fan = (i, v) => parts.forEach(f => f(i, v));
+  const parts = onPart ? [onPart] : [], got = [];
+  const fan = (i, v) => { got.push([i, v]); parts.forEach(f => f(i, v)); };
   const w = _getWorker();
   let p;
   const main = () => _onMain(kind, b.full, args, fan);
@@ -97,7 +100,7 @@ function _ask(state, kind, keyParts, args, onPart) {
       w.postMessage({ type: 'req', id, kind, args });
     });
   } else p = main();
-  p.parts = parts;
+  p.parts = parts; p.got = got;
   _waiting.set(key, p);
   // (Answers for older runs aren't needed again; keep the cache small.)
   if (_done.size > 300) _done.clear();

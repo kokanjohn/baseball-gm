@@ -10,13 +10,21 @@
  *   src.request(frames, grid, { first: index });   // a loop at a zoom; returns keys
  *   src.get(key);                                  // a built frame, or null
  *   src.dispose();
+ *
+ * r414 §122.312 (the radar, phase 2) a view in tiles: the frames of a loop for any view, put together from tiles
+ * (engine/RadarTiles.js) — only the tiles not built yet are asked for, the frame on screen first, the tile under the
+ * centre first. The keys are one per frame, as before; onFrame says a frame is complete, onPartial that a tile of it
+ * came (so the one on screen can fill in), and get(key) is the frame from the tiles there are (a coarser level's
+ * standing in for one still to come).
+ *   src.requestView(frames, { cx, cy, spanKm }, aspect, { first });   // returns keys
  */
 
 import { weatherContext } from '../../engine/WeatherClimate.js';
 import { buildFrame, frameKey } from '../../engine/RadarFrames.js';
+import { levelFor, tilesFor, tileKey, composeTiles, buildTile } from '../../engine/RadarTiles.js';   // r414 §122.312
 import { regionMap } from '../../engine/WeatherMap.js';
 
-const CACHE_BYTES = 12 * 1024 * 1024;   // ~200 frames at 200×260
+const CACHE_BYTES = 24 * 1024 * 1024;   // ~200 frames at 200×260 (r414 or ~1,500 tiles: a loop at two levels)
 const _cache = new Map();                // key → frame (shared by every source: frames don't depend on who asked)
 let _cacheBytes = 0;
 
@@ -30,26 +38,47 @@ function _remember(key, frame) {
   }
 }
 
-export function createFrameSource({ onFrame = () => {}, onDone = () => {}, useWorker = true } = {}) {
+export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPartial = () => {}, useWorker = true } = {}) {
   let worker = null, base = null, gen = 0, disposed = false, fallbackTimer = null, pending = null;
+  let vw = null;   // r414 the view asked for: { gen, view, aspect, level, frames, tiles: [[tileKey]], byTile: Map(tileKey → [frame index]), done: Set }
+  // r414 §122.312 a small pool of workers (two where the phone has the cores), the tiles shared out between them, so a
+  // loop in tiles comes in at least as fast as the one-box frames did. `worker` stands for the pool: a context goes
+  // to each; a request's items are dealt out, and it's done when every one of them says so.
   if (useWorker && typeof Worker !== 'undefined') {
     try {
-      worker = new Worker(new URL('./radar-worker.js', import.meta.url), { type: 'module' });
-      worker.onmessage = (e) => {
+      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
+      const pool = Array.from({ length: cores >= 4 ? 2 : 1 }, () => new Worker(new URL('./radar-worker.js', import.meta.url), { type: 'module' }));
+      const dones = new Map();   // gen → workers finished
+      const onmessage = (e) => {
         const m = e.data || {};
         if (disposed || m.gen !== gen) return;
         if (m.type === 'frame') {
           _remember(m.key, m.frame);
           if (pending) pending.todo = pending.todo.filter(it => it.key !== m.key);
-          onFrame(m.key, m.frame);
-        } else if (m.type === 'done') { pending = null; onDone(); }
+          _arrived(m.key, m.frame);
+        } else if (m.type === 'done') {
+          const n = (dones.get(m.gen) || 0) + 1;
+          dones.set(m.gen, n);
+          if (n >= pool.length) { dones.delete(m.gen); pending = null; onDone(); }
+        }
         else if (m.type === 'error') console.warn('[radar] frame failed:', m.message);
       };
-      worker.onerror = (e) => {
+      const onerror = (e) => {
+        if (!worker) return;
         console.warn('[radar] worker unavailable, building on the main thread', e?.message || '');
         worker = null;
+        pool.forEach(w => { try { w.terminate(); } catch { /* gone */ } });
         // Whatever it hadn't finished is built here instead.
         if (pending && pending.gen === gen && !disposed) _fallback(gen, pending.todo);
+      };
+      pool.forEach(w => { w.onmessage = onmessage; w.onerror = onerror; });
+      worker = {
+        size: pool.length,
+        postMessage(msg) {
+          if (msg.type !== 'frames') { pool.forEach(w => w.postMessage(msg)); return; }
+          pool.forEach((w, n) => w.postMessage({ ...msg, items: msg.items.filter((_, k) => k % pool.length === n) }));
+        },
+        terminate() { pool.forEach(w => w.terminate()); },
       };
     } catch { worker = null; }
   }
@@ -88,7 +117,41 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, useWo
       return keys;
     },
 
-    get(key) { return _cache.get(key) || null; },
+    /** r414 §122.312 a loop for any view, from tiles: one key a frame (see the top). */
+    requestView(frames, view, aspect, { first = 0 } = {}) {
+      if (!base) throw new Error('RadarFrameSource: setContext first');
+      gen++;
+      const level = levelFor(view.spanKm), tiles = tilesFor(view, aspect, level);
+      const keys = frames.map((_, i) => `V|${gen}|${i}`);
+      const tk = frames.map(f => tiles.map(t => tileKey(base, f, t)));
+      const byTile = new Map();
+      tk.forEach((ks, i) => ks.forEach(k => { if (!byTile.has(k)) byTile.set(k, []); byTile.get(k).push(i); }));
+      vw = { gen, view: { ...view }, aspect, level, frames, keys, tiles: tk, byTile, done: new Set() };
+      const order = frames.map((_, i) => i).sort((a, b) => Math.abs(a - first) - Math.abs(b - first));
+      const todo = [], seen = new Set();
+      for (const i of order) tiles.forEach((t, n) => { const k = tk[i][n]; if (!_cache.has(k) && !seen.has(k)) { seen.add(k); todo.push({ key: k, frame: frames[i], tile: t }); } });
+      const g0 = gen;
+      queueMicrotask(() => {
+        if (disposed || g0 !== gen) return;
+        for (const i of order) if (tk[i].every(k => _cache.has(k))) { vw.done.add(i); onFrame(keys[i], null); }
+        if (!todo.length) onDone();
+      });
+      if (!todo.length) return keys;
+      pending = { gen, todo };
+      if (worker) worker.postMessage({ type: 'frames', gen, items: todo });
+      else _fallback(gen, todo);
+      return keys;
+    },
+
+    get(key) {
+      if (String(key).startsWith('V|')) {   // (r414 a frame of the view, from its tiles)
+        const [, g, i] = String(key).split('|');
+        if (!vw || +g !== vw.gen) return null;
+        const f = vw.frames[+i];
+        return f ? composeTiles(vw.view, vw.aspect, vw.level, f, (L, ti, tj) => _cache.get(tileKey(base, f, { level: L, i: ti, j: tj })) || null) : null;
+      }
+      return _cache.get(key) || null;
+    },
 
     dispose() {
       disposed = true;
@@ -97,15 +160,25 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, useWo
     },
   };
 
+  /** A frame or a tile came: a frame of the old kind goes on as it is; a tile tells the frames of the view it's in. */
+  function _arrived(key, frame) {
+    if (!String(key).startsWith('T|')) { onFrame(key, frame); return; }
+    if (!vw) return;
+    for (const i of vw.byTile.get(key) || []) {
+      onPartial(vw.keys[i]);
+      if (!vw.done.has(i) && vw.tiles[i].every(k => _cache.has(k))) { vw.done.add(i); onFrame(vw.keys[i], null); }
+    }
+  }
+
   function _fallback(g, todo) {
     let i = 0;
     const step = () => {
       if (disposed || g !== gen) return;
       if (i >= todo.length) { onDone(); return; }
       const it = todo[i++];
-      const frame = buildFrame(base, it.frame, it.grid);
+      const frame = it.tile ? buildTile(base, it.frame, it.tile) : buildFrame(base, it.frame, it.grid);
       _remember(it.key, frame);
-      onFrame(it.key, frame);
+      _arrived(it.key, frame);
       fallbackTimer = setTimeout(step, 0);
     };
     fallbackTimer = setTimeout(step, 0);

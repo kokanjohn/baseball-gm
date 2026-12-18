@@ -53,6 +53,7 @@ export function createRadarCard({ onOpen = () => {}, nowMs = null } = {}) {
       if (i === S.index) _draw();
       if (!S.timer && _running()) _schedule(FRAME_MS);
     },
+    onPartial: (key) => { if (key === S.keys[S.index]) _draw(); },   // (r414 §122.312 the frame on screen fills in)
   });
 
   const _running = () => !S.paused && !S.folded && S.visible && !document.hidden && root.isConnected;
@@ -67,7 +68,8 @@ export function createRadarCard({ onOpen = () => {}, nowMs = null } = {}) {
     S.frames = frameTimes(clock(), LOOP);
     S.index = S.frames.length - 1;   // open on Now
     S.loaded = new Set();
-    S.keys = src.request(S.frames, renderer.grid, { first: S.index });
+    const rv = renderer.view;   // (r414 §122.312 the view's rain from tiles)
+    S.keys = src.requestView(S.frames, rv, rv.w / rv.h, { first: S.index });
     _draw();
   }
 

@@ -102,7 +102,7 @@ export function createRadarRenderer(canvas) {
 
   /** The precipitation of one frame as a picture the size of the view (cached per frame). */
   function _picture(frame) {
-    const key = `${frame.t}|${frame.issueMs ?? 'T'}|${frame.x0}|${frame.y0}|${frame.nx}|${frame.ny}|${frame.cellKm}`;
+    const key = `${frame.t}|${frame.issueMs ?? 'T'}|${frame.x0}|${frame.y0}|${frame.nx}|${frame.ny}|${frame.cellKm}|${frame.sig ?? ''}`;   // (r414 sig: a picture from tiles, redrawn as sharper ones come)
     const hit = pictures.get(key);
     if (hit) return hit;
     // Drawn at up to 1.25× the CSS size: the smoothness comes from blending

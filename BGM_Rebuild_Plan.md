@@ -20634,3 +20634,48 @@ You see no change yet.
 4. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r413`.
+
+## §122.312 r414 — the radar, phase 2: the rain in tiles; and the forecast sheet's missing days
+
+**Tiles** (`engine/RadarTiles.js`, pure). The rain is built in tiles, so any view is made of tiles already built and phase 3's pinch only asks for the ones it hasn't got.
+- **The grid:** tiles of 128 × 128 cells on a fixed grid from our park, at six levels of detail: 4.8, 2.4, 1.2, 0.6, 0.3 and 0.15 km cells, each half the one before.
+- **The level for a width:** the coarsest that gives at least 150 cells across (between 150 and 300). Metro gets 1.2 km cells (200 across) and Ballpark 0.3 (213), as sharp as before. Region gets 4.8 (150 across, under 3 pixels a cell on a phone). The closest look, 24 km, gets 0.15 (160).
+- **Putting a view together:** `composeTiles` makes the view's picture from the tiles there are, in the frames' shape, so the renderer draws it as before.
+  - A tile not built yet is filled from the nearest coarser level that has it: softer, never wrong about where it rains. Otherwise it's left empty.
+  - The picture says how complete it is (`sig`, `complete`), so the renderer redraws as sharper tiles come.
+- **The truth:** every cell is the weather's own answer at that point. The systems are chosen by their reach, so tiles meet without seams.
+
+**The screens:**
+- `RadarFrameSource.requestView(frames, view, aspect)` asks only for the tiles not built yet: the frame on screen first, the tile under the centre first. It keeps one key a frame, as before. `onFrame` says a frame is complete, `onPartial` that a tile of it came, so the frame on screen fills in.
+- The full radar and the dashboard's card both use it, and they share tiles.
+- The cache is 24 MB.
+- The worker yields every 12 ms of work, not between every item (a loop in tiles is many small items).
+- On phones with four or more cores, two workers share the tiles out.
+
+**Load times:** the frame on screen comes first, as before. A whole loop measured on the two-core test machine (one worker there):
+- Past 2 hrs: 1.7 s (was 1.0).
+- Next 24 hrs at Ballpark: 4.2 s (was 1.7).
+- A 30 km view: 4.0 s.
+
+The tiles overhang the view a little more than the one box did. Phones with the second worker should come in near the old times. Phase 4's tuning looks at it again.
+
+**Fixed on the way:** the forecast sheet's 10-day outlook sometimes never filled its first days. Two red CI runs (r412, r413: test-forecast-ui, passing on rerun) found it.
+- The dashboard warms the outlook ahead of time (`OutlookSheet.warmOutlook`). A sheet opened while that was still coming joined the request and got only the days still to come.
+- A joiner now gets the days already given first (`ForecastSource._ask`). This is the same bug a player would have seen as blank rows.
+- New check-forecast-source (4): it fails without the fix.
+
+**Checks:**
+- New check-radar-tiles (26):
+  - the levels;
+  - every cell the weather's own answer, across tile edges, at six views now and in the forecast (1.8 million cells, none off);
+  - the tiles cover the view, nearest first;
+  - the coarser stand-in and its truth, and nothing drawn with nothing built;
+  - the cost.
+- test-radar-sheet, test-dashboard-radar (the sheet's loop ready at once from the card's tiles), test-weather-ui. The gate passed.
+
+**The queue:**
+1. The radar, phase 3: the gestures.
+2. The radar, phase 4: polish (and the load times above).
+3. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r414`.

@@ -13,6 +13,7 @@
 
 import { regionMap } from '../../engine/WeatherMap.js';
 import { buildFrame } from '../../engine/RadarFrames.js';
+import { buildTile } from '../../engine/RadarTiles.js';   // r414 §122.312 a tile ({ key, frame, tile }) as well as a frame
 
 let base = null;
 let latestGen = 0;
@@ -27,11 +28,14 @@ self.onmessage = async (e) => {
   }
   if (m.type !== 'frames' || !base) return;
   latestGen = m.gen;
+  // (r414 §122.312 a yield every few milliseconds of work, not between every item: a loop in tiles is many small
+  //  items, and each setTimeout(0) costs a few milliseconds of nothing)
+  let since = -Infinity;
   for (const it of m.items) {
-    await tick();
+    if (performance.now() - since > 12) { await tick(); since = performance.now(); }
     if (m.gen !== latestGen) return;          // superseded
     try {
-      const frame = buildFrame(base, it.frame, it.grid);
+      const frame = it.tile ? buildTile(base, it.frame, it.tile) : buildFrame(base, it.frame, it.grid);
       self.postMessage({ type: 'frame', gen: m.gen, key: it.key, frame }, [frame.data.buffer]);
     } catch (err) {
       self.postMessage({ type: 'error', gen: m.gen, key: it.key, message: String(err?.message || err) });

@@ -108,6 +108,8 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
       _ticks(); _status();
     },
     onDone: () => _status(),
+    // r414 §122.312 a tile of the frame on screen came: draw it as it fills in
+    onPartial: (key) => { if (key === S.keys[S.index]) _draw(); },
   });
   src.setContext(state);
 
@@ -130,7 +132,8 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     S.index = keepTime && prevT != null ? Math.max(0, S.frames.findIndex(f => f.t >= prevT)) : nowIdx;
     if (S.index < 0) S.index = nowIdx;
     S.loaded = new Set();
-    S.keys = src.request(S.frames, renderer.grid, { first: S.index });
+    const rv = renderer.view;   // (r414 §122.312 the view's rain from tiles)
+    S.keys = src.requestView(S.frames, rv, rv.w / rv.h, { first: S.index });
     const scrub = $('.rs-scrub');
     scrub.max = String(S.frames.length - 1);
     scrub.value = String(S.index);
