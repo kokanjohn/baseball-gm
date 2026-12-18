@@ -11,8 +11,19 @@
 
 import { radarField, forecastContext, DBZ_MIN } from './WeatherSystems.js';
 import { MS_HOUR } from './WeatherClimate.js';
+import { MAP_HALF_KM } from '../data/region-maps.js';   // r413 §122.311 the drawn map's reach
 
 const MIN = 60_000;
+
+/**
+ * r413 §122.311 clampView(map, { cx, cy, spanKm }) — a view kept on the map: its width between the closest and the
+ * whole map, and its centre on the drawn map (±MAP_HALF_KM around our park). The presets always fit as they are.
+ */
+export function clampView(map, v) {
+  const u = map.parks.user, H = MAP_HALF_KM;
+  const spanKm = Math.max(RADAR_SPAN_MIN_KM, Math.min(RADAR_SPAN_MAX_KM, v.spanKm));
+  return { cx: Math.max(u.x - H, Math.min(u.x + H, v.cx)), cy: Math.max(u.y - H, Math.min(u.y + H, v.cy)), spanKm };
+}
 
 /** The loops the radar offers (GM decision, §100): the past two hours, and the forecast six and twenty-four hours ahead. */
 export const LOOP_WINDOWS = Object.freeze({
@@ -26,6 +37,9 @@ const NOW_STEP_MIN = 10;   // the latest radar picture is at the last 10-minute 
 
 /** Zoom levels: the width of the view in km (same as the base map's). */
 export const RADAR_SPANS_KM = Object.freeze([720, 240, 64]);
+// r413 §122.311 the widths a free view can take: from the closest look at a ballpark out to the whole drawn map
+export const RADAR_SPAN_MIN_KM = 24;
+export const RADAR_SPAN_MAX_KM = 2 * MAP_HALF_KM;
 export const CELLS_ACROSS = 200;   // the frame's grid: about 200 cells across the view at any zoom
 const GRID_ASPECT = 0.55;          // frames always cover at least this tall a view (width ÷ height): a tall phone's full radar
 
@@ -62,7 +76,15 @@ export function frameTimes(nowMs, loopKey = DEFAULT_LOOP) {
  */
 export function viewBox(map, focusId, zoomIdx = 1, aspect = 1) {
   const park = map.parks[focusId] || map.parks.user;
-  const spanKm = RADAR_SPANS_KM[Math.max(0, Math.min(2, zoomIdx))];
+  return viewAt({ cx: park.x, cy: park.y, spanKm: RADAR_SPANS_KM[Math.max(0, Math.min(2, zoomIdx))] }, aspect);
+}
+
+/**
+ * r413 §122.311 (the radar, phase 1) viewAt({ cx, cy, spanKm }, aspect) — the same box for any view: any centre
+ * (km), any width. viewBox is the presets (a ballpark at one of three widths), so they read exactly as before.
+ */
+export function viewAt({ cx, cy, spanKm }, aspect = 1) {
+  const park = { x: cx, y: cy };
   const spanYKm = spanKm / Math.max(0.3, aspect);
   const cellKm = Math.round((spanKm / CELLS_ACROSS) * 1000) / 1000;
   // The grid covers at least a tall phone's view whatever the shape asked for,

@@ -19,7 +19,7 @@
 import { shortDate } from '../../engine/When.js';   // r345 §122.246 the season's date
 import { drawBaseMap, MAP_PALETTES, projector } from './RadarMap.js';
 import { RAIN_SCALE, MIX_SCALE, SNOW_SCALE } from './RadarPrecip.js';
-import { viewBox, unpackDbz, unpackKind } from '../../engine/RadarFrames.js';
+import { viewBox, viewAt, unpackDbz, unpackKind } from '../../engine/RadarFrames.js';
 
 const EDGE_DBZ = 6;              // an empty grid point counts as this when blending, so edges fade out between points
 const PRECIP_ALPHA = 0.86;
@@ -71,7 +71,8 @@ export function createRadarRenderer(canvas) {
 
   function _rebuild() {
     _size();
-    const vb = viewBox(opts.map, opts.focusId, opts.zoomIdx, cssW / cssH);
+    // r413 §122.311 a free view ({ cx, cy, spanKm }) when one is set; otherwise the preset (a ballpark at a zoom)
+    const vb = opts.view ? viewAt(opts.view, cssW / cssH) : viewBox(opts.map, opts.focusId, opts.zoomIdx, cssW / cssH);
     view = { cx: vb.cx, cy: vb.cy, spanKm: vb.spanKm, w: cssW, h: cssH, grid: vb.grid };
     const mapOpts = { theme: opts.theme, userCity: opts.userCity, focusId: opts.focusId };
     baseLayer = _layer(g => drawBaseMap(g, opts.map, view, { ...mapOpts, labels: false }));
@@ -159,14 +160,17 @@ export function createRadarRenderer(canvas) {
   }
 
   return {
-    /** Set what the radar looks at: { map, focusId, zoomIdx, theme, userCity }. */
+    /** Set what the radar looks at: { map, focusId, zoomIdx, theme, userCity }, or (r413) a free view: { view: { cx, cy, spanKm } }. */
     setView(next) {
-      const changed = !opts || ['map', 'focusId', 'zoomIdx', 'theme', 'userCity'].some(k => next[k] !== opts[k]);
+      const same = (a, b) => a === b || (a && b && a.cx === b.cx && a.cy === b.cy && a.spanKm === b.spanKm);
+      const changed = !opts || ['map', 'focusId', 'zoomIdx', 'theme', 'userCity'].some(k => k in next && next[k] !== opts[k]) || ('view' in next && !same(next.view, opts.view));
       opts = { ...opts, ...next };
       if (changed) _rebuild();
     },
     /** After the canvas changes size. */
     resize() { if (opts) _rebuild(); },
+    /** r413 §122.311 the view shown: { cx, cy, spanKm } (km), and the canvas size. */
+    get view() { return view ? { cx: view.cx, cy: view.cy, spanKm: view.spanKm, w: view.w, h: view.h } : null; },
     /** The view in km (for the frame grid to request). */
     get grid() { return view?.grid || null; },
     /** Draw a frame (or just the map, with null). Returns ms spent. */

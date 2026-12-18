@@ -21,7 +21,7 @@
 import { createFrameSource } from './RadarFrameSource.js';
 import { createRadarRenderer, radarLegendHTML, radarLegendCSS, formatFrameTime } from './RadarRenderer.js';
 import { RADAR_ZOOMS, DEFAULT_ZOOM } from './RadarMap.js';
-import { frameTimes, LOOP_WINDOWS, LOOP_ORDER, DEFAULT_LOOP } from '../../engine/RadarFrames.js';
+import { frameTimes, LOOP_WINDOWS, LOOP_ORDER, DEFAULT_LOOP, RADAR_SPANS_KM, clampView } from '../../engine/RadarFrames.js';
 import { weatherContext } from '../../engine/WeatherClimate.js';
 import { cityOf } from '../../engine/WeatherMap.js';
 
@@ -93,7 +93,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
   const listeners = [];
   const on = (target, ev, fn, opts) => { target.addEventListener(ev, fn, opts); listeners.push(() => target.removeEventListener(ev, fn, opts)); };
 
-  const S = { focusId: map.parks[focusId] ? focusId : 'user', loop, zoomIdx, frames: [], keys: [], index: 0, loaded: new Set(), playing: true, timer: null, built: 0 };
+  const S = { focusId: map.parks[focusId] ? focusId : 'user', loop, zoomIdx, view: null, frames: [], keys: [], index: 0, loaded: new Set(), playing: true, timer: null, built: 0 };
   $('.rs-park').value = S.focusId;
 
   const src = createFrameSource({
@@ -111,8 +111,16 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
   });
   src.setContext(state);
 
+  // r413 §122.311 the radar, phase 1: the view is any centre and width (S.view, km). The zoom buttons and the ballpark
+  // picker are presets: that ballpark at that width (S.zoomIdx; null once the view is somewhere else).
+  function _preset() {
+    const p = map.parks[S.focusId] || map.parks.user;
+    return { cx: p.x, cy: p.y, spanKm: RADAR_SPANS_KM[S.zoomIdx] };
+  }
   function _setView() {
-    renderer.setView({ map, focusId: S.focusId, zoomIdx: S.zoomIdx, theme: theme(), userCity });
+    if (!S.view || S.zoomIdx != null) S.view = _preset();
+    renderer.setView({ map, focusId: S.focusId, zoomIdx: S.zoomIdx ?? DEFAULT_ZOOM, view: S.view, theme: theme(), userCity });
+    el.querySelectorAll('[data-zoom]').forEach(b => b.classList.toggle('on', +b.dataset.zoom === S.zoomIdx));
   }
 
   function _load({ keepTime = false } = {}) {
@@ -192,7 +200,12 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
   on($('.rs-scrub'), 'input', (e) => { _play(false); S.index = +e.target.value; _draw(); });
   el.querySelectorAll('[data-loop]').forEach(b => on(b, 'click', () => { if (S.loop === b.dataset.loop) return; S.loop = b.dataset.loop; _load(); _play(true); }));
   el.querySelectorAll('[data-zoom]').forEach(b => on(b, 'click', () => { if (S.zoomIdx === +b.dataset.zoom) return; S.zoomIdx = +b.dataset.zoom; _setView(); _load({ keepTime: true }); }));
-  on($('.rs-park'), 'change', (e) => { S.focusId = e.target.value; _setView(); _load({ keepTime: true }); });
+  on($('.rs-park'), 'change', (e) => {
+    S.focusId = e.target.value;
+    // (r413 §122.311 a free view moves to the ballpark picked, at the width it had)
+    if (S.zoomIdx == null) { const p = map.parks[S.focusId] || map.parks.user; S.view = clampView(map, { cx: p.x, cy: p.y, spanKm: S.view.spanKm }); }
+    _setView(); _load({ keepTime: true });
+  });
   on($('.rs-done'), 'click', () => api.close());
   on(el, 'click', (e) => { if (e.target === el) api.close(); });
   on(document, 'keydown', (e) => { if (e.key === 'Escape') api.close(); if (e.key === ' ') { e.preventDefault(); _play(!S.playing); } });
@@ -217,7 +230,14 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
       onClose?.();
     },
     /** For tests: the sheet's state. */
-    get state() { return { focusId: S.focusId, loop: S.loop, zoomIdx: S.zoomIdx, index: S.index, frames: S.frames.length, loaded: S.loaded.size, playing: S.playing, usesWorker: src.usesWorker }; },
+    /** r413 §122.311 look at any place and width (kept on the map); the presets let go until one is picked again. */
+    lookAt(v) {
+      S.view = clampView(map, { ...S.view, ...v });
+      S.zoomIdx = null;
+      _setView(); _load({ keepTime: true });
+      return { ...S.view };
+    },
+    get state() { return { focusId: S.focusId, loop: S.loop, zoomIdx: S.zoomIdx, view: S.view && { ...S.view }, index: S.index, frames: S.frames.length, loaded: S.loaded.size, playing: S.playing, usesWorker: src.usesWorker }; },
   };
   _open = api;
 

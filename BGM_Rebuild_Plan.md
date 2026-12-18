@@ -20593,3 +20593,44 @@ It hasn't come back in any run since. It stays queued until a run shows it again
 1. The postseason rain-start finding, if a run shows it again.
 
 **App:** unchanged (`tfo-v2-r411`): a test-only release.
+
+## §122.311 r413 — the radar: pinch and pan, the plan, and phase 1 (a free view)
+
+**The user (Dec 18):** pinch to zoom and pan the radar, like a real weather app. The user chose fully continuous zoom (option 2) over pinching that snaps to the three zooms, accepting about twice the work.
+
+**What was measured:**
+- The rain is built for one box around a ballpark at each zoom. A frame takes up to a quarter of a second at the Region zoom for the forecast, and a loop is 25 frames, so nothing can be rebuilt while fingers move.
+- The base map is drawn as shapes once per view.
+- The drawn map runs ±420 km around our park.
+
+**The plan, in four phases.** Each ships on its own, and the radar works at every step.
+1. **A free view (this release).** The view is any centre and width. The Region / Metro / Ballpark buttons and the ballpark picker are presets of it.
+2. **Tiled rain.** The rain is built in tiles on a fixed grid, at three or four levels of detail. Only what's in view is built, with the frame on screen first. A coarser tile stands in until the sharper one comes. The dashboard's card uses the same tiles. Checks: the rain at a place matches today's, no seams between tiles, load times on a slow phone.
+3. **The gestures.**
+   - Pinch around the fingers, drag to pan, double-tap to zoom in; the wheel, trackpad and mouse drag on a computer.
+   - During a gesture the current picture is stretched and moved; after it, the map, labels and rain are redrawn crisp.
+   - The loop keeps playing. The view stays on the map.
+   - The presets glide to their zoom, and "Recenter" appears once off the ballpark.
+   - A screen test drives a real pinch.
+4. **Polish.** Fling momentum, labels that fade with zoom, more detail close in, tuning for older phones.
+
+**Settled with the user:** the closest look is about 24 km across (Ballpark is 64 km), the three buttons stay as presets, and the radar opens fresh on the ballpark each time. Panning only changes what is looked at, never the weather: the radar stays the one source of truth.
+
+**Phase 1, as built:**
+- `RadarFrames.viewAt({ cx, cy, spanKm }, aspect)` gives the box for any view. `viewBox` (a ballpark at a zoom) is now `viewAt` at that ballpark and width, so the presets read exactly as before: the same frames, the same pictures.
+- `clampView` keeps a view on the map: from `RADAR_SPAN_MIN_KM` (24) to `RADAR_SPAN_MAX_KM` (the whole map, 840), with its centre within ±420 km of our park. Every preset fits as it is.
+- The renderer takes a free view (`setView({ view })`) and reports it (`renderer.view`).
+- The full-screen radar keeps `S.view`. A preset sets it, and `lookAt` (for now the tests' way in; phase 3's gestures next) moves it freely, which unlights the presets. With a free view, the ballpark picker moves the view to that park at the same width.
+- The base map already chose its detail by the width across, so a view between the presets draws.
+
+You see no change yet.
+
+**Checks:** new check-radar-view (6): the presets are the same boxes as before for every park, zoom and shape in all four regions, and the limits. test-radar-sheet adds a free view 30 km across that loads with no preset lit, the map's edge and the limits, and a preset bringing it back. The gate passed.
+
+**The queue:**
+1. The radar, phase 2: tiled rain.
+2. The radar, phase 3: the gestures.
+3. The radar, phase 4: polish.
+4. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r413`.

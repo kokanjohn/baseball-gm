@@ -40,6 +40,16 @@ check(`centring on another park (${s.focusId}) loads (${t} ms)`, s.focusId === '
 await page.click('[data-loop="next24h"]'); await page.click('[data-zoom="2"]'); t = await waitLoaded(); s = await st();
 check(`next 24 hrs at Ballpark loads (${t} ms)`, s.loop === 'next24h' && s.zoomIdx === 2 && t >= 0);
 await page.screenshot({ path: `${out}/sheet-next24-ballpark.png` });
+// r413 §122.311 (the radar, phase 1) a free view: any centre and width, kept on the map; the presets let go and come back
+let v = await page.evaluate(() => window.sheet.lookAt({ spanKm: 30 })); t = await waitLoaded(); s = await st();
+check(`a free view 30 km across loads (${t} ms), and no preset is lit`, s.zoomIdx === null && Math.abs(s.view.spanKm - 30) < 1e-9 && t >= 0 && !(await page.$('[data-zoom].on')));
+await page.screenshot({ path: `${out}/sheet-free-30km.png` });
+v = await page.evaluate(() => window.sheet.lookAt({ cx: 99999, cy: -99999, spanKm: 5 }));
+check(`it stays on the map: not past the map's edge, not closer than 24 km (${Math.round(v.cx)}, ${Math.round(v.cy)}, ${v.spanKm} km)`, Math.abs(v.cx) <= 420 + 1e-6 && Math.abs(v.cy) <= 420 + 1e-6 && v.spanKm === 24);
+v = await page.evaluate(() => window.sheet.lookAt({ spanKm: 5000 }));
+check(`…and not wider than the whole map (${v.spanKm} km)`, v.spanKm === 840);
+await page.click('[data-zoom="1"]'); t = await waitLoaded(); s = await st();
+check(`a preset brings it back to the ballpark at Metro (${t} ms)`, s.zoomIdx === 1 && s.view.spanKm === 240 && (await page.$$('[data-zoom].on')).length === 1);
 await page.click('.rs-done'); await page.waitForTimeout(400);
 check('Done closes it and removes it', (await page.$('#radar-sheet')) === null);
 check('no page errors', errors.length === 0, errors.join(' | '));
