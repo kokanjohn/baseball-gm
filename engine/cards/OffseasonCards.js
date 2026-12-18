@@ -4,6 +4,7 @@
  * Moved from engine/CardEngine.js as it was (r290 §122.171, foundation step 2): CardEngine re-exports what it
  * exported; a declaration another area uses is exported from here. Write to state only through StateManager.
  */
+import { TICKETS_LAST } from '../LastTime.js';   // r408 §122.306
 import { seasonName, leagueSeason, seasonOfYear, seasonOfEntry } from '../Seasons.js';   // r342 §122.243 the league's count
 import * as StateManager from '../../store/StateManager.js';
 import { PHASE, AGENT_ASK, POSITION_RULES, PLAYER_GROUP, FA_CARD_TTL_DAYS, FA_CARDS_PER_ROUND, OFFSEASON_CARD_HOUR, LEAGUE_POSITIONS } from '../../data/constants.js';
@@ -529,6 +530,9 @@ export function deliverTicketCard(atMs, expiresAtMs) {
   const o = FrontOffice.ticketOffer(state);
   const G = state.offseason?.review?.gate || {};
   const raise = o.pct > 0;
+  // r408 §122.306 last winter's call and what the crowds did after it (and a smaller raise after one that cost crowd)
+  const v = (xs) => xs[(state.seasonNum || 1) % xs.length];
+  const lastWords = o.last ? `${v(TICKETS_LAST[o.last])}${o.smaller ? ` ${v(TICKETS_LAST.smaller)}` : ''} ` : '';
   const level = o.price !== 1 ? ` Prices are ${_pct(o.price - 1)} ${o.price > 1 ? 'above' : 'below'} where they were when you took over.` : '';
   const card = _rosterCard(state, {
     cardId: 'fo_tickets', tag: 'BUSINESS', sender: 'Ticket Office', avatar: '🎟️', type: 'normal',
@@ -536,6 +540,7 @@ export function deliverTicketCard(atMs, expiresAtMs) {
     subject: `Next season's ticket prices: ${raise ? 'a raise' : 'a cut'}?`,
     preview: `We recommend ${raise ? 'raising' : 'cutting'} prices ${_pct(o.pct)}: ${o.why}.`,
     body: `${G.games ? `Last season we drew ${G.avg.toLocaleString()} a game to a ${G.capacity.toLocaleString()}-seat park (${Math.round((G.fill || 0) * 100)}% full), with ${G.sellouts} sellout${G.sellouts === 1 ? '' : 's'} and ${formatK(G.gateK)} at the gate.` : 'We have no home crowds to go on yet.'}${level} `
+        + lastWords
         + `We recommend ${raise ? 'raising' : 'cutting'} prices ${_pct(o.pct)}: ${o.why}. `
         + `At last season's crowds, that's about ${_signedK(o.gateDeltaK)} at the gate over the season`
         + `${o.fansPerGame ? `, with ${Math.abs(o.fansPerGame).toLocaleString()} ${o.fansPerGame < 0 ? 'fewer' : 'more'} fans a game` : ' and the park as full as it was'}. `

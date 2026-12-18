@@ -142,3 +142,65 @@ export const SLUMP_LAST = Object.freeze({
   kept_cold: (n) => [`Last time we left ${n} in, they stayed cold.`, `Leaving ${n} in didn't fix the last one.`],
   kept_better: (n) => [`Last time we left ${n} in, they came around some.`, `${n} worked partway out of the last one by playing.`],
 });
+
+// ── Crowds and prices (r408 §122.306, batch 3) ──────────────────────────────────────────────────────────────────
+
+export const CROWD_LAST = Object.freeze({ games: 6, promoGames: 6, moved: 0.05, fillMoved: 0.03 });
+
+const _homeGames = (state) => (state.schedule || []).filter(g => g.isHome && !g.isSpring && !g.isPlayoff && g._committed && g.attendance > 0)
+  .sort((a, b) => a.gameTime - b.gameTime);
+const _avg = (gs) => gs.reduce((n, g) => n + g.attendance, 0) / gs.length;
+
+/**
+ * lastCrowdPromo(state, atMs) → 'yes_up' | 'yes_same' | 'yes_down' | 'no_up' | 'no_same' | 'no_down' | null — the last
+ * soft-crowd message (ag_crowd_soft): whether we ran the promotion, and the crowds in the home games after it (after
+ * the promotion's own games, when we ran it) against the ones before it. Null: none answered, or not enough games.
+ */
+export function lastCrowdPromo(state, atMs) {
+  const mine = withHistory(state).filter(c => c.cardId === 'ag_crowd_soft' && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs < atMs && _answer(c))
+    .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
+  const c = mine[mine.length - 1];
+  if (!c) return null;
+  const ran = _answer(c) === 'yes';
+  const home = _homeGames(state).filter(g => g.gameTime < atMs);
+  const before = home.filter(g => g.gameTime < c.arrivedAtMs).slice(-CROWD_LAST.games);
+  const after = home.filter(g => g.gameTime > c.arrivedAtMs).slice(ran ? CROWD_LAST.promoGames : 0).slice(0, CROWD_LAST.games);
+  if (before.length < CROWD_LAST.games || after.length < CROWD_LAST.games) return null;
+  const r = _avg(after) / _avg(before);
+  return `${ran ? 'yes' : 'no'}_${r >= 1 + CROWD_LAST.moved ? 'up' : r <= 1 - CROWD_LAST.moved ? 'down' : 'same'}`;
+}
+
+/**
+ * lastTickets(state) → 'raise_down' | 'raise_held' | 'cut_up' | 'cut_flat' | 'held_down' | 'held_up' | null — last
+ * winter's ticket-price decision (fo_tickets: its offer kept the season's fill it was made on) against the season just
+ * played (the winter review's gate). Null: no decision last winter, or no gate to compare.
+ */
+export function lastTickets(state, atMs) {
+  const season = state.seasonNum || 1;
+  const fill = state.offseason?.review?.gate?.fill;
+  if (!Number.isFinite(fill)) return null;
+  const mine = withHistory(state).filter(c => c.cardId === 'fo_tickets' && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs < atMs && _answer(c)
+      && Number.isFinite(c._foOffer?.fill) && !String(c._rosterKey || '').endsWith(`:${season}`))
+    .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
+  const c = mine[mine.length - 1];
+  if (!c || c._rosterKey !== `fo:tickets:${season - 1}`) return null;   // (last winter's, not an older one)
+  const d = fill - c._foOffer.fill, up = d >= CROWD_LAST.fillMoved, down = d <= -CROWD_LAST.fillMoved;
+  const did = _answer(c) === 'yes' ? (c._foOffer.pct > 0 ? 'raise' : 'cut') : 'held';
+  if (did === 'raise') return down ? 'raise_down' : 'raise_held';
+  if (did === 'cut') return up ? 'cut_up' : 'cut_flat';
+  return down ? 'held_down' : 'held_up';
+}
+
+/** The ticket message's line, and the lesson: after a raise the crowds came down, a smaller raise. */
+export const TICKETS_LAST = Object.freeze({
+  raise_down: ['After last winter\'s raise, the crowds came down.', 'Last winter\'s raise cost us some crowd.'],
+  raise_held: ['Last winter\'s raise didn\'t cost us any crowd.', 'The crowds held up after last winter\'s raise.'],
+  cut_up: ['Last winter\'s cut brought more fans in.', 'The crowds grew after last winter\'s cut.'],
+  cut_flat: ['Last winter\'s cut didn\'t bring many more fans in.', 'The crowds didn\'t grow much after last winter\'s cut.'],
+  held_down: ['We held prices last winter, and the crowds still came down.', 'Even with prices held last winter, the crowds came down.'],
+  held_up: ['We held prices last winter, and the crowds held up.', 'With prices held last winter, the crowds held up.'],
+  smaller: ['So we\'re asking for a smaller raise this time.', 'That\'s why this raise is smaller.'],
+});
+
+/** Readers a message definition can name for its `againWas` (`_was`). */
+export const WAS_READERS = Object.freeze({ crowdPromo: lastCrowdPromo });

@@ -40,6 +40,7 @@
 import { staffTone } from './Say.js';   // r306 §122.200
 import { dice, diceSeed } from './Dice.js';
 import { withHistory } from './MessageHistory.js';
+import { WAS_READERS } from './LastTime.js';   // r408 §122.306 a definition's `_was`: what came of the last one
 import { memoryOf } from './Memory.js';   // r298 §122.185
 import { gameDay, nextGameOf, phaseOf } from './GameDay.js';   // r356 §122.257
 
@@ -323,7 +324,7 @@ export function compose(def, state, atMs, angle = null) {
   h.phase = phaseOf(state);   // r356 §122.257 the time of year, and the shape of our next game's day
   h.day = gameDay(state, nextGameOf(state, atMs));
   h.met = metBefore(state, officeOf(def), atMs);   // r366 §122.267
-  h.again = { ...sameBefore(state, def.id, atMs), was: def.was ?? null };   // r368 §122.269 (r408 §122.306 `was`: what came of it)
+  h.again = { ...sameBefore(state, def.id, atMs), was: def.was ?? (def._was ? WAS_READERS[def._was]?.(state, atMs) ?? null : null) };   // r368 §122.269 (r408 §122.306 `was`: what came of it)
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;

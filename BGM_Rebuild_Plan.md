@@ -20531,3 +20531,31 @@ Batch 2 of §122.306's audit. Rest requests, trainer flags and slump talks remem
 4. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r409`.
+
+## §122.308 r410 — "last time" for recurring situations, batch 3: crowds and prices
+
+The last batch of §122.306's audit.
+
+**The soft-crowd promotion** (`ag_crowd_soft`, `LastTime.lastCrowdPromo`): did we run the last one, and what did the crowds do after it? The comparison is the six home games after it (after the promotion's own six, when it ran) against the six before it.
+- Lines (the Ticket Office's voice): "The last promotion kept the crowds up after it ended." / "The last promotion filled the park while it ran, but the crowds dropped off after." / "Last time we held prices, the crowds picked up on their own."
+- Reference only.
+- A message definition can now name its reader (`_was: 'crowdPromo'`, from `LastTime.WAS_READERS`), so a data message gets `againWas` without its writer computing it. The words stay in the data file.
+
+**Next season's ticket prices** (`fo_tickets`, `LastTime.lastTickets`): last winter's decision (its offer kept the fill it was made on) against the season just played.
+- Lines: "Last winter's raise cost us some crowd." / "The crowds grew after last winter's cut." / "We held prices last winter, and the crowds still came down."
+- The learning: after a raise the crowds came down from (3 points of fill or more), the Ticket Office asks for half the raise this time and says so ("That's why this raise is smaller.").
+- Only last winter's decision counts, not an older one.
+
+**Checks:** check-last-time (63) adds both, with their learning and the first time. Also check-card-pools, check-winter, check-frontoffice, check-new-sets, check-message-parts, check-varied-wording, check-duplicates and check-gm-line. Records updated (the soft-crowd message gains its line).
+
+With this, the audit's seven groups are done:
+- the weather at home (r408);
+- rest and trainer flags, and slumps (r409);
+- crowds and prices (r410).
+
+**The queue:**
+1. Game numbers in three messages (the owner's weather calls, the manager's fill-in signings): ask.
+2. check-player-work at a fixed start.
+3. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r410`.

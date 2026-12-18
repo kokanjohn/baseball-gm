@@ -23,6 +23,7 @@
  * Pure: never imports StateManager.
  */
 
+import { lastTickets } from './LastTime.js';   // r408 §122.306
 import { changeAtmosphere } from './Atmosphere.js';   // r387 §122.288
 import { REGULAR_SEASON_GAME_COUNT, FIN_PRICE_ELASTICITY, FIELD_CARE } from '../data/constants.js';
 import * as Finance from './FinanceEngine.js';
@@ -65,6 +66,10 @@ export function ticketOffer(state) {
     pct = R.outcome === 'playoffs' ? 0.05 : 0.03;
     why = `the park was ${Math.round(fill * 100)}% full${R.outcome === 'playoffs' ? ' and we played in October' : ''}`;
   }
+  // r408 §122.306 the lesson: after last winter's raise the crowds came down, so a smaller raise this time
+  const last = lastTickets(state, Infinity);
+  const smaller = last === 'raise_down' && pct > 0;
+  if (smaller) pct = Math.max(0.01, Math.round(pct * 50) / 100);
   // Demand at last season's crowds: a sold-out park had more of it than it could seat.
   const demand = fill >= 0.99 ? 1 + 0.05 + 0.15 * soldOutShare : fill;
   const newFill = clamp(demand * (1 - FIN_PRICE_ELASTICITY * pct), 0, 1);
@@ -72,7 +77,7 @@ export function ticketOffer(state) {
   const before = _gatePerGame(fin, tp, Math.min(1, fill)) * games;
   const after = _gatePerGame(fin, tp * (1 + pct), newFill) * games;
   return {
-    pct, why, fill, newFill: Math.round(newFill * 1000) / 1000, price: tp,
+    pct, why, fill, last, smaller, newFill: Math.round(newFill * 1000) / 1000, price: tp,
     gateDeltaK: Math.round(after - before),
     fansPerGame: Math.round((newFill - Math.min(1, fill)) * (fin.market?.capacity || 0)),
     // Fans notice a raise after a losing year; they appreciate a cut.

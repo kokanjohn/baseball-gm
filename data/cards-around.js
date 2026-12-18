@@ -212,7 +212,18 @@ export const AROUND_POOL = [
   // r303 §122.195 one message for the soft gate: the ticket office's promotion (mon_soft_promo merged in, its
   // effects), and the owner's discount (o4) as the `owner` angle: in a rebuild, once the ticket office has been told no.
   { id: 'ag_crowd_soft', _around: 'crowd', from: 'dept:ticket_office', sender: 'Ticket Office', tag: 'MARKETING', avatar: '🎟️', type: 'normal',
+    _was: 'crowdPromo',   // r408 §122.306 the last one, and the crowds after it (LastTime.lastCrowdPromo)
     parts: {
+      // (the last time: what LastTime.lastCrowdPromo found — the promotion or not, and the crowds after it)
+      last: [
+        { when: { againWas: 'yes_up' }, text: ' The last promotion kept the crowds up after it ended.' },
+        { when: { againWas: 'yes_up' }, text: ' Last time we ran one, the crowds stayed up afterward.' },
+        { when: { againWas: 'yes_same' }, text: ' Last time we ran one, the crowds went back to where they were once it ended.' },
+        { when: { againWas: 'yes_down' }, text: ' The last promotion filled the park while it ran, but the crowds dropped off after.' },
+        { when: { againWas: 'no_up' }, text: ' Last time we held prices, the crowds picked up on their own.' },
+        { when: { againWas: 'no_same' }, text: ' Last time we held prices, the crowds stayed about where they were.' },
+        { when: { againWas: 'no_down' }, text: ' Last time we held prices, the crowds slipped further.' },
+      ],
       open: [
         'The last {crowd_games} home games averaged {crowd_avg} in a park that holds {capacity}.',
         'We\'re looking at {crowd_avg} a night over the last {crowd_games} home games. Capacity is {capacity}.',
@@ -238,7 +249,7 @@ export const AROUND_POOL = [
     },
     subject: ['Soft crowds lately', 'Filling the seats', 'A promotion for the homestand', 'The gate is down'],
     preview: ['{crowd_avg} a game over the last {crowd_games}…', 'Crowds have been soft…'],
-    body: '{@open} {@ask} {@stakes} {@close}',
+    body: '{@open}{@last} {@ask} {@stakes} {@close}',
     yesLabel: ['Run the promotion', 'Cut the prices', 'Fill the park'],
     noLabel: ['Hold prices', 'Not now', 'Leave the prices'],
     yesMsg: ['Four-packs are on sale for the next six home games.', 'The family promotion runs over the next six home dates.'],

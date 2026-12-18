@@ -10,13 +10,19 @@
  *      and, for a game we waited on, the game's own weather plan; called early, the radar's sky.
  *   3. rest and trainer messages, per player: what we did last time (rest, or not) and whether they were hurt within
  *      two weeks of that game; slump talks: how they hit in the games after the last one. Another player's says nothing.
- *   4. the words: no game numbers, gender-neutral, every version a sentence.
+ *   4. crowds and prices: the soft-crowd promotion, by the crowds in the home games after it (after its own games when
+ *      it ran) against those before; next season's ticket prices, by last season's crowds against the one before, and
+ *      a smaller raise after a raise the crowds came down from.
+ *   5. the words: no game numbers, gender-neutral, every version a sentence.
  */
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { deliverFieldPrepCard } from '../../engine/cards/WeatherCards.js';
-import { lastFieldPrep, lastWeatherCall, LAST_TIME, lastSitAsk, sitLastPart, lastSlump, SLUMP_LAST, SIT_LAST } from '../../engine/LastTime.js';
+import { lastFieldPrep, lastWeatherCall, LAST_TIME, lastSitAsk, sitLastPart, lastSlump, SLUMP_LAST, SIT_LAST, lastCrowdPromo, lastTickets, TICKETS_LAST } from '../../engine/LastTime.js';
+import { compose } from '../../engine/MessageParts.js';
+import { ticketOffer } from '../../engine/FrontOffice.js';
+import { deliverTicketCard } from '../../engine/cards/OffseasonCards.js';
 import { composeText } from '../../engine/MessageParts.js';
 import { decisionWords } from '../../engine/WeatherMessages.js';
 import { weatherContext } from '../../engine/WeatherClimate.js';
@@ -160,17 +166,82 @@ console.log('\nWho plays, per player');
   setSit([]);
 }
 
+console.log('\nCrowds and prices');
+{
+  const now = clock.get(), start = now - 60 * D;
+  const homes = (n, att, from) => Array.from({ length: n }, (_, i) => ({ _lt: true, isHome: true, _committed: true, gameTime: from + i * D, attendance: att(i) }));
+  const promo = (choice, arrived) => ({ instanceId: `lt-promo-${choice}`, cardId: 'ag_crowd_soft', arrivedAtMs: arrived, resolved: true, choice, subject: 'x', body: 'x' });
+  const setCrowd = (cards, games) => SM.mutate(s => {
+    s.inbox = [...(s.inbox || []).filter(c => c.cardId !== 'ag_crowd_soft'), ...cards];
+    s.schedule = [...s.schedule.filter(g => !g._lt), ...games];
+  });
+  const arrived = start + 6 * D - H;
+  const cases = [
+    ['yes', (i) => (i < 6 ? 20000 : i < 12 ? 30000 : 24000), 'yes_up', 'ran it, and the crowds stayed up after (its own games aside)'],
+    ['yes', (i) => (i < 6 ? 20000 : i < 12 ? 30000 : 20200), 'yes_same', 'ran it, and the crowds went back'],
+    ['yes', (i) => (i < 6 ? 20000 : i < 12 ? 30000 : 17000), 'yes_down', 'ran it, and the crowds dropped after'],
+    ['no', (i) => (i < 6 ? 20000 : 23000), 'no_up', 'held prices, and the crowds picked up'],
+    ['expired', (i) => (i < 6 ? 20000 : 17000), 'no_down', 'unanswered (prices held), and the crowds slipped'],
+  ];
+  for (const [choice, att, want, name] of cases) {
+    setCrowd([promo(choice, arrived)], homes(18, att, start));
+    check(name, lastCrowdPromo(S(), now) === want, String(lastCrowdPromo(S(), now)));
+  }
+  setCrowd([promo('yes', arrived)], homes(14, () => 20000, start));
+  check('ran it, and too few games after its own: nothing', lastCrowdPromo(S(), now) === null);
+  setCrowd([promo('no', arrived)], homes(18, (i) => (i < 6 ? 20000 : 23000), start));
+  const all = Object.values(await import('../../data/cards-around.js')).flat().filter(Boolean);
+  const def = all.find(d => (d.card || d).id === 'ag_crowd_soft');
+  const out = def && compose(def.card || def, S(), now);
+  check('the promotion message says it (its own reader, `_was`)', out && /picked up on their own/.test(out.body), out?.body);
+  setCrowd([], []);
+  const out0 = def && compose(def.card || def, S(), now);
+  check('…and nothing the first time', out0 && !/last time|last promotion/i.test(out0.body), out0?.body);
+
+  // tickets: last winter's offer kept the fill it was made on; the review has the season just played
+  const season = S().seasonNum || 1;
+  const tix = (choice, pct, fill, key = season - 1) => ({ instanceId: `lt-tix-${key}`, cardId: 'fo_tickets', _rosterKey: `fo:tickets:${key}`, arrivedAtMs: now - 300 * D,
+    resolved: true, choice, _foOffer: { pct, fill }, subject: 'x', body: 'x' });
+  const setTix = (cards, fill) => SM.mutate(s => {
+    s.inbox = [...(s.inbox || []).filter(c => c.cardId !== 'fo_tickets'), ...cards];
+    s.offseason = { ...(s.offseason || {}), review: { ...(s.offseason?.review || {}), outcome: 'playoffs', gate: { games: 81, fill, sellouts: 0, avg: 30000, capacity: 40000, gateK: 9000 } } };
+  });
+  const tcases = [
+    [tix('yes', 0.05, 0.85), 0.80, 'raise_down', 'a raise, and the crowds came down'],
+    [tix('yes', 0.05, 0.85), 0.84, 'raise_held', 'a raise, and the crowds held'],
+    [tix('yes', -0.10, 0.60), 0.66, 'cut_up', 'a cut, and more fans came'],
+    [tix('no', 0.03, 0.80), 0.75, 'held_down', 'held, and the crowds came down anyway'],
+    [tix('expired', 0.03, 0.80), 0.80, 'held_up', 'unanswered (held), and the crowds held up'],
+  ];
+  for (const [card, fill, want, name] of tcases) { setTix([card], fill); check(name, lastTickets(S(), now) === want, String(lastTickets(S(), now))); }
+  setTix([tix('yes', 0.05, 0.85, season - 2)], 0.80);
+  check('an older winter\'s says nothing', lastTickets(S(), now) === null);
+  setTix([], 0.80);
+  const plain = ticketOffer(S());
+  setTix([tix('yes', 0.05, 0.85)], 0.80);
+  const learned = ticketOffer(S());
+  check('after a raise the crowds came down: a smaller raise', plain.pct > 0 && learned.pct > 0 && learned.pct < plain.pct && learned.smaller, `${plain.pct} → ${learned.pct}`);
+  deliverTicketCard(now, now + 30 * D);
+  const tc = [...(S().inbox || []), ...(S().scheduledCards || [])].filter(c => c.cardId === 'fo_tickets' && !c.resolved).pop();
+  check('…and the message says why', tc && TICKETS_LAST.raise_down.some(t => tc.body.includes(t)) && TICKETS_LAST.smaller.some(t => tc.body.includes(t)), tc?.body);
+  setTix([tix('yes', -0.10, 0.60)], 0.66);
+  check('no smaller raise after a cut', !ticketOffer(S()).smaller);
+  setTix([], 0.80);
+}
+
 console.log('\nThe words');
 const src = (await import('node:fs')).readFileSync(new URL('../../engine/WeatherMessages.js', import.meta.url), 'utf8');
 const block = src.slice(src.indexOf('function lastWords'), src.indexOf('export function decisionWords'));
 const wc = (await import('node:fs')).readFileSync(new URL('../../engine/cards/WeatherCards.js', import.meta.url), 'utf8');
 const prep = wc.slice(wc.indexOf('      last: [{ when'), wc.indexOf('      limit: [`It won'));
 const lt = (await import('node:fs')).readFileSync(new URL('../../engine/LastTime.js', import.meta.url), 'utf8');
-const ltWords = lt.slice(lt.indexOf('export function sitLastPart'), lt.indexOf('export function lastSlump')) + lt.slice(lt.indexOf('export const SLUMP_LAST'));
-const lines = [...(block + prep + ltWords).matchAll(/'([^']+)'|`([^`]+)`/g)].map(m => m[1] || m[2]).filter(t => / /.test(t));
+const ltWords = lt.slice(lt.indexOf('export function sitLastPart'), lt.indexOf('export function lastSlump')) + lt.slice(lt.indexOf('export const SLUMP_LAST'), lt.indexOf('export const CROWD_LAST')) + lt.slice(lt.indexOf('export const TICKETS_LAST'), lt.indexOf('export const WAS_READERS'));
+const around = (await import('node:fs')).readFileSync(new URL('../../data/cards-around.js', import.meta.url), 'utf8');
+const promoWords = around.slice(around.indexOf("last: [\n        { when: { againWas: 'yes_up'"), around.indexOf('      open: [', around.indexOf("againWas: 'yes_up'")));
+const lines = [...(block + prep + ltWords + promoWords).matchAll(/'((?:[^'\\\n]|\\.)+)'|`([^`]+)`/g)].map(m => (m[1] || m[2]).replace(/\\'/g, "'")).filter(t => / /.test(t));
 check(`no game numbers (${lines.length} lines)`, lines.every(t => !/\b(atmosphere|morale|trust|\d+%)\b/i.test(t)));
 check('gender-neutral', lines.every(t => !/\b(he|she|his|her|him|hers)\b/i.test(t)));
-check('every one a sentence', lines.every(t => /[.]$/.test(t.trim())));
+check('every one a sentence', lines.every(t => /[.]$/.test(t.trim())), lines.filter(t => !/[.]$/.test(t.trim())).join(' | '));
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
