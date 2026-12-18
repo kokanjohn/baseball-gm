@@ -53,7 +53,7 @@ check('…the free one is what a lapsed message takes; after a good one it\'s Th
 console.log('\nThe notice');
 const words = (c) => [...Object.values(c.parts || {}).flat(), ...[c.subject, c.preview].flat()].map(x => typeof x === 'string' ? x : x?.text || '');
 const allN = [...notices, ...lucky];
-check('a notice: nothing to decide (those not yet a decision)', allN.filter(e => e.card._toastOnly).every(e => e.card.yesLabel === e.card.noLabel && e.card.autoResolve === 'yes'));
+check('every one a decision now (r405: no Understood-only result left)', allN.every(e => !e.card._toastOnly && e.card.yesLabel !== e.card.noLabel), allN.filter(e => e.card._toastOnly).map(e => e.card.id).join(', '));
 check('the result costs, whichever the answer', notices.every(e => Object.values(e.card._fx || e.card.yesEffect).some(v => v < 0) && ['yesEffect', 'noEffect'].every(f => Object.keys(e.card._fx || {}).every(k => k in e.card[f]))));
 check('it names no one (no tokens)', allN.every(e => words(e.card).every(w => !/\{(?!@)/.test(w))), allN.filter(e => words(e.card).some(w => /\{(?!@)/.test(w))).map(e => e.card.id).join(', '));
 check('gender-neutral', allN.every(e => words(e.card).every(w => !/\b(he|she|his|her|him|hers)\b/i.test(w))));

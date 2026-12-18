@@ -20371,3 +20371,27 @@ Also: check-ask-advice accepts the price on the paid answer; check-card-pools kn
 5. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r404`.
+
+---
+
+## §122.303 r405 — a result is a decision: comfort and the clubhouse
+
+Batch 2 of §122.302's. The 17 comfort outcomes (r402) and the 18 clubhouse outcomes (r403) now ask how the GM responds, as the press and community ones do. No backfire or good surprise is an "Understood"-only notice any more; check-backfire now requires it.
+
+- **Comfort:**
+  - after a bad one: comp the fans who sat through the dark board; our own food-safety inspector; repaint the logo with a sealant; dinner for the room after the radio story; sitters for the rest of the family trip; turn the mascot's tumble into a bit; our announcer back early with a bonus; the consultant back to redo the mound; rush a corrected batch of jerseys.
+  - after a good one: a pregame show on the new board; a second stand for the vendor; the logo on a shirt; and so on, or Thank You.
+- **The clubhouse, by the GM's levers only** (money, staff, the press). The room itself is the manager's (§122.214), so the free answer is often "Leave It to the Manager". Examples: a team dinner on the club after the outing's falling-out; a donation in the team's name after the dinner photo; a sports psychologist's visit after the workouts' friction; buy out the consultant; the old bullpen catcher back part-time; lunch for the room after a flat talk; fly out to see the player after the bad call.
+- **Thank You warms a staff sender:** the manager's results thank the manager (`_thanks: { staff: 'manager' }` through `report_thanks`).
+- **Two answers reworded** after the guard caught a "later" with nothing behind it: the jersey misprint's free answer, and the bullpen catcher's "for now".
+
+**Checks:** check-backfire (34: every result a decision now), check-outcomes' guard. Records updated.
+
+**The queue:**
+1. Results as decisions: the deferral outcomes (data/outcomes.js).
+2. The outside partners, as decisions.
+3. The recurring-situations audit for "last time" lines.
+4. check-player-work at a fixed start.
+5. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r405`.
