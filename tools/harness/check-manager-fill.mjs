@@ -97,7 +97,16 @@ console.log(`    ${mf?.sender}: “${mf?.subject}” — ${mf?.body}`);
 console.log(`    [${mf?.yesLabel}]  [${mf?.noLabel}]`);
 check('it\'s a real choice: keep the signing, or release it and pick',
       mf.yesLabel.startsWith('Keep') && mf.noLabel.startsWith('Release') && mf._raw.onNo === 'mfill_sendback' && fillIds.length === 1);
-check('it says what it cost with ownership, and the hit was taken', mf.body.includes('Owner Trust') && U().ownerTrust === Math.max(0, trust0 + MANAGER_FILL_PENALTY.ownerTrust));
+check('it says what it cost with ownership, in words, and the hit was taken', /ownership|upstairs/i.test(mf.body) && !/Owner Trust|Atmosphere|-\d/.test(mf.body) && U().ownerTrust === Math.max(0, trust0 + MANAGER_FILL_PENALTY.ownerTrust), mf.body);
+{
+  // r411 §122.309 no game numbers in any message: no message text writes out a trust, morale or atmosphere figure
+  const fs = await import('node:fs'), path = await import('node:path');
+  const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
+  const root = new URL('../../', import.meta.url).pathname;
+  const hits = [...files(root + 'engine'), ...files(root + 'data')].flatMap(f => fs.readFileSync(f, 'utf8').split('\n').map((l, i) => [f, i + 1, l]))
+    .filter(([, , l]) => !/^\s*(\/\/|\*)/.test(l) && /(Owner Trust|Morale|Atmosphere) ?(\$\{|[+−-]\d)/.test(l)).map(([f, i]) => `${path.relative(root, f)}:${i}`);
+  check('no message writes out a trust, morale or atmosphere number', !hits.length, hits.join(', '));
+}
 check('the call-up is in transit and reports at midnight; the card is open until then',
       P(fillIds[0]).group === PLAYER_GROUP.IN_TRANSIT && mf.expiresAtMs === SM.get().transactions.find(t => t.playerId === fillIds[0] && t.status === 'pending').effectiveAt);
 check('gender-neutral', !GEN.test(mf.body + mf.subject + mf.yesLabel + mf.noLabel));

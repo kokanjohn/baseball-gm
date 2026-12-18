@@ -20559,3 +20559,19 @@ With this, the audit's seven groups are done:
 3. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r410`.
+
+## §122.309 r411 — no game numbers in three messages
+
+The user (Dec 18) agreed to put the cost in words. Three messages wrote out game numbers:
+- The owner's "Our weather calls" ended with "(Owner Trust -3.)". It now ends at "I expect better judgment."
+- The manager's fill-in messages (the open spot filled at the deadline, playing short, the bats put on the IL) said "(Owner Trust -2, Atmosphere -1)". They now say it in words: "Ownership noticed, and so did the fans." / "Upstairs noticed, and so did the stands."
+
+The effects are unchanged.
+
+**Checks:** check-manager-fill (19) now asks for the cost in words. It also scans every message in engine/ and data/ for a trust, morale or atmosphere figure, so a new one can't creep in. A player's OVR is the game's own roster language and stays. check-weather-decisions, check-weather-cards and check-varied-wording also pass. Records updated.
+
+**The queue:**
+1. check-player-work at a fixed start.
+2. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r411`.

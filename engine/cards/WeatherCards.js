@@ -346,7 +346,7 @@ function _noteWeatherCall(call, atMs) {
   _deliverResult(`wx:owner:${st.seasonNum || 1}:${Math.round(atMs / 60_000)}`, {
     tag: 'OWNER', sender: owner, avatar: '💼', _gmReason: 'weather',
     subject: 'Our weather calls',
-    body: `${poor.length} weather calls at home this month have gone against us: ${_list(words)}. That's money and goodwill we didn't need to lose. I expect better judgment. (Owner Trust ${WX_CALLS.ownerTrust}.)`,
+    body: `${poor.length} weather calls at home this month have gone against us: ${_list(words)}. That's money and goodwill we didn't need to lose. I expect better judgment.`,
   }, standing
     ? { yes: { label: ['Own It With the Owner', 'Tell Them It Won\'t Happen Again'], onYes: 'result_option', fields: { _resultOpt: 'owner_own' } }, no: { label: ['Let the Record Speak', 'Say Nothing More'] } }
     : { yes: { label: ['Give the Crew Standing Orders', 'Let the Crew Decide When I Can\'t', 'Standing Orders for the Grounds Crew'], onYes: 'result_option', fields: { _resultOpt: 'wx_standing' } },

@@ -873,7 +873,7 @@ function _deliverManagerFillCard(ev) {
   const ids   = (ev.playerIds || []).filter(id => st.players[id]);
   const names = ids.map(id => st.players[id].name);
   const mgr   = _managerName(st);
-  const cost  = `Ownership noticed (Owner Trust ${ev.penalty?.ownerTrust ?? -2}, Atmosphere ${ev.penalty?.atmosphere ?? -1}).`;
+  const cost  = 'Ownership noticed, and so did the fans.';   // (r411 §122.309 no game numbers in a message)
   // r196 §122.73 we couldn't field nine: the manager put a day-to-day bat on the IL and signed one.
   if (ev.ilIds?.length) {
     const il = _list(ev.ilIds.map(id => st.players[id]?.name).filter(Boolean));
@@ -903,12 +903,12 @@ function _deliverManagerFillCard(ev) {
   const who = one ? names[0] : 'them', rep = one ? `${names[0]} reports` : 'They report';
   const terms = _mfillTerms(st, ids);
   // r317 §122.212 the manager's words through the season's memory (composeText): one of the season's most frequent
-  const ot = ev.penalty?.ownerTrust ?? -2, at1 = ev.penalty?.atmosphere ?? -1, nums = `(Owner Trust ${ot}, Atmosphere ${at1})`;
   const w = composeText(st, ev.atMs, { id: `manager_fill:${one ? 'one' : 'more'}`, from: 'staff:manager', body: `{@did} {@cost} {@then}`,
     subject: [`I signed ${them}`, `${them} signed for the open spot`, `The open spot: I signed ${them}`, `${them}, for the open spot`, `I filled the spot: ${them}`],
     preview: ['No move was made before the deadline, so I made it.', 'The deadline passed with the spot open, so I filled it.', 'I filled the open spot at the deadline.'],
     parts: {
-      cost: [`Ownership noticed ${nums}.`, `Ownership wasn't thrilled ${nums}.`, `It cost us a little with ownership ${nums}.`, `Upstairs noticed ${nums}.`],
+      // (r411 §122.309 what it cost, in words: no game numbers in a message)
+      cost: ['Ownership noticed, and so did the fans.', 'Ownership wasn\'t thrilled, and the fans noticed too.', 'It cost us a little with ownership and the fans.', 'Upstairs noticed, and so did the stands.'],
       did: [
         `Nobody made a move on the open roster spot before the deadline, so I signed ${them}${terms}.`,
         `The deadline came with the roster spot still open, so I signed ${them}${terms}.`,
