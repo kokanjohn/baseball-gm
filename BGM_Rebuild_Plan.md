@@ -20575,3 +20575,21 @@ The effects are unchanged.
 2. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r411`.
+
+## §122.310 r412 — check-player-work's flaky start, found
+
+The check starts at the real clock on purpose, so each run covers a different start (r289 §122.170; `START=<ms>` replays one). That stays. A sweep of 70 starts found the one that fails: a January start, where the hitter in focused work later got a hamstring strain while the check played on to the work's end. An injury pauses the work, as it should (`DevelopmentEngine.applyDevelopment`), so the check's 40 days ran out before the work was done. Nothing was wrong in the game.
+
+The fix is in the check: days on the injured list don't count against the 40 (150 days at most). The failing start and 30 more now pass.
+
+**The postseason rain-start finding (§122.299), looked into:**
+- A postponed game withdraws its unanswered rain-start question (`wx:start:…`, GameEngine's postponement).
+- The audit counts a postponed game's day as a game day.
+- The likely way it happened: a question answered before the game was called, in a postseason series that moved a day (`seriesShift`), read against the moved schedule.
+
+It hasn't come back in any run since. It stays queued until a run shows it again.
+
+**The queue:**
+1. The postseason rain-start finding, if a run shows it again.
+
+**App:** unchanged (`tfo-v2-r411`): a test-only release.

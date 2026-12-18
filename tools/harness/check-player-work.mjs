@@ -169,8 +169,15 @@ check('an injury goes in the player\'s file', Array.isArray(P(doc.id).injuryLog)
 // ── The coach's report when the work is done ───────────────────
 console.log("The coach reports back");
 // Play on until the work is done (a player who sits develops more slowly; capped at 40 days).
-const until = clock.get() + 40 * DAY;
-while (clock.get() < until && (S().developmentPlans || []).some(x => x.id === plan.id && x.status === 'active')) await playThrough(clock.get() + 2 * DAY);
+// r411 §122.309 an injury along the way pauses the work (DevelopmentEngine.applyDevelopment), as it should: the days
+// on the injured list don't count against the 40 (a start that met a hamstring strain read as work never done).
+let until = clock.get() + 40 * DAY;
+const hardStop = clock.get() + 150 * DAY;
+while (clock.get() < Math.min(until, hardStop) && (S().developmentPlans || []).some(x => x.id === plan.id && x.status === 'active')) {
+  const hurt = !!P(weak.id).isInjured;
+  await playThrough(clock.get() + 2 * DAY);
+  if (hurt) until += 2 * DAY;
+}
 const rep = (S().inbox || []).find(x => x.cardId === 'work_report' && (x._playerIds || []).includes(weak.id));   // (read or not)
 console.log(`    “${rep?.subject}” (${rep?.sender}) — ${rep?.body}`);
 check(`${weak.name}'s work is done: the hitting coach says how it went, contact from 44 to ${P(weak.id).subRatings.contact}`,
