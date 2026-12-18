@@ -20507,3 +20507,27 @@ The recurring-situations audit (agreed Dec 18): situations that come up again an
 5. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r408`.
+
+## §122.307 r409 — "last time" for recurring situations, batch 2: who plays
+
+Batch 2 of §122.306's audit. Rest requests, trainer flags and slump talks remember what came of the last one about the same player. Another player's says nothing.
+
+**Rest and the trainers** (`LastTime.lastSitAsk`): the last rest request (`rest_ask`, every voice, hitters and arms) or trainer flag about a player (`trainer_flag`: a tight muscle, the heat, October, arm care; the September program is about no one).
+- What we did: rested them, or not. A worn-down player whose request went unanswered was rested by the manager. In October and for arm care, paying for treatment means they played. Pushing a start back counts as a rest.
+- What came of it: hurt within two weeks of that game (`p.injuryLog`), or fine once two weeks have passed. Until then, and the first time, nothing.
+- The learning: after a play-through that ended hurt, the staff push harder ("We'd rather not see that again."). The odds don't change.
+- The lines (every version says "we", for the trainers): "The last rest we gave {X} did the job." / "Last time we didn't rest {X}, it held up, but we wouldn't count on that twice." / "We rested {X} last time and {X} still got hurt. We're not taking chances."
+
+**Slump talks** (`LastTime.lastSlump`): how the hitter did in the ten games after the last talk (their game log; at least 25 at-bats), as out of it, better, or still cold, after a day off or after we left them in. With too few games on record, nothing. Lines: "The last day off worked: {name} came out of it." / "Leaving {name} in didn't fix the last one."
+
+**Checks:** check-last-time (46) adds every answer for each message (unanswered included), the two-week window, another player's, the line reaching the message, and the slump bands. check-trainer-watch, check-rest-watch, check-situations, check-roster-advice, check-message-parts, check-varied-wording, check-gm-line, check-duplicates. Records updated.
+
+**Noted for the queue:** besides the owner's weather-calls message, the manager's fill-in signing messages also show "(Owner Trust -2, Atmosphere -1)". Ask the user whether those numbers should go.
+
+**The queue:**
+1. The recurring-situations audit, batch 3: next season's ticket prices (smaller after a raise cost crowd) and the soft-crowd promotion.
+2. Game numbers in three messages (the owner's weather calls, the manager's fill-in signings): ask.
+3. check-player-work at a fixed start.
+4. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r409`.

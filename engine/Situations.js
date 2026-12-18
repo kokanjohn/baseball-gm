@@ -19,6 +19,7 @@
  * gap is per player, and `slump` between any two).
  * PURE: no StateManager.
  */
+import { lastSlump, SLUMP_LAST } from './LastTime.js';   // r408 §122.306
 import { SITUATIONS as SX, PLAYER_GROUP } from '../data/constants.js';
 import { computeAge, baseballYear } from './PlayerFactory.js';
 import { sameOpponent } from './Opponents.js';   // r282 §122.161
@@ -228,13 +229,15 @@ export function buildCard(sit, state, atMs) {
   if (sit.kind === 'slump') {
     const next = nextGame(state), tone = staffTone(state, 'hittingCoach');
     const hab = `${sit.h}-for-${sit.ab}`;
+    // r408 §122.306 the last slump talk about this player, and how they hit in the games after it (LastTime.lastSlump)
+    const was = lastSlump(state, p.id, atMs), slumpLast = was ? ` ${pick(SLUMP_LAST[was](p.name))}` : '';
     return { ...base, sender: nm('hittingCoach', 'Hitting Coach'), avatar: '🎯', _targetPlayerId: p.id, _cbData: { h: sit.h, ab: sit.ab },
       subject: pick([`${p.name} is ${hab}`, `${p.name} is scuffling`, `A day for ${p.name}?`]),
       preview: `${p.name} is ${hab} over the last ${sit.games} games…`,
       body: pick([`${p.name} is ${hab} over the last ${sit.games} games. The swing is long, and they know it — they've been in the cage before everyone and after.`,
                   `${p.name} has gone ${hab} over the last ${sit.games}. The swing has gotten long, and the extra cage work isn't fixing it.`,
                   `${hab} over ${sit.games} games for ${p.name}. They're pressing: first in the cage, last out, and it's getting worse.`])
-          + ' ' + pick(['I\'d sit them tonight; a day away does more than another round of swings. Or we leave them in and let them hit out of it. Regulars usually do.',
+          + slumpLast + ' ' + pick(['I\'d sit them tonight; a day away does more than another round of swings. Or we leave them in and let them hit out of it. Regulars usually do.',
                         'A night off would do more than more swings. Or we leave them in and let them work through it; regulars usually do.',
                         { tone: 'warm', text: 'I\'d give them tonight off — a day away clears the head better than more swings. If you\'d rather let them hit out of it, I get it; regulars usually do.' },
                         { tone: 'cool', text: 'Sit them tonight, or leave them in to hit out of it. I\'d sit them.' }], tone),

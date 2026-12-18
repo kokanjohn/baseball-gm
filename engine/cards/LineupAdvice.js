@@ -19,6 +19,7 @@ import { _benchCoach } from './OffseasonCards.js';
 import { _deliverNotice, _managerName, _slotPlayed, _slotWhere, _whoHasSpot } from './RosterCards.js';
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 import { say, wordsFor, staffTone, STAFF_CLOSE } from '../Say.js';   // r306 §122.200
+import { lastSitAsk, sitLastPart } from '../LastTime.js';   // r408 §122.306 the last time we were asked to rest them
 import { composeText } from '../MessageParts.js';   // r317 §122.212
 
 // ── §113 Back from an injury, but not back in the lineup ──────────────────
@@ -513,10 +514,10 @@ function _restCard(st, cand, game, at) {
   let sender, avatar, words;
   if (role === 'physician') {
     sender = 'Team Physician'; avatar = '🩺';
-    words = composeText(st, at, { id: 'rest_ask:physician', from: 'dept:physician', body: `{@say} {@cover}${mgrSits}`,
+    words = composeText(st, at, { id: 'rest_ask:physician', was: lastSitAsk(st, p.id, at), from: 'dept:physician', body: `{@say}{@last} {@cover}${mgrSits}`,
       subject: [`${X} is worn down`, `A day for ${X}`, `${X}'s workload`, `${X} needs a day`, `Rest for ${X}`],
       preview: [`${n} straight starts without a real day off.`, `${n} starts in a row, and it shows.`, `${n} in a row, and the body is tired.`],
-      parts: { cover: covers, say: [
+      parts: { last: sitLastPart(X), cover: covers, say: [
         `${X} is worn down: ${n} straight starts without a real day off. This is when hamstrings and obliques go. I'd sit ${X} ${when}.`,
         `I've been watching ${X}'s workload: ${n} starts in a row, and the body is showing it. Worn-down players get hurt. My advice is a day off ${when}.`,
         `${n} straight starts, and ${X} is running on fumes. That's when the soft-tissue injuries come. I'd give ${X} the day ${when}.`,
@@ -525,10 +526,10 @@ function _restCard(st, cand, game, at) {
       ] } });
   } else if (role === 'pitchingCoach') {
     sender = pc; avatar = '⚾';
-    words = composeText(st, at, { id: 'rest_ask:pitchingCoach', from: 'staff:pitchingCoach', body: `{@say} {@cover}${mgrSits} {@close}`,
+    words = composeText(st, at, { id: 'rest_ask:pitchingCoach', was: lastSitAsk(st, p.id, at), from: 'staff:pitchingCoach', body: `{@say}{@last} {@cover}${mgrSits} {@close}`,
       subject: [`${X} needs a day`, `${X} behind the plate`, `A fresh catcher for the staff`, `A day for our catcher`, `${X}'s legs`],
       preview: [`${n} straight behind the plate.`, `${n} in a row behind the plate.`, `${X} has caught ${n} straight.`],
-      parts: { cover: covers, say: [
+      parts: { last: sitLastPart(X), cover: covers, say: [
         `${X} has caught ${n} straight. My pitchers notice when a catcher's legs go: the low strikes stop getting framed and the blocks get slow. Give ${X} a day off ${when} and the pitchers get a fresh catcher back.`,
         `That's ${n} in a row behind the plate for ${X}. I'd like ${X} fresh for the next turn through our rotation, so I'm asking for a day off ${when}.`,
         `${n} straight behind the plate is a lot. The framing is slipping, and my pitchers feel it. A day for ${X} ${when} would help all of us.`,
@@ -537,10 +538,10 @@ function _restCard(st, cand, game, at) {
       ], close: STAFF_CLOSE } });
   } else if (role === 'hittingCoach') {
     sender = hc; avatar = '🏏';
-    words = composeText(st, at, { id: 'rest_ask:hittingCoach', from: 'staff:hittingCoach', body: `{@say} {@cover}${mgrSits} {@close}`,
+    words = composeText(st, at, { id: 'rest_ask:hittingCoach', was: lastSitAsk(st, p.id, at), from: 'staff:hittingCoach', body: `{@say}{@last} {@cover}${mgrSits} {@close}`,
       subject: [`${X}'s bat has slowed`, `A day for ${X}?`, `${X} is a step late`, `${X}'s timing`, `${X} needs a reset`],
       preview: [`${n} straight starts. The swing is a step late.`, `${n} in a row, and the bat is slower.`, `${X} is late on fastballs.`],
-      parts: { cover: covers, say: [
+      parts: { last: sitLastPart(X), cover: covers, say: [
         `${X} has started ${n} straight and the bat has slowed down. The swing is fine; it's legs and hands. A day off ${when} clears it.`,
         `I'm seeing late swings from ${X}. ${n} starts in a row will do that. One day out of the lineup ${when} and the timing comes back.`,
         `${X} is fouling off pitches that used to be line drives. That's ${n} straight starts talking. A day off ${when} and the bat speed comes back.`,
@@ -549,12 +550,12 @@ function _restCard(st, cand, game, at) {
       ], close: STAFF_CLOSE } });
   } else {
     sender = mgr || 'Front Office'; avatar = '📋';
-    words = composeText(st, at, { id: catcher ? 'rest_ask:manager:catcher' : 'rest_ask:manager', from: 'staff:manager', body: `{@say} {@cover} {@close}${mgrSits}`,
+    words = composeText(st, at, { id: catcher ? 'rest_ask:manager:catcher' : 'rest_ask:manager', was: lastSitAsk(st, p.id, at), from: 'staff:manager', body: `{@say}{@last} {@cover} {@close}${mgrSits}`,
       subject: catcher ? [`A day for ${X}?`, `${X} could use a day`, `Resting ${X}`, `${X} behind the plate`, `Our catcher needs a day`]
                        : [`${X} could use a day`, `A day off for ${X}?`, `Resting ${X}`, `${X} is tired`, `A breather for ${X}`],
       preview: catcher ? [`${n} straight behind the plate.`, `${n} in a row catching.`, `${X} has caught ${n} straight.`]
                        : [`${n} straight starts.`, `${n} in a row for ${X}.`, `${X} hasn't had a day in a while.`],
-      parts: { cover: covers, say: catcher ? [
+      parts: { last: sitLastPart(X), cover: covers, say: catcher ? [
         `${X} has caught ${n} straight and it's starting to show: slower out of the crouch, a step late on the blocks. I'd like to give ${X} a full day ${when}.`,
         `That's ${n} games in a row behind the plate for ${X}. I'd rather give ${X} a day now than lose the bat for a week later. I'd sit ${X} ${when}.`,
         `${n} straight behind the plate. ${X} won't ask for a day, so I'm asking for ${X}: ${when}.`,
@@ -616,12 +617,12 @@ function _armRestCard(st, { p, w, arm, sub }, game, at) {
   if (role === 'physician') {
     sender = 'Team Physician'; avatar = '🩺';
     const load = starter ? `the innings have piled up, ${deep ? `about ${deep} a start lately` : 'start after start'}` : used;
-    words = composeText(st, at, { id: `rest_ask:arm:physician:${arm}`, from: 'dept:physician',
-      body: `{@say} My advice is to ${what}${starter ? '' : ` starting ${day === 'today' ? 'today' : 'with the next game'}`}. ${cover}${mgrSits}`,
+    words = composeText(st, at, { id: `rest_ask:arm:physician:${arm}`, was: lastSitAsk(st, p.id, at), from: 'dept:physician',
+      body: `{@say}{@last} My advice is to ${what}${starter ? '' : ` starting ${day === 'today' ? 'today' : 'with the next game'}`}. ${cover}${mgrSits}`,
       subject: [`${X}'s arm is worn down`, `${X}'s arm needs rest`, `A worn arm: ${X}`, `${X}'s arm`],
       preview: starter ? ['The workload has caught up with the arm.', 'The innings have piled up.', 'A tired arm.']
                        : many ? [`Pitched ${recent.length} times in the last week.`, `${recent.length} outings in a week.`, 'A tired arm.'] : ['A heavy load lately.', 'The arm is tired.', 'A worn arm.'],
-      parts: { say: [
+      parts: { last: sitLastPart(X), say: [
         `${X}'s arm is worn down: ${load}. Tired arms are the ones that get hurt.`,
         `The arm is tired: ${X} has ${starter ? `piled up the innings${deep ? `, about ${deep} a start` : ''}` : used}. That's when elbows and shoulders go.`,
         `${X} has ${starter ? 'carried a starter\'s load' : used}, and the arm is telling us. I don't want to wait for it to get worse.`,
@@ -631,20 +632,20 @@ function _armRestCard(st, { p, w, arm, sub }, game, at) {
     sender = role === 'manager' ? (mgr || 'Front Office') : pc; avatar = role === 'manager' ? '📋' : '⚾';
     const fromKey = role === 'manager' ? 'staff:manager' : 'staff:pitchingCoach';
     if (starter) {
-      words = composeText(st, at, { id: `rest_ask:arm:${role}:starter`, from: fromKey, body: `{@say} ${cover}${closeRef}${mgrSits}`,
+      words = composeText(st, at, { id: `rest_ask:arm:${role}:starter`, was: lastSitAsk(st, p.id, at), from: fromKey, body: `{@say}{@last} ${cover}${closeRef}${mgrSits}`,
         subject: [`Skip ${X}'s start?`, `${X} could use a turn off`, `An extra day for ${X}?`, `${X}'s next start`],
         preview: deep ? [`About ${deep} innings a start lately.`, `${X} has been going ${deep} a start.`, 'The workload is building.'] : ['The workload is building.', 'The arm is carrying a lot.', 'A turn off?'],
-        parts: { say: [
+        parts: { last: sitLastPart(X), say: [
           `${X} has been going deep${deep ? `, about ${deep} innings a start` : ''}, and the arm is carrying it: the fastball is a tick short late and the slider is flattening out. I'd skip the start ${when} and let the arm catch up.`,
           `The workload is catching up with ${X}. Nothing's hurt, but the bullpen sessions have been flat. One turn off now saves us a month on the shelf later.`,
           `${X}'s velocity dips after the fourth inning now, and the side sessions have been short. I'd push the start ${when} back and give the arm a breather.`,
           `I'd like to give ${X} an extra day: the stuff isn't as crisp, and that's how it starts. Skip the turn ${when} and we get the good version back.`,
         ], close: STAFF_CLOSE } });
     } else {
-      words = composeText(st, at, { id: `rest_ask:arm:${role}:reliever`, from: fromKey, body: `{@say}${closeRef}${mgrSits}`,
+      words = composeText(st, at, { id: `rest_ask:arm:${role}:reliever`, was: lastSitAsk(st, p.id, at), from: fromKey, body: `{@say}{@last}${closeRef}${mgrSits}`,
         subject: [`${X} needs a breather`, `Two days for ${X}?`, `Resting ${X}'s arm`, `${X}'s arm`],
         preview: many ? [`Pitched ${recent.length} times in the last week.`, `${recent.length} outings in a week.`, 'A heavy load lately.'] : ['A heavy load lately.', 'We\'ve leaned on this arm.', 'The arm is tired.'],
-        parts: { say: [
+        parts: { last: sitLastPart(X), say: [
           `${X} has ${used}, and the arm is showing it: the velocity is down and the warm-ups take longer. I'd like to keep ${X} down for two days.`,
           `We've leaned on ${X}${many ? `: ${recent.length} times in the last week` : ' lately'}. Two days without throwing in a game and the arm comes back. The rest of the pen can cover.`,
           `${X} has been our go-to${many ? `, ${recent.length} times in a week` : ''}, and it shows in the warm-ups. Two days off and ${X} is fresh again.`,

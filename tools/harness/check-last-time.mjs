@@ -8,13 +8,16 @@
  *      while that game isn't over, and nothing the first time.
  *   2. the weather calls at home (call off, the crowd's food, a credit, rain checks): the line matches the last call
  *      and, for a game we waited on, the game's own weather plan; called early, the radar's sky.
- *   3. the words: no game numbers, gender-neutral, every version a sentence.
+ *   3. rest and trainer messages, per player: what we did last time (rest, or not) and whether they were hurt within
+ *      two weeks of that game; slump talks: how they hit in the games after the last one. Another player's says nothing.
+ *   4. the words: no game numbers, gender-neutral, every version a sentence.
  */
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { deliverFieldPrepCard } from '../../engine/cards/WeatherCards.js';
-import { lastFieldPrep, lastWeatherCall, LAST_TIME } from '../../engine/LastTime.js';
+import { lastFieldPrep, lastWeatherCall, LAST_TIME, lastSitAsk, sitLastPart, lastSlump, SLUMP_LAST, SIT_LAST } from '../../engine/LastTime.js';
+import { composeText } from '../../engine/MessageParts.js';
 import { decisionWords } from '../../engine/WeatherMessages.js';
 import { weatherContext } from '../../engine/WeatherClimate.js';
 import { rainTotal } from '../../engine/WeatherConditions.js';
@@ -112,12 +115,59 @@ check('no rain checks', /no rain checks/i.test(words('raincheck')));
 setCalls([{ atMs: g0, kind: 'sth', choice: 'yes' }]);
 check('one kind\'s call isn\'t another\'s', !/last time/i.test(words('raincheck')));
 
+console.log('\nWho plays, per player');
+{
+  const st = S(), ids = Object.keys(st.players).filter(id => st.players[id].teamId === 'user');
+  const [pid, other] = ids;
+  const now = clock.get(), gt = now - 20 * D;
+  const ask = (extra) => ({ instanceId: `lt-sit-${Math.random()}`, _targetPlayerId: pid, arrivedAtMs: gt - 5 * H, resolved: true, _restGame: { gameTime: gt }, subject: 'x', body: 'x', ...extra });
+  const setSit = (cards, injuries = []) => SM.mutate(s => {
+    s.inbox = [...(s.inbox || []).filter(c => !['rest_ask', 'trainer_flag', 'sit_slump'].includes(c.cardId)), ...cards];
+    s.players[pid].injuryLog = injuries;
+  });
+  const cases = [
+    [{ cardId: 'rest_ask', choice: 'yes' }, [], 'sat_fine', 'a rest given, no injury after'],
+    [{ cardId: 'rest_ask', choice: 'no' }, [{ atMs: gt + 5 * D, label: 'Strain' }], 'played_hurt', 'kept in, hurt within two weeks'],
+    [{ cardId: 'rest_ask', choice: 'no' }, [{ atMs: gt + 30 * D, label: 'Strain' }], 'played_fine', 'kept in, hurt much later: fine'],
+    [{ cardId: 'rest_ask', choice: 'expired', _restWorn: true }, [], 'sat_fine', 'worn down and unanswered: the manager sat them'],
+    [{ cardId: 'rest_ask', choice: 'expired' }, [], 'played_fine', 'unanswered: they played'],
+    [{ cardId: 'trainer_flag', _trainerKind: 'nag', choice: 'no' }, [{ atMs: gt + 2 * D, label: 'Strain' }], 'played_hurt', 'played through a tight muscle, then hurt'],
+    [{ cardId: 'trainer_flag', _trainerKind: 'october', choice: 'yes' }, [], 'played_fine', 'October: the treatment, and they played'],
+    [{ cardId: 'trainer_flag', _trainerKind: 'armcare', choice: 'no' }, [{ atMs: gt + D, label: 'Elbow' }], 'sat_hurt', 'start pushed back, still hurt'],
+    [{ cardId: 'trainer_flag', _trainerKind: 'stretch', choice: 'yes' }, [], null, 'the September program is about no one'],
+  ];
+  for (const [card, inj, want, name] of cases) { setSit([ask(card)], inj); check(name, lastSitAsk(S(), pid, now) === want, String(lastSitAsk(S(), pid, now))); }
+  setSit([ask({ cardId: 'rest_ask', choice: 'yes', _restGame: { gameTime: now - 3 * D } })]);
+  check('not two weeks yet, and not hurt: nothing', lastSitAsk(S(), pid, now) === null);
+  setSit([ask({ cardId: 'rest_ask', choice: 'no' })]);
+  check('another player\'s says nothing', lastSitAsk(S(), other, now) === null);
+  setSit([ask({ cardId: 'rest_ask', choice: 'no' })], [{ atMs: gt + 5 * D, label: 'Strain' }]);
+  const X = st.players[pid].name;
+  const w = composeText(S(), now, { id: 'lt_test', from: 'dept:physician', was: lastSitAsk(S(), pid, now), body: '{@say}{@last}', parts: { say: ['Something.'], last: sitLastPart(X) } });
+  check('the line reaches the message (the coach pushes harder after a play-through ended hurt)', w && w.body.includes(X) && /rather not|don't let us/.test(w.body), w?.body);
+  const w0 = composeText(S(), now, { id: 'lt_test2', from: 'dept:physician', was: null, body: '{@say}{@last}', parts: { say: ['Something.'], last: sitLastPart(X) } });
+  check('…and nothing when nothing is known', w0 && w0.body === 'Something.', w0?.body);
+  // slumps: the games after the last talk
+  const setLog = (l) => SM.mutate(s => { s.players[pid]._impGameLog = l.map(e => ({ ...e, stats: { ...e.stats } })); });
+  const slog = (h10) => Array.from({ length: 12 }, (_, i) => ({ atMs: gt + (i + 1) * D, stats: { ab: 4, h: i < 10 ? h10[i] : 0 } }));
+  for (const [choice, hits, want] of [['yes', [2,1,2,1,2,1,1,1,1,1], 'sat_out'], ['no', [0,0,1,0,1,0,0,1,0,1], 'kept_cold'], ['yes', [1,1,1,1,1,1,1,0,1,1], 'sat_better']]) {
+    setSit([ask({ cardId: 'sit_slump', choice })]); setLog(slog(hits));
+    check(`a slump talk: ${want}`, lastSlump(S(), pid, now) === want, String(lastSlump(S(), pid, now)));
+  }
+  setLog(slog([1,1,1,1,1,1,1,1,1,1]).slice(0, 6));
+  check('not enough games after it: nothing', lastSlump(S(), pid, now) === null);
+  check('every slump outcome has words', ['sat', 'kept'].every(a => ['out', 'cold', 'better'].every(o => SLUMP_LAST[`${a}_${o}`]?.('N').length >= 2)));
+  setSit([]);
+}
+
 console.log('\nThe words');
 const src = (await import('node:fs')).readFileSync(new URL('../../engine/WeatherMessages.js', import.meta.url), 'utf8');
 const block = src.slice(src.indexOf('function lastWords'), src.indexOf('export function decisionWords'));
 const wc = (await import('node:fs')).readFileSync(new URL('../../engine/cards/WeatherCards.js', import.meta.url), 'utf8');
 const prep = wc.slice(wc.indexOf('      last: [{ when'), wc.indexOf('      limit: [`It won'));
-const lines = [...(block + prep).matchAll(/'([^']+)'|`([^`]+)`/g)].map(m => m[1] || m[2]).filter(t => / /.test(t));
+const lt = (await import('node:fs')).readFileSync(new URL('../../engine/LastTime.js', import.meta.url), 'utf8');
+const ltWords = lt.slice(lt.indexOf('export function sitLastPart'), lt.indexOf('export function lastSlump')) + lt.slice(lt.indexOf('export const SLUMP_LAST'));
+const lines = [...(block + prep + ltWords).matchAll(/'([^']+)'|`([^`]+)`/g)].map(m => m[1] || m[2]).filter(t => / /.test(t));
 check(`no game numbers (${lines.length} lines)`, lines.every(t => !/\b(atmosphere|morale|trust|\d+%)\b/i.test(t)));
 check('gender-neutral', lines.every(t => !/\b(he|she|his|her|him|hers)\b/i.test(t)));
 check('every one a sentence', lines.every(t => /[.]$/.test(t.trim())));

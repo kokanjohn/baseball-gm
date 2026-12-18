@@ -61,3 +61,84 @@ export function lastWeatherCall(state, kind, atMs) {
   }
   return out;
 }
+
+// ── Who plays: the last time we were asked to sit a player (r408 §122.306, batch 2) ─────────────────────────────
+
+const DAY = 24 * HOUR;
+export const SIT_LAST = Object.freeze({ hurtDays: 14, slumpGames: 10, slumpAb: 25, outAvg: 0.27, coldAvg: 0.21 });
+
+/** An answer as the history reads it: 'yes' | 'no' | 'ignored' | null (not answered yet). */
+const _answer = (c) => (!c.resolved ? null : c._staffHandled ? (c.autoChoice === 'no' ? 'no' : 'yes')
+  : ['auto', 'skip', 'expired'].includes(c.choice) ? 'ignored' : c.choice === 'no' ? 'no' : 'yes');
+
+/** Did the answer to a rest or trainer message sit the player, or keep them in? ('sat' | 'played') */
+function _satOrPlayed(c, a) {
+  if (c.cardId === 'rest_ask') return a === 'yes' || (a === 'ignored' && c._restWorn) ? 'sat' : 'played';
+  const k = c._trainerKind;
+  if (k === 'october' || k === 'armcare') return a === 'no' ? 'sat' : 'played';   // (yes: the treatment, and they play)
+  return a === 'yes' ? 'sat' : 'played';   // nag, summer
+}
+const SIT_KINDS = new Set(['nag', 'october', 'summer', 'armcare']);
+
+/**
+ * lastSitAsk(state, playerId, atMs) → 'sat_fine' | 'sat_hurt' | 'played_fine' | 'played_hurt' | null — the last rest
+ * or trainer message about this player (rest_ask, trainer_flag), what we did, and whether they were hurt in the two
+ * weeks after that game (p.injuryLog). Null: none answered, or two weeks haven't passed and they're not hurt.
+ */
+export function lastSitAsk(state, playerId, atMs) {
+  const p = state.players?.[playerId];
+  if (!p) return null;
+  const mine = withHistory(state).filter(c => c._targetPlayerId === playerId && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs < atMs
+      && (c.cardId === 'rest_ask' || (c.cardId === 'trainer_flag' && SIT_KINDS.has(c._trainerKind))) && _answer(c))
+    .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
+  const c = mine[mine.length - 1];
+  if (!c) return null;
+  const gt = c._restGame?.gameTime ?? c.arrivedAtMs;
+  const did = _satOrPlayed(c, _answer(c));
+  const hurt = (p.injuryLog || []).some(x => Number.isFinite(x.atMs) && x.atMs >= gt - 6 * HOUR && x.atMs <= gt + SIT_LAST.hurtDays * DAY && x.atMs < atMs);
+  if (hurt) return `${did}_hurt`;
+  return atMs >= gt + SIT_LAST.hurtDays * DAY ? `${did}_fine` : null;
+}
+
+/** The words: a line on the last time, for the rest and trainer messages (every version says "we"). */
+export function sitLastPart(X) {
+  return [
+    { when: { againWas: 'played_hurt' }, text: ` Last time we didn't rest ${X}, ${X} was hurt inside of two weeks. We'd rather not see that again.` },
+    { when: { againWas: 'played_hurt' }, text: ` The last time we let ${X} go without the rest, ${X} ended up hurt. Please don't let us make it twice.` },
+    { when: { againWas: 'played_fine' }, text: ` Last time we didn't rest ${X}, it held up, but we wouldn't count on that twice.` },
+    { when: { againWas: 'played_fine' }, text: ` ${X} got through it the last time we let it ride. We can't promise that again.` },
+    { when: { againWas: 'sat_fine' }, text: ` The last rest we gave ${X} did the job.` },
+    { when: { againWas: 'sat_fine' }, text: ` Last time we rested ${X}, ${X} came back fine.` },
+    { when: { againWas: 'sat_hurt' }, text: ` Even after the last rest we gave ${X}, ${X} got hurt, so we'd like to get further ahead of it this time.` },
+    { when: { againWas: 'sat_hurt' }, text: ` We rested ${X} last time and ${X} still got hurt. We're not taking chances.` },
+  ];
+}
+
+/**
+ * lastSlump(state, playerId, atMs) → 'sat_out' | 'sat_cold' | 'sat_better' | 'kept_out' | 'kept_cold' | 'kept_better' | null
+ * — the last slump talk about this player (sit_slump), what we did, and how they hit in the games after it (their game
+ * log). Null: none answered, or not enough games after it on record.
+ */
+export function lastSlump(state, playerId, atMs) {
+  const p = state.players?.[playerId];
+  if (!p) return null;
+  const mine = withHistory(state).filter(c => c.cardId === 'sit_slump' && c._targetPlayerId === playerId && Number.isFinite(c.arrivedAtMs) && c.arrivedAtMs < atMs && _answer(c))
+    .sort((a, b) => a.arrivedAtMs - b.arrivedAtMs);
+  const c = mine[mine.length - 1];
+  if (!c) return null;
+  const games = (p._impGameLog || []).filter(e => Number.isFinite(e.atMs) && e.atMs > c.arrivedAtMs && e.atMs < atMs).slice(0, SIT_LAST.slumpGames);
+  const ab = games.reduce((n, e) => n + (e.stats?.ab || 0), 0), h = games.reduce((n, e) => n + (e.stats?.h || 0), 0);
+  if (games.length < SIT_LAST.slumpGames || ab < SIT_LAST.slumpAb) return null;
+  const did = _answer(c) === 'yes' ? 'sat' : 'kept';
+  return `${did}_${h / ab >= SIT_LAST.outAvg ? 'out' : h / ab < SIT_LAST.coldAvg ? 'cold' : 'better'}`;
+}
+
+/** The words for the slump talk (the hitting coach; "they", as the talk says it). */
+export const SLUMP_LAST = Object.freeze({
+  sat_out: (n) => [`Last time we sat ${n} in a slump, they came out of it.`, `The last day off worked: ${n} came out of it.`],
+  sat_cold: (n) => [`Last time we sat ${n}, it didn't take; they stayed cold.`, `The last day off didn't do it for ${n}.`],
+  sat_better: (n) => [`The last day off helped ${n} some.`, `Last time we sat ${n}, they came around some.`],
+  kept_out: (n) => [`Last time we left ${n} in, they hit their way out of it.`, `${n} played out of the last one.`],
+  kept_cold: (n) => [`Last time we left ${n} in, they stayed cold.`, `Leaving ${n} in didn't fix the last one.`],
+  kept_better: (n) => [`Last time we left ${n} in, they came around some.`, `${n} worked partway out of the last one by playing.`],
+});

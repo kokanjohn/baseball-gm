@@ -30,6 +30,7 @@ import { dice, diceSeed } from '../Dice.js';
 import { _deliverAt, _rosterCard } from './Delivery.js';
 import { _nextStarter, staffLookAt } from './LineupAdvice.js';
 import { withHistory } from '../MessageHistory.js';
+import { lastSitAsk, sitLastPart } from '../LastTime.js';   // r408 §122.306 the last time we were asked to rest them
 import { composeText } from '../MessageParts.js';
 import { ballDate } from '../BallDate.js';
 import { canSpare } from '../CardActions.js';
@@ -194,10 +195,10 @@ function _card(st, kind, cand, game, at) {
   // (r401 §122.299 every closing says "we" in every version, so no draw of a department's message goes without it)
   if (kind === 'armcare') {
     const k = costK(st, TRAINER_WATCH.armShare, 10);
-    const w = keepWords(composeText(st, at, { id: 'trainer_flag:armcare', from, body: '{@see} {@ask} {@else}',
+    const w = keepWords(composeText(st, at, { id: 'trainer_flag:armcare', from, was: lastSitAsk(st, p.id, at), body: '{@see}{@last} {@ask} {@else}',
       subject: [`${X}'s recovery between starts`, `${X}'s arm is slow to bounce back`, `Arm care for ${X}`, `${X} before the next start`],
       preview: ['The arm is slow to come back between starts.', 'Recovery between starts is slipping.', 'A slower bounce-back.'],
-      parts: {
+      parts: { last: sitLastPart(X),
         see: [`We're seeing ${X}'s arm slow to bounce back between starts: the range of motion is short on the second day, and the soreness lingers.`,   // (r401 every version says "we": a department's message)
               `We've been tracking ${X}'s recovery between starts, and it's slipping. The shoulder is taking a day longer to come around.`,
               `${X} is recovering slower than we like between starts. Nothing is hurt, but the arm is behind where it should be.`],
@@ -219,10 +220,10 @@ function _card(st, kind, cand, game, at) {
 
   if (kind === 'october') {
     const k = costK(st, TRAINER_WATCH.octoberShare, 15);
-    const w = keepWords(composeText(st, at, { id: 'trainer_flag:october', from, body: '{@see} {@ask} {@else}',
+    const w = keepWords(composeText(st, at, { id: 'trainer_flag:october', from, was: lastSitAsk(st, p.id, at), body: '{@see}{@last} {@ask} {@else}',
       subject: [`${X}'s ${part}`, `${X} before ${day === 'today' ? 'tonight' : 'the next game'}`, `A tweak for ${X}`, `${X} is banged up`],
       preview: [`${X} tweaked ${an(part)}.`, `A sore ${part} for ${X}.`, `${X} came in sore.`],
-      parts: {
+      parts: { last: sitLastPart(X),
         see: [`${X} came in sore: ${an(part)}, tweaked. It's October, and ${X} wants to play.`,
               `${X} tweaked ${an(part)} last game. Nothing torn, but it's tight, and it'll show at the plate and in the field.`,
               `We've had ${X} on the table since the last out: the ${part} is tight. ${X} is asking to play.`],
@@ -243,10 +244,10 @@ function _card(st, kind, cand, game, at) {
   }
 
   if (kind === 'summer') {
-    const w = keepWords(composeText(st, at, { id: 'trainer_flag:summer', from, body: '{@see} {@ask} {@else}',
+    const w = keepWords(composeText(st, at, { id: 'trainer_flag:summer', from, was: lastSitAsk(st, p.id, at), body: '{@see}{@last} {@ask} {@else}',
       subject: [`${X} and the heat`, `${X} is wilting`, `A summer program for ${X}?`, `${X}'s legs in the heat`],
       preview: [`The heat is getting to ${X}.`, `${X} has dropped weight and strength.`, `${X} is wilting.`],
-      parts: {
+      parts: { last: sitLastPart(X),
         see: [`The heat is getting to ${X}: down weight since the break, and the strength numbers are slipping.`,
               `${X} is wilting in this heat. We've seen it in the weigh-ins and on the bases: a step slower than in June.`,
               `${X}'s body is losing the summer: lighter, slower in the recovery tests, and tired by the late innings.`],
@@ -267,10 +268,10 @@ function _card(st, kind, cand, game, at) {
   }
 
   // nag
-  const w = keepWords(composeText(st, at, { id: 'trainer_flag:nag', from, body: '{@see} {@ask} {@else}',
+  const w = keepWords(composeText(st, at, { id: 'trainer_flag:nag', from, was: lastSitAsk(st, p.id, at), body: '{@see}{@last} {@ask} {@else}',
     subject: [`${X}'s ${part}`, `${X} is guarding ${an(part)}`, `A tight ${part}: ${X}`, `${X} before the next game`],
     preview: [`${X} is guarding ${an(part)}.`, `A tight ${part} for ${X}.`, `${X}'s ${part} is barking.`],
-    parts: {
+    parts: { last: sitLastPart(X),
       see: [`${X} is guarding ${an(part)}. Nothing is torn, but it's tight, and we can see it in the way ${X} runs.`,
             `We've had ${X} on the table twice this week for a tight ${part}. It isn't an injury yet.`,
             `${X}'s ${part} has been barking since the last series. Tight, not hurt.`],
