@@ -126,14 +126,16 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
       const tk = frames.map(f => tiles.map(t => tileKey(base, f, t)));
       const byTile = new Map();
       tk.forEach((ks, i) => ks.forEach(k => { if (!byTile.has(k)) byTile.set(k, []); byTile.get(k).push(i); }));
-      vw = { gen, view: { ...view }, aspect, level, frames, keys, tiles: tk, byTile, done: new Set() };
+      // (`got`: the tiles this view has had, present when asked or arrived since — a frame is complete by these, so a
+      //  tile the cache lets go of later doesn't leave its frame waiting forever)
+      vw = { gen, view: { ...view }, aspect, level, frames, keys, tiles: tk, byTile, done: new Set(), got: new Set([...byTile.keys()].filter(k => _cache.has(k))) };
       const order = frames.map((_, i) => i).sort((a, b) => Math.abs(a - first) - Math.abs(b - first));
       const todo = [], seen = new Set();
       for (const i of order) tiles.forEach((t, n) => { const k = tk[i][n]; if (!_cache.has(k) && !seen.has(k)) { seen.add(k); todo.push({ key: k, frame: frames[i], tile: t }); } });
       const g0 = gen;
       queueMicrotask(() => {
         if (disposed || g0 !== gen) return;
-        for (const i of order) if (tk[i].every(k => _cache.has(k))) { vw.done.add(i); onFrame(keys[i], null); }
+        for (const i of order) if (tk[i].every(k => vw.got.has(k))) { vw.done.add(i); onFrame(keys[i], null); }
         if (!todo.length) onDone();
       });
       if (!todo.length) return keys;
@@ -164,9 +166,10 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
   function _arrived(key, frame) {
     if (!String(key).startsWith('T|')) { onFrame(key, frame); return; }
     if (!vw) return;
+    if (vw.byTile.has(key)) vw.got.add(key);
     for (const i of vw.byTile.get(key) || []) {
       onPartial(vw.keys[i]);
-      if (!vw.done.has(i) && vw.tiles[i].every(k => _cache.has(k))) { vw.done.add(i); onFrame(vw.keys[i], null); }
+      if (!vw.done.has(i) && vw.tiles[i].every(k => vw.got.has(k))) { vw.done.add(i); onFrame(vw.keys[i], null); }
     }
   }
 

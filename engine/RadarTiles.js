@@ -12,7 +12,8 @@
  *   tileKey(base, frame, t)
  *   composeTiles(view, aspect, level, frame, get) → a frame-shaped picture of the view (RadarFrames.buildFrame's
  *       shape: x0, y0, x1, y1, cellKm, nx, ny, data, and `sig`), from the tiles there are: a missing one is filled
- *       from the nearest coarser level that has it (a softer picture until the sharp one comes), else left empty.
+ *       from the nearest coarser level that has it (a softer picture until the sharp one comes), then (r415) a finer
+ *       one's (zooming out: the closer look just seen), else left empty.
  *
  * Every cell is the same radarField answer at the same point whichever tile or box asks (the systems are chosen by
  * their reach, WeatherSystems.activeSystems), so tiles meet without seams and the radar stays the one truth. Pure.
@@ -117,6 +118,26 @@ export function composeTiles(view, aspect, level, frame, get) {
           }
         }
         if (any) used = L;
+      }
+      // r415 §122.313 then a finer level's cells (zooming out: the closer look just seen covers part of the wider
+      // one until its own tiles come), the cell at each cell's centre
+      for (let L = level + 1; L < LEVELS_KM.length && used < 0; L++) {
+        const cc = LEVELS_KM[L], cside = TILE_CELLS * cc;
+        const cache = new Map();
+        const tileOf = (ci, cj) => { const k = `${ci},${cj}`; if (!cache.has(k)) cache.set(k, get(L, ci, cj)); return cache.get(k); };
+        let any = false;
+        for (let r = ra; r <= rb; r++) {
+          const y = y1 - (r + 0.5) * c, cj = Math.floor(y / cside);
+          const rr = (cj + 1) * TILE_CELLS - 1 - Math.floor(y / cc);
+          for (let q = qa; q <= qb; q++) {
+            const x = x0 + (q + 0.5) * c, ci = Math.floor(x / cside);
+            const ct = tileOf(ci, cj);
+            if (!ct) continue;
+            any = true;
+            data[r * nx + q] = ct.data[rr * TILE_CELLS + (Math.floor(x / cc) - ci * TILE_CELLS)];
+          }
+        }
+        if (any) used = 100 + L;   // (a finer level standing in: not complete)
       }
     }
     sig.push(used);

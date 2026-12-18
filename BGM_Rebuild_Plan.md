@@ -20679,3 +20679,44 @@ The tiles overhang the view a little more than the one box did. Phones with the 
 3. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r414`.
+
+## §122.313 r415 — the radar, phase 3: pinch, drag, double-tap, the wheel
+
+The full radar now moves like a weather app's (`RadarSheet`, its gestures section).
+
+**The gestures:**
+- **Pinch** zooms about the fingers. **Drag** with one finger moves the map with it. Going from one finger to two (or back) carries on from where the view is.
+- **Double-tap** zooms in twice as close, bringing the spot tapped to the middle.
+- **On a computer:** the wheel or a trackpad's pinch zooms about the pointer (lines and pages counted as pixels), and a mouse drag pans.
+- While fingers move, the view as drawn is stretched and moved (`renderer.draw(frame, { s, dx, dy })`, the uncovered edge in the map's land colour). The loop keeps playing through it.
+- When they lift, or a moment after the wheel stops, the radar looks at the new view for real. The map, labels and rain are drawn sharp, and the new view's tiles are asked for.
+- Every step is kept on the map (`clampView`): no closer than 24 km, no wider than the whole map, the centre on it.
+
+**Presets and Recenter:**
+- **Region / Metro / Ballpark glide** to their zoom on the ballpark (260 ms, the width eased on a log scale) and then light up.
+- **Recenter** shows once the view has moved off the ballpark. It glides back to the ballpark at the same width.
+
+**Zooming out shows something at once:** a closer level's tiles now stand in, at their own cells, until the wider view's come (`composeTiles` tries finer levels after coarser ones). Zooming in already had the coarser stand-in.
+
+**A load that could wait forever:** a frame is now complete by the tiles it has had (`got`), not by what's still in the cache. A tile the cache let go of could leave its frame waiting forever.
+
+**Fixed on the way:** the radar's labels and the scale bar drew their dark halo with sharp joins (the labels drawn on their own never set round ones), so the corners of some letters poked out in spikes ("Wexton"). They're round now.
+
+**Checks:**
+- test-radar-sheet adds real touches (Chrome's touch events, which arrive as pointer events, as on a phone):
+  - a pinch three times as wide zooms in three times, about the fingers, with the loop playing on through a held pinch;
+  - a drag moves the map with the finger, and Recenter shows;
+  - Recenter goes back to the ballpark at the same width;
+  - pinching closed stops at the whole map, and dragging stops at the map's edge;
+  - a double-tap zooms in twice as close;
+  - a preset glides to its zoom and loads;
+  - no page errors.
+- On a computer, test-radar-sheet checks the wheel zooms about the pointer and a mouse drag pans.
+- check-radar-tiles (27) adds the closer look standing in.
+- test-dashboard-radar. The gate passed.
+
+**The queue:**
+1. The radar, phase 4: polish (a flick glides on, labels that fade with zoom, more detail close in, the load times on older phones).
+2. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r415`.

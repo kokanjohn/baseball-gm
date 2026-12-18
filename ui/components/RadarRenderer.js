@@ -96,7 +96,7 @@ export function createRadarRenderer(canvas) {
     g.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     g.fillStyle = C.label; g.lineWidth = 3; g.strokeStyle = C.labelHalo;
     const text = `${nice} mi`;
-    g.strokeText(text, x + len + 5, y + 3); g.fillText(text, x + len + 5, y + 3);
+    g.lineJoin = 'round'; g.strokeText(text, x + len + 5, y + 3); g.fillText(text, x + len + 5, y + 3);
     g.restore();
   }
 
@@ -173,18 +173,29 @@ export function createRadarRenderer(canvas) {
     get view() { return view ? { cx: view.cx, cy: view.cy, spanKm: view.spanKm, w: view.w, h: view.h } : null; },
     /** The view in km (for the frame grid to request). */
     get grid() { return view?.grid || null; },
-    /** Draw a frame (or just the map, with null). Returns ms spent. */
-    draw(frame) {
+    /**
+     * Draw a frame (or just the map, with null). Returns ms spent.
+     * r415 §122.313 (the radar, phase 3) `xf` = { s, dx, dy }: the view as drawn, stretched by s and moved by (dx, dy)
+     * CSS px — what a pinch or a drag shows while the fingers move, before the view is drawn again sharp. What the
+     * stretch uncovers is the map's land colour.
+     */
+    draw(frame, xf = null) {
       const t0 = performance.now();
       if (!opts) return 0;
       const g = canvas.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0);
+      if (xf) {
+        g.fillStyle = MAP_PALETTES[opts.theme === 'light' ? 'light' : 'dark'].land;
+        g.fillRect(0, 0, canvas.width, canvas.height);
+        g.setTransform(xf.s, 0, 0, xf.s, xf.dx * dpr, xf.dy * dpr);
+      }
       g.drawImage(baseLayer, 0, 0);
       if (frame) {
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
         g.drawImage(_picture(frame), 0, 0, canvas.width, canvas.height);
       }
       g.drawImage(labelLayer, 0, 0);
+      g.setTransform(1, 0, 0, 1, 0, 0);
       return performance.now() - t0;
     },
     /** A frame's precipitation picture and its scale (for tests: what colour is over a place). */

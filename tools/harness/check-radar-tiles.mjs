@@ -80,6 +80,10 @@ const none = composeTiles(fine, aspect, Lf, f, () => null);
 const wetOf = (p) => p.data.reduce((n, x) => n + (x ? 1 : 0), 0);
 check(`missing tiles: a coarser level stands in (${wetOf(soft)} wet cells, the sharp picture ${wetOf(sharp)}), and it says it isn't complete`,
   !soft.complete && sharp.complete && wetOf(sharp) > 0 && wetOf(soft) > 0 && soft.sig !== sharp.sig);
+// r415 §122.313 zooming out: only the closer look's tiles are built; they stand in, at their own cells, until the
+// wider view's come
+const wide = composeTiles({ ...fine, spanKm: fine.spanKm * 2 }, aspect, levelFor(fine.spanKm * 2), f, (L2, i, j) => (L2 === Lf ? getter(f)(L2, i, j) : null));
+check(`zooming out: the closer look's tiles stand in (${wetOf(wide)} wet cells), and it says it isn't complete`, wetOf(wide) > 0 && !wide.complete && levelFor(fine.spanKm * 2) < Lf);
 check('…with nothing built, nothing is drawn (never rain that isn\'t there)', wetOf(none) === 0 && !none.complete);
 // The coarse picture never puts rain where the coarser level's own cell has none.
 const cR = radarField(ctxF, f.t, { x0: soft.x0, y0: soft.y0, x1: soft.x1, y1: soft.y1 }, LEVELS_KM[Lf - 1]);

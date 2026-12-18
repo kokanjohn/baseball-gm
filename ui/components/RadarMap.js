@@ -151,6 +151,9 @@ function _labels(ctx, map, view, P, C, zoomIdx, opts) {
   const placed = [...(opts.reserve || [])];   // areas kept clear (e.g. the scale bar)
   const hits = (r) => placed.some(q => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y);
   const halo = (text, x, y) => {
+    // (r415 §122.313 round joins: the labels drawn on their own never set them, and a sharp corner of a letter's halo
+    //  — the W of Wexton — poked out in spikes)
+    ctx.lineJoin = 'round';
     ctx.lineWidth = 3; ctx.strokeStyle = C.labelHalo; ctx.strokeText(text, x, y);
     ctx.fillText(text, x, y);
   };

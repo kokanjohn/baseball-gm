@@ -69,7 +69,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
         <span class="rs-time"></span><span class="rs-tag"></span>
         <span class="rs-status"></span>
       </div>
-      <div class="rs-map"><canvas></canvas></div>
+      <div class="rs-map"><canvas></canvas><button class="rs-recenter" type="button" hidden>Recenter</button></div>
       <div class="rs-controls">
         <div class="rs-row">
           <button class="rs-play" type="button">Pause</button>
@@ -123,6 +123,9 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     if (!S.view || S.zoomIdx != null) S.view = _preset();
     renderer.setView({ map, focusId: S.focusId, zoomIdx: S.zoomIdx ?? DEFAULT_ZOOM, view: S.view, theme: theme(), userCity });
     el.querySelectorAll('[data-zoom]').forEach(b => b.classList.toggle('on', +b.dataset.zoom === S.zoomIdx));
+    // (r415 Recenter once the view has moved off the ballpark)
+    const fp = map.parks[S.focusId] || map.parks.user;
+    $('.rs-recenter').hidden = Math.hypot(S.view.cx - fp.x, S.view.cy - fp.y) < S.view.spanKm * 0.05;
   }
 
   function _load({ keepTime = false } = {}) {
@@ -155,7 +158,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     const fr = S.frames[S.index];
     if (!fr) return;
     const f = src.get(S.keys[S.index]);
-    renderer.draw(f);
+    renderer.draw(f, G.xf);   // (r415 §122.313 stretched and moved while a gesture is on)
     $('.rs-time').textContent = formatFrameTime(fr.t, ctx.tzMin, clock());
     const tag = $('.rs-tag');
     tag.textContent = fr.forecast ? 'FORECAST' : fr.isNow ? 'NOW' : 'PAST';
@@ -198,11 +201,116 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     if (on) _schedule(FRAME_MS); else clearTimeout(S.timer);
   }
 
+  // ── r415 §122.313 (the radar, phase 3) pinch, drag, double-tap, the wheel ──
+  // While fingers move, the view as drawn is stretched and moved (G.xf: the renderer's transform) toward a view
+  // G.to, kept on the map; when they lift, the radar looks at G.to for real (drawn sharp, its tiles asked for). The
+  // loop keeps playing through it. A preset or Recenter glides there the same way.
+  const G = { pts: new Map(), base: null, start: null, to: null, xf: null, moved: false, lastTap: null, anim: 0, wheelT: 0 };
+  const size = () => { const v = renderer.view; return v ? { w: v.w, h: v.h } : { w: canvas.clientWidth, h: canvas.clientHeight }; };
+  const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // A view's transform from the one drawn (renderer.view): stretch s, and (dx, dy) putting the new centre mid-screen.
+  function _xfFor(to) {
+    const v = renderer.view, k = v.w / v.spanKm, s2 = v.spanKm / to.spanKm;
+    const px = v.w / 2 + (to.cx - v.cx) * k, py = v.h / 2 - (to.cy - v.cy) * k;
+    return { s: s2, dx: v.w / 2 - s2 * px, dy: v.h / 2 - s2 * py };
+  }
+  // The view with the km point under screen point `at` (of view `from`) moved under screen point `now`, `ratio` closer.
+  function _viewFrom(from, at, now, ratio) {
+    const { w, h } = size(), k0 = w / from.spanKm;
+    const qx = from.cx + (at.x - w / 2) / k0, qy = from.cy - (at.y - h / 2) / k0;
+    const span = from.spanKm / ratio, k1 = w / span;
+    return clampView(map, { cx: qx - (now.x - w / 2) / k1, cy: qy + (now.y - h / 2) / k1, spanKm: span });
+  }
+  function _show(to) { G.to = to; G.xf = _xfFor(to); _draw(); }
+  function _settle() {
+    const to = G.to;
+    G.xf = null; G.to = null;
+    if (!to) { _draw(); return; }
+    const v = renderer.view;
+    if (Math.abs(to.cx - v.cx) < 1e-6 && Math.abs(to.cy - v.cy) < 1e-6 && Math.abs(to.spanKm - v.spanKm) < 1e-6) { _draw(); return; }
+    S.view = to; S.zoomIdx = null;
+    _setView(); _load({ keepTime: true });
+  }
+  // Glide to a view (a preset, Recenter, a double-tap), then settle on it; `then` (a preset's index) after.
+  function _glide(to, then = null) {
+    cancelAnimationFrame(G.anim);
+    const from = renderer.view, t0 = performance.now(), ms = 260;
+    const ease = (x) => 1 - Math.pow(1 - x, 3);
+    const step = () => {
+      const a = ease(Math.min(1, (performance.now() - t0) / ms));
+      // (the width on a log scale, so a big zoom doesn't rush at the start)
+      _show({ cx: from.cx + (to.cx - from.cx) * a, cy: from.cy + (to.cy - from.cy) * a, spanKm: Math.exp(Math.log(from.spanKm) + (Math.log(to.spanKm) - Math.log(from.spanKm)) * a) });
+      if (a < 1) { G.anim = requestAnimationFrame(step); return; }
+      G.xf = null; G.to = null;
+      if (then != null) { S.zoomIdx = then; _setView(); _load({ keepTime: true }); }
+      else { S.view = clampView(map, to); S.zoomIdx = null; _setView(); _load({ keepTime: true }); }
+    };
+    G.anim = requestAnimationFrame(step);
+  }
+  function _restart() {   // (the fingers changed: what's shown now is where the gesture goes on from)
+    G.base = G.to || { ...renderer.view };
+    const ps = [...G.pts.values()];
+    G.start = ps.length >= 2 ? { mid: { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 }, dist: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) || 1 }
+      : ps.length ? { mid: ps[0], dist: 1 } : null;
+  }
+  on(canvas, 'pointerdown', (e) => {
+    cancelAnimationFrame(G.anim);
+    canvas.setPointerCapture?.(e.pointerId);
+    G.pts.set(e.pointerId, pos(e));
+    if (G.pts.size === 1) G.moved = false;
+    _restart();
+  });
+  on(canvas, 'pointermove', (e) => {
+    if (!G.pts.has(e.pointerId)) return;
+    G.pts.set(e.pointerId, pos(e));
+    const ps = [...G.pts.values()];
+    const mid = ps.length >= 2 ? { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 } : ps[0];
+    const ratio = ps.length >= 2 ? Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) / G.start.dist : 1;
+    if (!G.moved && Math.hypot(mid.x - G.start.mid.x, mid.y - G.start.mid.y) < 4 && Math.abs(ratio - 1) < 0.02) return;
+    G.moved = true;
+    _show(_viewFrom(G.base, G.start.mid, mid, ratio));
+  });
+  const up = (e) => {
+    if (!G.pts.has(e.pointerId)) return;
+    const p = G.pts.get(e.pointerId);
+    G.pts.delete(e.pointerId);
+    if (G.pts.size) { _restart(); return; }
+    if (G.moved) { _settle(); return; }
+    // A tap: two close together (time and place) zoom in twice as close, about the spot.
+    const now = performance.now();
+    if (G.lastTap && now - G.lastTap.t < 320 && Math.hypot(p.x - G.lastTap.x, p.y - G.lastTap.y) < 30) {
+      G.lastTap = null;
+      _glide(_viewFrom({ ...renderer.view }, p, { x: size().w / 2, y: size().h / 2 }, 2));
+    } else G.lastTap = { t: now, x: p.x, y: p.y };
+  };
+  on(canvas, 'pointerup', up);
+  on(canvas, 'pointercancel', up);
+  // The wheel (a mouse, a trackpad's pinch): closer or wider about the pointer; it settles a moment after it stops.
+  on(canvas, 'wheel', (e) => {
+    e.preventDefault();
+    cancelAnimationFrame(G.anim);
+    const from = G.to || { ...renderer.view }, at = pos(e);
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);   // (lines or pages, as pixels)
+    _show(_viewFrom(from, at, at, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002))));
+    clearTimeout(G.wheelT);
+    G.wheelT = setTimeout(_settle, 180);
+  }, { passive: false });
+  on($('.rs-recenter'), 'click', () => {
+    const p = map.parks[S.focusId] || map.parks.user;
+    _glide(clampView(map, { cx: p.x, cy: p.y, spanKm: renderer.view.spanKm }));
+  });
+
   // ── Wiring ──
   on($('.rs-play'), 'click', () => _play(!S.playing));
   on($('.rs-scrub'), 'input', (e) => { _play(false); S.index = +e.target.value; _draw(); });
   el.querySelectorAll('[data-loop]').forEach(b => on(b, 'click', () => { if (S.loop === b.dataset.loop) return; S.loop = b.dataset.loop; _load(); _play(true); }));
-  el.querySelectorAll('[data-zoom]').forEach(b => on(b, 'click', () => { if (S.zoomIdx === +b.dataset.zoom) return; S.zoomIdx = +b.dataset.zoom; _setView(); _load({ keepTime: true }); }));
+  // (r415 §122.313 a preset glides there: the ballpark at that width)
+  el.querySelectorAll('[data-zoom]').forEach(b => on(b, 'click', () => {
+    const z = +b.dataset.zoom;
+    if (S.zoomIdx === z) return;
+    const p = map.parks[S.focusId] || map.parks.user;
+    _glide({ cx: p.x, cy: p.y, spanKm: RADAR_SPANS_KM[z] }, z);
+  }));
   on($('.rs-park'), 'change', (e) => {
     S.focusId = e.target.value;
     // (r413 §122.311 a free view moves to the ballpark picked, at the width it had)
@@ -224,7 +332,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     close() {
       if (!_open) return;
       _open = null;
-      clearTimeout(S.timer); clearInterval(refresh);
+      clearTimeout(S.timer); clearInterval(refresh); cancelAnimationFrame(G.anim); clearTimeout(G.wheelT);
       ro?.disconnect();
       listeners.forEach(off => off());
       src.dispose(); renderer.dispose();
@@ -240,7 +348,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
       _setView(); _load({ keepTime: true });
       return { ...S.view };
     },
-    get state() { return { focusId: S.focusId, loop: S.loop, zoomIdx: S.zoomIdx, view: S.view && { ...S.view }, index: S.index, frames: S.frames.length, loaded: S.loaded.size, playing: S.playing, usesWorker: src.usesWorker }; },
+    get state() { return { focusId: S.focusId, park: { ...(map.parks[S.focusId] || map.parks.user) }, loop: S.loop, zoomIdx: S.zoomIdx, view: S.view && { ...S.view }, index: S.index, frames: S.frames.length, loaded: S.loaded.size, playing: S.playing, usesWorker: src.usesWorker }; },
   };
   _open = api;
 
@@ -279,7 +387,10 @@ function _css() {
     [data-theme="light"] .rs-tag.fc{background:#fff2c7;color:#8a6200;}
     .rs-status{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);}
     .rs-map{flex:1;min-height:200px;position:relative;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
-    .rs-map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+    .rs-map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;}
+    .rs-map canvas:active{cursor:grabbing;}
+    .rs-recenter{position:absolute;right:10px;bottom:10px;font:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px;
+      border:1px solid var(--border);background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;}
     .rs-controls{padding:10px 14px 0;display:flex;flex-direction:column;gap:10px;}
     .rs-row{display:flex;align-items:center;gap:12px;}
     .rs-play{font:inherit;font-size:14px;font-weight:700;min-width:70px;padding:9px 12px;border-radius:12px;border:1px solid var(--text);background:var(--text);color:var(--bg);cursor:pointer;}
