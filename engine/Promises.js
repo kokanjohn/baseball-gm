@@ -163,10 +163,34 @@ const RESOLVERS = {
     const c = O.staff && s.userTeam?.coachingStaff?.[O.staff.role];
     const sender = O.staff ? (c && !c.vacant && c.name ? `${c.name} (${O.staff.title})` : O.staff.title) : O.sender;
     const subject = words(pick(o.subject, 'subject'));
+    // r406 §122.304 a result is a decision (§122.228): the result lands with the word (`land`); the GM chooses the
+    // response (`ask`): a first answer that costs something and gives something, and a free one (or Thank You)
+    const ask = o.ask ? (() => {
+      const y = o.ask.yes, n = o.ask.no;
+      const amt = (m) => !m ? 0 : Math.max(5, Math.round((m.fixed ?? (m.of === 'revenue' ? rec.revenueK : rec.costK) ?? 0) * (m.times ?? 1) / 5) * 5);
+      const costK = typeof y.cost === 'number' ? y.cost : y.cost ? amt(y.cost) : 0;
+      let fx = { ...(y.fx || {}) }, msg = y.msg;
+      if (y.money) fx.funds = (fx.funds || 0) + amt(y.money);
+      if (y.luck) {   // (a gamble in the answer, settled by the promise's own dice: what it said happens)
+        const won = dice(diceSeed(s), 'promise-ask', rec.id)() < y.luck.p;
+        if (won) fx.funds = (fx.funds || 0) + amt(y.luck.money);
+        msg = won ? y.luck.won : y.luck.lost;
+      }
+      const thanks = !!n.thanks;
+      return {
+        // (one wording each, on the promise's own dice: a written message's buttons are words, not lists)
+        yesLabel: `${pick(y.label, 'yes')}${costK ? ` (${formatK(costK)})` : ''}`, noLabel: thanks ? 'Thank You' : pick(n.label, 'no'),
+        yesEffect: fx, noEffect: { ...(n.fx || {}) }, yesMsg: pick(msg, 'yesMsg'), noMsg: n.msg ? pick(n.msg, 'noMsg') : 'Thanked.',
+        ...(costK ? { _budgetCost: costK } : {}), ...(y.fields || {}),
+        ...(y.player && p ? { _tokenPlayers: { [y.player]: p.id } } : {}),
+        _raw: { onYes: y.onYes || null, onNo: thanks ? 'report_thanks' : null, ...(typeof n.thanks === 'object' ? { _thanks: n.thanks } : {}), ...(y.fields || {}) },
+        _decision: true, _result: true,
+      };
+    })() : { _notice: true };
     return {
       card: { sender, avatar: O.avatar || '📋', tag: O.tag || 'NOTE', type: o.type || 'normal', subject,
         ...(p ? { _targetPlayerId: p.id, _playerIds: [p.id] } : {}),
-        body: words(`${pick(o.open, 'open')} ${pick(o.more, 'more')}`), _notice: true, _gmReason: O.gmReason || 'money' },
+        body: words(`${pick(o.open, 'open')} ${pick(o.more, 'more')}`), ...ask, _gmReason: O.gmReason || 'money' },
       land: { effects: o.effects || null, fundsK: k ? (m.gain ? k : -k) : 0, fundsLabel: subject,
               went: o.type === 'good' ? 'good' : o.type === 'bad' ? 'bad' : 'quiet', cardId: rec.cardId },   // (r401 remembered)
     };

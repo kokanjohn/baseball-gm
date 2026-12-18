@@ -20395,3 +20395,49 @@ Batch 2 of §122.302's. The 17 comfort outcomes (r402) and the 18 clubhouse outc
 5. The postseason rain-start finding (§122.299).
 
 **App:** `tfo-v2-r405`.
+
+---
+
+## §122.304 r406 — a result is a decision: the deferral outcomes
+
+Batch 3 of §122.302's. The 33 outcomes of putting something off (data/outcomes.js, §122.297–300) now ask how the GM responds. With this, every result the review added is a decision.
+
+**The mechanism.** An outcome's `ask: { yes, no }`:
+- The result still lands with the word (the promise's `land`).
+- The first answer:
+  - may carry a price: a number in $K, or a share of the original's price or revenue (`{ of, times }`), shown on its label;
+  - may carry a gain (`money`), an action (`onYes`, with `fields`, and `player` for the promise's player as a token);
+  - may carry a gamble (`luck: { p, money, won, lost }`), settled on the promise's own dice so its words and effect agree.
+- The second is free, or Thank You (`report_thanks`, warming a staff sender: the groundskeeper, the hitting coach).
+- `Promises.outcome` builds it (`_decision`, `_result`), and `_writePromise` keeps the answer's `_raw`.
+
+**Some of them:**
+- The TV network came back with more: add a promotional series (the owner pleased, the players' time), or take it as is. The network walked: offer a smaller deal now (some money, the owner unhappy with the bargain), or let the contract run out.
+- The league's pipe fine: appeal it (about half the time it's cut; otherwise the fees are on top), or pay it.
+- The lights failed: comp the fans from that night, or an apology on the broadcast. The lights held: go to LED while we're at it, or Thank You.
+- The prospect we passed on is still unsigned: fly them over after all, which is the real workout for that player (`intl_workout`); or pass again. Signed elsewhere: keep an eye on them (Starred), or Thank You.
+- The swing sorted itself out: tell the hitter well done, or Thank You (the hitting coach). It got worse: pay for the focused session now, or leave it in the routine.
+- The scarves caught on: a second run for the team store; the flyover was called off: book a local air show team instead.
+
+**Caught before release:** a message written by the promise system skips the step that picks one wording per button, so the first build kept the lists, and the follow-up nudge for an unanswered message (`FollowUps.followUpText`) crashed quoting a list. The resolver now picks one wording per button and per reply on the promise's own dice. check-outcomes checks each button is one wording.
+
+**Fixed on the way:** the crew's "the infield waits for the winter" promised a winter job with nothing behind it. It now says the infield stays as it is, with the answer to pay the outside contractor after all.
+
+**Checks:** check-outcomes (41):
+- every outcome asks;
+- the first answer gives, and after a bad one costs;
+- the price comes from the original;
+- the appeal's words keep its dice;
+- the prospect's second chance is the real workout;
+- Thank You thanks the writer;
+- on its day the word arrives as a decision.
+
+Records updated.
+
+**The queue:**
+1. The outside partners, as decisions (8, agreed Dec 17).
+2. The recurring-situations audit for "last time" lines.
+3. check-player-work at a fixed start.
+4. The postseason rain-start finding (§122.299).
+
+**App:** `tfo-v2-r406`.

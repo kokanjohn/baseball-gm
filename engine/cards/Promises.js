@@ -123,7 +123,7 @@ export function _writePromise(state, c) {
     type: f.type || 'normal',
     // r331 §122.232 a promise come due, told: a word to the room about it, kept or not (the room), or Thank You. (What it brought, `land`,
     // comes either way.)
-    ...(decision ? { autoResolve: 'no', _raw: {}, expiresAtMs: c.expiresAtMs }
+    ...(decision ? { autoResolve: 'no', _raw: f._raw || {}, expiresAtMs: c.expiresAtMs }   // (r406 an outcome's answer may carry its action and Thank You)
       // (r399 §122.297 an outcome from a department: a notice, read and done; what it brought lands with it)
       : f._notice ? { yesLabel: 'Understood', noLabel: null, yesEffect: {}, noEffect: {}, autoResolve: 'skip', _toastOnly: true, _noRec: true, _raw: {} }
       : { yesLabel: ['A Word to the Room About It', 'Talk to the Club About It', 'Address It With the Players'][(String(rec.id || '').length) % 3], noLabel: 'Thank You',

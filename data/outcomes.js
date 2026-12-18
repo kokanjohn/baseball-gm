@@ -133,9 +133,9 @@ export const OUTCOMES = {
       open: ['Our usual crew got to the infield during the road trip.', 'The resurfacing is finished, done by our own people.', 'The infield work we waited on is done.'],
       more: ['Without the contractor\'s discount it came to {amount}, but the players noticed the first ground ball.', 'It ran {amount} at our crew\'s rates, more than the outside offer, and the surface is true again.', 'Our crew charged {amount}. The players were glad to see it.'] },
     { weight: 8, type: 'bad', money: null, effects: { morale: -1 },
-      subject: ['The infield waits for the winter', 'Our crew can\'t get to the infield'],
+      subject: ['Our crew can\'t get to the infield', 'No window for the infield'],
       open: ['Our usual crew is booked through the season.', 'The crew we waited for can\'t fit the infield in.', 'No window for our own crew this season.'],
-      more: ['The infield stays as it is until the winter, and the players keep mentioning the hops.', 'It waits for the winter. The infielders aren\'t thrilled.', 'We\'ll do it in the winter. Until then, the bad hops stay.'] },
+      more: ['The infield stays as it is, and the players keep mentioning the hops.', 'The surface stays as it is. The infielders aren\'t thrilled.', 'The bad hops stay, and the infielders have noticed.'] },
   ] },
 
   // sc3: the international prospect we passed on for now. Where they are when it comes due.
@@ -211,3 +211,44 @@ export const OUTCOMES = {
     { weight: 65, none: true },
   ] },
 };
+
+// ── r406 §122.304 a result is a decision (§122.228): each outcome's response. The result lands with the word; the first
+// answer costs something and gives something (its price: a number in $K, or a share of the original's), the second is
+// free, or Thank You. Keyed `set:index`.
+const TY = { thanks: true };
+const ASKS = {
+  'fn3_tv:0': { yes: { label: ['Add a Promotional Series With Them', 'Throw In a Player Feature'], fx: { ownerTrust: 1, morale: -1 }, msg: ['A promotional series is in. The owner liked it; the players gave up some time.'] }, no: { label: ['Take the Deal As Is', 'Sign It'], msg: ['Signed as is.'] } },
+  'fn3_tv:1': { yes: { label: ['Add Promotional Spots for a Bit More', 'Trade Some Access for More'], money: { of: 'revenue', times: 0.15 }, fx: { morale: -1 }, msg: ['A little more money for some of the players\' time.'] }, no: { label: ['Take It', 'Sign It'], msg: ['Signed.'] } },
+  'fn3_tv:2': { yes: { label: ['Add Promotional Spots for a Bit More', 'Trade Some Access for More'], money: { of: 'revenue', times: 0.15 }, fx: { morale: -1 }, msg: ['A little more money for some of the players\' time.'] }, no: { label: ['Take It', 'Sign It'], msg: ['Signed.'] } },
+  'fn3_tv:3': { yes: { label: ['Add a Promotional Series With Them', 'Throw In a Player Feature'], fx: { ownerTrust: 1, morale: -1 }, msg: ['A promotional series is in. The owner liked it; the players gave up some time.'] }, no: { label: ['Take the Deal As Is', 'Sign It'], msg: ['Signed as is.'] } },
+  'fn3_tv:4': { yes: { label: ['Offer Them a Smaller Deal Now', 'Take Less to Keep Them'], money: { of: 'revenue', times: 0.3 }, fx: { ownerTrust: -1 }, msg: ['A small premium, taken on their terms. The owner wasn\'t happy with the bargain.'] }, no: { label: ['Let the Contract Run Out', 'Standard Terms, Then'], msg: ['Standard terms when the deal ends.'] } },
+  'fn3_tv:5': { yes: { label: ['Add Promotional Spots for a Bit More', 'Trade Some Access for More'], money: { of: 'revenue', times: 0.1 }, fx: { morale: -1 }, msg: ['A little more, for some of the players\' time.'] }, no: { label: ['Take It', 'Sign It'], msg: ['Signed.'] } },
+  'f3_pipe:0': { yes: { label: ['Appeal the Fine', 'Fight the Fine'], cost: 5, luck: { p: 0.5, money: { of: 'cost', times: 0.4 }, won: ['The appeal cut the fine. Worth the fees.'], lost: ['The appeal failed. The fees are on top.'] } }, no: { label: ['Pay It and Move On', 'Pay It'], msg: ['Paid.'] } },
+  'f3_pipe:1': { yes: { label: ['Upgrade the Whole Visiting Clubhouse', 'Bring It Up to Standard'], cost: { of: 'cost', times: 0.5 }, fx: { ownerTrust: 1 }, msg: ['The visiting clubhouse is up to standard. The league noticed, and so did the owner.'] }, no: { label: ['Leave It at the Repair', 'That\'s Enough'], msg: ['Just the repair.'] } },
+  'sp7_lights:0': { yes: { label: ['Comp the Fans From That Night', 'Tickets for Everyone Who Sat Through It'], cost: { of: 'cost', times: 0.5 }, fx: { atmo: 1 }, msg: ['Everyone from that night gets a ticket back.'] }, no: { label: ['An Apology on the Broadcast', 'Apologize and Move On'], msg: ['An apology on the broadcast.'] } },
+  'sp7_lights:1': { yes: { label: ['Upgrade to LED While We\'re At It', 'Go to LED Now'], cost: { of: 'cost', times: 1 }, fx: { atmo: 1 }, msg: ['The lights are LED now. The field has never looked better on TV.'] }, no: TY },
+  'sp3_scoreboard:0': { yes: { label: ['Add a New Graphics Package Too', 'Freshen the Graphics While It\'s Open'], cost: { of: 'cost', times: 0.5 }, fx: { atmo: 1 }, msg: ['New graphics on the board. The crowd noticed.'] }, no: { label: ['That\'s Enough', 'Leave It There'], msg: ['That\'s enough.'] } },
+  'sp3_scoreboard:1': { yes: { label: ['Comp the Fans From That Game', 'Tickets for That Night\'s Crowd'], cost: { of: 'cost', times: 0.5 }, fx: { atmo: 1 }, msg: ['That night\'s crowd gets tickets back.'] }, no: { label: ['Apologize and Move On', 'An Apology on the Board'], msg: ['An apology on the board.'] } },
+  'sp5_security:0': { yes: { label: ['Make the Fixes Now While It\'s Quiet', 'Fix It Before Anything Happens'], cost: { of: 'cost', times: 1 }, fx: { ownerTrust: 1 }, msg: ['The fixes are in. The owner was glad to hear it.'] }, no: { label: ['Keep Covering It With Staff', 'Stay With the Patrols'], msg: ['The patrols stay on it.'] } },
+  'sp5_security:1': { yes: { label: ['Reach Out to the Fans Who Were There', 'Call the Section That Saw It'], cost: { of: 'cost', times: 0.3 }, fx: { atmo: 1 }, msg: ['We called the section, with tickets.'] }, no: { label: ['Let the Fixes Speak', 'Leave It at the Fixes'], msg: ['The fixes will speak for themselves.'] } },
+  'fn1_overspend:0': { yes: { label: ['Approve the Cuts Now', 'Make the Cuts'], fx: { ownerTrust: 1, morale: -2 }, msg: ['The cuts are made. The owner is relieved; the staff felt it.'] }, no: { label: ['Keep Spending As Is', 'Hold Steady'], msg: ['Spending holds.'] } },
+  'fn1_overspend:1': { yes: { label: ['Put the Surplus Toward the Players\' Lounge', 'Spend It on the Players'], cost: 15, fx: { morale: 1 }, msg: ['The players\' lounge got an upgrade.'] }, no: TY },
+  'od_field_project:0': { yes: { label: ['Buy Better Field Covers', 'New Covers for the Next Storm'], cost: { of: 'cost', times: 1 }, fx: { morale: 1 }, msg: ['New covers are in. The players like the field.'] }, no: { label: ['Leave It at the Cleanup', 'That\'s Enough'], msg: ['Just the cleanup.'] } },
+  'od_field_project:1': { yes: { label: ['Finish the Warning Track Too', 'Do the Track While the Crew Is On It'], cost: { of: 'cost', times: 0.5 }, fx: { morale: 1 }, msg: ['The warning track is done too.'] }, no: { label: ['That\'s Enough', 'Leave It There'], msg: ['That\'s enough.'] } },
+  'od_field_project:2': { yes: { label: ['Do the Bullpen Mounds Too', 'Redo the Mounds While It\'s Dry'], cost: { of: 'cost', times: 0.5 }, fx: { morale: 1 }, msg: ['The bullpen mounds are redone. The pitchers noticed.'] }, no: { thanks: { staff: 'groundskeeper' } } },
+  'f4_crew:0': { yes: { label: ['Add the Outfield Edging', 'Edge the Outfield Too'], cost: { of: 'cost', times: 0.3 }, fx: { morale: 1 }, msg: ['The outfield edges are done too.'] }, no: { thanks: { staff: 'groundskeeper' } } },
+  'f4_crew:1': { yes: { label: ['Pay the Outside Contractor After All', 'Book the Contractor'], cost: { of: 'cost', times: 1 }, fx: { morale: 2 }, msg: ['The contractor resurfaced it on the next trip. The infielders are happy.'] }, no: { label: ['Live With the Hops', 'Leave It'], msg: ['The infield stays as it is.'] } },
+  'sc3_prospect:0': { yes: { label: ['Keep an Eye on Them', 'Watch Them From Here'], onYes: 'result_option', fields: { _resultOpt: 'star' }, msg: ['They\'re on our watch list.'] }, no: TY },
+  'sc3_prospect:1': { yes: { label: ['Fly Them Over After All', 'Bring Them In for the Workout'], cost: { of: 'cost', times: 1 }, onYes: 'intl_workout', player: 'intl_player', msg: ['They\'re coming in for the workout.'] }, no: { label: ['Let Them Go', 'Pass Again'], msg: ['We passed again.'] } },
+  'bg12_swing:0': { yes: { label: ['Tell the Hitter Well Done', 'A Word of Praise'], fx: { morale: 1 }, msg: ['Word got to the hitter.'] }, no: { thanks: { staff: 'hittingCoach' } } },
+  'bg12_swing:1': { yes: { label: ['Schedule the Focused Session Now', 'Pay for the Extra Session'], cost: 10, fx: { morale: 1 }, msg: ['The focused session is on the schedule.'] }, no: { label: ['Leave It in the Routine', 'Stay the Course'], msg: ['It stays in the routine.'] } },
+  'tier_fa_veteran:0': { yes: { label: ['Have Scouting Send a Shortlist', 'Ask Scouting Who Else Is Out There'], cost: 5, fx: { ownerTrust: 1 }, msg: ['Scouting is putting a shortlist together. The owner liked the diligence.'] }, no: TY },
+  'tier_fa_veteran:1': { yes: { label: ['Tell the Agent We\'re Interested', 'Call the Agent Back'], fx: { morale: 1 }, msg: ['The agent knows we\'re interested. The room heard about it.'] }, no: TY },
+  'wt_fanfest_spring:0': { yes: { label: ['Send the Families Home With Schedules', 'A Schedule and a Thank-You for Everyone'], cost: 5, fx: { atmo: 1 }, msg: ['Everyone went home with a schedule and a thank-you.'] }, no: TY },
+  'wt_fanfest_spring:1': { yes: { label: ['Give Everyone Who Came Tickets', 'Tickets for the Fans Who Showed Up'], cost: { of: 'cost', times: 0.3 }, fx: { atmo: 1 }, msg: ['The fans who came get tickets.'] }, no: { label: ['Let the Rain Checks Do', 'Leave It at the Rain Checks'], msg: ['The rain checks will do.'] } },
+  'wt_scarves_day:0': { yes: { label: ['Mail the Rest to Every Fan Who Missed Out', 'Send Scarves to Everyone We Missed'], cost: 10, fx: { atmo: 1 }, msg: ['The rest are going out by mail.'] }, no: { label: ['Hand Out What We Have', 'First Come, First Served'], msg: ['First come, first served.'] } },
+  'wt_scarves_day:1': { yes: { label: ['Order a Second Run for the Team Store', 'Stock the Store With Them'], cost: 10, money: { fixed: 20 }, msg: ['A second run is in the store, and selling.'] }, no: TY },
+  'wt_flyover_word:0': { yes: { label: ['Book a Local Air Show Team Instead', 'Find Another Flyover'], cost: 15, fx: { atmo: 1 }, msg: ['A local air show team will do it instead.'] }, no: { label: ['Go Without', 'Skip It This Year'], msg: ['No flyover.'] } },
+  'wt_flyover_word:1': { yes: { label: ['Host the Pilots at the Game', 'Seats and a Dinner for the Crew'], cost: 5, fx: { atmo: 1 }, msg: ['The pilots will be our guests.'] }, no: TY },
+};
+for (const [k, a] of Object.entries(ASKS)) { const [set, i] = k.split(':'); const o = OUTCOMES[set]?.outcomes?.[+i]; if (o) o.ask = a; }

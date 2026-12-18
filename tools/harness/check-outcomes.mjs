@@ -127,6 +127,27 @@ console.log('\nThe weather is the radar\'s (r402)');
   check(`what it tells agrees with the rain at our park (${n} through the year, ${wet} wet)`, agree && wet > 0 && wet < n);
 }
 
+console.log('\nA result is a decision (r406)');
+{
+  const told = Object.values(OUTCOMES).flatMap(O => O.outcomes.filter(o => !o.none));
+  check(`every outcome asks how to respond (${told.length})`, told.every(o => o.ask?.yes?.label?.length && (o.ask.no?.label?.length || o.ask.no?.thanks)));
+  check('…the first answer gives something, and after a bad one costs something too (a word of praise after a good one may be free)', told.every(o => { const y = o.ask.yes, f = y.fx || {};
+    const gives = Object.values(f).some(v => v > 0) || !!y.money || !!y.luck || !!y.onYes;
+    const costs = !!y.cost || Object.values(f).some(v => v < 0) || !!y.onYes; return gives && (costs || o.type === 'good'); }),
+    told.filter(o => { const y = o.ask.yes, f = y.fx || {}; return !(Object.values(f).some(v => v > 0) || y.money || y.luck || y.onYes) || !(y.cost || Object.values(f).some(v => v < 0) || y.onYes || o.type === 'good'); }).map(o => o.subject[0]).join(', '));
+  check('…after a good one, the free answer may be Thank You; the free one says what happens', told.every(o => o.ask.no.thanks || o.ask.no.msg?.length));
+  const st = S();
+  const r1 = resolvePromise(st, { id: 'ask1', kind: 'outcome', params: { key: 'sp7_lights' }, cardId: 'sp7', costK: 40 }, Date.now());
+  check('the price is on the answer, from the original; each button one wording', !!r1.card._budgetCost && typeof r1.card.yesLabel === 'string' && typeof r1.card.noLabel === 'string' && r1.card.yesLabel.includes('$') && r1.card._decision);
+  const appeals = Array.from({ length: 60 }, (_, i) => resolvePromise(st, { id: 'ap' + i, kind: 'outcome', params: { key: 'f3_pipe' }, cardId: 'f3', costK: 50 }, Date.now()).card).filter(c => /Appeal|Fight/.test(c.yesLabel));
+  check(`an appeal is a gamble the words keep (${appeals.filter(c => c.yesEffect.funds > 0).length} of ${appeals.length} won)`, appeals.length > 10 && appeals.every(c => (c.yesEffect.funds > 0) === /cut/.test(c.yesMsg)) && appeals.some(c => c.yesEffect.funds > 0) && appeals.some(c => !c.yesEffect.funds));
+  const fa = Object.values(st.players).find(p => p.group === 'freeAgent');
+  const r2 = resolvePromise(st, { id: 'sc', kind: 'outcome', params: { key: 'sc3_prospect' }, cardId: 'sc3', playerId: fa.id, costK: 30 }, Date.now());
+  check('a prospect still unsigned: a real second chance (the workout, for that player)', r2.card._raw.onYes === 'intl_workout' && r2.card._tokenPlayers?.intl_player === fa.id);
+  const r3 = resolvePromise(st, { id: 'ty', kind: 'outcome', params: { key: 'bg12_swing' }, cardId: 'bg12' }, Date.now());
+  check('Thank You thanks the one who wrote', r3.card.noLabel !== 'Thank You' || (r3.card._raw.onNo === 'report_thanks' && r3.card._raw._thanks?.staff === 'hittingCoach'));
+}
+
 console.log('\nEnd to end');
 {
   const d = defs.f3, now = clock.get();
@@ -140,7 +161,7 @@ console.log('\nEnd to end');
   clock.set(at + 60_000);
   releaseDueCards(clock.get());
   const c = S().inbox.find(x => x._promiseKind === 'outcome');
-  check('on the day, a notice arrives', !!c && c.yesLabel === 'Understood' && !c.noLabel && c.sender === 'Stadium Ops.');
+  check('on the day, the word arrives as a decision: how to respond (r406)', !!c && !!c.noLabel && c.yesLabel !== c.noLabel && c.autoResolve === 'no' && c.sender === 'Stadium Ops.');
   check('…with what it cost', S().userTeam.finances.funds < funds0, `${funds0} → ${S().userTeam.finances.funds}`);
   check('…said in words, not numbers of the game', !!c && !/\{/.test(c.body) && /\$/.test(c.body));
   _makePromise({ instanceId: 'chk-fn3', cardId: 'fn3', _raw: defs.fn3, _revenueK: 200, _tokenPlayers: {} }, 'no', clock.get());
