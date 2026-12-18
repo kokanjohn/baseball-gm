@@ -21,10 +21,10 @@
 
 import { weatherContext } from '../../engine/WeatherClimate.js';
 import { buildFrame, frameKey } from '../../engine/RadarFrames.js';
-import { levelFor, tilesFor, tileKey, composeTiles, buildTile } from '../../engine/RadarTiles.js';   // r414 §122.312
+import { levelFor, tilesFor, tileKey, composeTiles, buildTiles } from '../../engine/RadarTiles.js';   // r414 §122.312
 import { regionMap } from '../../engine/WeatherMap.js';
 
-const CACHE_BYTES = 24 * 1024 * 1024;   // ~200 frames at 200×260 (r414 or ~1,500 tiles: a loop at two levels)
+const CACHE_BYTES = 24 * 1024 * 1024;   // ~200 frames at 200×260 (r416 or some 24,000 tiles of 32×32: a loop at several levels)
 const _cache = new Map();                // key → frame (shared by every source: frames don't depend on who asked)
 let _cacheBytes = 0;
 
@@ -52,10 +52,11 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
       const onmessage = (e) => {
         const m = e.data || {};
         if (disposed || m.gen !== gen) return;
-        if (m.type === 'frame') {
-          _remember(m.key, m.frame);
-          if (pending) pending.todo = pending.todo.filter(it => it.key !== m.key);
-          _arrived(m.key, m.frame);
+        if (m.type === 'frame' || m.type === 'frames') {
+          const items = m.type === 'frame' ? [{ key: m.key, frame: m.frame }] : m.items;
+          for (const it of items) _remember(it.key, it.frame);
+          if (pending) { const got = new Set(items.map(it => it.key)); pending.todo = pending.todo.filter(it => !got.has(it.key)); }
+          _arrivedAll(items.map(it => it.key));
         } else if (m.type === 'done') {
           const n = (dones.get(m.gen) || 0) + 1;
           dones.set(m.gen, n);
@@ -76,7 +77,10 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
         size: pool.length,
         postMessage(msg) {
           if (msg.type !== 'frames') { pool.forEach(w => w.postMessage(msg)); return; }
-          pool.forEach((w, n) => w.postMessage({ ...msg, items: msg.items.filter((_, k) => k % pool.length === n) }));
+          // (dealt out a frame at a time, so each worker builds a frame's tiles together)
+          const fk = (it) => `${it.frame.t}|${it.frame.issueMs ?? ''}`;
+          const order = [...new Set(msg.items.map(fk))];
+          pool.forEach((w, n) => w.postMessage({ ...msg, items: msg.items.filter(it => order.indexOf(fk(it)) % pool.length === n) }));
         },
         terminate() { pool.forEach(w => w.terminate()); },
       };
@@ -163,11 +167,17 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
   };
 
   /** A frame or a tile came: a frame of the old kind goes on as it is; a tile tells the frames of the view it's in. */
-  function _arrived(key, frame) {
-    if (!String(key).startsWith('T|')) { onFrame(key, frame); return; }
-    if (!vw) return;
-    if (vw.byTile.has(key)) vw.got.add(key);
-    for (const i of vw.byTile.get(key) || []) {
+  function _arrived(key, frame) { if (!String(key).startsWith('T|')) onFrame(key, frame); else _arrivedAll([key]); }
+  /** r416 §122.314 tiles came (a frame's, together): each frame of the view they're in hears once, not once a tile. */
+  function _arrivedAll(keys) {
+    const touched = new Set();
+    for (const key of keys) {
+      if (!String(key).startsWith('T|')) { onFrame(key, _cache.get(key)); continue; }
+      if (!vw || !vw.byTile.has(key)) continue;
+      vw.got.add(key);
+      for (const i of vw.byTile.get(key)) touched.add(i);
+    }
+    for (const i of touched) {
       onPartial(vw.keys[i]);
       if (!vw.done.has(i) && vw.tiles[i].every(k => vw.got.has(k))) { vw.done.add(i); onFrame(vw.keys[i], null); }
     }
@@ -178,10 +188,12 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
     const step = () => {
       if (disposed || g !== gen) return;
       if (i >= todo.length) { onDone(); return; }
-      const it = todo[i++];
-      const frame = it.tile ? buildTile(base, it.frame, it.tile) : buildFrame(base, it.frame, it.grid);
-      _remember(it.key, frame);
-      _arrived(it.key, frame);
+      // (r416 a frame's tiles together, as the worker does)
+      const it = todo[i++], g = [it];
+      while (it.tile && i < todo.length && todo[i].tile && todo[i].frame.t === it.frame.t && todo[i].frame.issueMs === it.frame.issueMs && todo[i].tile.level === it.tile.level) g.push(todo[i++]);
+      const built = it.tile ? buildTiles(base, it.frame, g.map(x => x.tile)) : [buildFrame(base, it.frame, it.grid)];
+      built.forEach((frame, n) => _remember(g[n].key, frame));
+      if (it.tile) _arrivedAll(g.map(x => x.key)); else _arrived(it.key, built[0]);
       fallbackTimer = setTimeout(step, 0);
     };
     fallbackTimer = setTimeout(step, 0);

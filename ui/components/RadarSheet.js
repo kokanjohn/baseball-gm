@@ -109,7 +109,8 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     },
     onDone: () => _status(),
     // r414 §122.312 a tile of the frame on screen came: draw it as it fills in
-    onPartial: (key) => { if (key === S.keys[S.index]) _draw(); },
+    // (r416 §122.314 at most one fill-in draw a screen frame)
+    onPartial: (key) => { if (key === S.keys[S.index] && !S.partialRaf) S.partialRaf = requestAnimationFrame(() => { S.partialRaf = 0; _draw(); }); },
   });
   src.setContext(state);
 
@@ -120,6 +121,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     return { cx: p.x, cy: p.y, spanKm: RADAR_SPANS_KM[S.zoomIdx] };
   }
   function _setView() {
+    renderer.crossfade?.();   // (r416 §122.314 the old picture fades out over the new one: no labels popping)
     if (!S.view || S.zoomIdx != null) S.view = _preset();
     renderer.setView({ map, focusId: S.focusId, zoomIdx: S.zoomIdx ?? DEFAULT_ZOOM, view: S.view, theme: theme(), userCity });
     el.querySelectorAll('[data-zoom]').forEach(b => b.classList.toggle('on', +b.dataset.zoom === S.zoomIdx));
@@ -159,6 +161,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     if (!fr) return;
     const f = src.get(S.keys[S.index]);
     renderer.draw(f, G.xf);   // (r415 §122.313 stretched and moved while a gesture is on)
+    if (renderer.fading && !G.fadeRaf) G.fadeRaf = requestAnimationFrame(() => { G.fadeRaf = 0; _draw(); });   // (r416 the fade's frames)
     $('.rs-time').textContent = formatFrameTime(fr.t, ctx.tzMin, clock());
     const tag = $('.rs-tag');
     tag.textContent = fr.forecast ? 'FORECAST' : fr.isNow ? 'NOW' : 'PAST';
@@ -205,7 +208,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
   // While fingers move, the view as drawn is stretched and moved (G.xf: the renderer's transform) toward a view
   // G.to, kept on the map; when they lift, the radar looks at G.to for real (drawn sharp, its tiles asked for). The
   // loop keeps playing through it. A preset or Recenter glides there the same way.
-  const G = { pts: new Map(), base: null, start: null, to: null, xf: null, moved: false, lastTap: null, anim: 0, wheelT: 0 };
+  const G = { pts: new Map(), base: null, start: null, to: null, xf: null, moved: false, lastTap: null, anim: 0, wheelT: 0, trail: null };
   const size = () => { const v = renderer.view; return v ? { w: v.w, h: v.h } : { w: canvas.clientWidth, h: canvas.clientHeight }; };
   const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   // A view's transform from the one drawn (renderer.view): stretch s, and (dx, dy) putting the new centre mid-screen.
@@ -255,6 +258,7 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
   }
   on(canvas, 'pointerdown', (e) => {
     cancelAnimationFrame(G.anim);
+    G.trail = null;
     canvas.setPointerCapture?.(e.pointerId);
     G.pts.set(e.pointerId, pos(e));
     if (G.pts.size === 1) G.moved = false;
@@ -268,14 +272,42 @@ export function openRadarSheet({ state, focusId = 'user', nowMs = null, onClose 
     const ratio = ps.length >= 2 ? Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) / G.start.dist : 1;
     if (!G.moved && Math.hypot(mid.x - G.start.mid.x, mid.y - G.start.mid.y) < 4 && Math.abs(ratio - 1) < 0.02) return;
     G.moved = true;
+    // (r416 §122.314 the last moments of a one-finger drag, for a flick)
+    if (ps.length === 1) { const t = performance.now(); G.trail = [...(G.trail || []).filter(q => t - q.t < 100), { t, x: mid.x, y: mid.y }]; } else G.trail = null;
     _show(_viewFrom(G.base, G.start.mid, mid, ratio));
   });
+  // r416 §122.314 (the radar, phase 4) a flick: a drag let go while moving glides on and slows to a stop, then settles.
+  function _fling(vx, vy) {
+    cancelAnimationFrame(G.anim);
+    let last = performance.now();
+    const step = () => {
+      const t = performance.now(), dt = Math.min(48, t - last); last = t;
+      const from = G.to || { ...renderer.view }, c = { x: size().w / 2, y: size().h / 2 };
+      const next = _viewFrom(from, c, { x: c.x + vx * dt, y: c.y + vy * dt }, 1);
+      const stuck = Math.abs(next.cx - from.cx) < 1e-9 && Math.abs(next.cy - from.cy) < 1e-9;   // (at the map's edge)
+      _show(next);
+      const decay = Math.pow(0.94, dt / 16);
+      vx *= decay; vy *= decay;
+      if (!stuck && Math.hypot(vx, vy) > 0.03) { G.anim = requestAnimationFrame(step); return; }
+      _settle();
+    };
+    G.anim = requestAnimationFrame(step);
+  }
   const up = (e) => {
     if (!G.pts.has(e.pointerId)) return;
     const p = G.pts.get(e.pointerId);
     G.pts.delete(e.pointerId);
     if (G.pts.size) { _restart(); return; }
-    if (G.moved) { _settle(); return; }
+    if (!G.moved && G.to) _settle();   // (r416 a touch that stopped a flick: where it stopped)
+    if (G.moved) {
+      const tr = (G.trail || []).filter(q => performance.now() - q.t < 100);
+      G.trail = null;
+      if (tr.length >= 2) {
+        const a = tr[0], b = tr[tr.length - 1], dt = Math.max(1, b.t - a.t), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
+        if (Math.hypot(vx, vy) > 0.35) { _fling(vx, vy); return; }   // (px a ms: a flick, not a slow lift)
+      }
+      _settle(); return;
+    }
     // A tap: two close together (time and place) zoom in twice as close, about the spot.
     const now = performance.now();
     if (G.lastTap && now - G.lastTap.t < 320 && Math.hypot(p.x - G.lastTap.x, p.y - G.lastTap.y) < 30) {

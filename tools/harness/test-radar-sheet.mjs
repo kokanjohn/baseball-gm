@@ -70,12 +70,19 @@ check(`a pinch apart, three times as wide, zooms in three times (${Math.round(s0
   Math.abs(s.view.spanKm - s0.view.spanKm / 3) < s0.view.spanKm * 0.05 && Math.hypot(s.view.cx - s0.view.cx, s.view.cy - s0.view.cy) < s.view.spanKm * 0.03 && s.zoomIdx === null && s.index !== i0g && t >= 0);
 await page.screenshot({ path: `${out}/sheet-pinched.png` });
 s0 = s;
-await gesture([[C.x, C.y]], [[C.x + 100, C.y + 50]]);
+await gesture([[C.x, C.y]], [[C.x + 100, C.y + 50]], 8, 200);   // (held a moment before lifting: no flick)
 s = await st();
 const kmPx = s0.view.spanKm / R.w;
 check(`a drag moves the map with the finger (${Math.round(s0.view.cx)} → ${Math.round(s.view.cx)} km east, ${Math.round(s0.view.cy)} → ${Math.round(s.view.cy)} north)`,
   Math.abs((s0.view.cx - s.view.cx) - 100 * kmPx) < 1 && Math.abs((s.view.cy - s0.view.cy) - 50 * kmPx) < 1 && Math.abs(s.view.spanKm - s0.view.spanKm) < 1e-6);
 check('…and Recenter shows', !(await page.$eval('.rs-recenter', b => b.hidden)));
+{ // r416 §122.314 a flick: let go while moving, and the map glides on past the finger, slows and stops
+  const a = await st();
+  await gesture([[C.x, C.y]], [[C.x - 120, C.y]], 6);
+  await page.waitForTimeout(1500);
+  const b = await st(), moved = (b.view.cx - a.view.cx) / (a.view.spanKm / R.w);
+  check(`a flick glides on past the finger and stops (${Math.round(moved)} px for a 120 px flick)`, moved > 140 && b.zoomIdx === null);
+}
 await page.click('.rs-recenter'); await page.waitForTimeout(500); s = await st();
 check(`Recenter glides back to the ballpark, at the same width (${Math.round(s.view.cx)}, ${Math.round(s.view.cy)})`, Math.abs(s.view.cx - s.park.x) < 1e-6 && Math.abs(s.view.cy - s.park.y) < 1e-6 && Math.abs(s.view.spanKm - s0.view.spanKm) < 1e-6 && (await page.$eval('.rs-recenter', b => b.hidden)));
 for (let k = 0; k < 6; k++) await gesture([[C.x - 140, C.y], [C.x + 140, C.y]], [[C.x - 20, C.y], [C.x + 20, C.y]], 6);
@@ -109,7 +116,7 @@ await p2.click('.rs-play');
   await p2.waitForTimeout(500);
   const b = await st2();
   check(`the wheel zooms in about the pointer (${Math.round(a.view.spanKm)} → ${Math.round(b.view.spanKm)} km)`, b.view.spanKm < a.view.spanKm * 0.85 && Math.hypot(b.view.cx - a.view.cx, b.view.cy - a.view.cy) < b.view.spanKm * 0.02);
-  await p2.mouse.down(); await p2.mouse.move(R2.x + R2.w / 2 - 80, R2.y + R2.h / 2, { steps: 6 }); await p2.mouse.up(); await p2.waitForTimeout(200);
+  await p2.mouse.down(); await p2.mouse.move(R2.x + R2.w / 2 - 80, R2.y + R2.h / 2, { steps: 6 }); await p2.waitForTimeout(200); await p2.mouse.up(); await p2.waitForTimeout(200);
   const c = await st2();
   check(`a mouse drag pans (${Math.round(b.view.cx)} → ${Math.round(c.view.cx)} km)`, c.view.cx > b.view.cx);
 }

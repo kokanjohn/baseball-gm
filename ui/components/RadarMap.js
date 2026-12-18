@@ -63,6 +63,19 @@ function _path(ctx, pts, P, closed) {
  * on — marked like ours), labels (default true), reserve ([{x,y,w,h}] kept
  * clear of labels).
  */
+/**
+ * r416 §122.314 a size that follows the view's width smoothly (a free view between the presets, a pinch): the
+ * presets' own values at their widths, in between on a log scale, held past the ends.
+ */
+export function bySpan(spanKm, pts) {
+  if (spanKm >= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [s0, v0] = pts[i - 1], [s1, v1] = pts[i];
+    if (spanKm >= s1) return v0 + (v1 - v0) * (Math.log(s0 / spanKm) / Math.log(s0 / s1));
+  }
+  return pts[pts.length - 1][1];
+}
+
 export function drawBaseMap(ctx, map, view, opts = {}) {
   const C = MAP_PALETTES[opts.theme === 'light' ? 'light' : 'dark'];
   const P = projector(view);
@@ -119,17 +132,17 @@ export function drawBaseMap(ctx, map, view, opts = {}) {
   ctx.setLineDash([]);
   // Local roads (metro and ballpark views).
   if (zoomIdx > 0) {
-    ctx.strokeStyle = C.local; ctx.lineWidth = zoomIdx === 2 ? 1.6 : 0.8;
+    ctx.strokeStyle = C.local; ctx.lineWidth = bySpan(view.spanKm, [[240, 0.8], [64, 1.6], [24, 2]]);   // (r416 smooth with the width)
     for (const r of map.local) { _path(ctx, r, P, false); ctx.stroke(); }
   }
   // Highways: a casing, then the road.
-  const roadW = [1.3, 2, 2.6][zoomIdx];
+  const roadW = bySpan(view.spanKm, [[720, 1.3], [240, 2], [64, 2.6], [24, 3.2]]);   // (r416 smooth with the width)
   for (const [w, color] of [[roadW + 1.6, C.roadCasing], [roadW, C.road]]) {
     ctx.strokeStyle = color; ctx.lineWidth = w;
     for (const r of map.roads) { _path(ctx, r, P, false); ctx.stroke(); }
   }
   // Rivers.
-  ctx.strokeStyle = C.river; ctx.lineWidth = [1, 1.6, 2.6][zoomIdx];
+  ctx.strokeStyle = C.river; ctx.lineWidth = bySpan(view.spanKm, [[720, 1], [240, 1.6], [64, 2.6], [24, 3.4]]);
   for (const f of of('river')) { _path(ctx, f.pts, P, false); ctx.stroke(); }
   // Water over everything below it, then islands.
   for (const f of of('water')) {
@@ -178,7 +191,7 @@ function _labels(ctx, map, view, P, C, zoomIdx, opts) {
   for (const o of parks) {
     const key = o.id === focus || o.id === 'user';
     const text = cityOf(map, o.id, opts.userCity);
-    ctx.font = `${key ? 700 : 600} ${[11, 12, 13][zoomIdx] + (key ? 1 : 0)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.font = `${key ? 700 : 600} ${(bySpan(view.spanKm, [[720, 11], [240, 12], [64, 13], [24, 14]]) + (key ? 1 : 0)).toFixed(1)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     const w = ctx.measureText(text).width, h = 13, gap = key ? 11 : 7;
     const spots = [
       [o.px + gap, o.py + 4], [o.px - gap - w, o.py + 4],

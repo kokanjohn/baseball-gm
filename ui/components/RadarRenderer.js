@@ -51,6 +51,8 @@ const _luts = [RAIN_SCALE, MIX_SCALE, SNOW_SCALE].map((scale, kind) => {
 export function createRadarRenderer(canvas) {
   let opts = null, view = null, cssW = 0, cssH = 0, dpr = 1;
   let baseLayer = null, labelLayer = null;
+  let fade = null;   // r416 §122.314 { canvas, t0 }: what was on screen before the view changed, fading out over the new
+  const FADE_MS = 220;
   const pictures = new Map();   // frame key → canvas (the precipitation, at view size)
 
   function _size() {
@@ -167,6 +169,16 @@ export function createRadarRenderer(canvas) {
       opts = { ...opts, ...next };
       if (changed) _rebuild();
     },
+    /** r416 §122.314 keep what's on screen to fade out over the next view drawn (call before the view changes). */
+    crossfade() {
+      if (!opts || !canvas.width || !canvas.height) return;
+      const c = document.createElement('canvas');
+      c.width = canvas.width; c.height = canvas.height;
+      c.getContext('2d').drawImage(canvas, 0, 0);
+      fade = { canvas: c, t0: performance.now() };
+    },
+    /** r416 a fade is under way (the caller draws again until it's done). */
+    get fading() { return !!fade; },
     /** After the canvas changes size. */
     resize() { if (opts) _rebuild(); },
     /** r413 §122.311 the view shown: { cx, cy, spanKm } (km), and the canvas size. */
@@ -196,6 +208,11 @@ export function createRadarRenderer(canvas) {
       }
       g.drawImage(labelLayer, 0, 0);
       g.setTransform(1, 0, 0, 1, 0, 0);
+      if (fade) {
+        const a = (performance.now() - fade.t0) / FADE_MS;
+        if (a >= 1 || xf || fade.canvas.width !== canvas.width || fade.canvas.height !== canvas.height) fade = null;
+        else { g.globalAlpha = 1 - a * a; g.drawImage(fade.canvas, 0, 0); g.globalAlpha = 1; }
+      }
       return performance.now() - t0;
     },
     /** A frame's precipitation picture and its scale (for tests: what colour is over a place). */

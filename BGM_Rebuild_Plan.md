@@ -20720,3 +20720,48 @@ The full radar now moves like a weather app's (`RadarSheet`, its gestures sectio
 2. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r415`.
+
+## §122.314 r416 — the radar, phase 4: a flick, a fade, smooth sizes, and the load times back
+
+The last phase of §122.311's plan.
+
+**A flick:** a one-finger drag let go while still moving (faster than 0.35 px a ms over its last 100 ms) glides on in that direction. It slows (×0.94 a screen frame) and settles. A touch stops it where it is, and the map's edge stops it too.
+
+**No popping:** when the view changes (a gesture lifts, a preset or Recenter glides in, the ballpark picker), the picture that was on screen fades out over the new one in 220 ms (`renderer.crossfade()`). Labels, roads and towns appearing or going at a new width fade instead of popping. A gesture starting cancels the fade.
+
+**Smooth sizes:** road, river and local-road widths and the ballpark labels' size follow the width across smoothly (`RadarMap.bySpan`: the presets' own values at their widths, on a log scale between, and on to 24 km). They no longer step at the presets' thresholds. The map has no finer data close in than the Ballpark view already drew (its towns, street grids and local roads), so "more detail" is these sizes, not new features.
+
+**The load times back** (§122.312 had loops up to twice as slow):
+- **Tiles of 32 cells**, not 128, so little is built past the view's edges. The grid is now centred on our park (a tile's middle at 0, 0), so a view centred on a ballpark needs an odd number of tiles across, not one more.
+- **A frame's tiles built together** (`RadarTiles.buildTiles`): the weather is worked out once over the box that holds them all, then cut, giving the same cells as one at a time (checked). The worker builds a frame's tiles in a row this way, and the pool deals out whole frames.
+- **One message for a frame's tiles**, and the screen hears once per frame, not once per tile (`_arrivedAll`).
+- **At most one fill-in draw per screen frame**, for both the full radar and the card.
+
+**Measured** with perf-radar at phone speed (CPU ×4, the two-core test machine), r413's one-box frames → now:
+
+| | r413 | now |
+|---|---|---|
+| Dashboard radar: whole loop | 1.79 s | 1.52 s |
+| Dashboard radar: first frame | 1.27 s | 1.51 s |
+| Full radar: open to loop ready (median) | 474 ms | 516 ms |
+| Full radar: switching loop or zoom (median) | 698 ms | 1,152 ms |
+
+test-radar-sheet, unthrottled:
+
+| | r413 | now |
+|---|---|---|
+| Past 2 hrs | 1.05 s | 1.27 s |
+| Next 6 hrs | 2.19 s | 2.29 s |
+| Next 24 hrs at Ballpark | 1.67 s | 1.87 s |
+
+Phones with four or more cores also get the second worker.
+
+**Checks:**
+- check-radar-tiles (28) adds that tiles built together are the same as one at a time. Its cost check now builds them together. Every-cell truth and no seams still hold at 32-cell tiles with the centred grid.
+- test-radar-sheet adds a flick that glides past the finger and stops. The drags that measure distance hold a moment before lifting.
+- The gate passed.
+
+**The queue:**
+1. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r416`.

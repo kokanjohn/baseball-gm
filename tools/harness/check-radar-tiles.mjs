@@ -14,7 +14,7 @@ import { startNewGame } from '../../engine/GameEngine.js';
 import { weatherContext } from '../../engine/WeatherClimate.js';
 import { radarField, forecastContext } from '../../engine/WeatherSystems.js';
 import { frameTimes, packLevel, RADAR_SPANS_KM, RADAR_SPAN_MIN_KM, RADAR_SPAN_MAX_KM } from '../../engine/RadarFrames.js';
-import { LEVELS_KM, TILE_CELLS, MIN_ACROSS, levelFor, tilesFor, tileBounds, buildTile, tileKey, composeTiles, viewBounds } from '../../engine/RadarTiles.js';
+import { LEVELS_KM, TILE_CELLS, MIN_ACROSS, levelFor, tilesFor, tileBounds, buildTile, buildTiles, tileKey, composeTiles, viewBounds } from '../../engine/RadarTiles.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : ' — ' + detail}`); };
@@ -40,7 +40,7 @@ check(`there is rain to look at (now ${wet(now)} wet cells, the forecast ${wet(l
 console.log('The truth, and no seams');
 const store = new Map();
 const getter = (f) => (L, i, j) => store.get(tileKey(base, f, { level: L, i, j })) || null;
-const fill = (f, tiles) => { for (const t of tiles) { const k = tileKey(base, f, t); if (!store.has(k)) store.set(k, buildTile(base, f, t)); } };
+const fill = (f, tiles) => { const todo = tiles.filter(t => !store.has(tileKey(base, f, t))); buildTiles(base, f, todo).forEach((tile, n) => store.set(tileKey(base, f, todo[n]), tile)); };   // (r416 together, as the worker builds them)
 let bad = 0, cells = 0, wetCells = 0, edges = 0;
 for (const f of [now, later]) {
   const ctx = f.forecast ? forecastContext(base, f.issueMs) : base;
@@ -63,6 +63,12 @@ for (const f of [now, later]) {
 }
 check(`every cell is the weather's own answer (${cells} cells, ${wetCells} wet, ${edges} views across tile edges; ${bad} off)`, bad <= cells * 1e-4 && wetCells > 0 && edges > 0);
 
+{ // r416 §122.314 built together or one at a time: the same tiles
+  const ts = tilesFor({ cx: 33, cy: -41, spanKm: 150 }, 0.6, levelFor(150));
+  const tog = buildTiles(base, later, ts), one = ts.map(t => buildTile(base, later, t));
+  check(`a frame's tiles built together are the same as one at a time (${ts.length} tiles, ${tog.reduce((n, t) => n + t.data.filter(Boolean).length, 0)} wet cells)`,
+    tog.every((t, n) => t.i === one[n].i && t.j === one[n].j && t.data.every((x, k) => x === one[n].data[k])));
+}
 console.log('Covering the view');
 const v = { cx: 10, cy: -30, spanKm: 100 }, aspect = 390 / 700, L = levelFor(v.spanKm), ts = tilesFor(v, aspect, L), vb = viewBounds(v, aspect);
 const covered = ts.reduce((a, t) => { const b = tileBounds(t); return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
@@ -98,7 +104,7 @@ console.log('The cost');
 for (const spanKm of [...RADAR_SPANS_KM, RADAR_SPAN_MIN_KM]) {
   const view = { cx: 0, cy: 0, spanKm }, L2 = levelFor(spanKm), tiles = tilesFor(view, 390 / 700, L2);
   const t0 = performance.now();
-  for (const t of tiles) buildTile(base, { ...later, t: later.t + 60_000 * 7 }, t);   // (a moment not built yet)
+  buildTiles(base, { ...later, t: later.t + 60_000 * 7 }, tiles);   // (a moment not built yet, its tiles together)
   const ms = performance.now() - t0;
   check(`${spanKm} km across: ${tiles.length} tiles, ${Math.round(ms)} ms for the frame`, ms < 4000);
 }

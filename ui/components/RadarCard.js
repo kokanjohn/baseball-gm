@@ -53,7 +53,8 @@ export function createRadarCard({ onOpen = () => {}, nowMs = null } = {}) {
       if (i === S.index) _draw();
       if (!S.timer && _running()) _schedule(FRAME_MS);
     },
-    onPartial: (key) => { if (key === S.keys[S.index]) _draw(); },   // (r414 §122.312 the frame on screen fills in)
+    // (r416 §122.314 at most one fill-in draw a screen frame)
+    onPartial: (key) => { if (key === S.keys[S.index] && !S.partialRaf) S.partialRaf = requestAnimationFrame(() => { S.partialRaf = 0; _draw(); }); },
   });
 
   const _running = () => !S.paused && !S.folded && S.visible && !document.hidden && root.isConnected;
