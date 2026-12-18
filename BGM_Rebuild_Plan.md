@@ -20761,6 +20761,8 @@ Phones with four or more cores also get the second worker.
 - test-radar-sheet adds a flick that glides past the finger and stops. The drags that measure distance hold a moment before lifting.
 - The gate passed.
 
+**Caught by CI:** the main-thread fallback (no workers) named its group of tiles `g`, the same name as the request's generation it checks first. The fallback stopped on its first step and the page waited forever (test-radar-frames, which the gate doesn't pick for these files). It's renamed, and test-radar-frames passes at phone speed, fallback included.
+
 **The queue:**
 1. The postseason rain-start finding, if a run shows it again.
 

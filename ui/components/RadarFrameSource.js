@@ -189,11 +189,12 @@ export function createFrameSource({ onFrame = () => {}, onDone = () => {}, onPar
       if (disposed || g !== gen) return;
       if (i >= todo.length) { onDone(); return; }
       // (r416 a frame's tiles together, as the worker does)
-      const it = todo[i++], g = [it];
-      while (it.tile && i < todo.length && todo[i].tile && todo[i].frame.t === it.frame.t && todo[i].frame.issueMs === it.frame.issueMs && todo[i].tile.level === it.tile.level) g.push(todo[i++]);
-      const built = it.tile ? buildTiles(base, it.frame, g.map(x => x.tile)) : [buildFrame(base, it.frame, it.grid)];
-      built.forEach((frame, n) => _remember(g[n].key, frame));
-      if (it.tile) _arrivedAll(g.map(x => x.key)); else _arrived(it.key, built[0]);
+      // (`grp`, not `g`: the request's generation is `g` here)
+      const it = todo[i++], grp = [it];
+      while (it.tile && i < todo.length && todo[i].tile && todo[i].frame.t === it.frame.t && todo[i].frame.issueMs === it.frame.issueMs && todo[i].tile.level === it.tile.level) grp.push(todo[i++]);
+      const built = it.tile ? buildTiles(base, it.frame, grp.map(x => x.tile)) : [buildFrame(base, it.frame, it.grid)];
+      built.forEach((frame, n) => _remember(grp[n].key, frame));
+      if (it.tile) _arrivedAll(grp.map(x => x.key)); else _arrived(it.key, built[0]);
       fallbackTimer = setTimeout(step, 0);
     };
     fallbackTimer = setTimeout(step, 0);
