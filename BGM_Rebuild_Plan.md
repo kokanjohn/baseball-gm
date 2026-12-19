@@ -20852,6 +20852,7 @@ Phones with four or more cores also get the second worker.
 **Found on the way** (the runs diverged, and two checks met what they hadn't before):
 - **The big-night shirt pitch** came after every big night, 1 day apart at the least: 24 in three months in check-repeats' run. Two pairs read alike (the pitch, and its misprint notice). It's now 14 days apart (`AFTER.gapDays.bigNight`), so the version rotation keeps them apart.
 - **The season test** judged a training camp's yes as having done nothing, when the money had run short and the yes fell to the free answer (`Spending.cantAfford`). It now judges a yes only when the club could pay for it.
+- **The radio crew's trip notice** (`ag_tc_trip_bad`, r402) spoke of "the plane". It can arrive on a day the club goes by bus (check-situation-words). It speaks of the trip now.
 - **check-day-plan's Important-only step** held that every around-the-game message is the staff's. One in the owner's voice (the soft-crowd message's owner angle, tag OWNERSHIP) is important by its tag and comes to the GM, as the owner's always do. The check now says so.
 
 **The queue:**

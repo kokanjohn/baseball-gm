@@ -79,7 +79,7 @@ const ANSWERS = {
   ag_gk_logo_bad: { yes: { label: ['Repaint It With a Sealant Coat', 'Redo It Properly'], cost: XS, fx: { atmo: 1 }, msg: ['Repainted and sealed.', 'Redone.'] },
     no: { label: ['Leave the Touch-Up As Is', 'It\'ll Do'], msg: ['The touch-up stays.', 'It\'ll do.'] } },
   ag_gk_logo_good: { yes: { label: ['Put the Logo on a Shirt', 'Sell It at the Team Store'], cost: XS, fx: { atmo: 1 }, msg: ['The logo is on a shirt now.', 'In the store.'] }, no: THANKS },
-  ag_tc_trip_bad: { yes: { label: ['Buy the Players Dinner on the Road', 'Dinner for the Room, on the Club'], cost: XS, fx: { morale: 1 }, msg: ['Dinner on the club, and a word that the plane stays the plane.', 'Dinner bought.'] },
+  ag_tc_trip_bad: { yes: { label: ['Buy the Players Dinner on the Road', 'Dinner for the Room, on the Club'], cost: XS, fx: { morale: 1 }, msg: ['Dinner on the club, and a word that the trip stays the trip.', 'Dinner bought.'] },
     no: { label: ['Let the Room Get Over It', 'Leave It'], msg: ['They\'ll get over it.', 'Left it.'] } },
   ag_tc_trip_good: { yes: { label: ['Treat the Radio Crew to Dinner', 'A Thank-You Dinner for the Broadcasters'], cost: XS, fx: { atmo: 1 }, msg: ['The radio crew got a dinner on the club.', 'Treated.'] }, no: THANKS },
   ag_family_trip_bad: { yes: { label: ['Hire Sitters for the Rest of the Trip', 'Childcare for the Rest of the Trip'], cost: XS, fx: { morale: 1 }, msg: ['Sitters for the rest of the trip. The players can focus.', 'Hired.'] },
@@ -501,10 +501,10 @@ export const BACKFIRE_FOLLOWUPS = [
 
   notice('ag_tc_trip', 'ag_tc_trip_bad', 'Travel Coordinator', 'OPERATIONS', '✈️', 'press', { morale: -1 }, {
     from: 'dept:travel',
-    open: ['One of the radio crew told a story from the charter on air.', 'Something said on the plane made the broadcast.', 'The radio crew shared a little too much from the flight.'],
-    more: ['It was meant to be funny. Some of the players didn\'t think so.', 'A card game on the plane became an on-air bit, and a couple of players were annoyed.', 'The players felt the plane should stay the plane.'],
-    subject: ['A story from the charter, on air', 'The plane made the broadcast'],
-    preview: ['A story from the charter went on air…', 'Something from the plane made the broadcast…'],
+    open: ['One of the radio crew told a story from the road trip on air.', 'Something said on the trip made the broadcast.', 'The radio crew shared a little too much from the trip.'],   // (r418 the trip, not the plane: the club may have gone by bus)
+    more: ['It was meant to be funny. Some of the players didn\'t think so.', 'A card game on the way became an on-air bit, and a couple of players were annoyed.', 'The players felt the trip should stay the trip.'],
+    subject: ['A story from the trip, on air', 'The road trip made the broadcast'],
+    preview: ['A story from the trip went on air…', 'Something from the trip made the broadcast…'],
   }, { p: 0.2 }),
   notice('ag_tc_trip', 'ag_tc_trip_good', 'Travel Coordinator', 'OPERATIONS', '✈️', 'fans', { atmo: 1 }, {
     from: 'dept:travel',
