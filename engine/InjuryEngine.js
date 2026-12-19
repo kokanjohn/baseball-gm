@@ -208,9 +208,12 @@ export function dayToDayUpdate(player) {
   };
 }
 
-/** Fully healed and available (day-to-day return, or IL activation). */
-export function clearInjuryUpdate() {
-  return { isInjured: false, injury: null, injuryPenalty: null, _pendingILReturn: false, _act2Variance: null };
+/**
+ * Fully healed and available (day-to-day return, or IL activation). r420 §122.318 `back` = { atMs, label, il }: the
+ * player's return, kept for the messages that mention it (RoleNotes "just back").
+ */
+export function clearInjuryUpdate(back = null) {
+  return { isInjured: false, injury: null, injuryPenalty: null, _pendingILReturn: false, _act2Variance: null, ...(back ? { _back: back } : {}) };
 }
 
 // CPU GMs decide at once: short timelines are managed day-to-day, the rest

@@ -564,7 +564,7 @@ export const DECISIONS_POOL = [
   {id:'d1',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
-   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) was involved in a public incident last night.{active_hitter_trait_note}", "There was a public incident last night involving {active_hitter_name} ({active_hitter_pos}).{active_hitter_trait_note}", "{active_hitter_name} ({active_hitter_pos}) was part of a public incident last night, and we're getting calls.{active_hitter_trait_note}"], "ask": ["Suspending them ({susp_hitter_games} games) costs us the bat for those games, but it shows leadership: the clubhouse and the fans will respect it.{role_note}", "A suspension of {susp_hitter_games} games takes the bat out of the lineup, but the clubhouse and the fans will respect it.{role_note}", "We can suspend them {susp_hitter_games} games: we lose the bat, and we show leadership the room and the fans will respect.{role_note}"], "stakes": ["Handling it quietly keeps {active_hitter_name} in the lineup — and when the story gets out, both the clubhouse and the fans will take it badly.", "Handling it quietly keeps them playing, until the story gets out; then the clubhouse and the fans take it badly.", "If we keep it quiet, {active_hitter_name} plays, and the clubhouse and the fans won't like it when it comes out."], "close": ["We need a decision.", "Your call, soon.", "We need to know how to respond."]},
+   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) was involved in a public incident last night.{active_hitter_trait_note}", "There was a public incident last night involving {active_hitter_name} ({active_hitter_pos}).{active_hitter_trait_note}", "{active_hitter_name} ({active_hitter_pos}) was part of a public incident last night, and we're getting calls.{active_hitter_trait_note}"], "ask": ["Suspending them ({susp_hitter_games} games) costs us the bat for those games, but it shows leadership: the clubhouse and the fans will respect it.{role_note}{new_note}", "A suspension of {susp_hitter_games} games takes the bat out of the lineup, but the clubhouse and the fans will respect it.{role_note}{new_note}", "We can suspend them {susp_hitter_games} games: we lose the bat, and we show leadership the room and the fans will respect.{role_note}{new_note}"], "stakes": ["Handling it quietly keeps {active_hitter_name} in the lineup — and when the story gets out, both the clubhouse and the fans will take it badly.", "Handling it quietly keeps them playing, until the story gets out; then the clubhouse and the fans take it badly.", "If we keep it quiet, {active_hitter_name} plays, and the clubhouse and the fans won't like it when it comes out."], "close": ["We need a decision.", "Your call, soon.", "We need to know how to respond."]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["URGENT: {active_hitter_name} in a public controversy", "URGENT: an incident involving {active_hitter_name}", "URGENT: {active_hitter_name} and last night"],
    preview:["{active_hitter_name} was involved in a public incident last night…", "A public incident last night…"],
@@ -577,7 +577,7 @@ export const DECISIONS_POOL = [
   {id:'d2',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["{active_pitcher_name} ({active_pitcher_pos}) has been criticizing teammates openly.{active_pitcher_trait_note}", "{active_pitcher_name} ({active_pitcher_pos}) has been calling out teammates in front of everyone.{active_pitcher_trait_note}", "I've had enough of {active_pitcher_name} ({active_pitcher_pos}) criticizing teammates in the open.{active_pitcher_trait_note}"], "ask": ["I want to suspend them for {susp_pitcher_games} games and set a standard for this clubhouse.{role_note}", "I want a {susp_pitcher_games}-game suspension, to set the standard for this room.{role_note}", "I'd like to sit them {susp_pitcher_games} games and make the standard clear.{role_note}"], "stakes": ["It hurts in the short term, but it could save the room.", "It costs us now, and it could save the clubhouse.", "We'll feel it for a few games, but it could save the room."], "close": ["I need your backing.", {"text": "I'd like your backing on this.", "when": {"tone": "warm"}}, {"text": "I need you behind me on this.", "when": {"tone": "warm"}}, {"text": "I need your backing.", "when": {"tone": "cool"}}, {"text": "I'm asking for your backing.", "when": {"tone": "cool"}}, "Will you back me?"]},
+   parts:{"open": ["{active_pitcher_name} ({active_pitcher_pos}) has been criticizing teammates openly.{active_pitcher_trait_note}", "{active_pitcher_name} ({active_pitcher_pos}) has been calling out teammates in front of everyone.{active_pitcher_trait_note}", "I've had enough of {active_pitcher_name} ({active_pitcher_pos}) criticizing teammates in the open.{active_pitcher_trait_note}"], "ask": ["I want to suspend them for {susp_pitcher_games} games and set a standard for this clubhouse.{role_note}{new_note}", "I want a {susp_pitcher_games}-game suspension, to set the standard for this room.{role_note}{new_note}", "I'd like to sit them {susp_pitcher_games} games and make the standard clear.{role_note}{new_note}"], "stakes": ["It hurts in the short term, but it could save the room.", "It costs us now, and it could save the clubhouse.", "We'll feel it for a few games, but it could save the room."], "close": ["I need your backing.", {"text": "I'd like your backing on this.", "when": {"tone": "warm"}}, {"text": "I need you behind me on this.", "when": {"tone": "warm"}}, {"text": "I need your backing.", "when": {"tone": "cool"}}, {"text": "I'm asking for your backing.", "when": {"tone": "cool"}}, "Will you back me?"]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["{active_pitcher_name} — I want a suspension", "A suspension for {active_pitcher_name}", "{active_pitcher_name} and the clubhouse"],
    preview:["{active_pitcher_name} has been criticizing teammates openly…", "{active_pitcher_name} has been calling out teammates…"],
@@ -1247,7 +1247,7 @@ export const DECISIONS_POOL = [
   {id:'d3',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) missed the {team_ride} without a word — turns out they {d3_reason}.{active_hitter_trait_note}", "{active_hitter_name} ({active_hitter_pos}) wasn't on the {team_ride}, and didn't tell anyone. It turns out they {d3_reason}.{active_hitter_trait_note}", "No word from {active_hitter_name} ({active_hitter_pos}) before the {team_ride} left; they {d3_reason}.{active_hitter_trait_note}"], "ask": ["I want a fine and a formal record.", "I'd like a fine, and it on the record.", "A fine and a formal record, I think."], "stakes": ["Letting it slide sends a bad message to the younger players.", "If it slides, the younger players learn the wrong thing.", "Letting it go tells the younger players it doesn't matter."], "close": ["Your call.", {"text": "I'd appreciate your support.", "when": {"tone": "warm"}}, {"text": "Your call, but I feel strongly.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you want to do?"]},
+   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) missed the {team_ride} without a word — turns out they {d3_reason}.{active_hitter_trait_note}", "{active_hitter_name} ({active_hitter_pos}) wasn't on the {team_ride}, and didn't tell anyone. It turns out they {d3_reason}.{active_hitter_trait_note}", "No word from {active_hitter_name} ({active_hitter_pos}) before the {team_ride} left; they {d3_reason}.{active_hitter_trait_note}"], "ask": ["I want a fine and a formal record.{new_note}", "I'd like a fine, and it on the record.{new_note}", "A fine and a formal record, I think.{new_note}"], "stakes": ["Letting it slide sends a bad message to the younger players.", "If it slides, the younger players learn the wrong thing.", "Letting it go tells the younger players it doesn't matter."], "close": ["Your call.", {"text": "I'd appreciate your support.", "when": {"tone": "warm"}}, {"text": "Your call, but I feel strongly.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you want to do?"]},
    body:"{@open} {@ask} {@stakes} {@close}",
    // r357 §122.258 {team_ride}: the team bus, or a long leg's charter
    subject:["{active_hitter_name} missed the {team_ride}", "{active_hitter_name} wasn't on the {team_ride}", "A missed departure"],
@@ -1262,7 +1262,7 @@ export const DECISIONS_POOL = [
     _dip:{ skill:'contact', what:'the clubhouse fight', lead:'Still stewing over the clubhouse fight', by:'manager' },
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) got into a physical altercation with {d4_second_player} in the clubhouse.{active_hitter_trait_note}", "There was a fight in the clubhouse: {active_hitter_name} ({active_hitter_pos}) and {d4_second_player}.{active_hitter_trait_note}", "{active_hitter_name} ({active_hitter_pos}) and {d4_second_player} came to blows in the clubhouse.{active_hitter_trait_note}"], "ask": ["I want a suspension to send a clear message.{role_note}", "I want to suspend, to make the line clear.{role_note}", "A suspension, I think, so nobody misses the message.{role_note}"], "stakes": ["Handling it internally risks a leak to the press.", "If we keep it in-house, it could leak to the press.", "Handled internally, it may still leak."], "close": ["Your call.", {"text": "I'd like your support.", "when": {"tone": "warm"}}, {"text": "Your call; I'll handle it either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you want to do?"]},
+   parts:{"open": ["{active_hitter_name} ({active_hitter_pos}) got into a physical altercation with {d4_second_player} in the clubhouse.{active_hitter_trait_note}", "There was a fight in the clubhouse: {active_hitter_name} ({active_hitter_pos}) and {d4_second_player}.{active_hitter_trait_note}", "{active_hitter_name} ({active_hitter_pos}) and {d4_second_player} came to blows in the clubhouse.{active_hitter_trait_note}"], "ask": ["I want a suspension to send a clear message.{role_note}{new_note}", "I want to suspend, to make the line clear.{role_note}{new_note}", "A suspension, I think, so nobody misses the message.{role_note}{new_note}"], "stakes": ["Handling it internally risks a leak to the press.", "If we keep it in-house, it could leak to the press.", "Handled internally, it may still leak."], "close": ["Your call.", {"text": "I'd like your support.", "when": {"tone": "warm"}}, {"text": "Your call; I'll handle it either way.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you want to do?"]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A fight in the clubhouse — {active_hitter_name} and {d4_second_player}", "A clubhouse fight", "{active_hitter_name} and {d4_second_player}"],
    preview:["There was a physical altercation in the clubhouse…", "A fight in the clubhouse…"],
@@ -1411,9 +1411,9 @@ export const DECISIONS_POOL = [
        { text: 'The clubhouse sorted it out the last time you left it to them. Now {leader_player_name} is asking for the title.{leader_player_trait_note}', when: { last: 'no' } },
      ],
      ask: [
-       'Backing it formally gives the room structure and a clear leadership voice{streak_context_clause}, with a captain\'s bonus of {captain_bonus}.',
-       'Naming {leader_player_name} captain gives the clubhouse one voice when things go sideways{streak_context_clause}. The bonus is {captain_bonus}.',
-       'A captain\'s bonus of {captain_bonus} makes it official, and gives the room a leader to follow{streak_context_clause}.',
+       'Backing it formally gives the room structure and a clear leadership voice{streak_context_clause}, with a captain\'s bonus of {captain_bonus}.{new_note}',
+       'Naming {leader_player_name} captain gives the clubhouse one voice when things go sideways{streak_context_clause}. The bonus is {captain_bonus}.{new_note}',
+       'A captain\'s bonus of {captain_bonus} makes it official, and gives the room a leader to follow{streak_context_clause}.{new_note}',
      ],
      stakes: [
        'Letting the clubhouse sort it out on its own risks leaving {leader_player_name} feeling snubbed.',
@@ -2423,7 +2423,7 @@ export const FOLLOWUP_POOL = [
   }},
 
   // r355 §122.256 the captain left the club (a trade, a release, a retirement, free agency): the room asks about a new one
-  {type:'captain_gone', card:{id:'captain_gone',
+  {type:'captain_gone', card:{id:'captain_gone', _rolePlayer:'leader_player',
    from:'dept:player_rep',
    parts: {
      open: [
@@ -2432,9 +2432,9 @@ export const FOLLOWUP_POOL = [
        'The C left with {former_captain_name}.',
      ],
      ask: [
-       'Most of the players look to {leader_player_name} ({leader_player_pos}) now.',
-       '{leader_player_name} has been the one holding the room together since.',
-       'If anyone takes it, the room expects {leader_player_name}.',
+       'Most of the players look to {leader_player_name} ({leader_player_pos}) now.{new_note}',
+       '{leader_player_name} has been the one holding the room together since.{new_note}',
+       'If anyone takes it, the room expects {leader_player_name}.{new_note}',
      ],
      stakes: [
        'Naming them means a captain\'s bonus of {captain_bonus}. Leaving it open lets the room settle on its own, but some will read it as a step back.',

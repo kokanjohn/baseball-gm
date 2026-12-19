@@ -609,7 +609,7 @@ export function applyDue(draft, clockMs, { reconcileAll = false } = {}) {
         continue;
       }
       if (inj.status === 'dtd' && Number.isFinite(inj.returnAt) && inj.returnAt <= clockMs) {
-        Object.assign(p, clearInjuryUpdate());
+        Object.assign(p, clearInjuryUpdate(p.teamId === 'user' ? { atMs: inj.returnAt, label: inj.label || null, il: false } : null));
         events.push({ type: 'DTD_RETURN', playerId: p.id, teamId: p.teamId, atMs: inj.returnAt });
         touched.add(p.teamId);
         progressed = true;

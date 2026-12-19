@@ -11,6 +11,11 @@
  *   the closer, a reliever, the pitcher bench    the ninth, an arm, an arm in reserve
  *   r419 already out   resting, training, on leave, sick, suspended: for how many more games, so this mostly overlaps
  *   injured            this changes nothing for now
+ *   r420 just back     back from an injury within RECENT.days: when, and from what (added to any line but the
+ *                      injured's and the already-out's)
+ *
+ * r420 §122.318 a message about a player's conduct or a captaincy (`{new_note}`: d1–d4, em_bar, x3, captain_gone) says
+ * when a player new to the club (within RECENT.days) arrived: "Cole only joined us June 2." `newSituationOf`, `newNote`.
  *
  * The line goes where the message's words put `{role_note}` (after the ask). It is written when the message is made,
  * and again when it's read (`liveBody`), so the lineup, the rotation and the player's form are the ones of now.
@@ -19,7 +24,9 @@
  *   gamesOut(def, actionGames)             → how many games the answer would take
  *   situationOf(state, pid, games, atMs)   → { key, vars } (the line's situation; the key changes when the line would)
  *   roleNote(situation | role, name, seed) → ' …' (a line, with its leading space) or ''
- *   liveBody(card, state, atMs)            → the message's body with its line for the player's situation now
+ *   newSituationOf(state, pid, atMs)       → { key, vars } (r420 new to the club, or 'none')
+ *   newNote(situation, name, seed)         → ' …' or ''
+ *   liveBody(card, state, atMs)            → the message's body with its lines for the player's situation now
  *
  * PURE: no StateManager.
  */
@@ -59,6 +66,31 @@ export function principalToken(def, tokenPlayers) {
   return best;
 }
 
+/** r420 how recent "just back" and "new to the club" are. */
+export const RECENT = Object.freeze({ days: 14 });
+const DAY = 86_400_000;
+
+/** A past moment as the app says it: 'today', 'yesterday', or 'June 2' (never a weekday). */
+function _pastDay(state, t, atMs) {
+  try {
+    const ctx = weatherContext(state);
+    const w = dayWord(t, atMs, ctx.tzMin, ctx.cal);
+    return w === 'tonight' ? 'today' : w === 'last night' ? 'yesterday' : w;
+  } catch { return null; }
+}
+const _on = (d) => (d === 'today' || d === 'yesterday' ? d : `on ${d}`);
+
+/** r420 back from an injury in the last RECENT.days: { bare, what, il } or null. */
+function _back(state, p, atMs) {
+  const b = p?._back;
+  if (!b || !Number.isFinite(b.atMs) || b.atMs > atMs || atMs - b.atMs > RECENT.days * DAY || p.isInjured) return null;
+  const bare = _pastDay(state, b.atMs, atMs);
+  if (!bare) return null;
+  const label = String(b.label || (p.injuryLog || []).at(-1)?.label || 'injury').toLowerCase();
+  const what = /strain|sprain|bruise|fracture|tear/.test(label) ? `a ${label}` : label;
+  return { bare, what, il: !!b.il };
+}
+
 export const FORM = Object.freeze({ games: 10, minAb: 25, hot: 0.32, cold: 0.18 });
 const AWAY_WHY = Object.freeze({ rest: 'resting', training: 'away for training', leave: 'on leave', illness: 'out sick',
   suspended: 'suspended', benched: 'benched', conditioning: 'away for conditioning' });
@@ -81,6 +113,22 @@ function _ahead(state, atMs) {
  * reads as a changed key), `vars` fills it.
  */
 export function situationOf(state, pid, games, atMs) {
+  const sit = _situation(state, pid, games, atMs);
+  if (['none', 'injured'].includes(sit.key) || sit.key.startsWith('away:')) return sit;
+  const b = _back(state, state.players?.[pid], atMs);
+  return b ? { key: `${sit.key}+back:${b.bare}`, vars: { ...sit.vars, back: b } } : sit;
+}
+
+/** r420 new to the club (traded for, signed, claimed) within RECENT.days: { key: 'new:<day>', vars } or 'none'. */
+export function newSituationOf(state, pid, atMs) {
+  const p = state.players?.[pid];
+  const t = Math.max(...[p?._acquiredAtMs, p?._joinedAtMs].filter(Number.isFinite), -Infinity);
+  if (!p || p.teamId !== 'user' || !Number.isFinite(t) || t > atMs || atMs - t > RECENT.days * DAY) return { key: 'none', vars: {} };
+  const bare = _pastDay(state, t, atMs);
+  return bare ? { key: `new:${bare}`, vars: { bare } } : { key: 'none', vars: {} };
+}
+
+function _situation(state, pid, games, atMs) {
   const p = state.players?.[pid];
   const role = roleOf(state, pid);
   if (!p || !role) return { key: 'none', vars: {} };
@@ -160,6 +208,16 @@ const NOTES = Object.freeze({
     `With ${X} on the pitcher bench, it's a small cost: an arm fewer in reserve.`,
     `${X} is a spare arm right now, so we'd hardly miss them.`,
   ],
+  back: (X, v) => [
+    `${X} only came back from ${v.back.what} ${v.back.bare}.`,
+    `Bear in mind ${X} is just back from ${v.back.il ? 'the injured list' : v.back.what} (${v.back.bare}).`,
+    `${X} was out with ${v.back.what} until ${v.back.bare}.`,
+  ],
+  new: (X, v) => [
+    `${X} only joined us ${_on(v.bare)}, so the room is still getting to know them.`,
+    `Keep in mind ${X} is new here: they joined us ${_on(v.bare)}.`,
+    `${X} is still new to the club, arriving ${_on(v.bare)}.`,
+  ],
   injured: (X) => [
     `${X} is already on the injured list, so this changes nothing for now.`,
     `As it stands ${X} is hurt anyway, so it costs us nothing more for now.`,
@@ -179,9 +237,16 @@ function _hash(s) {
  */
 export function roleNote(sit, name, seed = '') {
   const s = typeof sit === 'string' ? { key: sit, vars: {} } : (sit || { key: 'none', vars: {} });
-  const kind = s.key.split(':')[0];
-  const vs = NOTES[kind]?.(name, s.vars || {});
-  return vs ? ` ${vs[_hash(`${seed}|${kind}`) % vs.length]}` : '';
+  return s.key.split('+').map(part => {
+    const kind = part.split(':')[0];
+    const vs = NOTES[kind]?.(name, s.vars || {});
+    return vs ? ` ${vs[_hash(`${seed}|${kind}`) % vs.length]}` : '';
+  }).join('');
+}
+
+/** r420 the new-to-the-club line (with its leading space), or ''. */
+export function newNote(sit, name, seed = '') {
+  return sit?.key?.startsWith('new:') ? roleNote(sit, name, seed) : '';
 }
 
 /**
@@ -189,11 +254,18 @@ export function roleNote(sit, name, seed = '') {
  * games }: the situation it was written for, the line, where it sits in the body, and the games the answer takes.
  */
 export function liveBody(card, state, atMs = Date.now()) {
-  const n = card?._roleNote, body = card?.body || '';
-  if (!n || card.resolved || !state) return body;
-  const sit = situationOf(state, n.playerId, n.games || 1, atMs);
-  if (sit.key === (n.key ?? n.role)) return body;
-  if (body.slice(n.at, n.at + (n.text || '').length) !== (n.text || '')) return body;   // (the body was changed since)
-  const name = state.players?.[n.playerId]?.name || 'they';
-  return body.slice(0, n.at) + roleNote(sit, name, `${card.cardId}|${n.playerId}`) + body.slice(n.at + (n.text || '').length);
+  let body = card?.body || '';
+  if (card?.resolved || !state) return body;
+  // (each line where it was written, the later one first, so the earlier one's place still holds)
+  const notes = [card?._roleNote && { ...card._roleNote, kind: 'role' }, card?._newNote && { ...card._newNote, kind: 'new' }]
+    .filter(Boolean).sort((a, b) => b.at - a.at);
+  for (const n of notes) {
+    const sit = n.kind === 'new' ? newSituationOf(state, n.playerId, atMs) : situationOf(state, n.playerId, n.games || 1, atMs);
+    if (sit.key === (n.key ?? n.role)) continue;
+    if (body.slice(n.at, n.at + (n.text || '').length) !== (n.text || '')) continue;   // (the body was changed since)
+    const name = state.players?.[n.playerId]?.name || 'they';
+    const line = n.kind === 'new' ? newNote(sit, name, `${card.cardId}|${n.playerId}`) : roleNote(sit, name, `${card.cardId}|${n.playerId}`);
+    body = body.slice(0, n.at) + line + body.slice(n.at + (n.text || '').length);
+  }
+  return body;
 }

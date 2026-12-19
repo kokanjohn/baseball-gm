@@ -20888,3 +20888,33 @@ As before, the line is written again when the message is read (`liveBody`, now a
 2. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r419`.
+
+## §122.318 r420 — just back from the IL, and new to the club
+
+This is the second part of the player-facts audit, after §122.317.
+
+1. **Just back from an injury (within 14 days):**
+   - The line a message adds when it would take a player out also says so: "Snyder was out with a hamstring strain until May 30." / "Bear in mind Snyder is just back from the injured list (yesterday)."
+   - That covers rest requests, the trainer's flags (playing through, a heavy report), illnesses and leaves.
+   - It is added to the other parts of the line (the next start, form, the bench). It is left out for a player who is injured or already out.
+   - The return is now recorded when it happens (`clearInjuryUpdate(back)` → `p._back = { atMs, label, il }`): when the GM activates a player from the IL, and when a day-to-day injury clears.
+2. **New to the club (traded for, signed or claimed within 14 days, `_acquiredAtMs` / `_joinedAtMs`):**
+   - Messages about a player's conduct (d1–d4, em_bar) and a captaincy (x3, captain_gone) say when they arrived: "Keep in mind Matsumoto is new here: they joined us today." / "Castillo is still new to the club, arriving on May 28."
+   - This uses a new token, `{new_note}`, at the end of each ask. Its player is the one the message is about (`_rolePlayer: 'leader_player'` on captain_gone, whose first name is the old captain).
+   - The message keeps `_newNote` like `_roleNote`, and `liveBody` rewrites both when read ("today" becomes "yesterday"), the later one first.
+
+Days are said the app's way: today, yesterday, or the date, never a weekday.
+
+**Checks:** check-role-notes (27) adds:
+- the just-back line, in an out-message, and gone after 14 days;
+- nothing added for a player who has been here, and the line for one who joined 5 days ago;
+- a captaincy for a player traded for today, which reads "yesterday" the next day;
+- both lines in one message, each in its place;
+- no weekday in any version.
+
+The gate passed. The records were updated: the message lines, and the players' new `_back` field. Games and standings are unchanged.
+
+**The queue:**
+1. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r420`.

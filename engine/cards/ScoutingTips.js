@@ -409,7 +409,7 @@ export function _applyRosterAction(instance, choice, state, { atMs = clockNow(),
       const act = activateFromIL(StateManager.get(), playerId, reserveGroup(player));
       StateManager.mutate(s => {
         applyRosterMutation(s, act);
-        Object.assign(s.players[playerId], clearInjuryUpdate());
+        Object.assign(s.players[playerId], clearInjuryUpdate({ atMs, label: s.players[playerId].injury?.label || null, il: true }));
       });
       reconcileUser();
       break;

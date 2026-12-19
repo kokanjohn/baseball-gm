@@ -18,7 +18,7 @@ import { _uuid } from './Helpers.js';
 import { _addDropChoices } from './PlayerCards.js';
 import { compose as composeParts } from '../MessageParts.js';   // r294 §122.177
 import { roleOf } from '../PlayerRole.js';   // r418 §122.316
-import { roleNoteSpec, roleNote, principalToken, situationOf, gamesOut } from '../RoleNotes.js';
+import { roleNoteSpec, roleNote, principalToken, situationOf, gamesOut, newSituationOf, newNote } from '../RoleNotes.js';
 
 // ─────────────────────────────────────────────────────────────
 // TOKEN RESOLUTION
@@ -217,6 +217,9 @@ export function _createInstance(cardDef, context, state) {
   const rnTok = roleNoteSpec(cardDef) ? (roleNoteSpec(cardDef).token ?? principalToken(cardDef, tokenPlayers)) : null;
   const rnPid = rnTok && !['active_sp', 'active_bp'].includes(rnTok) ? tokenPlayers[rnTok] : null;
   values.role_note = rnPid ? '\u0001' : '';
+  // r420 §122.318 a player new to the club: when they arrived (`{new_note}`, the player the message is about)
+  const nnPid = /\{new_note\}/.test(JSON.stringify([cardDef.parts, cardDef.body, cardDef._angles])) ? tokenPlayers[cardDef._rolePlayer || principalToken(cardDef, tokenPlayers)] || null : null;
+  values.new_note = nnPid ? '\u0002' : '';
   const t = (text) => applyTokens(text || '', values);
   const target = _cardTarget(cardDef, tokenPlayers);
 
@@ -257,6 +260,18 @@ export function _createInstance(cardDef, context, state) {
     const sit = situationOf(state, rnPid, games, context?._composeAt ?? clockNow());
     const line = roleNote(sit, state.players?.[rnPid]?.name || 'they', `${cardDef.id}|${rnPid}`);
     if (at >= 0) { text.body = text.body.slice(0, at) + line + text.body.slice(at + 1).split('\u0001').join(''); roleNoteRec = { playerId: rnPid, key: sit.key, games, text: line, at }; }
+  }
+  let newNoteRec = null;
+  if (nnPid) {
+    for (const k of Object.keys(text)) if (k !== 'body' && typeof text[k] === 'string') text[k] = text[k].split('\u0002').join('');
+    const at = (text.body || '').indexOf('\u0002');
+    const sit = newSituationOf(state, nnPid, context?._composeAt ?? clockNow());
+    const line = newNote(sit, state.players?.[nnPid]?.name || 'they', `${cardDef.id}|${nnPid}`);
+    if (at >= 0) {
+      text.body = text.body.slice(0, at) + line + text.body.slice(at + 1).split('\u0002').join('');
+      newNoteRec = { playerId: nnPid, key: sit.key, text: line, at };
+      if (roleNoteRec && roleNoteRec.at > at) roleNoteRec.at += line.length - 1;
+    }
   }
   // Delivery guard: a card that would show a raw {token} is never delivered.
   const unresolved = Object.entries(text).filter(([, v]) => hasUnresolvedTokens(v));
@@ -317,7 +332,8 @@ export function _createInstance(cardDef, context, state) {
     // §71: the number of games the card's text promises (e.g. a suspension).
     _actionGames:     cardDef._gamesToken ? (counts?.[cardDef._gamesToken] ?? null) : null,
     _tokenPlayers:    tokenPlayers || {},
-    ...(roleNoteRec ? { _roleNote: roleNoteRec } : {}),   // (r418 §122.316 the line for the player's place, and where it is)
+    ...(roleNoteRec ? { _roleNote: roleNoteRec } : {}),
+    ...(newNoteRec ? { _newNote: newNoteRec } : {}),   // (r420 §122.318 when a player new to the club arrived)   // (r418 §122.316 the line for the player's place, and where it is)
     _offer:           offer || null,
     _amountsK:        amountsK,
     _intlCountry:     values.intl_country || null,

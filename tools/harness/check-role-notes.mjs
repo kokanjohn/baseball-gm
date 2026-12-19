@@ -20,12 +20,13 @@ import * as SM from '../../store/StateManager.js';
 import { startNewGame, buildCardContext } from '../../engine/GameEngine.js';
 import { _createInstance } from '../../engine/cards/Selection.js';
 import { roleOf } from '../../engine/PlayerRole.js';
-import { roleNoteSpec, roleNote, liveBody, situationOf, gamesOut, FORM } from '../../engine/RoleNotes.js';
+import { roleNoteSpec, roleNote, liveBody, situationOf, gamesOut, FORM, newSituationOf, RECENT } from '../../engine/RoleNotes.js';
 import { bullpenRoles } from '../../engine/PitchingEngine.js';
 import { PLAYER_GROUP } from '../../data/constants.js';
 import * as POOLS from '../../data/cards-pool.js';
 import * as EMERGENCY from '../../data/cards-emergency.js';
 import * as FIRST from '../../data/cards-first-day.js';
+import { clearInjuryUpdate } from '../../engine/InjuryEngine.js';
 import { readFileSync } from 'fs';
 
 let pass = 0, fail = 0;
@@ -131,6 +132,42 @@ console.log('\nThe situation (r419 §122.317)');
   SM.mutate(s => { s.players[starter.id].unavailable = null; });
   check(`already out when it's read: "${(awayBody.match(/[^.]*away for training[^.]*\./) || [''])[0].trim()}"`, /already away for training, 2 more games|away for training for 2 more games|away for training already, with 2 more games/.test(awayBody));
   check('…and back: as written', liveBody(S().inbox.find(c => c.instanceId === inst2.instanceId), S(), now) === inst2.body);
+}
+
+console.log('\nJust back, and new to the club (r420 §122.318)');
+{
+  const now = clock.get(), DAY = 86_400_000;
+  const keepLog = P(starter.id)._impGameLog;
+  SM.mutate(s => { s.players[starter.id]._impGameLog = []; Object.assign(s.players[starter.id], clearInjuryUpdate({ atMs: now - 3 * DAY, label: 'Hamstring Strain', il: true })); });
+  const back = situationOf(S(), starter.id, 1, now);
+  const line = roleNote(back, 'Kim', 'c');
+  check(`just back: "${line.trim()}"`, /\+back:/.test(back.key) && /hamstring strain|injured list/.test(line) && !/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(line));
+  const inst3 = make(heavy, { active_hitter: starter.id });
+  check('…in the message that takes them out', /hamstring strain|injured list/.test(inst3.body) && inst3.body.indexOf(inst3._roleNote.text) === inst3._roleNote.at);
+  const later = situationOf(S(), starter.id, 1, now + (RECENT.days + 1) * DAY);
+  SM.mutate(s => { s.players[starter.id]._back = null; s.players[starter.id]._impGameLog = keepLog; });
+  check(`…and not after ${RECENT.days} days`, !/back/.test(later.key));
+
+  const d3 = all.find(d => d.id === 'd3');
+  const before = make(d3, { active_hitter: starter.id });
+  check('a discipline message for a player who has been here: nothing added', !before._newNote?.text && !/joined us|new here|new to the club/.test(before.body));
+  SM.mutate(s => { s.players[starter.id]._joinedAtMs = now - 5 * DAY; });
+  const fresh = make(d3, { active_hitter: starter.id });
+  check(`…for one who joined 5 days ago: "${(fresh._newNote?.text || '').trim()}"`, /joined us|new here|new to the club/.test(fresh._newNote?.text || '') && fresh.body.indexOf(fresh._newNote.text) === fresh._newNote.at);
+  const x3 = all.find(d => d.id === 'x3'), cap = mine().find(p => p.id !== starter.id && starters.has(p.id));
+  SM.mutate(s => { s.players[cap.id]._acquiredAtMs = now; });
+  const capMsg = make(x3, { leader_player: cap.id, active_hitter: starter.id });
+  check(`a captaincy for a player traded for today: "${(capMsg._newNote?.text || '').trim()}"`, capMsg._newNote?.playerId === cap.id && /today/.test(capMsg._newNote.text));
+  SM.mutate(s => { s.inbox.push({ ...capMsg, arrivedAtMs: now }); });
+  const read = liveBody(S().inbox.find(c => c.instanceId === capMsg.instanceId), S(), now + DAY + 3_600_000);
+  check('…read the next day, it says yesterday', /yesterday/.test(read) && !/today/.test(read.slice(capMsg._newNote.at, capMsg._newNote.at + 120)));
+  const em = all.find(d => d.id === 'em_bar');
+  SM.mutate(s => { s.players[bench.id]._joinedAtMs = now - DAY; });
+  const both = make(em, { active_hitter: bench.id });
+  SM.mutate(s => { s.players[bench.id]._joinedAtMs = null; });
+  check('both lines in one message, each where it is kept', both._roleNote?.text && both._newNote?.text && both.body.indexOf(both._roleNote.text) === both._roleNote.at && both.body.indexOf(both._newNote.text) === both._newNote.at);
+  SM.mutate(s => { s.players[starter.id]._joinedAtMs = null; s.players[cap.id]._acquiredAtMs = null; });
+  check('none of the new lines name a weekday or a number of the club\'s measures', [0, 1, 2, 3, 4, 5].every(k => !/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|morale|trust)\b/i.test(roleNote({ key: 'new:June 2', vars: { bare: 'June 2' } }, 'Kim', `n${k}`) + roleNote({ key: 'starter+back:June 2', vars: { back: { bare: 'June 2', what: 'back tightness', il: false } } }, 'Kim', `n${k}`))));
 }
 
 console.log('\nThe rules for new messages');
