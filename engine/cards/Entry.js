@@ -57,6 +57,16 @@ export function toInbox(s, cards, arrivedAt, via, { sort = true } = {}) {
   // r296 §122.180 Important only: an optional message arriving now is the staff's (answered at the release; shown nowhere)
   // r369 §122.270 Fantasy: what isn't the roster's is the staff's too (marked, for their answer)
   if (via !== VIA.EXPIRED && via !== VIA.DEBUG) for (const c of arrived) if (staffTakes(s, c)) { c._staffHandle = true; if (fantasyMode(s)) c._fantasyStaff = true; }
+  // r422 §122.320 a deadline counted in games counts from the message's arrival: one made ahead (a GM's hello made at
+  // the takeover, there a week later) has its deadline moved by the games played since it was made, never landing past it
+  if (via !== VIA.EXPIRED) {
+    const idx = s.currentGameIndex || 0;
+    for (const c of arrived) {
+      if (Number.isFinite(c.expiresAtMs) || !Number.isFinite(c.expiresAt) || !Number.isInteger(c.deliveredAt) || c.deliveredAt > 100_000 || c._deadlineFrom != null) continue;
+      if (idx > c.deliveredAt) c.expiresAt += idx - c.deliveredAt;
+      c._deadlineFrom = idx;
+    }
+  }
   s.inbox = [...(s.inbox || []), ...arrived];
   if (sort) _sortInbox(s.inbox);
   // r294 §122.177 a message in parts: its versions are used now it reaches Messages (one that lapsed unseen isn't)

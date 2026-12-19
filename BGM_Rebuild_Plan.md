@@ -20940,3 +20940,29 @@ From play: on a new club, the players' meeting "before the first game" (mo_take_
 **Checks:** the gate (passed).
 
 **App:** `tfo-v2-r421`.
+
+## §122.320 r422 — a deadline in games counts from the message's arrival
+
+Found while fixing §122.319, and agreed Dec 19.
+
+**The problem:** a message's deadline in games (`_ttl`, three by default) was counted from when the message was made. Some messages are made well ahead and arrive later:
+- the other GMs' hellos, made at the takeover and arriving through the spring;
+- follow-ups 21–42 days on (x3_followup);
+- promises and stories.
+
+Those could arrive already past due and lapse at once. On a test club, gm_hello_heads_up arrived on day 8 with a deadline of day 5.
+
+**The fix:** `Entry.toInbox` moves a game-count deadline by the games played between the message being made (`deliveredAt`) and its arrival. It does this once (`_deadlineFrom`). It never applies to a deadline set as a time (`expiresAtMs`) or to a lapsed message filed as Completed.
+
+**Checks:** check-deadlines (new, 7):
+- counted from arrival, the same game as made, a deadline set as a time;
+- on new clubs (three seeds), every planned message is due after it arrives;
+- takeover messages that say "before the first game" are due by it.
+
+Without the fix, 5 of them fail.
+
+The gate passed except the records. They were updated: the runs diverge, because messages that used to lapse on arrival are now answered.
+
+**Next (agreed in principle; plan to be confirmed):** visible consequences for the clubhouse meeting, and the GM's public or quiet style as part of the profile.
+
+**App:** `tfo-v2-r422`.
