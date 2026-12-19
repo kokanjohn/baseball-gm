@@ -13,6 +13,7 @@
  *   node tools/harness/sim-season.js 142 7      # full season, seed 7
  */
 
+import { cantAfford } from '../../engine/Spending.js';   // r418 §122.316
 import { clock, seedRandom } from './shims.js';           // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import { clubLine } from '../../engine/IndieLeague.js';   // r363 §122.264
@@ -283,7 +284,9 @@ function gmActs() {
       const yes = Math.random() < 0.7;
       // (r375 judged only when it could still happen at the tap: a yes the world has since overtaken — a bench too thin
       // to spare the player now — does nothing, by design, PlayerCards._applyCardAction)
-      const could = CARD_ACTIONS[c._raw.onYes]?.feasible?.(SM.get(), { ...c, choice: 'yes' }) !== false;
+      // (r418 §122.316 and one the club can pay for: a yes it can't afford falls to the free answer, Spending.cantAfford —
+      //  a training camp the money had run short for read as a yes that did nothing)
+      const could = CARD_ACTIONS[c._raw.onYes]?.feasible?.(SM.get(), { ...c, choice: 'yes' }) !== false && !cantAfford(SM.get(), c, 'yes');
       resolveCard(c.instanceId, yes ? 'yes' : 'no');
       if (yes && could) gm.playerCards.push({ action: c._raw.onYes, ok: cardDidIt(c._raw.onYes, c, SM.get()), id: c._targetPlayerId });
       if (yes && !could) gm.overtaken = (gm.overtaken || 0) + 1;
