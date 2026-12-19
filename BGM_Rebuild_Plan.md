@@ -20918,3 +20918,25 @@ The gate passed. The records were updated: the message lines, and the players' n
 1. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r420`.
+
+## §122.319 r421 — the clubhouse meeting is due before the first game
+
+From play: on a new club, the players' meeting "before the first game" (mo_take_clubhouse) was due in 4 days.
+
+**The cause:** a message's deadline defaults to three games (`_ttl` 3). The first day's messages about the first game had `_beforeFirstGame` (r233 §122.112), due 10 minutes before its first pitch. The takeover moments, delivered by `deliverMomentCard`, never read it.
+
+**The fix:**
+- `deliverMomentCard` reads `_beforeFirstGame`, as the first day does.
+- mo_take_clubhouse has it. (The other moments that name the first game come before it already, as pregame messages.)
+- The wording "some of the kids just want your name" now reads "some of the kids just want to see who's in charge now". The first version reads "just want a look at the new GM".
+
+**The answers, as they stand** (for the record):
+- The whole room: morale +3.
+- One at a time: morale +1, the manager's confidence +1.
+- Unanswered: nothing.
+
+**Found while checking (asked, not changed):** some hellos from other GMs (gm_hello_*) are made at the takeover and arrive days later. Their game-count deadline counts from when they're made, so one can arrive past it (test club: arrives day 8, due day 5). The proposed fix is to count from arrival.
+
+**Checks:** the gate (passed).
+
+**App:** `tfo-v2-r421`.

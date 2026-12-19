@@ -126,6 +126,12 @@ export function deliverMomentCard(moment, context, game = null, timing = 'soon')
   const { _when, ...def } = pick;
   const instance = _createInstance({ ...def, autoResolve: def.autoResolve || 'skip' }, context, state);
   if (!instance) return false;
+  // r421 §122.319 a moment about the first game ("before the first game") is due before its first pitch, as the
+  // first day's are (r233 `_beforeFirstGame`), not in three games
+  if (def._beforeFirstGame) {
+    const first = (state.schedule || []).filter(g => !g.played && Number.isFinite(g.gameTime) && g.gameTime > clockNow()).sort((a, b) => a.gameTime - b.gameTime)[0];
+    if (first) { instance.expiresAt = null; instance.expiresAtMs = first.gameTime - 10 * 60_000; }
+  }
   // r268 §122.147 the takeover's message is one of the club's opening messages (the GM just made the club, at
   // whatever hour): a seed like the first day's — there in minutes, never pushed, not held to the staff's day.
   _scheduleCards([{ ...instance, _moment: timing, _firstMoment: moment, ...(moment === 'takeover' ? { _seed: true } : {}) }], state, game);
