@@ -142,7 +142,10 @@ SM.mutate(s => { s.settings.messageMode = 'important'; });
 const seen = new Set(all.map(c => c.instanceId));
 await liveUntil(reg[79].gameTime + 6 * HOUR, { onStep: gm });
 const agImp = [...S().inbox, ...(S().messageHistory || [])].filter(c => !seen.has(c.instanceId) && /^ag_/.test(c.cardId || ''));
-check(`Important only: every message of the set the staff's (${agImp.length})`, agImp.length > 0 && agImp.every(c => c._staffHandle));
+// (r418 §122.316 the set is optional, so the staff's; one in the owner's voice — an angle, OWNERSHIP — is important, and
+//  comes to the GM, as the owner's always do)
+const impOwn = agImp.filter(c => c.tag === 'OWNERSHIP');
+check(`Important only: every message of the set the staff's (${agImp.length}), but the owner's own (${impOwn.length}), which come to the GM`, agImp.length > 0 && agImp.every(c => (c.tag === 'OWNERSHIP' ? !c._staffHandle : c._staffHandle)));
 
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

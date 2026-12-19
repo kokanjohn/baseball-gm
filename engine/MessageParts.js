@@ -78,6 +78,8 @@ export const CONDITIONS = Object.freeze({
   againWent:        "how this same message turned out the last time: 'bad', 'good' or 'quiet' (or a list of them)",
   // r408 §122.306 what came of the last one, read from the game's records by its writer (LastTime.js; composeText's `was`)
   againWas:         "what came of this same message the last time, from the game's records: 'rained', 'dry', … (or a list of them)",
+  // r418 §122.316 the place of the player the message is about, now (PlayerRole.roleOf): what sitting them costs
+  role:             "the message's player's place now: 'starter', 'bench' (hitters), 'rotation', 'closer', 'pen', 'spare' (pitchers), 'injured' (or a list)",
   // r298 §122.185 memory: a message that names its party (`party`) reads the club's standing with it
   standing:         "the standing with the message's party: 'warm', 'neutral', 'cool' or 'sour' (or a list of them)",
   recall:           'a moment with the party fits the standing (true), so a version may call back to it ({party_moment})',
@@ -208,6 +210,8 @@ export function holds(when, h) {
       case 'againDaysAtLeast': if (h.again?.daysSince == null || h.again.daysSince < v) return false; break;
       case 'againWent': if (!(Array.isArray(v) ? v : [v]).includes(h.again?.went ?? null)) return false; break;
       case 'againWas': if (!(Array.isArray(v) ? v : [v]).includes(h.again?.was ?? null)) return false; break;
+      // (r418 no player known yet — the first putting-together, before the players are picked — and any version holds)
+      case 'role': if (h.role != null && !(Array.isArray(v) ? v : [v]).includes(h.role)) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
     }
   }
@@ -314,7 +318,7 @@ function _words(def, picks) {
  * piece may have one version left), one piece may take a version used earlier in its round (never its last) — the
  * piece that keeps them apart; failing that, the least alike.
  */
-export function compose(def, state, atMs, angle = null) {
+export function compose(def, state, atMs, angle = null, { role = null } = {}) {
   def = withAngle(def, angle);   // r303 §122.195 the situation's angle first: it may change whose history it is
   if (!isParts(def)) return def;
   const h = def.from != null ? historyWith(state, def.from, atMs) : historyWith(state, `msg:${def.id}`, atMs);
@@ -324,7 +328,8 @@ export function compose(def, state, atMs, angle = null) {
   h.phase = phaseOf(state);   // r356 §122.257 the time of year, and the shape of our next game's day
   h.day = gameDay(state, nextGameOf(state, atMs));
   h.met = metBefore(state, officeOf(def), atMs);   // r366 §122.267
-  h.again = { ...sameBefore(state, def.id, atMs), was: def.was ?? (def._was ? WAS_READERS[def._was]?.(state, atMs) ?? null : null) };   // r368 §122.269 (r408 §122.306 `was`: what came of it)
+  h.again = { ...sameBefore(state, def.id, atMs), was: def.was ?? (def._was ? WAS_READERS[def._was]?.(state, atMs) ?? null : null) };
+  h.role = role;   // (r418 §122.316 the message's player's place, when the caller knows the player)   // r368 §122.269 (r408 §122.306 `was`: what came of it)
   const memo = state?.partsUsed?.[def.id] || {};
   const n = memo.n || 0;
   const season = state?.seasonNum || 1;

@@ -21,6 +21,7 @@
  *   - Compose tab respects Section 8.12 channel map (LOCKED).
  */
 
+import { liveBody } from '../../engine/RoleNotes.js';   // r418 §122.316 the line for the player's place now
 import * as App          from '../App.js';
 import * as EventBus     from '../EventBus.js';
 import * as StateManager from '../../store/StateManager.js';
@@ -476,7 +477,7 @@ function _messagePlayers(card, state) {
     ...(card._choices || []).map(c => String(c.key || '').split(':').pop()),
     ...deals.flatMap(o => [...(o.incomingIds || []), ...(o.outgoingIds || [])])].filter(id => id && state.players?.[id]);
   // …and any other player the text names whose name is nobody else's (an older message, any kind of card).
-  const ids = new Set(namedPlayers(state, `${card.subject || ''}\n${card.body || card.preview || ''}`, tied));
+  const ids = new Set(namedPlayers(state, `${card.subject || ''}\n${liveBody(card, state) || card.preview || ''}`, tied));
   const ps = [...ids].map(id => state.players?.[id]).filter(p => p?.name);
   // A name two of them share would be ambiguous: leave it plain.
   const count = {};
@@ -545,7 +546,7 @@ function _renderReading(card, inbox, state) {
           <div class="mr-to">to me${Number.isFinite(card.arrivedAtMs) ? ` · ${_longWhen(card.arrivedAtMs)}` : ''}</div>
         </div>
       </div>
-      <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state), otherPeopleNames(state))}</div>
+      <div class="mr-body">${_paragraphs(liveBody(card, state) || card.preview || '', _messagePlayers(card, state), otherPeopleNames(state))}</div>
       ${_updatesHtml(card)}
       ${_followUpHtml(card)}
       ${dealOfCard(state, card) ? `<button class="btn-revise btn-deal" data-deal-sheet="${card.instanceId}">See the Deal</button>` : ''}
@@ -642,7 +643,7 @@ function _renderThread(card, state) {
             <div class="mr-to">to me${Number.isFinite(card.arrivedAtMs) ? ` · ${_longWhen(card.arrivedAtMs)}` : ''}</div>
           </div>
         </div>
-        <div class="mr-body">${_paragraphs(card.body || card.preview || '', _messagePlayers(card, state), otherPeopleNames(state))}</div>
+        <div class="mr-body">${_paragraphs(liveBody(card, state) || card.preview || '', _messagePlayers(card, state), otherPeopleNames(state))}</div>
       </div>
       ${_updatesHtml(card)}
       ${_followUpHtml(card)}

@@ -17,6 +17,8 @@ import { _hand } from './Delivery.js';
 import { _uuid } from './Helpers.js';
 import { _addDropChoices } from './PlayerCards.js';
 import { compose as composeParts } from '../MessageParts.js';   // r294 §122.177
+import { roleOf } from '../PlayerRole.js';   // r418 §122.316
+import { roleNoteSpec, roleNote, principalToken } from '../RoleNotes.js';
 
 // ─────────────────────────────────────────────────────────────
 // TOKEN RESOLUTION
@@ -172,6 +174,7 @@ export function _createInstance(cardDef, context, state) {
   // r294 §122.177 a message in parts is put together first (MessageParts); any other comes back as it is
   // r303 §122.195 the situation's angle (r304 or the one a list sends it with; r305 or what the state says, `_pickAngle`)
   const angle = context?._angle ?? cardDef._useAngle ?? (cardDef._pickAngle ? ANGLE_PICKERS[cardDef._pickAngle]?.(state) : null) ?? null;
+  const rawDef = cardDef;   // (r418 kept, to be put together again once its player is known)
   cardDef = composeParts(cardDef, state, context?._composeAt ?? clockNow(), angle);   // (r366 §122.267 a message planned for later: as of when it lands)
   if (!cardDef) return null;
   const gameIdx   = state.currentGameIndex || 0;
@@ -199,8 +202,21 @@ export function _createInstance(cardDef, context, state) {
       amountsK.sign_cost = terms.bonus || terms.salary; values.sign_cost = formatK(amountsK.sign_cost);
     }
   }
+  // r418 §122.316 a message with words for its player's place (`when: { role }`) is put together again now the player
+  // is known: a bench player's "sits the first game" is the bench's loss, not the lineup's.
+  if (rawDef !== cardDef && /"role"\s*:/.test(JSON.stringify(rawDef.parts || {}) + JSON.stringify(rawDef._angles || {}))) {
+    const pid = tokenPlayers[principalToken(rawDef, tokenPlayers)];
+    const again = pid ? composeParts(rawDef, state, context?._composeAt ?? clockNow(), angle, { role: roleOf(state, pid) }) : null;
+    if (again) cardDef = again;
+  }
   // r297 §122.183 a situation's own facts (around the game: the opponent's hot bat, a player's last week…)
   if (context?._facts) { Object.assign(values, context._facts.values || {}); Object.assign(amountsK, context._facts.amountsK || {}); }
+  // r418 §122.316 what taking the player out costs, given their place now (RoleNotes): a sentinel where the words
+  // put it, so its place in the body is known, then the line itself
+  // (a message about the rotation's starter or a reliever, `active_sp` / `active_bp`, is written for that place already)
+  const rnTok = roleNoteSpec(cardDef) ? (roleNoteSpec(cardDef).token ?? principalToken(cardDef, tokenPlayers)) : null;
+  const rnPid = rnTok && !['active_sp', 'active_bp'].includes(rnTok) ? tokenPlayers[rnTok] : null;
+  values.role_note = rnPid ? '\u0001' : '';
   const t = (text) => applyTokens(text || '', values);
   const target = _cardTarget(cardDef, tokenPlayers);
 
@@ -232,6 +248,13 @@ export function _createInstance(cardDef, context, state) {
     }
   }
 
+  let roleNoteRec = null;
+  if (rnPid) {
+    for (const k of Object.keys(text)) if (k !== 'body' && typeof text[k] === 'string') text[k] = text[k].split('\u0001').join('');
+    const at = (text.body || '').indexOf('\u0001');
+    const role = roleOf(state, rnPid), line = roleNote(role, state.players?.[rnPid]?.name || 'they', `${cardDef.id}|${rnPid}`);
+    if (at >= 0) { text.body = text.body.slice(0, at) + line + text.body.slice(at + 1).split('\u0001').join(''); roleNoteRec = { playerId: rnPid, role, text: line, at }; }
+  }
   // Delivery guard: a card that would show a raw {token} is never delivered.
   const unresolved = Object.entries(text).filter(([, v]) => hasUnresolvedTokens(v));
   if (unresolved.length) {
@@ -291,6 +314,7 @@ export function _createInstance(cardDef, context, state) {
     // §71: the number of games the card's text promises (e.g. a suspension).
     _actionGames:     cardDef._gamesToken ? (counts?.[cardDef._gamesToken] ?? null) : null,
     _tokenPlayers:    tokenPlayers || {},
+    ...(roleNoteRec ? { _roleNote: roleNoteRec } : {}),   // (r418 §122.316 the line for the player's place, and where it is)
     _offer:           offer || null,
     _amountsK:        amountsK,
     _intlCountry:     values.intl_country || null,

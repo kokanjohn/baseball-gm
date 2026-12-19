@@ -20799,3 +20799,62 @@ Phones with four or more cores also get the second worker.
 1. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r417`.
+
+## §122.316 r418 — messages know a player's place: "not available off the bench"
+
+**The user (Dec 19):** the camp message said a player who'd reported heavy "sits the first game", but the GM had already put him on the bench. "I'd love it if messages were so situationally aware that they even go so far as to mention something like 'I see he may not be starting, but that would mean he's not available off the bench'. And not just this message, but messages in general."
+
+**The cause:**
+- Messages that sit a hitter already pick a starter (r289 §122.170).
+- But a message is made when it's planned. The first day's are planned at the start and land later, and the GM set the lineup in between.
+- Nothing in the words knew the player's place. Many messages also pick any hitter, starters and bench alike.
+
+**A player's place** (`engine/PlayerRole.js`, pure): `roleOf(state, id)` returns one of:
+- `starter` or `bench` for hitters (lineupSlots is the source of truth);
+- `rotation`, `closer` (the GM's, else the manager's: `bullpenRoles`), `pen` or `spare` (the pitcher bench) for pitchers;
+- `injured`;
+- null when the player isn't ours.
+
+**What taking the player out costs** (`engine/RoleNotes.js`, pure): 22 messages whose answer takes their player out of games get a line, where `{role_note}` sits after the ask, for the player's place.
+- **Which messages:**
+  - rests and illnesses (`rest_active_hitter`);
+  - benchings (`bench_active_hitter`, `bench_active_pitcher`);
+  - leaves (`personal_leave`): the family and personal-matter messages, labor, paternity.
+- **The lines:**
+  - A starter: nothing more; the message already says it.
+  - A bench bat: "Villasenor isn't starting as things stand, so the lineup stays as it is; we'd just be a bat short on the bench." / "…this would keep them off the bench too: no pinch-hitting, no late defense."
+  - The rotation: "if their turn comes up while they're out, the start goes to someone else."
+  - The closer: "the ninth inning would go to someone else while they're out."
+  - Another reliever: "one arm fewer in the bullpen."
+  - The pitcher bench: "a small cost: an arm fewer in reserve."
+  - Injured: "this changes nothing for now."
+  - Three versions each, chosen steadily per message and player.
+- **Written again when read** (`liveBody`, used by the inbox's message view): the message keeps where its line sits and the place it was written for (`_roleNote`). A lineup the GM changed after the message was made is the one it talks about. An answered message stays as it was.
+- **The message's player** is the first player token its words name (`principalToken`; `_rolePlayer` can name it). A message about the rotation's starter or a reliever (`active_sp`, `active_bp`) is written for that place already, so it gets no line.
+
+**Picking the right player:**
+- A leave now picks a starter too, like a rest ("the lineup takes a hit").
+- The two batting-order messages (`fd_mgr_order`, `compose_hc_lineup`) pick a starter (`_starterHitter`): a bench bat doesn't bat.
+
+**For later messages:** MessageParts gains a `role` condition (the message's player's place). A message with words for each place is put together again once its player is known (Selection). No message uses it yet; the line above covers these.
+
+**Checks:**
+- New check-role-notes (14):
+  - the places;
+  - every message that takes a player out, made for a starter and a bench bat (or the rotation, the closer and a reliever): the line for that place, once, where it belongs (42 made);
+  - written again when the GM benches the player after it was made, and as written once back in the lineup or answered;
+  - every such message has the line's place in each ask (so a new one can't leave it out);
+  - the batting-order and leave messages pick starters;
+  - the words.
+- check-card-pools, check-message-parts, check-varied-wording, check-gm-line, check-duplicates, check-first-day, check-message-timing, check-ask-advice.
+- Records updated. One run follows a different player from the labor message on, and diverges from there.
+
+**Found on the way** (the runs diverged, and two checks met what they hadn't before):
+- **The big-night shirt pitch** came after every big night, 1 day apart at the least: 24 in three months in check-repeats' run. Two pairs read alike (the pitch, and its misprint notice). It's now 14 days apart (`AFTER.gapDays.bigNight`), so the version rotation keeps them apart.
+- **check-day-plan's Important-only step** held that every around-the-game message is the staff's. One in the owner's voice (the soft-crowd message's owner angle, tag OWNERSHIP) is important by its tag and comes to the GM, as the owner's always do. The check now says so.
+
+**The queue:**
+1. Other facts messages could know about a player (already resting, just back from the IL, the day of their next start), a short list first (agreed Dec 19).
+2. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r418`.

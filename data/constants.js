@@ -2686,7 +2686,8 @@ export const PLAY_PLANS = Object.freeze({
  */
 export const AFTER = Object.freeze({
   freshHours: 18, perNight: 2, lateHour: 23.5, delayMin: 45, foulChance: 0.05, errorsMin: 3, recordAfter: 5,
-  gapDays: Object.freeze({ bigNight: 1, firsts: 1, lateFinish: 10, rainCheck: 7, foulBall: 20, hbp: 10, torched: 2, errors: 10, crowdRecord: 20,
+  gapDays: Object.freeze({ bigNight: 14, firsts: 1,   // (r418 §122.316 the shirt pitch 14 days apart, not every big night: 24 in three months read alike)
+                           lateFinish: 10, rainCheck: 7, foulBall: 20, hbp: 10, torched: 2, errors: 10, crowdRecord: 20,
                            recovery: 6, streak: 7, comeback: 10, homeBlowout: 12, quietBats: 14, flashSale: 6, weatherNight: 10, sponsorKs: 14, complaints: 6, tvRating: 10,
                            springStar: 3, springFence: 6, springPacked: 5, springWeather: 6, springComplaints: 4, springCaps: 30, springRadio: 6 }),
   // r368 §122.269 the streak's moments (in a row); a comeback from this many down; a crowd under this share of the forecast; a
