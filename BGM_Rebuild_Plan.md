@@ -20860,3 +20860,31 @@ Phones with four or more cores also get the second worker.
 2. The postseason rain-start finding, if a run shows it again.
 
 **App:** `tfo-v2-r418`.
+
+## §122.317 r419 — what taking a player out costs, now: the next start, a starter's form, already out
+
+The first of two releases from the player-facts audit (agreed Dec 19). It builds on §122.316's line (`RoleNotes`).
+
+`situationOf(state, player, games, atMs)` gives the line's situation as a key (the line changes when the key does). The message keeps it with the games its answer would take (`gamesOut`: the card's count, its rest games, or the leave's).
+
+1. **A starting pitcher's next start:**
+   - The turn is read from the rotation (its place after `currentIndex`) and the games still to play.
+   - If the start falls in the games they'd be out: "Eastman is due to start tomorrow, so this costs that start." / "Eastman's turn comes today, so someone else would take the ball."
+   - If it doesn't: "Eastman isn't due to start until June 12, so it wouldn't cost a start."
+   - The day is said the app's way (`ComposeFacts.dayWord`: today, tomorrow, or the baseball date, never a weekday).
+   - Without a schedule, the general rotation line as before.
+2. **A starter's form**, from the last ten games, with at least 25 at-bats:
+   - .320 or better: "That's a hot bat we'd lose: Snyder is 13 for their last 30."
+   - .180 or worse: "Snyder has been cold, 4 for their last 30, so it's not a bad time for it."
+   - In between, nothing is added, as before.
+3. **Already out:** resting, away for training, on leave, out sick, suspended or benched, with games still to go: "Castillo is already away for training, 2 more games, so this mostly overlaps." An injury reads as before: this changes nothing for now.
+
+As before, the line is written again when the message is read (`liveBody`, now as of the game clock). A message from r418 reads its old `role` as the key.
+
+**Checks:** check-role-notes (18) adds the form (hot, cold, neither), the next start (in the time out or after it, never a weekday), already out when read and back as written, and the new lines' versions. check-card-pools, check-message-parts, check-first-day, check-ask-advice. Records updated (the messages' lines; the starters' form shows in some).
+
+**The queue:**
+1. The player-facts audit, second part: just back from the IL, and new to the club.
+2. The postseason rain-start finding, if a run shows it again.
+
+**App:** `tfo-v2-r419`.

@@ -18,7 +18,7 @@ import { _uuid } from './Helpers.js';
 import { _addDropChoices } from './PlayerCards.js';
 import { compose as composeParts } from '../MessageParts.js';   // r294 §122.177
 import { roleOf } from '../PlayerRole.js';   // r418 §122.316
-import { roleNoteSpec, roleNote, principalToken } from '../RoleNotes.js';
+import { roleNoteSpec, roleNote, principalToken, situationOf, gamesOut } from '../RoleNotes.js';
 
 // ─────────────────────────────────────────────────────────────
 // TOKEN RESOLUTION
@@ -252,8 +252,11 @@ export function _createInstance(cardDef, context, state) {
   if (rnPid) {
     for (const k of Object.keys(text)) if (k !== 'body' && typeof text[k] === 'string') text[k] = text[k].split('\u0001').join('');
     const at = (text.body || '').indexOf('\u0001');
-    const role = roleOf(state, rnPid), line = roleNote(role, state.players?.[rnPid]?.name || 'they', `${cardDef.id}|${rnPid}`);
-    if (at >= 0) { text.body = text.body.slice(0, at) + line + text.body.slice(at + 1).split('\u0001').join(''); roleNoteRec = { playerId: rnPid, role, text: line, at }; }
+    // (r419 §122.317 the situation: the place, the form, the next start, already out — RoleNotes.situationOf)
+    const games = gamesOut(cardDef, counts?.[cardDef._gamesToken] ?? null);
+    const sit = situationOf(state, rnPid, games, context?._composeAt ?? clockNow());
+    const line = roleNote(sit, state.players?.[rnPid]?.name || 'they', `${cardDef.id}|${rnPid}`);
+    if (at >= 0) { text.body = text.body.slice(0, at) + line + text.body.slice(at + 1).split('\u0001').join(''); roleNoteRec = { playerId: rnPid, key: sit.key, games, text: line, at }; }
   }
   // Delivery guard: a card that would show a raw {token} is never delivered.
   const unresolved = Object.entries(text).filter(([, v]) => hasUnresolvedTokens(v));
