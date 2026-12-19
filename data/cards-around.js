@@ -326,7 +326,7 @@ export const AROUND_POOL = [
     autoResolve: 'no', _ttl: 3 },
 
   // ── A big win (PR) ─────────────────────────────────────────────────────────
-  { id: 'ag_media_win', _around: 'media', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
+  { id: 'ag_media_win', _style:{yes:'outgoing', no:'quiet'}, _around: 'media', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
     parts: { last: [{ text: " Last time a line from the rounds got away from us, so we'd keep the answers short.", when: { againWent: 'bad' } }], 
       open: [
         'Everyone wants a piece of {game_line}.',
@@ -365,8 +365,7 @@ export const AROUND_POOL = [
         'Your call.',
         'Should we book it?',
         'Do we take the requests?',
-        'Yes or no from you?',
-      ],
+        'Yes or no from you?', {"text": "You're good in front of them. Shall we?", "when": {"gmStyle": "outgoing"}}, {"text": "The writers count on you for these. Book it?", "when": {"gmStyle": "outgoing"}}, {"text": "We know you'd rather let the team talk. Your call.", "when": {"gmStyle": "quiet"}}, {"text": "You usually leave these to the players. Same again?", "when": {"gmStyle": "quiet"}}],
     },
     subject: ['Media requests after last night', 'Everyone wants a word', 'TV and radio calling', 'After the big win'],
     preview: ['The requests started after {game_line}…', 'TV wants the manager…'],
@@ -412,7 +411,7 @@ export const AROUND_POOL = [
     } },
 
   // ── A blowout loss (PR) ────────────────────────────────────────────────────
-  { id: 'ag_media_loss', _around: 'media', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
+  { id: 'ag_media_loss', _style:{yes:'outgoing', no:'quiet'}, _around: 'media', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
     parts: {
       open: [
         'The coverage of {game_line} is rough.',
@@ -434,8 +433,7 @@ export const AROUND_POOL = [
       close: [
         'Do we do it?',
         'Your call.',
-        'Shall we set it up?',
-      ],
+        'Shall we set it up?', {"text": "You've always faced them after the bad ones. Again?", "when": {"gmStyle": "outgoing"}}, {"text": "You usually stand up there yourself. This time too?", "when": {"gmStyle": "outgoing"}}, {"text": "You usually keep these short. A statement again?", "when": {"gmStyle": "quiet"}}, {"text": "We know you'd rather not. A statement would do.", "when": {"gmStyle": "quiet"}}],
     },
     subject: ['After last night', 'The coverage is rough', 'Facing the questions', 'A press conference?'],
     preview: ['The coverage of {game_line}…', 'The questions are coming fast…'],
@@ -645,7 +643,7 @@ export const AROUND_POOL = [
     _budgetCost: 'mend_cost', yesEffect: { atmo: 1 }, noEffect: { atmo: -2 },
     autoResolve: 'no', _ttl: 3 },
 
-  { id: 'mem_cold_media', _around: 'memory', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'urgent',
+  { id: 'mem_cold_media', _style:{yes:'outgoing', no:'quiet'}, _around: 'memory', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'urgent',
     partyAsk: 'request', partyMoment: { yes: 'the sit-down you gave them', no: 'the interview you refused' },
     parts: {
       open: [
@@ -665,7 +663,7 @@ export const AROUND_POOL = [
         'Ownership reads them. A good interview helps upstairs; ducking it doesn\'t.',
         'Fronting it is uncomfortable, but the alternative is a season of this.',
       ],
-      close: ['Will you do it?', 'Your call.', 'Shall we set it up?'],
+      close: ['Will you do it?', 'Your call.', 'Shall we set it up?', {"text": "Honestly, they expect a yes from you.", "when": {"gmStyle": "outgoing"}}, {"text": "You've said yes to them before. Again?", "when": {"gmStyle": "outgoing"}}, {"text": "They half expect you to pass.", "when": {"gmStyle": "quiet"}}, {"text": "They know you rarely do these. An exception?", "when": {"gmStyle": "quiet"}}],
     },
     subject: ['Tough coverage from {party_name}', '{party_name_cap} wants a sit-down', 'Answering {party_name}'],
     preview: ['{party_name_cap} ran a sharp piece…', 'The coverage from {party_name} has turned…'],

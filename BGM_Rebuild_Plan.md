@@ -20966,3 +20966,37 @@ The gate passed except the records. They were updated: the runs diverge, because
 **Next (agreed in principle; plan to be confirmed):** visible consequences for the clubhouse meeting, and the GM's public or quiet style as part of the profile.
 
 **App:** `tfo-v2-r422`.
+
+## §122.321 r423 — the clubhouse meeting has consequences; the GM's style, public or quiet
+
+Agreed Dec 19. The style is never displayed: it comes through only in messages. The user also asked that "knock" not be used for a player playing hurt.
+
+**1. The players' meeting with a new GM (mo_take_clubhouse).** The outcomes are written by `engine/ClubhouseMeeting.js` (promise resolvers) from the club as it is when they land:
+- **Address the Whole Room** (morale +3 as before): 1.6–2.4 days on, the bench coach on how it landed. It covers the record since, a veteran (the oldest regular hitter) repeating the GM's words, and the beat writers having written it up (atmosphere +1, morale +1 if the games since went well).
+- **One at a Time** (morale +1, the manager's confidence +1 as before; now also the manager's relationship +2, which shows in their tone): two notes from the one-to-ones, at 2–3 and 5–6.5 days. Each is a decision about a real player, the GM's for a roster reason:
+  - **hurt:** a regular playing through something real (`p.condition`): a day off.
+  - **time:** a bench bat who wants a start over a starter they can replace: `audition_promote`.
+  - **contract:** a regular in the last year of their deal who'd like to stay: an extension at the market's terms, priced on the button.
+  - **tired:** a worn-down regular: a day off.
+
+  The first note looks in that order, the second from the other end. Nothing real to say means no note.
+- **Unanswered:** the manager held the meeting (a notice; morale +1).
+
+Promises can now be a list (each its own) and can name `skip`, what comes of a moment left unanswered (`_makePromise`; the skip path in `expire`).
+
+**2. Public or quiet (GMProfile `outgoing`).**
+- 31 choices carry `_style: { yes: 'outgoing', no: 'quiet' }`. They include the takeover's (the room, the fans, public support, the billboard), the radio show, statements or no comment, media day, the studio show, interviews, the camp talks and coffee with other GMs. A lapsed answer says nothing.
+- The style is read over those answers alone (`PROFILE.outgoing.base` 3 plus their count), not over every answer. It settles after 4 answers leaning 0.3 (`gmStyleOf`: 'outgoing' | 'quiet' | null).
+- **How it shows:**
+  - The press asks more of an outgoing GM and less of a quiet one: messages from Media Relations and the press are weighted ×(1 + 0.5 × outgoing).
+  - A new MessageParts condition, `gmStyle`, picks versions written for the style. There are closing lines in eight press messages (ag_streak_loss, ag_hbp, mem_cold_media, ag_media_win, ag_media_loss, sp9, wt_studio, lv_benches) and in the manager's camp talk (mo_camp_lose_reset): "You've always been good with the press. Shall we?" / "You usually keep the press at arm's length. Your call."
+  - Two profile messages: pf_outgoing (Media Relations: the morning show wants a weekly call-in) and pf_quiet (the manager: the room respects it, the writers ask where the GM is).
+
+**Checks:**
+- check-clubhouse-meeting (new, 10): each answer leads somewhere; what arrives; the notes are decisions with real actions; no "knock", measures or weekdays.
+- check-gm-style (new, 10): the lean, settling, the versions, the press weighting, the profile messages, nothing on a screen and no message naming it.
+- check-promises reads a list of promises.
+
+The gate passed. The records were updated (the runs diverge).
+
+**App:** `tfo-v2-r423`.

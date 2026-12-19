@@ -31,6 +31,7 @@ import { posLabel } from './Positions.js';   // r163 §122.35
 import { OUTCOMES } from '../data/outcomes.js';   // r399 §122.297
 import { weatherContext } from './WeatherClimate.js';   // r402 §122.300 the weather an outcome tells, as the radar had it
 import { rainTotal } from './WeatherConditions.js';
+import { MEETING_RESOLVERS } from './ClubhouseMeeting.js';   // r423 §122.321 the players' meeting with a new GM
 
 export const PROMISE_WHEN = Object.freeze(['season_end', 'winter', 'fa_opens', 'spring']);
 
@@ -57,6 +58,7 @@ function resultsBetween(s, fromMs, toMs) {
 }
 
 const RESOLVERS = {
+  ...MEETING_RESOLVERS,
   // mo_take_presser — "Promise a Winner" at the first press conference.
   presser_winner(s) {
     const { wins: w = 0, losses: l = 0 } = s.userTeam;

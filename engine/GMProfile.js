@@ -13,7 +13,12 @@
  * The profile reads it all, each season counting less the further back it is (PROFILE.fade a season; this season
  * and the last count most), and needs a few weeks of answers before it moves.
  *
- *   DIMS                       spender, loyal, aggressive, communityFocused, handsOn, processDriven
+ *   DIMS                       spender, loyal, aggressive, communityFocused, handsOn, processDriven, outgoing
+ *   r423 §122.321 outgoing: public or quiet — the answers that put the GM in front of people (the press, the room,
+ *   the fans: `_style: { yes: 'outgoing', no: 'quiet' }` on the choice) or keep them out of it. Few answers say it, so
+ *   it's read over those answers alone (OUTGOING.base + their count), never shown: it comes through in messages
+ *   (`gmStyleOf`, the MessageParts condition `gmStyle`; how often the press asks; the profile's own messages).
+ *   gmStyleOf(state)           'outgoing' | 'quiet' | null (not settled)
  *   decisionLean(card, choice) how one answer leans the profile: { dim: lean } (empty: it says nothing)
  *   recordDecision(draft, card, choice, atMs)   append it (call inside a mutate)
  *   profile(state)             { dim: −1…+1, _n } — what the club around the GM has come to expect
@@ -23,7 +28,7 @@
  */
 import { PROFILE } from '../data/constants.js';
 
-export const DIMS = Object.freeze(['spender', 'loyal', 'aggressive', 'communityFocused', 'handsOn', 'processDriven']);
+export const DIMS = Object.freeze(['spender', 'loyal', 'aggressive', 'communityFocused', 'handsOn', 'processDriven', 'outgoing']);
 
 const LOYAL_YES = new Set(['os_resign', 'os_extend', 'retain_active_hitter', 'retain_active_pitcher', 'os_mgr_extend', 'os_coach_renew', 'os_coach_keep', 'il_return_activate']);
 const LOYAL_NO = new Set(['os_walk', 'os_release', 'release_active_hitter', 'release_active_pitcher', 'os_coach_letgo', 'os_coach_fire', 'os_mgr_replace', 'il_return_waive', 'waiver_dfa', 'fin_release']);
@@ -70,6 +75,10 @@ export function decisionLean(card, choice) {
   } else if ((yesFx.atmo || 0) >= 2 && (card.tag === 'MARKETING' || card.tag === 'COMMUNITY')) {
     add(d, 'communityFocused', eff === 'yes' ? 1 : -1);
   }
+
+  // r423 §122.321 in front of people, or out of it (`_s`: how many answers said it, for its own scale)
+  const style = (raw._style || card._style)?.[eff];
+  if (style === 'outgoing' || style === 'quiet') { add(d, 'outgoing', style === 'outgoing' ? 1 : -1); add(d, '_s', 1); }
 
   // People: our players (a relationship the answer moves), contracts, trades.
   const action = eff === 'yes' ? raw.onYes : raw.onNo;
@@ -129,13 +138,20 @@ export function profile(state) {
   if (!rec) return { ...out, _n: 0 };
   const cur = state.seasonNum || 1;
   const w = (s) => PROFILE.fade ** Math.max(0, cur - 1 - s);   // (this season and the last: full weight; before that, less each season)
-  const sum = Object.fromEntries(DIMS.map(k => [k, 0]));
+  const sum = Object.fromEntries([...DIMS, '_s'].map(k => [k, 0]));
   let n = 0;
   for (const e of rec.log || []) { const x = w(e.s); n += x; for (const [k, v] of Object.entries(e.d || {})) if (k in sum) sum[k] += v * x; }
   for (const [s, t] of Object.entries(rec.seasons || {})) { const x = w(+s); n += t.n * x; for (const [k, v] of Object.entries(t.d || {})) if (k in sum) sum[k] += v * x; }
   const scale = PROFILE.base + PROFILE.perDecision * n;
-  for (const k of DIMS) out[k] = Math.max(-1, Math.min(1, Math.round(sum[k] / scale * 100) / 100));
-  return { ...out, _n: Math.round(n) };
+  for (const k of DIMS) out[k] = Math.max(-1, Math.min(1, Math.round(sum[k] / (k === 'outgoing' ? PROFILE.outgoing.base + sum._s : scale) * 100) / 100));
+  return { ...out, _n: Math.round(n), _styleN: Math.round(sum._s * 10) / 10 };
+}
+
+/** r423 §122.321 the GM's style, once it's settled: 'outgoing', 'quiet', or null (too few answers, or both ways). */
+export function gmStyleOf(state, prof = profile(state)) {
+  const O = PROFILE.outgoing;
+  if ((prof._styleN || 0) < O.minAnswers) return null;
+  return prof.outgoing >= O.lean ? 'outgoing' : prof.outgoing <= -O.lean ? 'quiet' : null;
 }
 
 /** This season's numbers: decisions, lapsed, the money spent on asks, the community asks turned down. */

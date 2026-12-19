@@ -1446,8 +1446,11 @@ export const CALLBACK = Object.freeze({ chance: 0.25, samePlayerDays: 60 });
 // small asks are held back (×freezeWeight).
 export const PROFILE = Object.freeze({
   fade: 0.6, base: 6, perDecision: 0.2, handsOnLean: 0.2,
-  weight: Object.freeze({ spender: 0.6, communityFocused: 0.5, aggressive: 0.4, processDriven: 0.4 }),
+  weight: Object.freeze({ spender: 0.6, communityFocused: 0.5, aggressive: 0.4, processDriven: 0.4, outgoing: 0.5 }),
   delegateAt: -0.35, loyalAsk: 0.05, freezeWeight: 0.3, freezeDays: 30,
+  // r423 §122.321 public or quiet: read over the answers that say it (`base` + their count); settled once this many
+  // answers lean this far (gmStyleOf)
+  outgoing: Object.freeze({ base: 3, minAnswers: 4, lean: 0.3 }),
 });
 
 // r218 §122.97 messages from what's happening (Situations): none before this many regular-season games; a first-year

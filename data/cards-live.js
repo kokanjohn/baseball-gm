@@ -115,13 +115,13 @@ export const LIVE_POOL = Object.freeze([
     yesEffect: { atmo: 1 }, noEffect: {}, autoResolve: 'no',   // r396 §122.294 a quick live call: small
   },
 
-  { id: 'lv_benches', _live: 'benches', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'urgent',
+  { id: 'lv_benches', _style:{yes:'outgoing', no:'quiet'}, _live: 'benches', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'urgent',
     parts: {
       open: ['{lv_player} just got hit, and both benches emptied in the {lv_inning}.', 'The benches cleared after {lv_player} took one in the {lv_inning}.', 'That pitch hit {lv_player}, and now everyone\'s on the field.',
              { text: '{lv_opp} again: {lv_player} hit, and the benches empty.', when: { againAtLeast: 1 } }],
       ask: ['We could put out a short statement from the club before the writers fill in the blanks.', 'The writers want something from us now. A short statement from the club would do it.', 'We can get ahead of it with a statement from the front office.'],
       stakes: ['A statement shows we stand behind our players. It also keeps the story going.', 'Saying something backs the clubhouse; saying nothing lets it pass.', 'Players notice when the office speaks up.'],
-      close: ['Statement or silence?', 'Your call, quickly.', 'Do we say anything?'],
+      close: ['Statement or silence?', 'Your call, quickly.', 'Do we say anything?', {"text": "You usually speak up. A statement?", "when": {"gmStyle": "outgoing"}}, {"text": "You'll want to say something, we assume?", "when": {"gmStyle": "outgoing"}}, {"text": "You usually say nothing. Same here?", "when": {"gmStyle": "quiet"}}, {"text": "Silence, as usual?", "when": {"gmStyle": "quiet"}}],
     },
     subject: ['Benches cleared', 'After the pitch to {lv_player}', 'A statement?'],
     preview: ['The benches emptied…', '{lv_player} got hit…'],

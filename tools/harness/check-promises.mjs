@@ -54,7 +54,7 @@ for (const c of cards.filter(c => !c._retired && c.noLabel !== undefined)) {
   }
 }
 check(`${promising} choices talk about later; every one has a promise, a follow-up, an action or a reason`, hollow.length === 0, hollow.join(' | '));
-const kinds = new Set(cards.flatMap(c => Object.values(c._promise || {}).map(p => p.kind)));
+const kinds = new Set(cards.flatMap(c => Object.values(c._promise || {}).flat().map(p => p.kind)));
 check(`every promise kind on a card has a writer (${[...kinds].join(', ')})`, [...kinds].every(k => PROMISE_KINDS.includes(k) || k === 'agent_grudge' || k === 'redeal'));
 
 // ── 2. Each promise, driven ───────────────────────────────────

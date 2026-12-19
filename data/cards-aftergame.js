@@ -182,7 +182,7 @@ export const AFTER_POOL = [
     _budgetCost: 'misc_cost_xs',
   },
 
-  { id: 'ag_hbp', _tier: 'optional', _around: 'hbp', _gmReason: 'press', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
+  { id: 'ag_hbp', _style:{yes:'outgoing', no:'quiet'}, _tier: 'optional', _around: 'hbp', _gmReason: 'press', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
     parts: {
       open: [
         '{hbp_player} has been hit {hbp_times} by the {hbp_club} this series.',
@@ -199,7 +199,7 @@ export const AFTER_POOL = [
         'Our players notice who speaks for them. Their front office will notice too.',
         'Speaking up backs our player, and it costs us some goodwill with the {hbp_club}.',
       ],
-      close: ['Your call.', 'Do we say something?', 'On the record, or not?'],
+      close: ['Your call.', 'Do we say something?', 'On the record, or not?', {"text": "You've never been shy on the record. Say something?", "when": {"gmStyle": "outgoing"}}, {"text": "You usually speak up. This time too?", "when": {"gmStyle": "outgoing"}}, {"text": "You usually stay out of these. Leave it again?", "when": {"gmStyle": "quiet"}}, {"text": "Your habit is no comment. Stick with it?", "when": {"gmStyle": "quiet"}}],
     },
     subject: ['{hbp_player}, hit again', 'The {hbp_club} and {hbp_player}', 'A comment for the press?'],
     preview: ['{hbp_player} has been hit {hbp_times}…', 'The writers want a comment…'],
@@ -377,7 +377,7 @@ export const AFTER_POOL = [
     _budgetCost: 'misc_cost_sm',
   },
 
-  { id: 'ag_streak_loss', _around: 'streak', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
+  { id: 'ag_streak_loss', _style:{yes:'outgoing', no:'quiet'}, _around: 'streak', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '🎙️', type: 'normal',
     parts: {
       open: [
         'That\'s {streak_n} losses in a row, and the writers want to hear from the front office.',
@@ -394,7 +394,7 @@ export const AFTER_POOL = [
         'The players notice when someone above the manager speaks up. So do the fans, and silence from the office won\'t sit well with them.',
         'It takes some heat off the manager, and puts it on you. Saying nothing costs us with the fans.',
       ],
-      close: ['Your call.', 'Do you talk to them?', 'You, or the manager?'],
+      close: ['Your call.', 'Do you talk to them?', 'You, or the manager?', {"text": "You usually face them yourself. Same again?", "when": {"gmStyle": "outgoing"}}, {"text": "You've never ducked them before. Want this one?", "when": {"gmStyle": "outgoing"}}, {"text": "You usually leave these to the manager. Same again?", "when": {"gmStyle": "quiet"}}, {"text": "The manager has taken these for you before. Again?", "when": {"gmStyle": "quiet"}}],
     },
     subject: ['{streak_n_cap} straight', 'The press wants the front office', 'After {streak_n} losses'],
     preview: ['That\'s {streak_n} losses in a row…', 'The press wants you…'],
@@ -774,7 +774,7 @@ export const AFTER_POOL = [
     yesEffect: { budget: 0.003 }, noEffect: {}, _budgetCost: 'misc_cost_xs',
   },
 
-  { id: 'ag_spring_radio', _around: 'springRadio', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '📻', type: 'normal',
+  { id: 'ag_spring_radio', _style:{yes:'outgoing', no:'quiet'}, _around: 'springRadio', _gmReason: 'press', _tier: 'optional', from: 'dept:media_relations', sender: 'PR Dept.', tag: 'MARKETING', avatar: '📻', type: 'normal',
     parts: { last: [{ text: " Last spring the booth got a little too honest about the roster.", when: { againWent: 'bad' } }], 
       open: ['The local radio station called after yesterday\'s game.', 'Our spring radio partner liked yesterday\'s broadcast and wants more.', 'The town\'s radio station has a request.',
              { text: 'The local station is back with the same request as last spring.', when: { againAtLeast: 1, againDaysAtLeast: 150 } }],

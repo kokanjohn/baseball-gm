@@ -184,7 +184,7 @@ export const FIRST_DAY_SECONDARY = Object.freeze([
    yesEffect:{ovr:1},noEffect:{},_budgetCost:'misc_cost_xs',
    _ttl:3},
 
-  {id:'fd_radio',
+  {id:'fd_radio', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
    parts:{"open": ["The flagship station would like the new GM on the pregame show before the first game.", "Our flagship station wants you on the pregame show before the first game.", "The flagship radio station has asked for you on the pregame before the first game."], "ask": ["Ten minutes with the play-by-play voice, the fans' questions, the season ahead. It's the easiest way to meet the people who'll be listening every night.", "Ten minutes with the play-by-play voice and the fans' questions: the easiest way to meet the nightly listeners.", "It's ten minutes, the play-by-play voice, fan questions, and the season; the easiest way to meet the people who listen every night."], "stakes": ["You can also let the work speak first.", "Or you can let the work speak first.", "Letting the work speak first is fine too."], "close": ["Shall we book it?", "Your call.", "Let us know."]},
@@ -227,7 +227,7 @@ export const FIRST_DAY_SECONDARY = Object.freeze([
 // ── Other clubs' GMs, through the first spring ─────────────────────────────
 // `_rapport`: our standing with that front office (it carries into every trade talk with them).
 export const GM_HELLOS = Object.freeze([
-  {id:'gm_hello_coffee',
+  {id:'gm_hello_coffee', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:other_gms",
    parts:{"open": ["I run the {club}. We're in the same camp town, and I make a point of meeting every new GM.", "I'm with the {club}, in the same camp town as you, and I like to meet every new GM.", "Hello from the {club}. We share a camp town, and I always meet the new GMs."], "ask": ["Coffee at the complex, no agenda.", "How about coffee at the complex? No agenda.", "Coffee at the complex sometime, with no agenda?"], "stakes": ["We'll be on the phone with each other plenty.", "We'll be talking plenty anyway.", "We'll be on the phone often enough."], "close": ["Let me know.", "Hope to see you.", "Interested?"]},
@@ -323,7 +323,7 @@ export const GM_HELLOS = Object.freeze([
 // ── r212 §122.90 Every spring after the first ───────────────────────────────
 // A club with a new GM: the new GM reaches out (unless we welcomed them first, from Compose → Other GMs).
 export const NEW_GM_HELLOS = Object.freeze([
-  {id:'gm_new_hello',
+  {id:'gm_new_hello', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:other_gms",
    parts:{"open": ["I just took over the {club}, and I'm calling every GM in the league before camp gets busy.", "I'm new with the {club}, calling every GM before camp gets busy.", "New job with the {club}, and I'm calling around before camp."], "ask": ["I don't know this league the way you do yet. I'd like to keep a line open with you, starting with a coffee this spring.", "You know this league better than I do. I'd like a line open between us, starting with coffee this spring.", "I'm still learning the league. Coffee this spring, and a line open after?"], "stakes": ["We'll be talking anyway.", "We'll be dealing with each other soon enough.", "It'll help us both."], "close": ["Interested?", "Let me know.", "Hope so."]},
@@ -388,7 +388,7 @@ export const NEW_GM_HELLOS = Object.freeze([
 
 // A club we've never traded with: its GM reaches out to start something.
 export const LATER_HELLOS = Object.freeze([
-  {id:'gm_later_never',
+  {id:'gm_later_never', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:other_gms",
    parts:{"open": ["I run the {club}, and I noticed we've never made a deal with you.", "With the {club} here. We've never made a deal, you and us.", "I'm with the {club}, and somehow we've never done a deal."], "ask": ["That's on both of us. I'd like to fix it, starting with a coffee this spring.", "Both our faults. Coffee this spring, to start fixing it?", "I'd like to change that, starting with coffee this spring."], "stakes": ["An honest look at what each of us needs.", "We'd each say honestly what we need.", "Just an honest look at what we each need."], "close": ["Interested?", "Let me know.", "Hope so."]},

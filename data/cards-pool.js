@@ -49,7 +49,7 @@ export const PERSONAL_LEAVE_POOL = [
     _relYes:{'pl_nm':2}, _relNo:{'pl_nm':1},
     autoResolve:'no', autoResolveTax:{morale:-1} },
 
-  { id:'pl_family_emergency',
+  { id:'pl_family_emergency', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["{pl_player_name} got word of a family emergency and needs to leave the team right away.", "{pl_player_name} has a family emergency and has to leave now.", "A family emergency: {pl_player_name} needs to go right away."], "ask": ["No details have been shared — nor should they be. The question is how publicly we acknowledge it.{role_note}", "There are no details, and there shouldn't be. What we decide is how publicly to acknowledge it.{role_note}", "Nothing has been shared, rightly. The only question is whether we say anything publicly.{role_note}"], "stakes": ["A brief statement shows support; quiet handling keeps it private.", "A short statement of support, or nothing at all.", "We can put out a brief note of support, or keep it entirely private."], "close": ["Your call.", "What would you like?", "Let me know."]},
@@ -719,7 +719,7 @@ export const DECISIONS_POOL = [
 
   // r303 §122.195 one message for a media feature: the long-form piece on the franchise, and a warm outlet's favor
   // (mem_favor_media, merged in) as the `favor` angle (AroundGame's memory, the outlet named as the party).
-  {id:'tier_media_feature', from:'dept:media_relations', party:'outlet', /* r305 §122.198 the national outlet */ autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
+  {id:'tier_media_feature', _style:{yes:'outgoing', no:'quiet'}, from:'dept:media_relations', party:'outlet', /* r305 §122.198 the national outlet */ autoResolve:'no',autoResolveTax:{morale:-1},_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📰',
    _minTier:2,_requiresRegular:true,_oncePerSeason:true,_minGames:20,_maxGames:100,
    parts: { last: [{ text: " After the last feature showed a scene we'd have kept private, we'd agree on ground rules first.", when: { againWent: 'bad' } }], 
      open: [
@@ -807,7 +807,7 @@ export const DECISIONS_POOL = [
    yesEffect:{atmo:8,morale:3},noEffect:{atmo:-3},
    _budgetCost:'misc_cost_xs'},
 
-  {id:'tier_dynasty_recognition',
+  {id:'tier_dynasty_recognition', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:league",
    parts:{"open": ["We are formally recognizing your franchise as one of the premier programs in the sport.", "The league is formally recognizing your franchise as one of the sport's premier programs.", "Your franchise is being formally recognized as one of the premier programs in the sport."], "ask": ["The designation carries a revenue distribution bonus and scheduling consideration for marquee games.", "It brings a revenue distribution bonus and consideration for marquee games.", "With it come a revenue bonus and priority for marquee games."], "stakes": ["It also carries weight in free agency — players know what your organization represents now.", "It matters in free agency too: players know what your organization stands for.", "Free agents will notice, too."], "close": ["Congratulations.", "Well earned.", "Our congratulations."]},
@@ -2226,10 +2226,10 @@ export const DECISIONS_POOL = [
    yesEffect:{morale:2},noEffect:{morale:-1},
    _budgetCost:'misc_cost_xs',_requiresSpring:true},
 
-  {id:'sp9',
+  {id:'sp9', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
-   parts:{"open": ["We'd like to run a spring media day — {sp9_pitch}.", "A spring media day is our idea: {sp9_pitch}.", "We want to hold a spring media day, {sp9_pitch}."], "ask": ["It's a small cost ({misc_cost_xs}).", "It costs {misc_cost_xs}.", "The cost is small, {misc_cost_xs}."], "stakes": ["It builds goodwill and early buzz heading into the season.", "It builds goodwill and buzz going into the season.", "It gets people talking before the season, and earns goodwill."], "close": ["Shall we?", "Your call.", "Let us know."]},
+   parts:{"open": ["We'd like to run a spring media day — {sp9_pitch}.", "A spring media day is our idea: {sp9_pitch}.", "We want to hold a spring media day, {sp9_pitch}."], "ask": ["It's a small cost ({misc_cost_xs}).", "It costs {misc_cost_xs}.", "The cost is small, {misc_cost_xs}."], "stakes": ["It builds goodwill and early buzz heading into the season.", "It builds goodwill and buzz going into the season.", "It gets people talking before the season, and earns goodwill."], "close": ["Shall we?", "Your call.", "Let us know.", {"text": "You've always been good with the press. Shall we?", "when": {"gmStyle": "outgoing"}}, {"text": "The writers count on you for this one. Shall we?", "when": {"gmStyle": "outgoing"}}, {"text": "We know you'd rather skip these. Your call.", "when": {"gmStyle": "quiet"}}, {"text": "You usually keep the press at arm's length. Your call.", "when": {"gmStyle": "quiet"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["A spring media day for fans?", "A spring media day", "Media day this spring?"],
    preview:["We'd like to open up a spring media day…", "A spring media day…"],
@@ -2455,7 +2455,7 @@ export const FOLLOWUP_POOL = [
   }},
 
   // d-series: discipline consequences
-  {type:'d1', card:{id:'d1_followup',
+  {type:'d1', card:{id:'d1_followup', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
    parts:{"open": ["The incident we tried to handle quietly has leaked, and the story runs today.", "The quiet handling didn't hold: the story runs today.", "Reporters have the incident we kept quiet, and it's running today."], "ask": ["We can get ahead of it with a statement, or stay silent and hope the news cycle moves on.", "A statement gets us ahead of it; silence hopes it passes.", "We issue a statement, or say nothing and wait it out."], "stakes": ["Staying silent risks a longer story.", "Silence could make it last longer.", "Saying nothing may keep it alive."], "close": ["We need a decision.", "Your call.", "How do we respond?"]},
@@ -2669,7 +2669,7 @@ export const FOLLOWUP_POOL = [
     yesEffect:{morale:5, atmo:-4}, noEffect:{morale:-5, atmo:3},
   }},
 
-  {type:'m2', subtype:'B', card:{id:'m2_followup_b',
+  {type:'m2', subtype:'B', card:{id:'m2_followup_b', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
    parts:{"open": ["The documentary is generating real buzz mid-season.", "There's real buzz around the documentary, mid-season.", "The documentary is getting attention."], "ask": ["{tv_network} wants to film a one-on-one segment with you for a 'tough decisions' feature — the rebuild story is landing well, and your involvement would elevate the profile.", "{tv_network} wants a one-on-one with you for a 'tough decisions' feature; the rebuild story is landing, and you'd raise its profile.", "For a 'tough decisions' feature, {tv_network} wants you one-on-one; the rebuild story is working, and you'd lift it."], "stakes": ["Anything you say on camera could be edited, but the exposure is significant.", "What you say could be edited, though the exposure is big.", "On camera, things get edited; the exposure is real."], "close": ["Interested?", "Your call.", "Shall we?"]},
@@ -2896,7 +2896,7 @@ export const PREGAME_POOL = [
    autoResolveTax:{atmo:-1}},
 
   // pg_sth_complaint: STH group at guest services before gates open
-  {id:'pg_sth_complaint',
+  {id:'pg_sth_complaint', _style:{yes:'outgoing', no:'quiet'},
    // r392 §122.290 a fix at the park costs something (money, the players, the owner); the gain is smaller
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:guest_services",
@@ -3231,7 +3231,7 @@ export const INGAME_POOL = [
    yesEffect:{ownerTrust:1},noEffect:{},
    },
 
-  {id:'ig_injury_report_leak',
+  {id:'ig_injury_report_leak', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
    parts:{"open": ["A beat reporter has accurate information about a player situation and wants a comment between innings.", "One of the beat writers has the details of a player situation, and they're accurate. They want a comment between innings.", "A reporter got hold of a player situation, correctly, and wants us on the record between innings."], "ask": ["We can confirm it now and get ahead of the story.", "We could confirm it now and shape how it runs.", "Confirming now lets us get ahead of it."], "stakes": ["Or we hold to our usual policy: no comment until it's officially released.", "The usual policy is no comment until it's official.", "Our standard line is no comment until it's released."], "close": ["The story will run either way.", "It runs either way.", "Either way, it's going to run."]},

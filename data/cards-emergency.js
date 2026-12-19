@@ -125,7 +125,7 @@ export const EMERGENCIES = Object.freeze([
    _staffGood:"No answer, so I gave {active_hitter_name} the day. The doctor cleared the neck, and {active_hitter_name} is back.",
    _staffBad:{p:0.35,effect:{atmo:-2},msg:"No answer, so I gave {active_hitter_name} the day. A local reporter got the police report before we said anything, and the story ran without our side of it."}},
 
-  {id:'em_accident_b',
+  {id:'em_accident_b', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:media_relations",
    parts:{"open": ["A reporter just called asking about {active_sp_who}'s car accident on the way home.", "We've had a reporter's call about {active_sp_who}'s car accident on the way home.", "A reporter is asking about {active_sp_who}'s fender-bender on the drive home."], "ask": ["Minor, nobody hurt, {active_sp_who} is fine. We can put out a short statement now and own the story.", "It was minor, no one was hurt, and {active_sp_who} is fine. A short statement now lets us own it.", "Nobody was hurt, and {active_sp_who} is fine. A brief statement would get ahead of it."], "stakes": ["Or say nothing and hope it stays small.", "Or we say nothing and hope it stays small.", "Silence might keep it small, or might not."], "close": ["Your call.", "How do we respond?", "Let us know."]},

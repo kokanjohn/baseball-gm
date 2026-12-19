@@ -43,6 +43,7 @@ import { withHistory } from './MessageHistory.js';
 import { WAS_READERS } from './LastTime.js';   // r408 §122.306 a definition's `_was`: what came of the last one
 import { memoryOf } from './Memory.js';   // r298 §122.185
 import { gameDay, nextGameOf, phaseOf } from './GameDay.js';   // r356 §122.257
+import { gmStyleOf } from './GMProfile.js';   // r423 §122.321
 
 const DAY = 86_400_000;
 
@@ -96,6 +97,8 @@ export const CONDITIONS = Object.freeze({
   legIn:            "how we came to our next game's city, when it's a new one: 'bus' or 'flight' (null: no new city)",
   legOut:           "how we leave our next game's city after it, when we move on: 'bus' or 'flight' (null: we stay)",
   getaway:          'our next game is the last in a city before the next is somewhere else the next day (true/false)',
+  // r423 §122.321 the GM's style, once settled (GMProfile.gmStyleOf): a version for a GM who talks to people, or keeps quiet
+  gmStyle:          "the GM's style, once the club has seen enough of it: 'outgoing' or 'quiet' (null until then: no version holds)",
 });
 
 /**
@@ -212,6 +215,7 @@ export function holds(when, h) {
       case 'againWas': if (!(Array.isArray(v) ? v : [v]).includes(h.again?.was ?? null)) return false; break;
       // (r418 no player known yet — the first putting-together, before the players are picked — and any version holds)
       case 'role': if (h.role != null && !(Array.isArray(v) ? v : [v]).includes(h.role)) return false; break;
+      case 'gmStyle': if (!(Array.isArray(v) ? v : [v]).includes(h.gmStyle ?? null)) return false; break;
       default: throw new Error(`MessageParts: unknown condition '${k}'`);
     }
   }
@@ -328,6 +332,7 @@ export function compose(def, state, atMs, angle = null, { role = null } = {}) {
   h.phase = phaseOf(state);   // r356 §122.257 the time of year, and the shape of our next game's day
   h.day = gameDay(state, nextGameOf(state, atMs));
   h.met = metBefore(state, officeOf(def), atMs);   // r366 §122.267
+  h.gmStyle = gmStyleOf(state);   // r423 §122.321
   h.again = { ...sameBefore(state, def.id, atMs), was: def.was ?? (def._was ? WAS_READERS[def._was]?.(state, atMs) ?? null : null) };
   h.role = role;   // (r418 §122.316 the message's player's place, when the caller knows the player)   // r368 §122.269 (r408 §122.306 `was`: what came of it)
   const memo = state?.partsUsed?.[def.id] || {};

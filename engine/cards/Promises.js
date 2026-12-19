@@ -50,8 +50,13 @@ import { nameCaptainFrom } from './Captain.js';   // r355 §122.256
  * state.promises for that moment (keepPromises). See engine/Promises.js.
  */
 export function _makePromise(instance, choice, atMs) {
+  // (r423 §122.321 `skip`: what comes of a moment left unanswered; a list: several, each its own)
   const def = instance._raw?._promise?.[choice === 'auto' ? (instance.autoResolve === 'yes' ? 'yes' : 'no') : choice];
   if (!def) return;
+  if (Array.isArray(def)) {
+    def.forEach((d, i) => _makePromise({ ...instance, instanceId: `${instance.instanceId}#${i}`, _raw: { ...instance._raw, _promise: { [choice]: d } } }, choice, atMs));
+    return;
+  }
   const st = StateManager.get();
   const tp = instance._tokenPlayers || {};
   const playerId = (def.player && tp[def.player]) || instance._targetPlayerId || Object.values(tp)[0] || null;
@@ -264,6 +269,7 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
       if (card) { card.resolved = true; card.choice = 'skip'; card.resolvedAtMs = atMs; if (staff) card._staffHandled = true; }
       _logChoice(s, instance, 'skip');
     });
+    _makePromise(instance, 'skip', atMs);   // r423 §122.321 (a moment left unanswered: what came of it, when it says)
     return;
   }
 

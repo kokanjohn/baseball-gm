@@ -61,7 +61,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{ownerTrust:3,atmo:2},noEffect:{ownerTrust:1},
      },
 
-    {id:'mo_take_gambler',
+    {id:'mo_take_gambler', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"owner",
    parts:{"open": ["First day, let's make some noise.", "It's your first day. Let's make some noise.", "Day one: time to make noise."], "ask": ["A billboard on the interstate: your face, the words 'New Era'. It costs {misc_cost_xs}.", "I want a billboard on the interstate, your face and 'New Era', for {misc_cost_xs}.", "Picture it: the interstate, your face, 'New Era'. {misc_cost_xs}."], "stakes": ["The fans would notice it, and I'd love it. Or are you a quiet type? I can't tell yet — keeping quiet saves the money, but I'll be a little disappointed.", "Fans would see it and I'd love it. Unless you're the quiet type; that saves money and disappoints me a little.", "The fans would notice and I'd be thrilled. If you're the quiet kind, you save the money and let me down a bit."], "close": ["What do you say?", "Well?", "Your move."]},
@@ -74,7 +74,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{atmo:4,ownerTrust:2},noEffect:{ownerTrust:-1},
      _budgetCost:'misc_cost_xs'},
 
-    {id:'mo_take_manager', _gmReason:'staff',
+    {id:'mo_take_manager', _style:{yes:'outgoing', no:'quiet'}, _gmReason:'staff',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
    parts:{"open": ["New GM usually means a new manager eventually. I'd rather know now.", "A new GM usually means a new manager sooner or later, and I'd rather know where I stand.", "New GMs bring their own managers eventually. I'd like to know now."], "ask": ["Do I have your support going into camp, or am I auditioning?", "Am I your manager going into camp, or am I auditioning?", "Going into camp: do I have your support, or is this an audition?"], "stakes": ["Say it publicly and it settles me and the clubhouse. If you'd rather let the season decide, I understand — it keeps your options open, and ownership will like that. I'll feel it, though.", "A public word settles me and the clubhouse. Letting the season decide keeps your options open, and ownership will like it; I'll feel it.", "Support me publicly and the room settles. Leave it to the season and you keep options, which ownership likes, and I'll know."], "close": ["Where do I stand?", "I'd like to know.", "Your call."]},
@@ -87,7 +87,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{manConf:6,morale:2},noEffect:{manConf:-3,ownerTrust:1},
      },
 
-    {id:'mo_take_clubhouse', _gmReason:'relations', _beforeFirstGame:true,
+    {id:'mo_take_clubhouse', _style:{yes:'outgoing', no:'quiet'}, _gmReason:'relations', _beforeFirstGame:true,
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:benchCoach",
    parts:{"open": ["The players want a clubhouse meeting before the first game.", "Before the first game, the players would like a clubhouse meeting.", "The players are asking for a meeting with you before the first game."], "ask": ["The veterans want to know if you're going to blow it up. Some of the kids just want a look at the new GM.", "The veterans want to know whether you'll blow it up; some of the kids just want to see who's in charge now.", "Veterans want to know if it's all being torn down. The kids want to know who you are."], "stakes": ["Speaking to the whole room gives them the bigger lift. Meeting them one at a time over the week is a smaller lift, but it leaves the room to our manager, {manager_name}, who'd appreciate that.", "The whole room lifts them more. One at a time over the week is smaller, and leaves the room to {manager_name}, who'd like that.", "Address them all for the bigger lift, or meet them one by one this week, which leaves the room to {manager_name}, gratefully."], "close": ["Your call.", {"text": "I'd love to see you in there.", "when": {"tone": "warm"}}, {"text": "Either way works.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
@@ -98,6 +98,12 @@ export const MOMENT_CARDS = Object.freeze({
    noMsg:["Slower, but personal. A few of them mentioned it to the beat writers.", "Slower and personal; a few told the beat writers."],type:'normal',tag:'CULTURE',sender:'{bench_coach_name} (Bench Coach)',avatar:'🧢',
      yesLabel:'Address the Whole Room',noLabel:'One at a Time',
      yesEffect:{morale:3},noEffect:{morale:1,manConf:1},
+     // r423 §122.321 what comes of it: the bench coach on how the talk landed; two notes from the one-to-ones, each
+     // something to act on; left unanswered, the manager holds it (ClubhouseMeeting.js). The manager remembers being left the room.
+     _promise:{ yes:{kind:'room_address', afterDays:[1.6, 2.4]},
+                no:[{kind:'one_on_one', afterDays:[2, 3], params:{n:1}}, {kind:'one_on_one', afterDays:[5, 6.5], params:{n:2}}],
+                skip:{kind:'manager_meeting', afterDays:[0.9, 1.3]} },
+     _relNo:{mgr_nm:2},
      },
 
     {id:'mo_take_tight',
@@ -113,7 +119,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{ownerTrust:2,atmo:-1},noEffect:{atmo:1},
      },
 
-    {id:'mo_take_fans',
+    {id:'mo_take_fans', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"dept:community",
    parts:{"open": ["Word got out. A few hundred fans are outside the {team_nickname} team store hoping to catch you.", "A few hundred fans are outside the {team_nickname} team store, hoping to see you. Word got out.", "The word's out: there's a crowd of a few hundred at the {team_nickname} team store, waiting for you."], "ask": ["We can set up a table out front so you can shake hands and take their questions for an hour, which would win over some fans on day one.", "An hour out front, meeting people and answering their questions, would win some fans on day one.", "An hour at a table out front, hearing what they want from the club, would make some fans for life on day one."], "stakes": ["Or we tell the crowd you're in meetings all day, and the people who waited go home a little let down.", "Or we say you're in meetings, and the ones who waited go home disappointed.", "If you're in meetings all day, the people waiting leave a bit let down."], "close": ["Shall we set up the table?", "Your call.", "Let us know."]},
@@ -142,10 +148,10 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{manConf:3,morale:-1},noEffect:{morale:3},
      },
 
-    {id:'mo_camp_lose_reset', _gmReason:'relations',
+    {id:'mo_camp_lose_reset', _style:{yes:'outgoing', no:'quiet'}, _gmReason:'relations',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"staff:manager",
-   parts:{"open": ["After {last_record}, the room still feels heavy.", "The room still feels last season's {last_record}.", "{last_record} is still hanging over the room."], "ask": ["I want you in there on day one — the GM saying out loud that this year is different. Hearing it from you would lift them more than hearing it from me.", "I'd like you in there on day one, saying out loud this year is different; it means more from you than from me.", "Come in on day one and tell them this year is different. From you, it lifts them more."], "stakes": ["Or I handle it myself and you stay upstairs; I'd take that as trust.", "Or I handle it and you stay upstairs, which I'd take as trust.", "If you'd rather, I handle it, and I'll take that as trust."], "close": ["Your call.", {"text": "I'd love to have you there.", "when": {"tone": "warm"}}, {"text": "Either way, I'll handle it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?"]},
+   parts:{"open": ["After {last_record}, the room still feels heavy.", "The room still feels last season's {last_record}.", "{last_record} is still hanging over the room."], "ask": ["I want you in there on day one — the GM saying out loud that this year is different. Hearing it from you would lift them more than hearing it from me.", "I'd like you in there on day one, saying out loud this year is different; it means more from you than from me.", "Come in on day one and tell them this year is different. From you, it lifts them more."], "stakes": ["Or I handle it myself and you stay upstairs; I'd take that as trust.", "Or I handle it and you stay upstairs, which I'd take as trust.", "If you'd rather, I handle it, and I'll take that as trust."], "close": ["Your call.", {"text": "I'd love to have you there.", "when": {"tone": "warm"}}, {"text": "Either way, I'll handle it.", "when": {"tone": "warm"}}, {"text": "Your call.", "when": {"tone": "cool"}}, {"text": "Let me know.", "when": {"tone": "cool"}}, "What do you think?", {"text": "You've always spoken to the room yourself. Same again?", "when": {"gmStyle": "outgoing"}}, {"text": "You usually leave the room to me. Same again?", "when": {"gmStyle": "quiet"}}]},
    body:"{@open} {@ask} {@stakes} {@close}",
    subject:["Camp opens — the room still feels last season", "A heavy room", "This year is different"],
    preview:["After {last_record}, the room still feels heavy…", "The room still feels last season…"],
@@ -168,7 +174,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{morale:3},noEffect:{morale:-1},
      _budgetCost:'misc_cost_xs'},
 
-    {id:'mo_camp_owner_visit',
+    {id:'mo_camp_owner_visit', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"owner",
    parts:{"open": ["I'd like to speak to the full squad on the first morning of camp — the season's expectations, straight from me.", "On the first morning of camp, I want to address the whole squad about this season's expectations.", "I want to talk to the players on camp's first morning: the expectations, from me."], "ask": ["I know managers hate it, and ours, {manager_name}, may feel undercut.", "Managers hate it, I know, and {manager_name} may feel undercut.", "{manager_name} may feel undercut; managers hate this."], "stakes": ["If you'd rather I watch from the stands, say so. {manager_name} will appreciate it. I'll be less happy.", "If you want me in the stands instead, tell me; {manager_name} will be grateful, and I'll be less happy.", "Say the word and I'll watch from the stands, to {manager_name}'s relief and my disappointment."], "close": ["Your call.", "Let me know.", "What do you say?"]},
@@ -281,7 +287,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{atmo:3},noEffect:{},
      _budgetCost:'misc_cost_xs'},
 
-    {id:'mo_spo_first_look',
+    {id:'mo_spo_first_look', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:press",
    parts:{"open": ["We'd like five minutes with you before the first spring game of the new era.", "Five minutes before the first spring game of the new era?", "Could we have five minutes before the new era's first spring game?"], "ask": ["What have you seen so far? Give us a quotable line and the fans will eat it up.", "What have you seen? A quotable line and the fans will love it.", "Tell us what you've seen. Something quotable, and the fans will eat it up."], "stakes": ["I'd guess ownership would rather you not make headlines this early, though. \"It's early\" is safe. Forgettable, but safe.", "Ownership probably wouldn't love an early headline. \"It's early\" is safe, and forgettable.", "I suspect ownership would rather you stayed quiet; \"it's early\" is forgettable and safe."], "close": ["Got a minute?", "What do you say?", "Five minutes?"]},
@@ -349,7 +355,7 @@ export const MOMENT_CARDS = Object.freeze({
      yesEffect:{atmo:3,morale:1},noEffect:{manConf:2},
      },
 
-    {id:'mo_od_first_season',
+    {id:'mo_od_first_season', _style:{yes:'outgoing', no:'quiet'},
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
    from:"party:press",
    parts:{"open": ["First game that counts in the new era, and we're asking everyone in a front-office polo for a prediction.", "The first game that counts in the new era: we're asking the front office for predictions.", "It's the first real game of the new era, and we want a prediction from the front office."], "ask": ["Give us a win total and the fans will be talking.", "A win total would get the fans talking.", "Give us a number of wins and people will talk."], "stakes": ["Though it puts a public target on ownership's season. Declining keeps ownership comfortable.", "It also hangs a public target on ownership's season; no number keeps ownership comfortable.", "Ownership won't love a public target, though, and declining keeps them comfortable."], "close": ["What do you say?", "Got a number?", "Care to guess?"]},

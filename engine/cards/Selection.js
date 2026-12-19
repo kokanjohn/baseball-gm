@@ -91,6 +91,8 @@ function _profileWeight(card, prof, state) {
   if ((card.yesEffect?.atmo || 0) >= 2 && card.tag === 'MARKETING' && !card._revenueToken) m *= 1 + W.communityFocused * prof.communityFocused;
   if (card.tag === 'TRADE' || card.tag === 'SIGNING') m *= 1 + W.aggressive * prof.aggressive;
   if (card.tag === 'TRAINING' || _DEV_ACTIONS.has(card.onYes)) m *= 1 + W.processDriven * prof.processDriven;
+  // r423 §122.321 the press asks more of a GM who talks to it, less of one who doesn't
+  if (/media_relations|^party:press/.test(card.from || '')) m *= 1 + W.outgoing * prof.outgoing;
   return Math.max(0.2, m);
 }
 
