@@ -80,6 +80,7 @@ import { clearInjuryUpdate, confirmDiagnosis, dayToDayUpdate, placeOnILUpdate } 
 import { setbackDays } from './Rehab.js';   // r305 §122.198
 import { computeAge, createPlayer, baseballYear } from './PlayerFactory.js';
 import { newPlayerName } from './Names.js';
+import { logMove } from './PlayerLog.js';   // r425 §122.323 every player's moves
 
 const MS_PER_DAY = 86_400_000;
 const isPitcher  = (p) => ['SP', 'RP'].includes(p?.pos);
@@ -420,6 +421,7 @@ export function dropPlayer(draft, playerId, teamId, atMs, { reason = null } = {}
     return releaseToFreeAgency(draft, playerId, atMs, { reason: reason || 'released' });
   }
   applyRosterMutation(draft, placeOnWaivers(draft, playerId, { atMs, reason }));
+  logMove(draft, playerId, 'waived', { from: teamId }, atMs);
   return { type: 'WAIVED', playerId, teamId, atMs, reason };
 }
 
@@ -820,6 +822,7 @@ function _executeTrade(draft, tx, events, touched) {
       }
     }
     Object.assign(player, patch, { _acquiredAtMs: at, _tradedFrom: m.from, _ovrAtTrade: player.ovr });   // §85 no flipping a player for a few days (r302 and the rating at the trade: one that soured)
+    logMove(draft, m.id, 'traded', { to: m.to, from: m.from }, at);
     draft.transactions.push(arr);
   }
   // §85 the money: a one-time payment between the clubs, and salary the
@@ -887,6 +890,7 @@ function _resolveWaiver(draft, player, atMs, events, touched) {
     }
     const { tx, patch } = makeArrival({ player, teamId: claimant, fromTeamId: player._waivedBy || null,
                                         reason: 'waiver', atMs, by: claimant === 'user' ? 'gm' : 'cpu' });
+    logMove(draft, player.id, 'claimed', { to: claimant, from: player._waivedBy || null }, atMs);
     Object.assign(player, patch, { onWaivers: false, waiverStartTime: null, _waivedBy: null, _waiveReason: null, _joinedAtMs: atMs });   // r362 (a newcomer gets time)
     draft.transactions.push(tx);
     touched.add(claimant);   // "the claiming team must immediately drop a player"
@@ -895,6 +899,7 @@ function _resolveWaiver(draft, player, atMs, events, touched) {
   }
   const from = player._waivedBy;
   applyRosterMutation(draft, clearWaivers(draft, player.id, atMs));
+  logMove(draft, player.id, 'cleared', { from }, atMs);
   if (from) touched.add(from);
   events.push({ type: 'WAIVER_CLEARED', playerId: player.id, teamId: draft.players[player.id]?.teamId || null, atMs });
 }
@@ -924,6 +929,7 @@ export function cpuSalaryMove(draft, fromId, atMs) {
   from.rosterIds = from.rosterIds.filter(x => x !== p.id);
   const { tx, patch } = makeArrival({ player: p, teamId: taker.id, fromTeamId: fromId, reason: 'trade', atMs, by: 'cpu' });
   Object.assign(p, patch, { _previouslyWithOrg: false });
+  logMove(draft, p.id, 'traded', { to: taker.id, from: fromId }, atMs);   // r425 §122.323
   draft.transactions = [...(draft.transactions || []), tx, {
     id: `tx-cpudump-${fromId}-${atMs}`, kind: 'cpu_trade', teamId: taker.id, fromTeamId: fromId,
     offer: { incomingIds: [p.id], outgoingIds: [] }, createdAt: atMs, effectiveAt: atMs, doneAt: atMs,

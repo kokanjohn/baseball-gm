@@ -1005,7 +1005,7 @@ export function _applyOffseasonAction(action, instance, atMs) {
     case 'os_owner_accept': StateManager.mutate(s => Offseason.applyOwnership(s, instance._offer, 'accept')); return true;
     case 'os_owner_push':   StateManager.mutate(s => Offseason.applyOwnership(s, instance._offer, 'push'));   return true;
     case 'os_owner_auto':   StateManager.mutate(s => Offseason.applyOwnership(s, instance._offer, 'auto'));   return true;
-    case 'os_resign':       StateManager.mutate(s => Offseason.applyResign(s, id)); return true;
+    case 'os_resign':       StateManager.mutate(s => Offseason.applyResign(s, id, clockNow())); return true;
     case 'os_walk':         StateManager.mutate(s => Offseason.applyLetWalk(s, id, atMs)); return true;
     case 'os_walk_auto':    StateManager.mutate(s => Offseason.applyLetWalk(s, id, atMs, { auto: true })); return true;
     case 'os_mgr_extend':   StateManager.mutate(s => Offseason.applyManagerDecision(s, 'extend'));  return true;
@@ -1068,7 +1068,7 @@ export function _applyOffseasonAction(action, instance, atMs) {
     case 'fo_event_no':   StateManager.mutate(s => FrontOffice.applyEvent(s, instance._foOffer, false, atMs)); return true;
     case 'fo_tix_hold': case 'fo_camp_skip': case 'fo_fac_skip': return true;
     // §112.3 extensions and releases
-    case 'os_extend':       StateManager.mutate(s => { Offseason.applyExtension(s, id, instance._extTerms); s.userTeam.finances.payroll = computePayroll(s); }); return true;
+    case 'os_extend':       StateManager.mutate(s => { Offseason.applyExtension(s, id, instance._extTerms, clockNow()); s.userTeam.finances.payroll = computePayroll(s); }); return true;
     case 'os_extend_pass':  return true;
     // r201 §122.78 the agent's ask after a breakout
     case 'os_agent_yes': {
@@ -1076,7 +1076,7 @@ export function _applyOffseasonAction(action, instance, atMs) {
       if (!p || p.teamId !== 'user') return true;
       const pick = instance._pick || 'ask';
       if (pick === 'ask') {
-        StateManager.mutate(s => Offseason.answerAgentAsk(s, id, 'yes', instance._agentTerms));
+        StateManager.mutate(s => Offseason.answerAgentAsk(s, id, 'yes', instance._agentTerms, clockNow()));
         _ourNews(`${p.name} signed a new deal: ${_years(instance._agentTerms.years)} at ${formatK(instance._agentTerms.salary)} a year from next season`, atMs);
         return true;
       }
@@ -1087,7 +1087,7 @@ export function _applyOffseasonAction(action, instance, atMs) {
       const [lo, hi] = AGENT_ASK.replyMinutes;
       const replyAt = atMs + (lo + Math.floor(dice(diceSeed(st), 'agent-reply', id, st.seasonNum || 1)() * (hi - lo))) * 60_000;
       if (takes) {
-        StateManager.mutate(s => Offseason.answerAgentAsk(s, id, 'yes', terms));
+        StateManager.mutate(s => Offseason.answerAgentAsk(s, id, 'yes', terms, clockNow()));
         _ourNews(`${p.name}'s agent took our counter: ${_years(terms.years)} at ${formatK(terms.salary)} a year from next season`, replyAt);
       } else {
         _deliverAgentHold(p, instance._agentTerms, pick, replyAt);

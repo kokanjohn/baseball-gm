@@ -21038,3 +21038,35 @@ The gate passed.
 **Next:** a transaction history on player cards (r425, agreed).
 
 **App:** `tfo-v2-r424`.
+
+## §122.323 r425 — a transaction history on player cards
+
+From play (Dec 19). A player the GM passed on was signed by a CPU club, and the player card showed nothing of it. Agreed: every player keeps a record of their moves, shown in the History.
+
+**The record:**
+- `p.moves = [{ at, kind, to, from, years? }]`, the last 30 (`PlayerLog.MOVES_CAP`). It is kept for every player, whichever club; the work log stays ours only.
+- `logMove` writes a move at the moment it's made:
+  - **signed:** in season and the winter alike (`MarketEngine.signToClub`, `OffseasonEngine.signFreeAgent`), with the years;
+  - **traded:** both players, both ways (the trade, and a CPU club's salary move);
+  - **claimed** off waivers, with the club it came from;
+  - **waived:** `dropPlayer` in season;
+  - **cleared:** waivers, a free agent;
+  - **released**, or **free_agent** when a contract ended (`releaseToFreeAgency` by its reason);
+  - **resigned:** a CPU club's, or ours, `applyResign` now taking the time;
+  - **extended:** our in-season extension, the agent's ask, the winter extension and one more year;
+  - **abroad:** another league;
+  - **retired.**
+- `moveText` says it by the clubs' names as they are now: "Signed with Cliffport Herons (1 year)", "Traded to Harborview Gulls by T T", "Placed on waivers by Cliffport Herons", "Cleared waivers; became a free agent", "Contract with Tideland Anchors ended; became a free agent", "Left Tideland Anchors for a club in another league".
+- `historyOf` adds them to the player card's History, newest first. The History shows on every player's card.
+
+Moves made before this release weren't recorded.
+
+**Checks:** check-player-moves (new, 14):
+- a club's signing and the player it let go; the waivers settling;
+- a trade both ways; our signing;
+- the winter's moves (a contract ended, a winter signing, a release, another league, a re-signing);
+- in the History; kept to 30; every move in words, no weekday.
+
+The gate passed except the records, which were updated: the players' new `moves` field only, with games and standings unchanged.
+
+**App:** `tfo-v2-r425`.

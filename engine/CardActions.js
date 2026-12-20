@@ -24,6 +24,7 @@ import { kidsPlan, startKids, parkPlan, parkLineup, restRotation, restRegulars }
 import { recordGmPromise } from './GmMeetings.js';   // r338 §122.239
 import { PLAYER_GROUP, PHASE, ROSTER_LIMITS } from '../data/constants.js';
 import { isAvailable } from './PlayerFactory.js';
+import { logMove } from './PlayerLog.js';   // r425 §122.323
 import { setUnavailable, setCondition, startPlan } from './DevelopmentEngine.js';
 import { rosterIsFull, sideOf } from './TransactionEngine.js';
 import { applyRosterMutation, eligibleSlotsFor, defaultActiveGroup } from './RosterEngine.js';
@@ -491,10 +492,11 @@ const extend = {
       && !isRetiring(st, p)   // r222 §122.101 a player planning to retire isn't asking for a deal (the veteran arc is the way)
       && Finance.canAddSalary(st, Math.max(0, marketTerms(st, p).salary - (p.contractSalary || 0)));
   },
-  apply(d, c) {
+  apply(d, c, atMs) {
     const p = d.players[c._targetPlayerId];
     const t = marketTerms(d, p);
     p.pendingContract = { salary: t.salary, years: t.years, signedSeason: d.seasonNum || 1 };
+    logMove(d, p.id, 'extended', { to: 'user', years: t.years }, atMs ?? clockNow());   // r425 §122.323
     return [{ type: 'EXTENDED', playerId: p.id, terms: t }];
   },
 };
@@ -928,6 +930,7 @@ const arcOneMore = {
     if (!contractIsUp(p, season)) return [];
     const t = { ...marketTerms(d, p), years: 1 };
     p.pendingContract = { salary: t.salary, years: 1, signedSeason: season };
+    logMove(d, p.id, 'extended', { to: 'user', years: 1 }, clockNow());   // r425 §122.323
     return [{ type: 'EXTENDED', playerId: p.id, terms: t }];
   },
 };

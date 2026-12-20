@@ -78,6 +78,7 @@ import { planFor, settlePlans } from './Retirement.js';
 import { originForKind } from './LeagueHistory.js';
 import { giveUntestedGap, seedUpside, markAvailable, cpuView } from './Diamonds.js';
 import { clearInjuryUpdate } from './InjuryEngine.js';
+import { logMove } from './PlayerLog.js';   // r425 §122.323 every player's moves
 import { lastSeasonIMP } from './IMPEngine.js';   // r200 §122.77
 import { held, claimInstead, endWatch } from './FaWatch.js';   // r204 §122.82
 import {
@@ -376,6 +377,7 @@ export function releaseToFreeAgency(draft, playerId, atMs, { reason = 'contract'
   });
   markAvailable(p, atMs, dice(diceSeed(draft), 'available', playerId, atMs), draft.leagueTalentOffset || 0);   // §122.9
   draft.freeAgentPool = [...(draft.freeAgentPool || []), playerId];
+  logMove(draft, playerId, reason === 'contract' ? 'free_agent' : 'released', { from: from || p._faFrom || null }, atMs);   // r425 §122.323
   return { type: 'FREE_AGENT', playerId, fromTeamId: from, atMs };
 }
 
@@ -387,6 +389,7 @@ export function departLeague(draft, playerId, atMs, reason = 'abroad') {
   _detach(draft, playerId);
   Object.assign(p, { teamId: null, group: PLAYER_GROUP.DEPARTED, tier: 'departed',
                      _departedAt: atMs, _departReason: reason });
+  logMove(draft, playerId, 'abroad', { from }, atMs);   // r425 §122.323
   return { type: 'DEPARTED', playerId, fromTeamId: from, reason, atMs };
 }
 
@@ -416,6 +419,7 @@ export function signFreeAgent(draft, playerId, teamId, atMs, { displaceId = null
   });
   delete p._watchClaim; endWatch(draft, playerId);   // r204 §122.82 signed: any move or watch on the player is over
   applyContract(draft, playerId, terms);
+  logMove(draft, playerId, 'signed', { to: teamId, years: terms.years }, atMs);   // r425 §122.323
   events.push({ type: 'FA_SIGNED', playerId, teamId, terms, atMs });
   return events;
 }
@@ -640,6 +644,7 @@ function _retirements(draft, atMs, nextYear) {
     Object.assign(p, { teamId: null, group: PLAYER_GROUP.RETIRED, tier: 'retired',
                        retiredSeason: draft.seasonNum || 1, _retiredFrom: teamId });
     events.push({ type: 'RETIRED', playerId: p.id, teamId, age, atMs, owedYears: owed, owedK });
+    logMove(draft, p.id, 'retired', { from: teamId }, atMs);   // r425 §122.323
     if (teamId === 'user') {
       draft.history = [...(draft.history || []), {
         id: _uuid(), type: 'retirement', season: draft.seasonNum || 1, gameIdx: draft.currentGameIndex || 0,
@@ -711,6 +716,7 @@ export function contractDay(draft, atMs) {
       const terms = marketTerms(draft, p);
       if (eventRand() < pr && Finance.canAddSalary(draft, terms.salary, p.contractSalary || 0, t.id)) {
         applyContract(draft, id, terms);
+        logMove(draft, id, 'resigned', { to: t.id, years: terms.years }, atMs);   // r425 §122.323
         events.push({ type: 'RESIGNED', playerId: id, teamId: t.id, atMs });
         continue;
       }
@@ -744,10 +750,12 @@ export function contractDay(draft, atMs) {
 }
 
 /** The user re-signs his player at the asking terms. */
-export function applyResign(draft, playerId) {
+export function applyResign(draft, playerId, atMs = null) {
   const p = draft.players[playerId];
   if (!p || p.teamId !== 'user') return null;
-  applyContract(draft, playerId, p._ask || marketTerms(draft, p));
+  const terms = p._ask || marketTerms(draft, p);
+  applyContract(draft, playerId, terms);
+  logMove(draft, playerId, 'resigned', { to: 'user', years: terms.years }, atMs);   // r425 §122.323
   return { type: 'RESIGNED', playerId, teamId: 'user' };
 }
 
@@ -903,7 +911,7 @@ export function counterOdds(p, kind) {
  * current one (pendingContract, settled on contract day). 'no': the player's view of the GM drops and the
  * agent asks more at the next deal; the second time, the player plays out the deal and leaves.
  */
-export function answerAgentAsk(draft, playerId, answer, terms = null) {
+export function answerAgentAsk(draft, playerId, answer, terms = null, atMs = null) {
   const p = draft.players[playerId];
   if (!p || p.teamId !== 'user') return null;
   const season = draft.seasonNum || 1;
@@ -913,6 +921,7 @@ export function answerAgentAsk(draft, playerId, answer, terms = null) {
     p._extendedSeason = season;
     p._agentAsk = { ...prev, season, answer: 'yes' };
     p.gmRelationship = Math.min(100, (p.gmRelationship ?? 50) + 8);
+    logMove(draft, playerId, 'extended', { to: 'user', years: terms.years }, atMs);   // r425 §122.323
     return { type: 'EXTENDED', playerId, teamId: 'user', terms };
   }
   const n = (prev.declined || 0) + 1;
@@ -924,10 +933,11 @@ export function answerAgentAsk(draft, playerId, answer, terms = null) {
 }
 
 /** Extend him: the new deal replaces his current one from next season. */
-export function applyExtension(draft, playerId, terms) {
+export function applyExtension(draft, playerId, terms, atMs = null) {
   const p = draft.players[playerId];
   if (!p || p.teamId !== 'user') return null;
   applyContract(draft, playerId, terms);
+  logMove(draft, playerId, 'extended', { to: 'user', years: terms.years }, atMs);   // r425 §122.323
   p._extendedSeason = draft.seasonNum || 1;
   p.gmRelationship = Math.min(100, (p.gmRelationship ?? 50) + 8);
   return { type: 'EXTENDED', playerId, teamId: 'user', terms };

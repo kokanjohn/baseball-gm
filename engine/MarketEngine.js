@@ -26,6 +26,7 @@ import { endWatch } from './FaWatch.js';   // r204 §122.82
 import { defaultActiveGroup, eligibleSlotsFor, makeArrival } from './RosterEngine.js';
 import { rosterIsFull, sideOf, dropPlayer } from './TransactionEngine.js';
 import { newPlayerName } from './Names.js';
+import { logMove } from './PlayerLog.js';   // r425 §122.323
 import { writeHistoryForKind } from './LeagueHistory.js';
 import { leagueNorms } from './SimEngine.js';
 
@@ -159,6 +160,7 @@ export function signToClub(draft, playerId, teamId, atMs, { displaceId = null, t
     Object.assign(p, { teamId, group: defaultActiveGroup(p), tier: 'active', _faFrom: null, _faSince: null });
   }
   applyContract(draft, playerId, k, { startNow: _inSeason(draft) });
+  logMove(draft, playerId, 'signed', { to: teamId, years: k.years }, atMs);   // r425 §122.323
   delete p._watchClaim; endWatch(draft, playerId);   // r204 §122.82 signed: any move or watch on the player is over
   events.push({ type: 'SIGNED', playerId, teamId, atMs });
   return events;

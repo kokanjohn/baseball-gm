@@ -224,7 +224,7 @@ function _renderCard(player, playerId, state) {
     ${isOwnPlayer ? _renderRelationship(player) : ''}
 
 
-    <!-- r253 §122.132 what's happened to them with us: behind a button -->
+    <!-- r253 §122.132 what's happened to them with us; r425 §122.323 and every move, any club: behind a button -->
     ${_renderHistory(player, state)}
 
     <!-- §85 trade talks: start from any player's card -->
@@ -240,7 +240,7 @@ function _statusLine(player, state) {
   return st ? `<div class="pc-status pc-status-${st.tone}">${_escape(st.full)}</div>` : '';
 }
 
-/** r253 §122.132 the History: rests and time out, training and how it went, lessons, injuries — behind a button. */
+/** r253 §122.132 the History: rests and time out, training and how it went, lessons, injuries (r425 and moves) — behind a button. */
 function _renderHistory(player, state) {
   const h = historyOf(state, player);
   if (!h.length) return '';
