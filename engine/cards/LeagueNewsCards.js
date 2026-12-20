@@ -5,15 +5,21 @@
  * players going on the IL and coming back, retirements, contracts ended and re-signings.
  *
  * A setting (settings.leagueNews): on in Hardcore unless the GM says otherwise, the kinds on or off, and all players
- * or the notable ones. No cap: every move the GM asked for comes. They sit outside the day plan and send no push.
+ * or the notable ones. No cap: every move the GM asked for comes. They sit outside the day plan; their push is a
+ * Notifications toggle of its own (PUSH_ALERTS.leagueNews, on in Hardcore until set).
+ * r428 §122.326 grouped by club: in one look a club's signings, claims, waivers, releases, IL stays, returns and
+ * players leaving are each one message (a lone move stays its own); trades, retirements, ended contracts and
+ * re-signings group as before.
  *
  * Who writes: an important one (the player would start for us, or is among the league's best at the role) comes from
  * the Scouting Director, by name, in a person's voice; the rest from the Scouting Desk, "we". With the job open, all
  * from the Desk. A player the GM starred keeps the starred messages for what they cover (available, signed, hurt).
  *
- * The answers: a player who's available gets a claim or a signing (or pass); a move or an injury at a club gets an
- * ask about a trade (money-free, the trade desk works from it) or a star; a retirement, an ended contract and a
- * re-signing are only acknowledged (the user's choice: some news has no decision in it).
+ * The answers: a player who's available gets a claim or a signing (or pass), and a group's list lets the GM pick whom
+ * (up to six, the best first; our weakest at the side makes room, and the list says so); an ended contract's players
+ * can be signed the same way; a move or an injury at a club gets an ask about a trade (money-free, the trade desk
+ * works from it) or a star; a retirement and a re-signing are only acknowledged (the user's choice: some news has no
+ * decision in it).
  */
 import * as StateManager from '../../store/StateManager.js';
 import { PHASE, PLAYER_GROUP } from '../../data/constants.js';
@@ -22,7 +28,7 @@ import { newsSettings, importanceOf, leagueEvents } from '../LeagueNews.js';
 import { composeText } from '../MessageParts.js';
 import { _rosterCard, _deliverAt } from './Delivery.js';
 import { _addDropChoices } from './PlayerCards.js';
-import { termsFor, claimBlocker } from '../FreeAgency.js';
+import { termsFor, claimBlocker, signBlocker, autoDrop } from '../FreeAgency.js';
 import { formatK } from '../CardTokens.js';
 import { dice, diceSeed } from '../Dice.js';
 import { movable } from '../LeagueTrades.js';
@@ -179,9 +185,13 @@ function contractsCard(st, ev, at, person) {
   const names = ev.ids.map(i => st.players[i]?.name).filter(Boolean), club = clubName(st, ev.teamId), who = list(names);
   if (!names.length) return null;
   const p = best(st, ev.ids);
-  return make(st, at, { id: 'ln_contracts', key: `contracts:${ev.teamId}:${ev.ids.join('+')}:${ev.at}`, ids: ev.ids, p, person,
-    parts: { open: [`${who} came off the books at ${club} and hit the market.`, `${club} let ${who} go as the contracts ended.`, `The contracts ended for ${who}, and ${club} didn't keep them.`] },
-    subject: [`${club}'s contracts ended`, `${who} hit the market`, `${club} let ${who} go`], preview: [`${who} hit the market…`] });
+  const list_ = pickList(st, ev.ids, 'sign');
+  const parts = { open: [`${who} came off the books at ${club} and hit the market.`, `${club} let ${who} go as the contracts ended.`, `The contracts ended for ${who}, and ${club} didn't keep them.`] };
+  if (list_.length) parts.ask = person ? [`I can bring one of them in; the asking prices are in the list.`, `One of them could be ours: the list has what each is asking.`, `I'd look at ${list_[0].p.name} first; the others are there to pick from.`]
+                                       : [`We can bring one of them in; the asking prices are in the list.`, `One of them could be ours: the list has what each is asking.`, `We'd look at ${list_[0].p.name} first; the others are there to pick from.`];
+  return make(st, at, { id: 'ln_contracts', key: `contracts:${ev.teamId}:${ev.ids.join('+')}:${ev.at}`, ids: ev.ids, p, person, parts,
+    subject: [`${club}'s contracts ended`, `${who} hit the market`, `${club} let ${who} go`], preview: [`${who} hit the market…`],
+    fields: list_.length ? pickFields(st, list_, 'sign') : {} });
 }
 
 function resignedCard(st, ev, at, person) {
@@ -193,8 +203,108 @@ function resignedCard(st, ev, at, person) {
     subject: [`${club} re-signed ${who}`, `${who} stays at ${club}`, `${club} kept ${who}`], preview: [`${club} re-signed ${who}…`] });
 }
 
-const BUILD = { available: availableCard, signed: signedCard, claimed: claimedCard, abroad: abroadCard, traded: tradeCard, hurt: hurtCard, back: backCard,
-  retired: retiredCard, contracts: contractsCard, resigned: resignedCard };
+// ── r428 §122.326 a club's moves in one look, in one message ───────────────────
+
+const plain = (st, ids) => ids.map(i => st.players[i]?.name).filter(Boolean);
+/** One player's own event out of a club's group (their years, days, how and from). */
+const one = (ev, ids = ev.ids) => ({ ...ev, ids: [ids[0]], ...(ev.per?.[ids[0]] || {}) });
+const lenWords = (days) => days >= 45 ? 'a long stay' : days >= 20 ? `about ${Math.round(days / 7)} weeks` : days ? `about ${days} days` : 'some time';
+const count = (n) => `${n} players`;
+
+/** The players of a group we could claim or sign, best first, at most six (with who makes room when the roster is full). */
+function pickList(st, ids, mode) {
+  return ids.map(i => st.players[i]).filter(Boolean)
+    .map(p => { const drop = autoDrop(st, p); return { p, drop, bad: mode === 'claim' ? claimBlocker(st, p.id, drop?.id || null) : signBlocker(st, p.id, drop?.id || null) }; })
+    .filter(x => !x.bad)
+    .sort((a, b) => (b.p.ovr || 0) - (a.p.ovr || 0) || String(a.p.id).localeCompare(String(b.p.id)))
+    .slice(0, 6);
+}
+/** The answer: pick the player (the pick is the player's id; ln_claim / ln_sign act on it). */
+function pickFields(st, list_, mode) {
+  return {
+    yesLabel: mode === 'sign' ? 'Sign a Player' : 'Claim a Player', noLabel: 'Pass', autoResolve: 'roster', _gmReason: 'roster',
+    _targetPlayerId: list_[0].p.id, _aroundPlayerId: list_[0].p.id,
+    _raw: { onYes: mode === 'sign' ? 'ln_sign' : 'ln_claim', onNo: null, onAuto: null },
+    _choices: list_.map(({ p, drop }) => {
+      const t = mode === 'sign' ? termsFor(st, p) : null;
+      const bits = [p.pos, mode === 'sign' ? `${formatK(t.salary || 0)} a year${t.bonus ? ` and a ${formatK(t.bonus)} bonus` : ''}` : seasonLine(p)].filter(Boolean);
+      if (drop) bits.push(`${drop.name} goes to make room`);
+      return { key: p.id, label: `${mode === 'sign' ? 'Sign' : 'Claim'} ${p.name}`, sub: bits.join('; ') };
+    }),
+  };
+}
+
+function waiversGroup(st, ev, at, person) {
+  const live = ev.ids.filter(i => st.players[i]?.onWaivers || (st.waiverPool || []).includes(i));
+  if (live.length < 2) return live.length ? availableCard(st, one(ev, live), at, person) : null;
+  const club = clubName(st, ev.fromId), who = list(plain(st, live)), list_ = pickList(st, live, 'claim');
+  const parts = { open: [`${club} put ${who} on waivers.`, `${who} are on waivers: ${club} let them go.`, `${club} waived ${who}.`] };
+  if (list_.length) parts.ask = person ? [`I can put in a claim on one of them; the waiver order decides.`, `A claim is ours to make on any of them, and the order settles it.`, `I'd start with ${list_[0].p.name}; the list has the rest.`]
+                                       : [`We can put in a claim on one of them; the waiver order decides.`, `A claim is ours to make on any of them, and the order settles it.`, `We'd start with ${list_[0].p.name}; the list has the rest.`];
+  return make(st, at, { id: 'ln_waivers_group', key: `waivers:${ev.fromId}:${live.join('+')}:${ev.at}`, ids: live, p: best(st, live), person, parts,
+    subject: [`${club} waived ${count(live.length)}`, `${who} on waivers`, `Waivers at ${club}`], preview: [`${club} waived ${who}…`, `${who} on waivers…`],
+    fields: list_.length ? pickFields(st, list_, 'claim') : {} });
+}
+
+function marketGroup(st, ev, at, person) {
+  const live = ev.ids.filter(i => st.players[i]?.group === PLAYER_GROUP.FREE_AGENT);
+  if (live.length < 2) return live.length ? availableCard(st, one(ev, live), at, person) : null;
+  const club = clubName(st, ev.fromId), who = list(plain(st, live)), list_ = pickList(st, live, 'sign');
+  const parts = { open: [`${club} let ${who} go, and they're free agents now.`, `${who} came off ${club}'s roster and are on the market.`, `${who} are free agents: ${club} released them or they cleared waivers.`] };
+  if (list_.length) parts.ask = person ? [`I can bring one of them in; the asking prices are in the list.`, `One of them could be ours: the list has what each is asking.`, `I'd look at ${list_[0].p.name} first; the others are there to pick from.`]
+                                       : [`We can bring one of them in; the asking prices are in the list.`, `One of them could be ours: the list has what each is asking.`, `We'd look at ${list_[0].p.name} first; the others are there to pick from.`];
+  return make(st, at, { id: 'ln_market_group', key: `fa:${ev.fromId}:${live.join('+')}:${ev.at}`, ids: live, p: best(st, live), person, parts,
+    subject: [`${club} let ${count(live.length)} go`, `${who} are free agents`, `On the market from ${club}`], preview: [`${who} are free agents…`, `${club} let ${who} go…`],
+    fields: list_.length ? pickFields(st, list_, 'sign') : {} });
+}
+
+function signedGroup(st, ev, at, person) {
+  const live = ev.ids.filter(i => st.players[i]?.teamId === ev.toId);
+  if (live.length < 2) return live.length ? signedCard(st, one(ev, live), at, person) : null;
+  const club = clubName(st, ev.toId), who = list(plain(st, live)), p = best(st, live), set = answersFor(st, p, at, person);
+  return make(st, at, { id: 'ln_signed_group', key: `signed:${ev.toId}:${live.join('+')}:${ev.at}`, ids: live, p, set, person,
+    parts: { open: [`${club} signed ${who}.`, `${who} all signed with ${club}.`, `${club} added ${who}.`] },
+    subject: [`${club} signed ${count(live.length)}`, `${club} signed ${who}`, `${who} found a club`], preview: [`${club} signed ${who}…`] });
+}
+
+function claimedGroup(st, ev, at, person) {
+  const live = ev.ids.filter(i => st.players[i]?.teamId === ev.toId);
+  if (live.length < 2) return live.length ? claimedCard(st, one(ev, live), at, person) : null;
+  const club = clubName(st, ev.toId), who = list(plain(st, live)), p = best(st, live), set = answersFor(st, p, at, person);
+  return make(st, at, { id: 'ln_claimed_group', key: `claimed:${ev.toId}:${live.join('+')}:${ev.at}`, ids: live, p, set, person,
+    parts: { open: [`${club} claimed ${who} off waivers.`, `${who} went to ${club} on waiver claims.`, `${club} won the claims on ${who}.`] },
+    subject: [`${club} claimed ${count(live.length)}`, `Claims by ${club}`, `${who} went to ${club}`], preview: [`${club} claimed ${who}…`] });
+}
+
+function hurtGroup(st, ev, at, person) {
+  const club = clubName(st, ev.teamId), t = clubOf(st, ev.teamId), p = best(st, ev.ids), set = answersFor(st, p, at, person);
+  const who = list(ev.ids.map(i => `${st.players[i].name} (${lenWords(ev.per?.[i]?.days || 0)})`));
+  const parts = { open: [`${club} lost ${who} to injuries.`, `${who} went on the IL for ${club}.`, `${club}'s IL took in ${who}.`] };
+  if (outOfRace(t)) parts.price = [`With ${club} out of the race, the price could come down once they're healthy.`, `${club} are going nowhere this year; hurt players there can come cheaper later.`, `Out of the race and with injuries, ${club} may listen later.`];
+  return make(st, at, { id: 'ln_hurt_group', key: `hurt:${ev.teamId}:${ev.ids.join('+')}:${ev.at}`, ids: ev.ids, p, set, parts, person,
+    subject: [`${club} lost ${count(ev.ids.length)}`, `Injuries at ${club}`, `${plain(st, ev.ids).slice(0, 2).join(' and ')} hurt`], preview: [`${club} lost ${plain(st, ev.ids).join(', ')}…`] });
+}
+
+function backGroup(st, ev, at, person) {
+  const club = clubName(st, ev.teamId), who = list(plain(st, ev.ids)), p = best(st, ev.ids), set = answersFor(st, p, at, person);
+  return make(st, at, { id: 'ln_back_group', key: `back:${ev.teamId}:${ev.ids.join('+')}:${ev.at}`, ids: ev.ids, p, set, person,
+    parts: { open: [`${who} are back from the IL for ${club}.`, `${club} activated ${who} off the IL.`, `${who} are healthy again and back with ${club}.`] },
+    subject: [`${club} got ${count(ev.ids.length)} back`, `${who} are back`, `Returns at ${club}`], preview: [`${who} are back…`] });
+}
+
+function abroadGroup(st, ev, at, person) {
+  const club = clubName(st, ev.fromId), who = list(plain(st, ev.ids)), p = best(st, ev.ids);
+  return make(st, at, { id: 'ln_abroad_group', key: `abroad:${ev.fromId}:${ev.ids.join('+')}:${ev.at}`, ids: ev.ids, p, person,
+    parts: { open: [`${who} left ${club} for clubs in another league.`, `${who} signed abroad and are gone from ${club}.`, `${club} lost ${who} to clubs in another league.`] },
+    subject: [`${club} lost ${count(ev.ids.length)} abroad`, `${who} left for another league`, `${who} signed abroad`], preview: [`${who} left ${club}…`] });
+}
+
+/** A club's group of two or more moves reads as one message; a lone move (or the one left of a group) as before. */
+const grouped = (singleFn, groupFn) => (st, ev, at, person) => ev.ids.length > 1 ? groupFn(st, ev, at, person) : singleFn(st, one(ev), at, person);
+
+const BUILD = { available: (st, ev, at, person) => ev.ids.length > 1 ? (ev.how === 'waivers' ? waiversGroup : marketGroup)(st, ev, at, person) : availableCard(st, one(ev), at, person),
+  signed: grouped(signedCard, signedGroup), claimed: grouped(claimedCard, claimedGroup), abroad: grouped(abroadCard, abroadGroup), hurt: grouped(hurtCard, hurtGroup), back: grouped(backCard, backGroup),
+  traded: tradeCard, retired: retiredCard, contracts: contractsCard, resigned: resignedCard };
 /** Types that land soon after they happen (a player to act on); the rest a little later. */
 const SOON = new Set(['available', 'hurt', 'signed', 'claimed', 'traded']);
 /** What the starred messages already cover for a starred player. */
@@ -211,6 +321,7 @@ export function leagueNewsSweep(atMs) {
     StateManager.mutate(s => { s.leagueNews = { at: atMs, hurt: leagueEvents(st, atMs, atMs, {}).hurt }; });
     return [];
   }
+  if (atMs <= news.at) return [];   // (a look never goes back over what an earlier one covered)
   const { events, hurt } = leagueEvents(st, news.at, atMs, news.hurt || {});
   StateManager.mutate(s => { s.leagueNews = { at: atMs, hurt }; });   // (kept up whatever the setting, so turning it on starts from now)
   const cfg = newsSettings(st);

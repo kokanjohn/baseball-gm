@@ -19,7 +19,7 @@
 import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
 import * as SM from '../../store/StateManager.js';
 import * as CE from '../../engine/CardEngine.js';
-import { startNewGame } from '../../engine/GameEngine.js';
+import { startNewGame, advanceClock } from '../../engine/GameEngine.js';
 import { toggleStar } from '../../engine/Starred.js';
 import { newsSettings, importanceOf } from '../../engine/LeagueNews.js';
 import { logMove } from '../../engine/PlayerLog.js';
@@ -189,12 +189,72 @@ const dec = got.filter(x => isDecision(x));
 check(`a move at a club: ask about a trade, or star (${[...new Set(got.map(x => x._raw?.onYes))].join(', ')})`, got.some(x => x._raw?.onYes === 'lt_ask_player' || x._raw?.onYes === 'star_on'), ids(got));
 check('every decision the GM\'s for a reason', dec.length > 0 && dec.every(x => gmReason(x)?.reason), dec.filter(x => !gmReason(x)?.reason).map(x => x.cardId).join(', '));
 check('leaving the world: only acknowledged', got.filter(x => x.cardId === 'ln_abroad').every(x => x.noLabel === null && !isDecision(x)) && got.some(x => x.cardId === 'ln_abroad'), ids(got));
-check('no push for league news', !getPushSchedule(S(), T - DAY).some(p => got.some(x => x.instanceId === p.id)));
+const pushed = () => getPushSchedule(S(), T - DAY).filter(p => got.some(x => x.instanceId === p.id));
+check(`a push of its own in Hardcore (${pushed().length} of ${got.length})`, got.length > 0 && pushed().length === got.length && pushed().every(p => p.kind === 'leagueNews'));
+SM.mutate(s => { s.push = { ...(s.push || {}), alerts: { ...(s.push?.alerts || {}), leagueNews: false } }; });
+check('…none when the toggle is off', pushed().length === 0);
+SM.mutate(s => { s.push.alerts.leagueNews = true; s.settings.messageMode = 'normal'; });
+check('…the GM\'s own choice holds in another mode', pushed().length === got.length);
+SM.mutate(s => { delete s.push.alerts.leagueNews; });
+check('…and Full GM\'s default is none', pushed().length === 0);
+SM.mutate(s => { s.settings.messageMode = 'hardcore'; });
 for (const m of ['important', 'fantasy', 'normal']) {
   SM.mutate(s => { s.settings.messageMode = m; });
   check(`${m}: the staff don't take league news (it's the GM's switch)`, got.every(x => !staffTakes(S(), x)));
 }
 SM.mutate(s => { s.settings.messageMode = 'hardcore'; });
+
+console.log('\nGrouped by club');
+SM.mutate(s => { s.settings.leagueNews = { on: true }; s.settings.messageMode = 'hardcore'; });
+const team = (i) => S().leagueTeams[i].id;
+const fromClub = (i, n) => theirs().filter(p => p.teamId === team(i) && !isP(p) && p.id !== star1.id).sort((x, y) => y.ovr - x.ovr).slice(0, n);
+const toFA = (s, p, from) => { const t = s.leagueTeams.find(x => x.id === from); t.rosterIds = t.rosterIds.filter(x => x !== p.id); const q = s.players[p.id]; q.teamId = null; q.group = 'freeAgent'; s.freeAgentPool = [...(s.freeAgentPool || []), p.id]; };
+const gSign = fromClub(3, 3), gWait = fromClub(4, 2), gRel = fromClub(5, 2), gHurt = fromClub(6, 2), gEnd = fromClub(7, 3), gOne = fromClub(8, 1);
+SM.mutate(s => {
+  for (const p of gSign) logMove(s, p.id, 'signed', { to: team(3), years: 2 }, mark());
+  for (const p of gWait) { const q = s.players[p.id]; q.contractSalary = 500; q.onWaivers = true; q._waivedBy = team(4); q.waiverStartTime = T + 5 * H; s.waiverPool = [...(s.waiverPool || []), p.id]; logMove(s, p.id, 'waived', { from: team(4) }, mark()); }
+  for (const p of gRel) { toFA(s, p, team(5)); logMove(s, p.id, 'released', { from: team(5) }, mark()); }
+  gHurt.forEach((p, i) => { const q = s.players[p.id]; q.isInjured = true; q.injury = { status: 'il', days: i ? 12 : 30, injuredAt: mark() }; });
+  for (const p of gEnd) { toFA(s, p, team(7)); logMove(s, p.id, 'free_agent', { from: team(7) }, mark()); }
+  logMove(s, gOne[0].id, 'signed', { to: team(8), years: 1 }, mark());
+});
+got = sweep();
+const gget = (id) => got.filter(x => x.cardId === id);
+const gsc = gget('ln_signed_group');
+check(`a club's three signings: one message naming all (${gsc.length})`, gsc.length === 1 && gSign.every(p => gsc[0].body.includes(p.name)) && gsc[0]._playerIds.length === 3, ids(got));
+check('a lone signing stays its own message', got.some(x => x.cardId === 'ln_signed' && x._targetPlayerId === gOne[0].id));
+const ghg = gget('ln_hurt_group');
+check(`injuries at a club: one message, each with their time ("${ghg[0]?.body}")`, ghg.length === 1 && /about 4 weeks/.test(ghg[0].body) && /about 12 days/.test(ghg[0].body), ids(got));
+const gwg = gget('ln_waivers_group')[0];
+check(`waivers: one message with a list to claim from (${gwg?._choices?.length})`, gwg && gwg._choices?.length >= 1 && gwg._raw.onYes === 'ln_claim' && gwg._gmReason === 'roster' && gwg._choices.every(c => /^Claim /.test(c.label)), ids(got));
+const gmg = gget('ln_market_group')[0];
+check(`released: one message with a list to sign from (${gmg?._choices?.length})`, gmg && gmg._choices?.length >= 1 && gmg._raw.onYes === 'ln_sign' && gmg._choices.every(c => /^Sign /.test(c.label) && /a year/.test(c.sub)), ids(got));
+const gcg = gget('ln_contracts')[0];
+check(`ended contracts: signable (${gcg?._choices?.length} to pick from)`, gcg && gcg._choices?.length >= 1 && gcg._raw.onYes === 'ln_sign' && gcg._gmReason === 'roster', ids(got));
+check('…each group a decision for the GM\'s reason', [gwg, gmg, gcg].every(x => x && isDecision(x) && gmReason(x)?.reason));
+// the pick: claim and sign the one the GM taps
+T += 3 * H; clock.set(T); CE.releaseDueCards();
+const inbox = (c) => CE.getInbox().find(x => x.instanceId === c.instanceId);
+if (gwg && inbox(gwg)) {
+  const pick = gwg._choices.at(-1).key;
+  CE.resolve(gwg.instanceId, 'yes', { pick });
+  check(`a claim on the player picked (${S().players[pick].name})`, !!S().players[pick]._userClaim || S().players[pick].teamId === 'user', JSON.stringify(Object.keys(S().players[pick]).filter(k => /claim/i.test(k))));
+} else check('the waivers message reached the inbox', false);
+if (gmg && inbox(gmg)) {
+  const pick = gmg._choices[0].key;
+  CE.resolve(gmg.instanceId, 'yes', { pick });
+  check(`a signing of the player picked (${S().players[pick].name})`, S().players[pick].teamId === 'user');   // (in transit to us)
+} else check('the release message reached the inbox', false);
+if (gcg && inbox(gcg)) {
+  const pick = gcg._choices.find(c => S().players[c.key].group === 'freeAgent')?.key;
+  if (pick) { CE.resolve(gcg.instanceId, 'yes', { pick }); check(`an ended contract's player signed (${S().players[pick].name})`, S().players[pick].teamId === 'user'); }
+  else check('an ended-contract player was still there to sign', false);
+} else check('the contracts message reached the inbox', false);
+// only one of a group left: the single message
+SM.mutate(s => { for (const p of gSign.slice(0, 2)) logMove(s, p.id, 'signed', { to: team(3), years: 1 }, mark()); });
+SM.mutate(s => { s.players[gSign[1].id].teamId = team(2); });
+got = sweep();
+check('a group with one left reads as a single message', got.some(x => x.cardId === 'ln_signed' && x._targetPlayerId === gSign[0].id) && !got.some(x => x.cardId === 'ln_signed_group'), ids(got));
 
 console.log('\nPlayed (45 days, Hardcore)');
 const play = async (mode, setting) => {

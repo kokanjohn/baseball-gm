@@ -33,10 +33,13 @@ export const PUSH_ALERTS = Object.freeze({
   calledOff: 'calledOff',   // the weather's messages: postponed, called, suspended (§122.58)
   injury:    'injury',      // our player hurt during a game
   final:     'final',       // the final score
+  leagueNews: 'leagueNews', // r428 §122.326 Scouting's league news (on in Hardcore until the GM says otherwise)
 });
 
 /** Is this kind of push on? (All on unless the GM turned one off.) */
 export function alertOn(state, kind) {
+  // r428 §122.326 league news: its own choice, else the mode's default (the League News setting's: Hardcore on)
+  if (kind === PUSH_ALERTS.leagueNews && typeof state?.push?.alerts?.[kind] !== 'boolean') return state?.settings?.messageMode === 'hardcore';
   return state?.push?.alerts?.[kind] !== false;
 }
 

@@ -371,6 +371,7 @@ export function onRelease(fn) { _releaseHooks.push(fn); }
 /** §122.58 which of Settings' alerts a message falls under: the weather's word (ours at home, the traveling party's on
  *  the road) is Weather, a game postponed or stopped for good is Called Off; everything else is Messages. */
 function _pushKind(c) {
+  if (c?._leagueNews) return PUSH_ALERTS.leagueNews;   // r428 §122.326
   if (!c?._wxCrew) return PUSH_ALERTS.messages;
   return c._wxCalledOff ? PUSH_ALERTS.calledOff : PUSH_ALERTS.weather;
 }
@@ -384,9 +385,9 @@ export function getPushSchedule(state, nowMs = clockNow(), ahead = null, foresee
   // (r283 §122.162 a message not here yet, as it will read: today's names)
   const live = (c) => viewOf({ ...c, _people: c._people || peopleIn(c, state) }, state);
   const planned = (state?.scheduledCards || [])
-    .filter(c => !c._seed && !c._leagueNews && c.deliverAtMs > horizon && !staffWillHandle(state, c))   // (r296 §122.180 not one the staff will take)
+    .filter(c => !c._seed && c.deliverAtMs > horizon && !staffWillHandle(state, c))   // (r296 §122.180 not one the staff will take)
     .map(c => { const v = live(c); return { instanceId: c.instanceId, sender: senderLabel(v, state), subject: v.subject, at: c.deliverAtMs, expiresAtMs: c.expiresAtMs, urgent: !!c._urgent, kind: _pushKind(c) }; });
-  const coming = (foreseen?.messages || []).filter(m => !m._staffHandle && !m._leagueNews)
+  const coming = (foreseen?.messages || []).filter(m => !m._staffHandle)
     .map(m => { const v = live(m); return { instanceId: m.instanceId, sender: senderLabel(v, state), subject: v.subject, at: m.arrivedAtMs, expiresAtMs: m.expiresAtMs, urgent: !!m._urgent, kind: _pushKind(m) }; });
   const cards = [...coming, ...planned].filter(c => !arrived.has(c.instanceId) && alertOn(state, c.kind))
     // r213 §122.91 each alert sounds when its message arrives: no quiet hours (the phone's own settings
@@ -403,7 +404,7 @@ export function getPushSchedule(state, nowMs = clockNow(), ahead = null, foresee
       kind:      c.kind,
     }));
   // r279 §122.158 the follow-ups still to come on messages waiting in Messages (the same message's alert tag)
-  const followUps = alertOn(state, PUSH_ALERTS.messages) ? (state?.inbox || [])
+  const followUps = alertOn(state, PUSH_ALERTS.messages) ? (state?.inbox || []).filter(c => !c._leagueNews)
     .map(c => ({ c, at: followUpAt(c, state) }))
     .filter(({ at }) => at !== null && at > nowMs - 60 * 1000)
     .map(({ c, at }) => ({ id: `fu:${c.instanceId}`, deliverAt: at, title: senderLabel(c, state) || 'The Front Office',

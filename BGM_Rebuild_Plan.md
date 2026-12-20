@@ -21129,3 +21129,28 @@ From play (Dec 20). The GM wanted a separate, optional set of messages for the w
 **Checks:** check-league-news (new, 47): the setting by mode and what sticks; every kind from forced moves; first look; our own moves; off then on; a kind off; notable only; a starred player; the Director by name, the Desk, the job open; the answers and reasons; no push; every mode; 45 played days (nothing twice, no gendered words, no weekdays, no metric words).
 
 **App:** `tfo-v2-r427`.
+
+## §122.326 r428 — league news: its own push, groups by club, and ended contracts you can sign
+
+From play (Dec 20), after r427. Three asks, with the user's answers to three questions:
+
+**A push of its own.** `PUSH_ALERTS.leagueNews`: a "League News" toggle in Notifications. Unset, it follows the mode (on in Hardcore, off elsewhere: `alertOn`); the GM's own choice holds in any mode, and the toggle is redrawn when the mode changes. Every league-news message pushes as `kind: leagueNews` when it arrives (`_pushKind`); r427's exclusion is gone, but the "Following up" nudges still skip them (they have no deadline worth chasing).
+
+**Grouped by club, per kind, per look** (the user's choice). In one look (every six hours) a club's signings are one message, its claims one, its waivers one, its releases (and cleared waivers) one, its IL stays one, its returns one, its players leaving for another league one. A lone move stays its own message, and so does the one left of a group after the starred and notable filters. Trades, retirements, ended contracts and re-signings group as in r427. `LeagueNews.leagueEvents` does the merge (`per[id]` keeps each player's years, days, how and from; a player is never listed twice); `LeagueNewsCards` has a group builder for each (`ln_signed_group`, `ln_claimed_group`, `ln_waivers_group`, `ln_market_group`, `ln_hurt_group`, `ln_back_group`, `ln_abroad_group`). An injury group says each player's time ("Yun (about 4 weeks), Clement (about 12 days)").
+
+**Pick the player from a list** (the user's choice), where we could act:
+- waivers group: "Claim a Player", a list of up to six, the best first (`ln_claim`); releases and cleared waivers: "Sign a Player" (`ln_sign`), each with the asking price;
+- **ended contracts are signable** (`ln_contracts` gets the same list when any of them is free and we could sign them): the winter's market, from the old club's message;
+- each choice says who goes to make room when the roster is full (`FreeAgency.autoDrop`: our weakest at the side, the same as the signing's own default). A player the GM can't afford, or can't claim, isn't listed; with none left the message is an acknowledgement.
+- signings, claims, injuries and returns in a group ask about a trade, or star, for the best player of the group (as a single would).
+- A look never goes back over an earlier one (`atMs <= news.at` returns), and the checks no longer drive the clock past the engine's own looks.
+
+**Measured** (Hardcore, seed 4273, a season and the winter): 1,107 messages (r427: 1,247), median 5 on a day with any, 90th 9, peak 28 (r427: 47, a day of winter signings). Group messages: signings 64, waivers 13, releases 9, claims 6, injuries 8, returns 6, leaving 8.
+
+**Records:** only hardcore-1 changed (2,685 → 2,562 messages: the groups fold singles together, and the GM bot's picks move the rosters); the other three are unchanged.
+
+**Queue:** none new from this; the Recenter overlap and the postseason rain-start item stand.
+
+**Checks:** check-league-news (61, was 47): the push (its own kind; none when the toggle is off; the GM's choice in another mode; Full GM's default is none), a club's three signings as one message, a lone signing alone, injuries with each time, a waivers list that claims the player picked, a release list and an ended contract that sign the player picked, a group with one left as a single message.
+
+**App:** `tfo-v2-r428`.

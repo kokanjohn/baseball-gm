@@ -30,6 +30,7 @@ import * as StateManager from '../store/StateManager.js';
 import { applyTheme, applyTeamColors, metricBarColor } from './formatters.js';
 import { TICK_INTERVAL_MS, GAME_STATUS, MESSAGE_MODES, MESSAGE_MODE_NAMES, MESSAGE_MODE_ABOUT, MESSAGE_MODES_SHOWN, LEAGUE_NEWS } from '../data/constants.js';
 import { newsSettings } from '../engine/LeagueNews.js';   // r427 §122.325
+import { alertOn } from '../engine/GamePushes.js';   // r428 §122.326
 import { installSwipeClose } from './components/SwipeClose.js';
 import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the Messages badge
 
@@ -38,7 +39,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r427';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r428';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -1346,7 +1347,7 @@ function _refreshSettingsSwatches() {
   const gr = document.getElementById('game-reminder-toggle');
   if (gr) gr.checked = _push.gameReminder !== false;   // §99 on unless turned off
   // r138 §120 each kind of push: on unless turned off.
-  document.querySelectorAll('.push-alert-toggle').forEach(el => { el.checked = _push.alerts?.[el.dataset.alert] !== false; });
+  document.querySelectorAll('.push-alert-toggle').forEach(el => { el.checked = alertOn(StateManager.get(), el.dataset.alert); });   // (r428 league news follows the mode until the GM sets it)
 
   // Always reset to main view
   document.getElementById('settings-view-main')?.classList.remove('tdm-view-hidden');
@@ -1534,6 +1535,7 @@ function _initSettingsPickers() {
     StateManager.mutate(st => { st.settings.messageMode = mode; });
     _renderMessageMode(mode);
     _renderLeagueNews(StateManager.get());   // (r427 the default follows the mode, until the GM touches it)
+    document.querySelectorAll('.push-alert-toggle[data-alert="leagueNews"]').forEach(el => { el.checked = alertOn(StateManager.get(), 'leagueNews'); });   // r428
     EventBus.emit('settings:messageModeChanged', { mode });
     _syncPush();   // (the planned messages the staff will take send no push)
   });

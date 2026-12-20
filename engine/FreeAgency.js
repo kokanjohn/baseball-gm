@@ -72,6 +72,12 @@ export function roomFor(state, p) {
   return { needsDrop, candidates };
 }
 
+/** r428 §122.326 who goes to make room for `p` when we pick no one (our weakest at the side), or null when there's room. */
+export function autoDrop(state, p) {
+  const room = roomFor(state, p);
+  return room.needsDrop ? room.candidates[0]?.player || null : null;
+}
+
 /** Is `dropId` someone who can make room for `p`? */
 function _validDrop(state, p, dropId) {
   return roomFor(state, p).candidates.some(c => c.player.id === dropId);

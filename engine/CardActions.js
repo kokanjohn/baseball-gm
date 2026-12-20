@@ -37,7 +37,7 @@ import { clockNow } from './Clock.js';
 import { startWork, workable, isPitcher as pitcherPos, startTeaching, activeTeaching, teachablePositions, startSimGames, activeSimGames, stretchRead } from './PlayerWork.js';
 import { activeWork, giveDayOff, givePitcherRest } from './DevelopmentEngine.js';
 import { setPitchRole } from './Positions.js';   // r163
-import { signBlocker, sign as signFA, claimBlocker, claim as claimWaiver, roomFor } from './FreeAgency.js';   // r168, §122.66
+import { signBlocker, sign as signFA, claimBlocker, claim as claimWaiver, roomFor, autoDrop } from './FreeAgency.js';   // r168, §122.66
 import { completeWatchClaim } from './TransactionEngine.js';   // r204 §122.82
 import { reportSummary } from './FaWatch.js';   // r204 §122.82
 import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
@@ -803,6 +803,17 @@ const watchSign = {
   },
   apply: (d, c, atMs) => signFA(d, c._targetPlayerId, atMs, watchDrop(d, c, d.players[c._targetPlayerId])),
 };
+// r428 §122.326 league news: a message about several players; the GM picked one (the pick is the player), and our
+// weakest at the side makes room if the roster is full (the list said so).
+const lnTarget = (c) => c._pick || c._targetPlayerId;
+const lnSign = {
+  feasible(st, c) { const p = st.players[lnTarget(c)]; return !!p && !signBlocker(st, p.id, autoDrop(st, p)?.id || null); },
+  apply: (d, c, atMs) => signFA(d, lnTarget(c), atMs, autoDrop(d, d.players[lnTarget(c)])?.id || null),
+};
+const lnClaim = {
+  feasible(st, c) { const p = st.players[lnTarget(c)]; return !!p && !p._userClaim && !claimBlocker(st, p.id, autoDrop(st, p)?.id || null); },
+  apply: (d, c) => { const id = lnTarget(c); claimWaiver(d, id, autoDrop(d, d.players[id])?.id || null); return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: id }]; },
+};
 const watchLetGo = { feasible: () => true, apply: (d, c, atMs) => completeWatchClaim(d, c._targetPlayerId, atMs) };
 const faReportClose = {
   feasible: () => true,
@@ -1005,6 +1016,8 @@ export const CARD_ACTIONS = Object.freeze({
   sr2_shakeup:           signStarter,   // §122 the shake-up: a veteran free agent who'd start
   scout_tip_sign:        signTarget,    // §122.15 the scouting director's tip
   watch_sign:            watchSign,     // r204 §122.82
+  ln_sign:               lnSign,        // r428 §122.326
+  ln_claim:              lnClaim,       // r428 §122.326
   watch_let_go:          watchLetGo,
   fa_report_close:       faReportClose,
   personal_leave:        personalLeave,

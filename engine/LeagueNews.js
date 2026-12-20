@@ -6,7 +6,10 @@
  *   importanceOf(state)                       → (p) => bool: would start for us, or one of the league's best at the role
  *   leagueEvents(state, fromMs, toMs, hurt)   → { events, hurt }   (`hurt` is who was on the IL at the last look)
  *
- * An event: { group: 'moves'|'trades'|'injuries'|'retire', type, ids, teamId, fromId, toId, how, days, at }
+ * An event: { group: 'moves'|'trades'|'injuries'|'retire', type, ids, teamId, fromId, toId, how, days, at, per? }
+ * r428 §122.326 grouped by club: within one look, a club's signings are one event, its claims one, its waivers one,
+ * its releases (and cleared waivers) one, its IL stays one, its returns one, its players leaving for another league
+ * one; `per[id]` keeps each player's own fields (years, days, how, from). One move stays a single event.
  *   type: available (how: waivers | cleared | released) · signed · claimed · abroad · traded (sides) · hurt · back ·
  *         retired · contracts (ended) · resigned
  * A club's retirements, ended contracts and re-signings arrive as one event (the winter has dozens at once), and a
@@ -44,6 +47,9 @@ export function importanceOf(state) {
 }
 
 const GROUP = { available: 'moves', signed: 'moves', claimed: 'moves', abroad: 'moves', traded: 'trades', hurt: 'injuries', back: 'injuries', retired: 'retire', contracts: 'retire', resigned: 'retire' };
+
+/** The club a move is about, for the kinds grouped by club (a trade, retirements, contracts already group). */
+const CLUB_OF = { signed: e => e.toId, claimed: e => e.toId, available: e => e.fromId, abroad: e => e.fromId, hurt: e => e.teamId, back: e => e.teamId };
 
 /** Is this player on a club's IL (not a day-to-day knock)? */
 const onIL = (p) => !!p?.isInjured && p.injury?.status === 'il' && !!p.teamId && p.teamId !== 'user' && p.group !== PLAYER_GROUP.RETIRED && p.group !== PLAYER_GROUP.FREE_AGENT;
@@ -95,7 +101,17 @@ export function leagueEvents(state, fromMs, toMs, hurt = {}) {
       else if (p.isInjured && p.teamId !== 'user') now[id] = 1;   // (still hurt, off the IL's list for now: day to day)
     }
   }
-  for (const e of events) e.group = GROUP[e.type];
-  events.sort((a, b) => a.at - b.at || String(a.ids[0]).localeCompare(String(b.ids[0])));
-  return { events, hurt: now };
+  const out = [], buckets = new Map();
+  for (const e of events) {
+    const club = CLUB_OF[e.type]?.(e);
+    if (!club) { out.push(e); continue; }
+    const key = e.type === 'available' ? `available:${e.how === 'waivers' ? 'w' : 'm'}:${club}` : `${e.type}:${club}`;
+    const item = { how: e.how, days: e.days, years: e.years, fromId: e.fromId };
+    const b = buckets.get(key);
+    if (!b) { const g = { ...e, ids: [...e.ids], per: { [e.ids[0]]: item } }; buckets.set(key, g); out.push(g); }
+    else { if (!b.ids.includes(e.ids[0])) b.ids.push(e.ids[0]); b.per[e.ids[0]] = item; b.at = Math.max(b.at, e.at); }
+  }
+  for (const e of out) e.group = GROUP[e.type];
+  out.sort((a, b) => a.at - b.at || String(a.ids[0]).localeCompare(String(b.ids[0])));
+  return { events: out, hurt: now };
 }
