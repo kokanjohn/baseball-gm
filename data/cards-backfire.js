@@ -126,8 +126,9 @@ const ANSWERS = {
     no: { label: ['Leave It to the Manager', 'The Manager\'s to Handle'], msg: ['The manager has it.', 'Left to the manager.'] } },
   wtn_checkin_good: { yes: { label: ['Send the Player a Signed Note and a Gift', 'A Gift and a Note'], cost: XS, fx: { morale: 1 }, msg: ['A note and a gift went out.', 'Sent.'] }, no: { ...THANKS, thanks: { staff: 'manager' } } },
   // outside partners (r407 §122.305): decisions from the start
-  ms_1_bad: { yes: { label: ['Donate the Extra Stock to Youth Leagues', 'Give the Leftovers to the Youth Leagues'], cost: XS, fx: { atmo: 1 }, msg: ['The extra jerseys went to the youth leagues.', 'Donated.'] },
-    no: { label: ['Hold It in Storage', 'Store It'], msg: ['It stays in storage.', 'Stored.'] } },
+  // r426 §122.324 the jerseys are ours already: giving them away costs nothing but the sales; selling them off brings a little
+  ms_1_bad: { yes: { label: ['Donate the Extra Stock to Youth Leagues', 'Give the Leftovers to the Youth Leagues'], fx: { atmo: 1 }, msg: ['The extra jerseys went to the youth leagues.', 'Donated.'] },
+    no: { label: ['Sell Them Off at a Discount', 'A Clearance Sale'], fx: { funds: 10 }, msg: ['They went at a discount; a little back, and the storeroom is clear.', 'Cleared at a discount.'] } },
   ms_1_good: { yes: { label: ['Approve a Second Run', 'Order More'], cost: XS, fx: { funds: 20 }, msg: ['A second run is in the store.', 'Ordered.'] }, no: THANKS },
   ad4_bad: { yes: { label: ['Pull the Logo Early', 'Take the Logo Off the Helmets'], fx: { atmo: 1, funds: -20 }, msg: ['The logo is off. We gave back part of the fee.', 'Pulled.'] },
     no: { label: ['Keep the Logo On', 'Honor the Deal'], msg: ['The deal stands.', 'Kept.'] } },

@@ -21070,3 +21070,27 @@ Moves made before this release weren't recorded.
 The gate passed except the records, which were updated: the players' new `moves` field only, with games and standings unchanged.
 
 **App:** `tfo-v2-r425`.
+
+## §122.324 r426 — giving away what we already have costs the sales, not trucks
+
+From play (Dec 19). The first day's cap giveaway (fd_tickets_giveaway) charged $10–25K "for the trucks and the extra staff" to hand out caps already in the warehouse. The real cost of giving them away is the sales we give up. Agreed: the choice is sell or give away.
+
+**fd_tickets_giveaway:**
+- **Sell Them in the Store:** brings in about {misc_cost_xs} (`_revenueToken`). This is the yes, as ag_promo_left has it, so the money is the answer's own.
+- **Give Them Away at the Gate:** the fans' lift (atmosphere +4) and no cost. The old no's −1 is gone: selling caps upsets no one.
+- **Unanswered:** the store sells them (`autoResolve: 'yes'`).
+- `_gmReason: 'money'`. The words say the store's price and the first game's giveaway, every version still "in the warehouse" (check-message-timing).
+
+**The audit** covered every message whose answer costs money to give out, donate, comp or hand out something (25 found):
+- **ms_1_bad** (the alternate jerseys that didn't sell) had the same problem: donating the extra stock cost money. Donating is now free (fans +1), and the other answer is a clearance sale (+$10K) instead of "Hold It in Storage".
+- The rest are right as they are:
+  - things bought or paid for: free water and misting fans, hot chocolate, a fan night's caps, comps of tickets and champagne, an autograph hour, a donation of money;
+  - things already priced as sales given up: the premium seats "would have sold for about", the seats donated "about … worth";
+  - choices already sell or give: ag_promo_left, ms_6.
+- mon_pg_giveaway (the bobbleheads in storage) charges for staffing and promotion on the day, and its yes brings a bigger walk-up gate. It is left as it is: the cost is the same-day work, and the gate pays it back.
+
+check-duplicates: the cap giveaway now reads like the spring cap reorder (declared). The old pair with fd_tickets_opener no longer reads alike (removed).
+
+The gate passed except the records, which were updated (two runs: the giveaway's answer and money).
+
+**App:** `tfo-v2-r426`.

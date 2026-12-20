@@ -92,16 +92,18 @@ export const FIRST_DAY_CORE = Object.freeze({
 
     {id:'fd_tickets_giveaway',
    // r308 §122.202 in versions (the facts, the choices and the effects as they were)
+   // r426 §122.324 the caps are ours already: the cost of giving them away is the sales we'd give up, not trucks and
+   // staff. Sell them (the store's money, `_revenueToken`) or hand them out (the fans); left unanswered, the store sells them.
    from:"dept:ticket_office",
-   parts:{"open": [{"text": "Welcome. We need one decision from you before the gates open.", "when": {"met": false}}, {"text": "Welcome aboard. One decision before the gates open.", "when": {"met": false}}, {"text": "Welcome. Before the gates open, one decision.", "when": {"met": false}}, {"text": "We need one decision from you before the gates open.", "when": {"met": true}}, {"text": "One decision before the gates open.", "when": {"met": true}}, {"text": "Before the gates open, one decision.", "when": {"met": true}}], "ask": ["We have ten thousand caps in the warehouse, left from a promotion that fell through last summer. Handing them out at the first home game runs {misc_cost_xs} for the trucks and the extra staff.", "There are ten thousand caps in the warehouse from a promotion that fell through last summer; giving them out at the first home game is {misc_cost_xs} for trucks and staff.", "Ten thousand caps from last summer's failed promotion are in the warehouse. {misc_cost_xs} covers trucks and staff to hand them out at the first home game."], "stakes": ["People remember the first game they got something at. Without one, it's just another spring game, and the caps keep.", "Fans remember a giveaway at the first game; without it, it's just another spring game, and the caps keep.", "A first-game giveaway sticks with people. Otherwise it's a normal spring game; the caps will keep."], "close": ["Give them away?", "Your call.", "Let us know."]},
+   parts:{"open": [{"text": "Welcome. We need one decision from you before the gates open.", "when": {"met": false}}, {"text": "Welcome aboard. One decision before the gates open.", "when": {"met": false}}, {"text": "Welcome. Before the gates open, one decision.", "when": {"met": false}}, {"text": "We need one decision from you before the gates open.", "when": {"met": true}}, {"text": "One decision before the gates open.", "when": {"met": true}}, {"text": "Before the gates open, one decision.", "when": {"met": true}}], "ask": ["We have ten thousand caps in the warehouse, left from a promotion that fell through last summer. The team store could sell them through the spring, about {misc_cost_xs} all told.", "There are ten thousand caps in the warehouse from a promotion that fell through last summer. In the team store they'd bring in about {misc_cost_xs}.", "Ten thousand caps from last summer's failed promotion are in the warehouse. Sold in the team store, they're worth about {misc_cost_xs} to us."], "stakes": ["Or we hand them out at the first home game. People remember the first game they got something at.", "The other way is to give them away at the first home game; fans remember a giveaway at the first game.", "Or they go to the fans at the first home game, and a first-game giveaway sticks with people."], "close": ["Which way?", "Your call.", "Let us know."]},
    body:"{@open} {@ask} {@stakes} {@close}",
-   subject:["A giveaway for your first game?", "Caps for the first game?", "A first-game giveaway"],
-   preview:[{"text": "Welcome. We need one decision from you before the gates open…", "when": {"met": false}}, {"text": "A giveaway for your first game…", "when": {"met": false}}, {"text": "A giveaway for your first game…", "when": {"met": true}}],
-   yesMsg:["The caps are on the trucks. The line will be around the block.", "Caps on the trucks; the line will go around the block."],
-   noMsg:["No giveaway. The gates open the usual way.", "No giveaway; the usual opening."],_beforeFirstGame:true,autoResolve:'no',type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',
-     yesLabel:'Give Away the Caps',noLabel:'No Giveaway',
-     yesEffect:{atmo:4},noEffect:{atmo:-1},
-     _budgetCost:'misc_cost_xs',_ttl:2},
+   subject:["A giveaway for your first game?", "Caps for the first game?", "Ten thousand caps"],
+   preview:[{"text": "Welcome. We need one decision from you before the gates open…", "when": {"met": false}}, {"text": "Ten thousand caps in the warehouse…", "when": {"met": false}}, {"text": "Ten thousand caps in the warehouse…", "when": {"met": true}}],
+   yesMsg:["The caps go to the team store.", "They're on the store's shelves."],
+   noMsg:["The caps are on the way to the gates. The line will be around the block.", "Caps for the first home game; the line will go around the block."],_beforeFirstGame:true,autoResolve:'yes',type:'normal',tag:'MARKETING',sender:'Ticket Office',avatar:'🎟️',_gmReason:'money',
+     yesLabel:'Sell Them in the Store',noLabel:'Give Them Away at the Gate',
+     yesEffect:{},noEffect:{atmo:4},
+     _revenueToken:'misc_cost_xs',_ttl:2},
   ],
 
   // ── The scouting director ──

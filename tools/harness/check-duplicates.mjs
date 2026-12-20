@@ -117,7 +117,7 @@ const DISTINCT = {
   [key('gm_hello_golf', 'gm_later_golf')]: 'a GM\'s golf: when we\'re new, and later, a club we\'ve never traded with',
   [key('gm_hello_notes', 'gm_new_scouts')]: 'a GM\'s notes swap: when we\'re new, and when they are',
   [key('gm_later_notes', 'gm_new_scouts')]: 'a GM\'s notes swap: later, and when they\'re new',
-  [key('fd_tickets_giveaway', 'fd_tickets_opener')]: 'the Ticket Office on the first day: the caps, and half-price seats',
+  [key('ag_spring_caps', 'fd_tickets_giveaway')]: 'caps and the team store: a sold-out cap to reorder, and the warehouse caps to sell or give away (r426)',
   [key('fd_open_practice', 'mo_spo_returning_fans')]: 'words alike only (the first day\'s open practice; the fans back in spring)',
   [key('mo_od_first_pitch', 'mo_spo_ceremonial')]: 'the ceremonial first pitch: Opening Day, and the spring opener',
   [key('wt_scouts_october', 'wt_studio')]: 'October: the scouts at the postseason, and you in a postseason studio',
