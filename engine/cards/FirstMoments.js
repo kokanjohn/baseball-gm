@@ -384,9 +384,9 @@ export function getPushSchedule(state, nowMs = clockNow(), ahead = null, foresee
   // (r283 §122.162 a message not here yet, as it will read: today's names)
   const live = (c) => viewOf({ ...c, _people: c._people || peopleIn(c, state) }, state);
   const planned = (state?.scheduledCards || [])
-    .filter(c => !c._seed && c.deliverAtMs > horizon && !staffWillHandle(state, c))   // (r296 §122.180 not one the staff will take)
+    .filter(c => !c._seed && !c._leagueNews && c.deliverAtMs > horizon && !staffWillHandle(state, c))   // (r296 §122.180 not one the staff will take)
     .map(c => { const v = live(c); return { instanceId: c.instanceId, sender: senderLabel(v, state), subject: v.subject, at: c.deliverAtMs, expiresAtMs: c.expiresAtMs, urgent: !!c._urgent, kind: _pushKind(c) }; });
-  const coming = (foreseen?.messages || []).filter(m => !m._staffHandle)
+  const coming = (foreseen?.messages || []).filter(m => !m._staffHandle && !m._leagueNews)
     .map(m => { const v = live(m); return { instanceId: m.instanceId, sender: senderLabel(v, state), subject: v.subject, at: m.arrivedAtMs, expiresAtMs: m.expiresAtMs, urgent: !!m._urgent, kind: _pushKind(m) }; });
   const cards = [...coming, ...planned].filter(c => !arrived.has(c.instanceId) && alertOn(state, c.kind))
     // r213 §122.91 each alert sounds when its message arrives: no quiet hours (the phone's own settings

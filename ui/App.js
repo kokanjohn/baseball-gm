@@ -28,7 +28,8 @@ import { senderLabel, viewOf } from '../engine/Senders.js';   // r212 §122.90, 
 import * as EventBus  from './EventBus.js';
 import * as StateManager from '../store/StateManager.js';
 import { applyTheme, applyTeamColors, metricBarColor } from './formatters.js';
-import { TICK_INTERVAL_MS, GAME_STATUS, MESSAGE_MODES, MESSAGE_MODE_NAMES, MESSAGE_MODE_ABOUT, MESSAGE_MODES_SHOWN } from '../data/constants.js';
+import { TICK_INTERVAL_MS, GAME_STATUS, MESSAGE_MODES, MESSAGE_MODE_NAMES, MESSAGE_MODE_ABOUT, MESSAGE_MODES_SHOWN, LEAGUE_NEWS } from '../data/constants.js';
+import { newsSettings } from '../engine/LeagueNews.js';   // r427 §122.325
 import { installSwipeClose } from './components/SwipeClose.js';
 import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the Messages badge
 
@@ -37,7 +38,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r426';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r427';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -875,6 +876,34 @@ function _renderMessageMode(mode) {
   if (about) about.textContent = MESSAGE_MODE_ABOUT[mode] || '';
 }
 
+/** r427 §122.325 League News: the switch (on by the mode's default until the GM says otherwise), its kinds and whom. */
+function _renderLeagueNews(state) {
+  const cfg = newsSettings(state);
+  const toggle = document.getElementById('league-news-toggle');
+  if (toggle) toggle.checked = cfg.on;
+  const panel = document.getElementById('league-news-panel');
+  if (panel) panel.style.display = cfg.on ? 'block' : 'none';
+  const kinds = document.getElementById('league-news-kinds');
+  if (kinds) kinds.innerHTML = LEAGUE_NEWS.kinds.map(k => `<div class="settings-row" style="cursor:default;padding:8px 0;background:none;">
+      <div style="flex:1;font-size:13px;color:var(--text);">${LEAGUE_NEWS.names[k]}</div>
+      <label class="toggle-switch" aria-label="Toggle ${LEAGUE_NEWS.names[k]}"><input type="checkbox" class="league-news-kind" data-kind="${k}"${cfg.kinds[k] ? ' checked' : ''}><div class="toggle-track"><div class="toggle-thumb"></div></div></label>
+    </div>`).join('');
+  const who = document.getElementById('league-news-who');
+  if (who) who.innerHTML = [['all', 'All players'], ['notable', 'Notable players only']].map(([v, t]) =>
+    `<button class="settings-mode-btn${cfg.who === v ? ' active' : ''}" data-who="${v}" type="button">${t}</button>`).join('');
+  const about = document.getElementById('league-news-about');
+  if (about) about.textContent = cfg.who === 'notable'
+    ? 'Notable: a player who would start for us, or one of the best in the league at the role.'
+    : 'Every move, from the Scouting Desk; the Scouting Director writes the important ones.';
+}
+function _setLeagueNews(change) {
+  StateManager.mutate(st => {
+    const cur = st.settings.leagueNews || {}, now = newsSettings(st);
+    st.settings.leagueNews = { ...cur, kinds: { ...(cur.kinds || {}) }, ...change(cur, now) };   // (only what was touched is kept; `on` unset follows the mode)
+  });
+  _renderLeagueNews(StateManager.get());
+}
+
 /**
  * _releaseDueCards({ quiet })
  * Moves scheduled cards whose time has come into the inbox (§61), refreshes
@@ -1285,6 +1314,7 @@ function _refreshSettingsSwatches() {
 
   // ── Messages (r296 §122.180 the mode) ─────────────────────
   _renderMessageMode(state.settings?.messageMode || MESSAGE_MODES.NORMAL);
+  _renderLeagueNews(state);
 
   // ── Sound ─────────────────────────────────────────────────
   const soundToggle = document.getElementById('sound-toggle');
@@ -1488,11 +1518,22 @@ function _initSettingsPickers() {
     const isOpen = modePanel?.style.display !== 'none';
     if (modePanel) modePanel.style.display = isOpen ? 'none' : 'block';
   });
+  // r427 §122.325 League News (wire(): one listener each)
+  document.getElementById('league-news-toggle')?.addEventListener('change', (e) => { const on = e.target.checked; _setLeagueNews(() => ({ on })); });
+  document.getElementById('league-news-kinds')?.addEventListener('change', (e) => {
+    const k = e.target.closest('.league-news-kind')?.dataset.kind;
+    if (k) { const on = e.target.checked; _setLeagueNews((cur) => ({ kinds: { ...(cur.kinds || {}), [k]: on } })); }
+  });
+  document.getElementById('league-news-who')?.addEventListener('click', (e) => {
+    const who = e.target.closest('[data-who]')?.dataset.who;
+    if (who) _setLeagueNews(() => ({ who }));
+  });
   document.getElementById('settings-mode-options')?.addEventListener('click', (e) => {
     const mode = e.target.closest('[data-mode]')?.dataset.mode;
     if (!mode || !MESSAGE_MODES_SHOWN.includes(mode)) return;
     StateManager.mutate(st => { st.settings.messageMode = mode; });
     _renderMessageMode(mode);
+    _renderLeagueNews(StateManager.get());   // (r427 the default follows the mode, until the GM touches it)
     EventBus.emit('settings:messageModeChanged', { mode });
     _syncPush();   // (the planned messages the staff will take send no push)
   });

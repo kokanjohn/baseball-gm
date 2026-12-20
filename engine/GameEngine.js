@@ -3499,7 +3499,7 @@ export function advanceClock(nowMs = clockNow(), opts = {}) {
       CardEngine.deliverEmergency(next.at, buildCardContext());
     }
     else if (next.kind === 'indie') StateManager.mutate(s => { playIndieNight(s, next.at); });   // r361 §122.262
-    else if (next.kind === 'starred') CardEngine.starredSweep(next.at);   // r375 §122.276
+    else if (next.kind === 'starred') { CardEngine.starredSweep(next.at); CardEngine.leagueNewsSweep(next.at); }   // r375 §122.276; r427 §122.325 the league's moves at the same look
     else if (next.kind === 'wearday') StateManager.mutate(s => { Development.creditOffDays(s, next.at); });   // r386 §122.287
     else if (next.kind === 'livedue') for (const c of StateManager.get().inbox || []) { if (c._live && !c.resolved && c.expiresAtMs <= next.at) CardEngine.expire(c.instanceId, c.expiresAtMs); }   // r383 §122.284
     else if (next.kind === 'falook') {

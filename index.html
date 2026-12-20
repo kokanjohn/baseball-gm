@@ -1297,6 +1297,22 @@ button.staff-card:active{background:var(--surface2);}
             <div class="settings-mode-options" id="settings-mode-options"></div>
             <div class="settings-mode-about" id="settings-mode-about"></div>
           </div>
+          <!-- r427 §122.325 league news: Scouting's word of every roster move around the league (its kinds and whom below) -->
+          <div class="settings-row" style="cursor:default;">
+            <div style="flex:1;">
+              <div class="settings-row-label">League News</div>
+              <div class="settings-row-sub">Scouting reports the roster moves around the league</div>
+            </div>
+            <label class="toggle-switch" aria-label="Toggle league news">
+              <input type="checkbox" id="league-news-toggle">
+              <div class="toggle-track"><div class="toggle-thumb"></div></div>
+            </label>
+          </div>
+          <div id="league-news-panel" class="settings-expand-panel" style="display:none;">
+            <div id="league-news-kinds"></div>
+            <div class="settings-mode-options" id="league-news-who" style="margin-top:10px;"></div>
+            <div class="settings-mode-about" id="league-news-about"></div>
+          </div>
         </div>
 
         <div class="settings-section">

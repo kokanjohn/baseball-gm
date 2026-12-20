@@ -21094,3 +21094,38 @@ check-duplicates: the cap giveaway now reads like the spring cap reorder (declar
 The gate passed except the records, which were updated (two runs: the giveaway's answer and money).
 
 **App:** `tfo-v2-r426`.
+
+## §122.325 r427 — league news: Scouting reports every roster move around the league
+
+From play (Dec 20). The GM wanted a separate, optional set of messages for the whole league's roster moves (a player dropped, added, injured, traded), on by default in Hardcore only and available to a Fantasy or any other power user. Agreed after questions (the answers below are the user's):
+
+**The setting (`settings.leagueNews`):**
+- A "League News" switch in Settings, under Messages. `on` unset follows the mode: on in Hardcore, off elsewhere. Touching the switch pins the choice in any mode.
+- Sub-settings: four kinds, each on or off — signings and releases (`moves`), trades, injuries and returns, retirements and contracts (`retire`) — and whom: all players (default) or notable players only.
+- No cap, by the user's decision: a power user wants every move. These messages sit outside the day plan, are never taken by the staff in any mode (the GM switched them on; `fantasyKeeps`, `_tier: important`), and send no push (a push alert of their own is queued, not built).
+- Turned off, the look still moves on, so turning it on starts from now. The first look after a new game has no history.
+
+**What it reports (`engine/LeagueNews.js`, pure):** read from what really happened, at each of the starred sweeps' times (four a day, `leagueNewsSweep` beside `starredSweep`):
+- every player's `p.moves` (r425): waived, cleared, released (available), signed, claimed, abroad, traded, retired, a contract ended, re-signed;
+- the IL, by who was on it at the last look: went on, came back. A day-to-day knock isn't news.
+- Moves involving our club aren't news. A trade is one message for both ways; a club's retirements, ended contracts and re-signings are one message each (the winter has dozens at once).
+- A starred player keeps the starred messages for what they cover (available, signed or claimed, hurt); a trade, a return or a retirement of theirs is league news.
+
+**Who writes:** an important player (better than our 9th hitter, 5th starter or 4th reliever, or among the league's top 20 hitters, 10 starters, 6 relievers: `LEAGUE_NEWS`) comes from the Scouting Director, by name, in a person's voice (`staff:scoutingDirector`; a person never names themselves). The rest come from the Scouting Desk, "we" (`dept:scouting`, sender "Scouting Desk": not the director's name, which Senders gives every message from "Scouting"). The job open: all from the Desk.
+
+**The answers** (the GM-vs-manager line holds: all roster, deal or money):
+- waivers: claim (or "Understood" when there's no room); free agent (cleared or released): sign, with the drop choices when the roster is full;
+- a signing, claim, trade, injury or return at a club: ask about a trade (`lt_ask_player`, reason deal) when we could land them, else star them (`star_on`), else a plain "Noted";
+- retirements, ended contracts, re-signings and a player leaving for another league: acknowledged only (a single "Noted", no deadline, no penalty). The user's decision: some news has no decision in it, so these are a declared exception to the every-message-has-a-decision rule.
+
+**Measured** (Hardcore, seed 4273, a season and the winter, 1,247 messages): median 5 on a day with any, 90th 11, peak 47 (a day of winter signings). By kind: signed 352, market 227, waivers 195, hurt 155, back 147, claimed 102, abroad 29, trade 14, retired 8, contracts 9, re-signed 9.
+
+`tools/harness/measure-league-news.mjs` (new) plays a Hardcore season and the winter and reports the volume.
+
+**Records:** only hardcore-1 changed (the rest are unchanged): 1,312 league news messages, and the GM bot's answers to them (more trade asks, stars, claims and signings) change the rosters, so its games and standings differ from there.
+
+**Queue:** a push alert of its own for league news (default off); the contract-end players as actionable (sign) for the important ones; winter signings grouped by club if the peak day proves too heavy.
+
+**Checks:** check-league-news (new, 47): the setting by mode and what sticks; every kind from forced moves; first look; our own moves; off then on; a kind off; notable only; a starred player; the Director by name, the Desk, the job open; the answers and reasons; no push; every mode; 45 played days (nothing twice, no gendered words, no weekdays, no metric words).
+
+**App:** `tfo-v2-r427`.

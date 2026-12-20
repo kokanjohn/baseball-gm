@@ -2281,6 +2281,20 @@ export const STARRED = Object.freeze({
   closerLookK: 6,
 });
 
+/**
+ * r427 §122.325 league news: Scouting's word of every roster move around the league (the user's choices, Dec 20).
+ * A message setting (settings.leagueNews), on in Hardcore by default; the sub-settings pick the kinds and whom.
+ *   kinds / names   what can be switched on or off, and what Settings calls it
+ *   ourCut          a player is important if better than our Nth best at the role (9th hitter, 5th starter, 4th reliever)
+ *   top             …or among the league's best at it (the top N hitters, starters, relievers)
+ */
+export const LEAGUE_NEWS = Object.freeze({
+  kinds: Object.freeze(['moves', 'trades', 'injuries', 'retire']),
+  names: Object.freeze({ moves: 'Signings and releases', trades: 'Trades', injuries: 'Injuries and returns', retire: 'Retirements and contracts' }),
+  ourCut: Object.freeze({ H: 9, SP: 5, RP: 4 }),
+  top: Object.freeze({ H: 20, SP: 10, RP: 6 }),
+});
+
 // r201 §122.78 an agent asks to redo a deal after a breakout (at the All-Star break and at season's end):
 // the player plays at least `minShift` OVR better than the rating and the market price is at least
 // `minRaise`× (and `minRaiseK` more than) the salary. The deal runs the market's length past the current

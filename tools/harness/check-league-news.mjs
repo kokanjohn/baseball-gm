@@ -1,0 +1,231 @@
+/**
+ * tools/harness/check-league-news.mjs
+ * DEV/TEST ONLY — r427 §122.325 league news: Scouting's word of every roster move around the league.
+ *
+ *   - The setting: on in Hardcore by default only; the GM's choice sticks; the kinds on; all players.
+ *   - Read from what happened (`p.moves`, the IL): a waiver, a release, a signing, a claim, a trade (one message for
+ *     both ways), a club's retirements, ended contracts and re-signings (one message each), the IL and a return;
+ *     our own moves aren't news; the first look has no history; the same move never twice.
+ *   - The setting's reach: off means nothing (and turning it on starts from now); a kind off; notable players only;
+ *     a starred player's own messages cover what they cover (not a trade).
+ *   - Who writes: an important player's from the Scouting Director by name, the rest from the Scouting Desk; with the
+ *     job open all from the Desk.
+ *   - The answers: a claim, a signing, an ask about a trade or a star; a retirement, a contract end and a re-signing
+ *     only acknowledged (the declared exception); every decision the GM's for a reason; no push; every mode.
+ *   - Played (45 days, Hardcore): no cap, nothing twice, no weekday, no gendered word, no metric number.
+ *
+ *   node tools/harness/check-league-news.mjs
+ */
+import { clock, seedRandom } from './shims.js';            // MUST be first (installs globals)
+import * as SM from '../../store/StateManager.js';
+import * as CE from '../../engine/CardEngine.js';
+import { startNewGame } from '../../engine/GameEngine.js';
+import { toggleStar } from '../../engine/Starred.js';
+import { newsSettings, importanceOf } from '../../engine/LeagueNews.js';
+import { logMove } from '../../engine/PlayerLog.js';
+import { senderLabel } from '../../engine/Senders.js';
+import { staffTakes } from '../../engine/MessageTiers.js';
+import { getPushSchedule } from '../../engine/cards/FirstMoments.js';
+import { watchEntry } from '../../engine/cards/Entry.js';
+import { gmReason, isDecision } from '../../engine/GmLine.js';
+import { liveUntil } from './drive.mjs';
+
+let pass = 0, fail = 0;
+const check = (name, ok, info = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && info ? `\n      ${info}` : ''}`); };
+const S = () => SM.get();
+const DAY = 86_400_000, H = 3_600_000;
+const start = async (seed, mode = 'hardcore') => {
+  for (const sl of await SM.listSlots()) await SM.deleteSlot(sl.slotId || sl.id);
+  seedRandom(seed);
+  clock.set(Date.UTC(2026, 10, 16, 15));
+  await startNewGame({ archetypeId: 'contender', gmName: 'T', city: 'T', nickname: 'T', abbr: 'TST', icon: 'x', bannerColor: '#333', region: 'east', messageMode: mode });
+};
+const isP = (p) => p.pos === 'SP' || p.pos === 'RP';
+const theirs = () => Object.values(S().players).filter(p => p.teamId && p.teamId !== 'user' && p.group !== 'retired' && p.group !== 'freeAgent' && !p.isInjured);
+const ids = (cs) => cs.map(x => `${x.cardId}:${(x._playerIds || []).map(i => S().players[i]?.name).join('+')}`).join(', ');
+const words = (c) => `${c.subject} ${c.preview || ''} ${c.body} ${c.yesLabel || ''} ${c.noLabel || ''}`;
+
+console.log('The setting');
+await start(4271, 'hardcore');
+check('Hardcore: on, every kind, all players', JSON.stringify(newsSettings(S())) === '{"on":true,"kinds":{"moves":true,"trades":true,"injuries":true,"retire":true},"who":"all"}');
+for (const m of ['fantasy', 'important', 'normal']) check(`${m}: off by default`, newsSettings({ settings: { messageMode: m } }).on === false);
+check('the GM\'s choice sticks in any mode', newsSettings({ settings: { messageMode: 'hardcore', leagueNews: { on: false } } }).on === false && newsSettings({ settings: { messageMode: 'normal', leagueNews: { on: true, kinds: { trades: false }, who: 'notable' } } }).on === true
+  && newsSettings({ settings: { messageMode: 'normal', leagueNews: { on: true, kinds: { trades: false }, who: 'notable' } } }).kinds.trades === false);
+
+console.log('\nRead from what happened');
+const first = S().schedule.find(g => !g.isSpring).gameTime;
+const hist = CE.leagueNewsSweep(clock.get());
+check('the first look has no history', hist.length === 0 && S().leagueNews?.at === clock.get());
+await liveUntil(first + 2 * DAY);
+let T = clock.get();
+const sweep = (dt = 6 * H) => { T += dt; clock.set(T); return CE.leagueNewsSweep(T); };
+sweep();   // (the clock's own looks have run; this one catches up)
+
+const pool = theirs().filter(p => !isP(p));
+const ranked = pool.slice().sort((a, b) => b.ovr - a.ovr);
+const star1 = ranked[0], low1 = ranked.at(-1);
+const [a, b, c, d, e] = ranked.slice(2, 7);
+const clubOther = (p) => S().leagueTeams.find(t => t.id !== p.teamId).id;
+const mark = () => T + H;   // (inside the next look's window)
+// a waiver, a release, a signing, a claim
+SM.mutate(s => {
+  const pa = s.players[a.id]; pa.onWaivers = true; pa._waivedBy = pa.teamId; pa.waiverStartTime = T; s.waiverPool = [...(s.waiverPool || []), a.id];
+  logMove(s, a.id, 'waived', { from: pa.teamId }, mark());
+  const pb = s.players[b.id], fromB = pb.teamId; const t = s.leagueTeams.find(x => x.id === fromB); t.rosterIds = t.rosterIds.filter(x => x !== b.id);
+  pb.teamId = null; pb.group = 'freeAgent'; s.freeAgentPool = [...(s.freeAgentPool || []), b.id]; logMove(s, b.id, 'released', { from: fromB }, mark());
+  logMove(s, c.id, 'signed', { to: s.players[c.id].teamId, years: 2 }, mark());
+  logMove(s, d.id, 'claimed', { to: s.players[d.id].teamId, from: clubOther(s.players[d.id]) }, mark());
+});
+let got = sweep();
+const by = (id) => got.find(x => x.cardId === id);
+const w = by('ln_waivers');
+check(`a waiver: a claim (${w?.yesLabel})`, w && (/^Claim /.test(w.yesLabel) ? w._raw.onYes === 'claim_next' && w._gmReason === 'roster' : w.yesLabel === 'Understood'), ids(got));
+const mk = by('ln_market');
+check(`a release: sign (${mk?.yesLabel})`, mk && /^Sign /.test(mk.yesLabel) && mk._raw.onYes === 'watch_sign' && mk._gmReason === 'roster', ids(got));
+const sg = by('ln_signed');
+check(`a signing at a club: a note with an answer (${sg?.yesLabel})`, sg && sg._targetPlayerId === c.id && (sg._gmReason === 'deal' || sg._gmReason === 'roster'), ids(got));
+check('a claim at a club', !!by('ln_claimed') && by('ln_claimed')._targetPlayerId === d.id, ids(got));
+check('…each its own message, none twice', new Set(got.map(x => x._rosterKey)).size === got.length && !sweep().some(x => /^ln_(waivers|market|signed|claimed)$/.test(x.cardId)));
+
+// a trade both ways (one message), a salary move (one side)
+const [t1, t2] = [e, ranked[7]].filter(Boolean);
+SM.mutate(s => {
+  const A = s.players[t1.id].teamId, B = clubOther(s.players[t1.id]);
+  logMove(s, t1.id, 'traded', { to: B, from: A }, mark()); logMove(s, ranked[8].id, 'traded', { to: A, from: B }, mark());
+  logMove(s, ranked[9].id, 'traded', { to: clubOther(s.players[ranked[9].id]), from: s.players[ranked[9].id].teamId }, mark() - 1);
+});
+got = sweep();
+const trs = got.filter(x => x.cardId === 'ln_trade');
+check(`trades: one message for both ways (${trs.length}), one for the lone move`, trs.length === 2 && trs.some(x => x._playerIds.length === 2) && trs.some(x => x._playerIds.length === 1), ids(got));
+check('a trade names both sides', trs.some(x => x._playerIds.length === 2 && x._playerIds.every(i => x.body.includes(S().players[i].name))), trs.map(x => x.body).join(' | '));
+
+// the IL and back
+const hurtP = ranked[10];
+SM.mutate(s => { const p = s.players[hurtP.id]; p.isInjured = true; p.injury = { status: 'il', days: 30, injuredAt: mark() }; });
+got = sweep();
+const hu = by('ln_hurt');
+check(`a player on the IL: about how long ("${hu?.body}")`, hu && hu._targetPlayerId === hurtP.id && /about 4 weeks/.test(hu.body), ids(got));
+check('…day to day is not news', (() => { const dd = ranked[11]; SM.mutate(s => { const p = s.players[dd.id]; p.isInjured = true; p.injury = { status: 'dtd', days: 2, injuredAt: mark() }; }); return !sweep().some(x => x.cardId === 'ln_hurt' && x._targetPlayerId === dd.id); })());
+SM.mutate(s => { const p = s.players[hurtP.id]; p.isInjured = false; p.injury = null; });
+got = sweep();
+check('back from the IL', !!by('ln_back') && by('ln_back')._targetPlayerId === hurtP.id, ids(got));
+
+// retirements, ended contracts and re-signings, a club each; our own aren't news
+const club = S().leagueTeams[0].id, mates = theirs().filter(p => p.teamId === club).slice(0, 3);
+SM.mutate(s => {
+  for (const p of mates) { logMove(s, p.id, 'retired', { from: club }, mark()); }
+  const o = theirs().filter(p => p.teamId === S().leagueTeams[1].id).slice(0, 2);
+  for (const p of o) logMove(s, p.id, 'free_agent', { from: p.teamId }, mark());
+  const r2 = theirs().filter(p => p.teamId === S().leagueTeams[2].id).slice(0, 2);
+  for (const p of r2) logMove(s, p.id, 'resigned', { to: p.teamId, years: 1 }, mark());
+  logMove(s, ranked[12].id, 'signed', { to: 'user', years: 1 }, mark());
+  logMove(s, ranked[13].id, 'traded', { to: 'user', from: s.players[ranked[13].id].teamId }, mark());
+  logMove(s, ranked[14].id, 'waived', { from: 'user' }, mark());
+});
+got = sweep();
+const rt = got.find(x => x.cardId === 'ln_retired');
+check(`a club's retirements: one message (${got.filter(x => x.cardId === 'ln_retired').length}) naming all three`, got.filter(x => x.cardId === 'ln_retired').length === 1 && mates.every(p => rt.body.includes(p.name)), ids(got));
+check('ended contracts and re-signings: one message each', got.filter(x => x.cardId === 'ln_contracts').length === 1 && got.filter(x => x.cardId === 'ln_resigned').length === 1, ids(got));
+check('our own moves aren\'t news', !got.some(x => (x._playerIds || []).some(i => [ranked[12].id, ranked[13].id, ranked[14].id].includes(i))), ids(got));
+check('retirements, contracts and re-signings: only acknowledged', [rt, by('ln_contracts'), by('ln_resigned')].every(x => x && x.noLabel === null && x.autoResolve === 'skip' && !isDecision(x)));
+
+console.log('\nThe setting\'s reach');
+// off: nothing, and on again starts from now
+SM.mutate(s => { s.settings.leagueNews = { on: false }; logMove(s, ranked[15].id, 'signed', { to: s.players[ranked[15].id].teamId, years: 1 }, T + H); });
+got = sweep();
+check('off: no messages, though the look moves on', got.length === 0 && S().leagueNews.at === T);
+SM.mutate(s => { s.settings.leagueNews = { on: true }; });
+check('on again: starts from now (the missed move isn\'t reported)', sweep().length === 0);
+// a kind off
+SM.mutate(s => {
+  s.settings.leagueNews = { on: true, kinds: { trades: false } };
+  logMove(s, ranked[16].id, 'traded', { to: clubOther(s.players[ranked[16].id]), from: s.players[ranked[16].id].teamId }, mark());
+  logMove(s, ranked[17].id, 'signed', { to: s.players[ranked[17].id].teamId, years: 1 }, mark());
+});
+got = sweep();
+check('a kind off: no trades, the signing still comes', !got.some(x => x.cardId === 'ln_trade') && got.some(x => x.cardId === 'ln_signed'), ids(got));
+// notable only
+const imp = importanceOf(S());
+const big = ranked.slice(1).find(p => imp(p)), small = ranked.slice().reverse().find(p => !imp(p));
+check(`there's an important and an unimportant player to try (${big?.name}, ${small?.name})`, !!big && !!small);
+SM.mutate(s => {
+  s.settings.leagueNews = { on: true, who: 'notable' };
+  logMove(s, big.id, 'signed', { to: s.players[big.id].teamId, years: 1 }, mark());
+  logMove(s, small.id, 'signed', { to: s.players[small.id].teamId, years: 1 }, mark());
+});
+got = sweep();
+check('notable only: the important one, not the other', got.some(x => x._targetPlayerId === big.id) && !got.some(x => x._targetPlayerId === small.id), ids(got));
+// a starred player: their own messages cover a release; a trade still comes
+SM.mutate(s => {
+  s.settings.leagueNews = { on: true };
+  toggleStar(s, star1.id, T);
+  const ps = s.players[star1.id];
+  logMove(s, star1.id, 'waived', { from: ps.teamId }, mark());
+  ps.onWaivers = true; ps._waivedBy = ps.teamId; s.waiverPool = [...(s.waiverPool || []), star1.id];
+  logMove(s, low1.id, 'waived', { from: s.players[low1.id].teamId }, mark());
+});
+got = sweep();
+check('a starred player: no league news for what the starred messages cover', !got.some(x => x._playerIds?.includes(star1.id)), ids(got));
+SM.mutate(s => { logMove(s, star1.id, 'traded', { to: clubOther(s.players[star1.id]), from: s.players[star1.id].teamId }, mark()); });
+check('…but a trade is league news', sweep().some(x => x.cardId === 'ln_trade' && x._playerIds.includes(star1.id)));
+
+console.log('\nWho writes');
+SM.mutate(s => { s.settings.leagueNews = { on: true }; logMove(s, big.id, 'signed', { to: s.players[big.id].teamId, years: 3 }, mark()); logMove(s, small.id, 'signed', { to: s.players[small.id].teamId, years: 3 }, mark()); });
+got = sweep();
+const gb = got.find(x => x._targetPlayerId === big.id), gs = got.find(x => x._targetPlayerId === small.id);
+const dir = S().userTeam.coachingStaff.scoutingDirector;
+check(`an important player: from the Director by name (${gb && senderLabel(gb, S())})`, gb && dir && !dir.vacant && senderLabel(gb, S()) === `${dir.name}, Scouting Director`);
+check(`the rest: from the Scouting Desk (${gs && senderLabel(gs, S())})`, gs && senderLabel(gs, S()) === 'Scouting Desk' && /\bwe\b/i.test(words(gs)) !== false);
+check('the Director never names themselves', !got.some(x => x.sender.includes(dir.name) && new RegExp(`\\b${dir.name}\\b`).test(x.body)));
+SM.mutate(s => { s.userTeam.coachingStaff.scoutingDirector = { ...s.userTeam.coachingStaff.scoutingDirector, vacant: true }; logMove(s, big.id, 'claimed', { to: s.players[big.id].teamId, from: clubOther(s.players[big.id]) }, mark()); });
+got = sweep();
+check('the job open: all from the Desk', got.length > 0 && got.every(x => senderLabel(x, S()) === 'Scouting Desk'), got.map(x => senderLabel(x, S())).join(' | '));
+SM.mutate(s => { s.userTeam.coachingStaff.scoutingDirector = { ...s.userTeam.coachingStaff.scoutingDirector, vacant: false }; });
+
+console.log('\nThe answers');
+SM.mutate(s => { for (const p of [big, small, ranked[18], ranked[19]]) logMove(s, p.id, 'signed', { to: s.players[p.id].teamId, years: 1 }, mark()); logMove(s, ranked[20].id, 'abroad', { from: s.players[ranked[20].id].teamId }, mark()); });
+got = sweep();
+const dec = got.filter(x => isDecision(x));
+check(`a move at a club: ask about a trade, or star (${[...new Set(got.map(x => x._raw?.onYes))].join(', ')})`, got.some(x => x._raw?.onYes === 'lt_ask_player' || x._raw?.onYes === 'star_on'), ids(got));
+check('every decision the GM\'s for a reason', dec.length > 0 && dec.every(x => gmReason(x)?.reason), dec.filter(x => !gmReason(x)?.reason).map(x => x.cardId).join(', '));
+check('leaving the world: only acknowledged', got.filter(x => x.cardId === 'ln_abroad').every(x => x.noLabel === null && !isDecision(x)) && got.some(x => x.cardId === 'ln_abroad'), ids(got));
+check('no push for league news', !getPushSchedule(S(), T - DAY).some(p => got.some(x => x.instanceId === p.id)));
+for (const m of ['important', 'fantasy', 'normal']) {
+  SM.mutate(s => { s.settings.messageMode = m; });
+  check(`${m}: the staff don't take league news (it's the GM's switch)`, got.every(x => !staffTakes(S(), x)));
+}
+SM.mutate(s => { s.settings.messageMode = 'hardcore'; });
+
+console.log('\nPlayed (45 days, Hardcore)');
+const play = async (mode, setting) => {
+  await start(4272, mode);
+  if (setting) SM.mutate(s => { s.settings.leagueNews = setting; });
+  const came = [];
+  const off = watchEntry((via, where, cards) => { if (where === 'inbox') for (const x of cards) if (x._leagueNews) came.push({ ...x }); });
+  await liveUntil(S().schedule.find(g => !g.isSpring).gameTime + 45 * DAY, { onStep: () => {
+    for (const x of CE.getInbox()) if (!x.resolved && x._leagueNews && !x._staffHandle) { try { CE.resolve(x.instanceId, 'no'); } catch { /* */ } }
+  } });
+  off?.();
+  return came;
+};
+const came = await play('hardcore');
+const kinds = {}; for (const x of came) kinds[x.cardId] = (kinds[x.cardId] || 0) + 1;
+console.log(`    ${came.length} messages in 45 days: ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+const byDay = {}; for (const x of came) { const k = new Date(x.arrivedAtMs).toDateString(); byDay[k] = (byDay[k] || 0) + 1; }
+console.log(`    most in a day: ${Math.max(0, ...Object.values(byDay))}; days with any: ${Object.keys(byDay).length}`);
+check('the league\'s moves arrive in Hardcore, no cap', came.length >= 10 && Object.keys(kinds).length >= 3);
+check('nothing twice', new Set(came.map(x => x._rosterKey)).size === came.length);
+const noReason = came.filter(x => isDecision(x) && !gmReason(x)?.reason);
+check('every decision the GM\'s for a reason', !noReason.length, noReason.map(x => x.cardId).join(', '));
+check('no gendered words', !came.some(x => /\b(he|him|his|she|her|hers)\b/i.test(words(x))), came.filter(x => /\b(he|him|his|she|her)\b/i.test(words(x))).map(x => x.body).slice(0, 2).join(' | '));
+check('no weekday names', !came.some(x => /\b(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/.test(words(x))), '');
+check('no metric numbers', !came.some(x => /\b(morale|trust|atmosphere|chemistry)\b/i.test(words(x))));
+const none = await play('hardcore', { on: false });
+check('switched off: none arrive', none.length === 0);
+const norm = await play('normal');
+check('Full GM by default: none arrive', norm.length === 0);
+const ess = await play('important', { on: true });
+check(`Essentials with the switch on: they arrive, not for the staff (${ess.length})`, ess.length > 0 && ess.every(x => !x._staffHandle));
+
+console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

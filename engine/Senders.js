@@ -35,7 +35,7 @@ const _director = (state) => { const d = state?.userTeam?.coachingStaff?.scoutin
 /** A message from the scouting department (by whatever name it was written), or from the scouting director. */
 export function fromScouting(card, state) {
   const s = String(card?.sender || '').trim();
-  if (SCOUTING.has(s)) return true;
+  if (SCOUTING.has(s) || s === 'Scouting Desk') return true;   // r427 §122.325 the desk's league news (no director's name on it)
   return (card?._senderRole || roleOf(s, state)) === 'Scouting Director' || /, Scouting Director$/.test(s);
 }   // "Hollandale (Manager)", "Morello (Gulfport Mullets GM)"
 

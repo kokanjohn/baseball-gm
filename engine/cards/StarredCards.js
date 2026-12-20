@@ -50,12 +50,12 @@ export function nextStarredSweep(state, atMs) {
   return null;
 }
 
-const clubName = (st, id) => id === 'user' ? (st.userTeam?.name || 'us') : ((st.leagueTeams || []).find(t => t.id === id)?.name || 'their club');
-const clubOf = (st, id) => (st.leagueTeams || []).find(t => t.id === id) || null;
+export const clubName = (st, id) => id === 'user' ? (st.userTeam?.name || 'us') : ((st.leagueTeams || []).find(t => t.id === id)?.name || 'their club');
+export const clubOf = (st, id) => (st.leagueTeams || []).find(t => t.id === id) || null;
 const sender = (st) => { const d = st.userTeam?.coachingStaff?.scoutingDirector; return d && !d.vacant ? `${d.name}, Scouting Director` : 'Scouting'; };
 
 /** The player's season so far, in a few numbers. */
-function seasonLine(p) {
+export function seasonLine(p) {
   const s = p?.stats || {};
   if (isP(p)) {
     if (!(s.ip > 0)) return null;
@@ -67,7 +67,7 @@ function seasonLine(p) {
 }
 
 /** A club well out of the race (its record), for the price that may come down. */
-const outOfRace = (t) => t && (t.wins || 0) + (t.losses || 0) >= 30 && (t.wins || 0) / ((t.wins || 0) + (t.losses || 0)) < 0.44;
+export const outOfRace = (t) => t && (t.wins || 0) + (t.losses || 0) >= 30 && (t.wins || 0) / ((t.wins || 0) + (t.losses || 0)) < 0.44;
 
 // ── the answers on a stat note (they rotate) ─────────────────────────────────
 
@@ -267,7 +267,7 @@ function formCard(st, p, f, at, r) {
 // ── the sweep ──────────────────────────────────────────────────────────────────
 
 /** Where a message lands: a status change soon (the morning if it's night); the rest, the morning or a while after. */
-function landAt(atMs, r, soon) {
+export function landAt(atMs, r, soon) {
   const h = new Date(atMs).getHours();
   if (h >= 7 && h < 22) return atMs + (soon ? 20 + Math.floor(r() * 40) : 30 + Math.floor(r() * 90)) * 60_000;
   const m = new Date(atMs);
