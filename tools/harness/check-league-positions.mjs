@@ -106,8 +106,10 @@ console.log(`    “${card?.subject}” (${card?.sender}) — ${card?.body}  [${
 check('Pro Scouting writes: who, why, the terms, who makes room', !!card && card.sender === 'Scouting' && /would start over/.test(card.body) && /The terms/.test(card.body) && card.yesLabel === `Sign ${better.name}`);
 check('…gender-neutral, and in Pro Scouting\'s voice', !!card && !GEN.test(card.body) && voiceProblems(card, () => null).filter(([r]) => r !== 'deptSelf').length === 0, JSON.stringify(card && voiceProblems(card, () => null)));
 if (card) {
-  const drop = card._dropId;
-  CE.resolve(card.instanceId, 'yes');
+  // r429 §122.327 a full side lists who goes (the GM picks), never a default
+  const pick = card._choices?.[0]?.key, drop = pick || null;
+  check('…a full side names who goes in its choices, and a plain yes is no answer', !card._needsPick || (card._choices.length >= 1 && (CE.resolve(card.instanceId, 'yes'), !CE.getInbox().find(c => c.instanceId === card.instanceId).resolved)));
+  CE.resolve(card.instanceId, 'yes', pick ? { pick } : {});
   check(`yes: ${better.name} signs with us${drop ? ` and ${P(drop).name} makes room` : ''}`, P(better.id).teamId === 'user' && (!drop || P(drop).teamId !== 'user' || P(drop).onWaivers));
 }
 

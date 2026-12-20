@@ -21,7 +21,14 @@ import { startNewGame, tick, commitGame, buildCardContext, advanceClock } from '
 import { getRosterNeeds, auditRosters, rankPickups, signPickup, fillShortRosters } from '../../engine/TransactionEngine.js';
 import { CARD_ACTIONS } from '../../engine/CardActions.js';
 import { watchTrim } from '../../engine/MessageHistory.js';   // r292 §122.174
-import { cardRepeatRule, onRelease, onFold, HANDLED_CARD_ACTIONS, releaseDueCards, getPushSchedule, resolve as resolveCard, getHistory, clearHistory, restoreHistory, getInbox } from '../../engine/CardEngine.js';
+import { cardRepeatRule, onRelease, onFold, HANDLED_CARD_ACTIONS, releaseDueCards, getPushSchedule, resolve as _resolveCard, getHistory, clearHistory, restoreHistory, getInbox } from '../../engine/CardEngine.js';
+// r429 §122.327 a signing that needs someone to go is answered by naming who (the bot takes the first listed): never a default
+const resolveCard = (id, choice, opts) => {
+  const c = getInbox().find(x => x.instanceId === id);
+  const r = _resolveCard(id, choice, opts || (choice === 'yes' && c?._needsPick ? { pick: c._choices?.[0]?.key } : undefined));
+  if (r?.blocked === 'room' || r?.blocked === 'stale') { const c2 = getInbox().find(x => x.instanceId === id); return _resolveCard(id, choice, { pick: c2?._choices?.[0]?.key }); }   // (the side had filled since the card was made: it now lists who goes)
+  return r;
+};
 import { snapshotMetrics } from '../../ui/formatters.js';
 import { liveSituation, playRuns } from '../../engine/SimEngine.js';
 import { voiceProblems, RULE_NAMES, namedTwice, dealPlayerIds } from './voice-rules.mjs';
@@ -956,6 +963,7 @@ function recordTx(st) { for (const t of st.transactions || []) txSeen.set(t.id, 
 // Was `playerId` with `teamId` at moment `atMs`? (false while in transit to it,
 // or after leaving it.) Built from every arrival record.
 function onTeamAt(playerId, teamId, atMs) {
+  recordTx(SM.get());   // (r429 the ledger as it stands now: an arrival that finished since the last sample counts as done)
   const moves = [...txSeen.values()].filter(t => t.kind === 'arrival' && t.playerId === playerId)
     .sort((a, b) => a.createdAt - b.createdAt);
   let team = null, known = false;
@@ -1728,7 +1736,7 @@ function checkOffersToUs(st) {
   const s1 = gm.offers.filter(o => o.season === 1);
   const by = {};
   for (const o of s1) by[o.kind] = (by[o.kind] || 0) + 1;
-  check(`offers to us: clubs call about our players from the trade desk (${JSON.stringify(by)})`, (by.call || 0) >= 2 && (by.call || 0) <= 30);
+  check(`offers to us: clubs call about our players from the trade desk (${JSON.stringify(by)})`, (by.call || 0) >= 1 && (by.call || 0) <= 30)   // (r429 §122.327 a deal that would overfill a side isn't offered: nobody is dropped for us);
   const calls = gm.offers.filter(o => o.kind === 'call');
   // The opening bid: their GM stands behind it (clears its own bar), and it is
   // never a lowball for us (within what a club opens under).
@@ -2180,6 +2188,7 @@ async function main() {
       ];
       check(`game ${idx}: nobody plays before reporting / after leaving`, wrong.length === 0,
             wrong.map(x => x.name).join(', '));
+      if (wrong.length && process.env.TX_DUMP) for (const x of wrong) console.log('WHY', x.name, 'oppT', oppT?.id, 'userT?', userSide.hitters.concat(userSide.pitchers).some(y => y.id === x.id), 'times', JSON.stringify(x.id in firstAt ? [firstAt[x.id], lastAt[x.id]] : part1 || [g.gameTime, g.gameTime]), 'gt', g.gameTime, 'moves', JSON.stringify([...txSeen.values()].filter(t => t.kind === 'arrival' && t.playerId === x.id).sort((a, b) => a.createdAt - b.createdAt).map(t => [t.teamId, t.status, t.createdAt - g.gameTime, t.effectiveAt - g.gameTime])));
       if (wrong.length && process.env.TX_DUMP) for (const x of wrong) console.log(`game ${idx}`, x.name, "first", (firstAt[x.id] ?? 0) - g.gameTime, "last", (lastAt[x.id] ?? 0) - g.gameTime, JSON.stringify([...txSeen.values()].filter(t => t.playerId === x.id).map(t => [t.kind, t.teamId, t.fromTeamId, t.reason, t.status, t.createdAt - g.gameTime, t.effectiveAt - g.gameTime])), post.players[x.id]?.teamId, post.players[x.id]?.group,
         JSON.stringify((pre?.plays || []).filter(pl => pl.batterId === x.id || pl.pitcherId === x.id || JSON.stringify(pl).includes(x.id)).slice(0, 4).map(pl => ({ t: pl.type, ts: pl._timestamp, inn: pl.inning, h: pl.half, d: (pl.description || '').slice(0, 80), b: pl.batterId === x.id, p: pl.pitcherId === x.id }))),
         'side', userSide.hitters.concat(userSide.pitchers).some(y => y.id === x.id) ? 'user' : 'opp', g.opponent, g.status, (g.postponements || []).length, g.makeup?.how);

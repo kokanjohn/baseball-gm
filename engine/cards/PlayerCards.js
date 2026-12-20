@@ -162,16 +162,22 @@ export function _scoutFindsGone(atMs) {
  */
 export function _addDropChoices(state, instance) {
   if (!instance || instance._choices?.length) return;
-  const id = instance._targetPlayerId;
+  const tk = instance._tokenPlayers || {};
+  // (a pool card names the player it signs by role: the one its action reads, which isn't always the card's `_targetPlayerId`)
+  const roleOf = { sign_acquire_pitcher: 'acq_pitcher', sign_prospect_pitcher: 'acq_pitcher', sign_intl_player: 'intl_player', sign_intl_flyer: 'intl_player',
+    sp15_callup: 'nri', sign_acquire_hitter: 'acq_hitter', sign_veteran_hitter: 'acq_hitter', sr2_shakeup: 'acq_hitter', sign_dfa: 'dfa_player', waiver_dfa: 'dfa_player' }[instance._raw?.onYes];
+  const id = (roleOf && tk[roleOf]) || instance._targetPlayerId;
   const p = id && state.players[id];
   // (the signings whose action reads the pick — CardActions.dropFor)
-  const signs = /^(sign_acquire_pitcher|sign_prospect_pitcher|sign_intl_player|sign_intl_flyer|indie_sign|sp15_callup|scout_tip_sign|watch_sign)$/.test(instance._raw?.onYes || '');
-  if (!p || p.group !== PLAYER_GROUP.FREE_AGENT || !signs) return;
+  const signs = /^(sign_acquire_pitcher|sign_prospect_pitcher|sign_intl_player|sign_intl_flyer|indie_sign|sp15_callup|scout_tip_sign|watch_sign|fa_pos_sign|claim_next|sign_acquire_hitter|sign_veteran_hitter|sr2_shakeup|sign_dfa|waiver_dfa)$/.test(instance._raw?.onYes || '');
+  // (r429 §122.327 a claim too: the player is on waivers. Nobody is dropped for the GM, so the pick is the way in.)
+  if (!p || !(p.group === PLAYER_GROUP.FREE_AGENT || p.onWaivers) || !signs) return;
   const side = sideOf(p);
   if (!rosterIsFull(state, 'user', side)) return;
   const res = reserveChoices(state, side);
   if (!res.length) return;
   const sign = instance.yesLabel || `Sign ${p.name}`;
+  instance._needsPick = true;
   instance._choices = res.map(r => ({ key: r.id, label: `${sign} — waive ${r.name}`,
     sub: `${r.name} (${posLabel(r)}, OVR ${r.ovr}) goes on waivers: off the payroll at once` }));
 }

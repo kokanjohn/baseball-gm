@@ -29,6 +29,7 @@ import { primaryPos, posLabel, eligibleAt, keepNeed, startsAt } from '../Positio
 import { _cardsWithKey, _day, _deliverAt, _hand, _rosterCard } from './Delivery.js';
 import { _dealRef, _deliverIdea, _deliverWatchCard, _ref, _sameRole } from './LeagueTradeCards.js';
 import { _deliverNotice, _deliverResult, _managerName, _ourNews } from './RosterCards.js';
+import { _addDropChoices } from './PlayerCards.js';   // r429 §122.327
 import { step, MOVE_ON } from '../Results.js';   // r329 §122.230
 import { withHistory } from '../MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 
@@ -505,13 +506,19 @@ export function deliverFreeAgentCards(atMs, springAt) {
       preview: `${posLabel(p)}, OVR ${p.ovr}, ${age} — ${t.reason}.`,
       body: `${_who(p)}, ${age} next season${from ? `, formerly with ${from}` : ''}, is on the market — ${t.reason}. `
           + `The ask is ${formatK(terms.salary)} a year for ${_years(terms.years)}. `
-          + (room ? `Our 28 is full, so ${room.name} (OVR ${room.ovr}) would be let go to make room (nothing owed after that). ` : '')
+          + (room ? 'Our 28 is full, so someone has to be let go to make room (nothing owed after that); you pick who. ' : '')
           + `Other clubs are looking too — if ${p.name} signs elsewhere this offer disappears.`,
       yesLabel: `Sign (${_years(terms.years)}, ${formatK(terms.salary)})`, noLabel: 'Pass',
       expiresAtMs: Math.min(atMs + FA_CARD_TTL_DAYS * 86_400_000, springAt),
       _raw: { onYes: 'os_fa_sign', onNo: 'os_fa_pass', onAuto: 'os_fa_pass' },
       _autoLabel: 'No answer — passed',
     });
+    if (room) {   // r429 §122.327 the GM names who goes (never a default)
+      const outs = Offseason.displacementChoices(state, 'user', p, 3);
+      card._needsPick = true;
+      card._choices = outs.map(r => ({ key: r.id, label: `Sign ${p.name} — let ${r.name} go`,
+        sub: `${r.name} (${posLabel(r)}, OVR ${r.ovr}) goes on waivers: off the payroll at once` }));
+    }
     if (_deliverAt(card, atMs)) n++;
   }
   return n;
@@ -798,25 +805,28 @@ function _clubPosCard(st, p, ev, fit) {
 
 function _faPosCard(st, p, ev, fit) {
   const room = FreeAgency.roomFor(st, p);
+  // r429 §122.327 nobody is named for the GM: with the side full the card carries the choices (who goes)
   const drop = room.needsDrop ? (room.candidates.find(c => !c.starter && c.player.id !== fit.over) || null)?.player : null;
   if (room.needsDrop && !drop) return false;
   if (FreeAgency.signBlocker(st, p.id, drop?.id || null)) return false;
   const t = FreeAgency.termsFor(st, p);
   const at = (ev.atMs ?? atMsNow()) + 2 * 3600_000;
   const where = ev.pos === 'SP' ? 'as a starter' : ev.pos === 'RP' ? 'in relief' : `at ${ev.pos}`;
-  return !!_deliverAt(_rosterCard(st, {
+  const card = _rosterCard(st, {
     cardId: 'fa_pos', tag: 'SCOUTING', sender: 'Scouting', avatar: '🔎', type: 'normal',
-    _targetPlayerId: p.id, _playerIds: drop ? [drop.id] : [], _dropId: drop?.id || null,
+    _targetPlayerId: p.id,
     subject: `${p.name} is working out ${where}`,
     preview: `A free agent who fits: ${_ref(p)}.`,
     body: `${_ref(p)}, a free agent, has been working out ${where}${fit.thin ? `, and ${_fitClause(st, p, ev.pos, fit)}` : ` and ${_fitClause(st, p, ev.pos, fit)}`}. `
         + `The terms: ${formatK(t.salary || 0)}${t.years > 1 ? ` a year for ${t.years} years` : ' for the year'}`
-        + `${drop ? `; ${drop.name} would go to make room` : ''}.`,
+        + `${drop ? '; someone has to go on waivers to make room, and you pick who' : ''}.`,
     yesLabel: `Sign ${p.name}`, noLabel: 'Pass',
     autoResolve: 'roster', expiresAtMs: at + 2 * 86_400_000,
     _rosterKey: `lp:fa:${p.id}:${ev.pos}`,
     _raw: { onYes: 'fa_pos_sign', onNo: null, onAuto: null },
-  }), at);
+  });
+  if (card) _addDropChoices(st, card);
+  return !!_deliverAt(card, at);
 }
 
 const atMsNow = () => clockNow();
@@ -838,7 +848,7 @@ export function _claimLostCard(st, lost, winner, atMs) {
     return room.needsDrop ? (room.candidates.find(c => !c.starter)?.player || null) : undefined;
   };
   const base = (x, drop) => ({ tag: 'ROSTER', sender: 'Player Dev.', avatar: '📋', type: 'normal',
-    _targetPlayerId: x.id, _playerIds: [lost.id, ...(drop ? [drop.id] : [])], _dropId: drop?.id || null,
+    _targetPlayerId: x.id, _playerIds: [lost.id],
     subject: `Claim lost: ${lost.name}`, autoResolve: 'roster', _rosterKey: key, _autoLabel: 'No answer — passed' });
   // Another player on waivers.
   const wav = (st.waiverPool || []).map(id => st.players[id])
@@ -847,13 +857,15 @@ export function _claimLostCard(st, lost, winner, atMs) {
     const drop = dropFor(x);
     if (drop === null || FreeAgency.claimBlocker(st, x.id, drop?.id || null, atMs)) continue;
     const ends = FreeAgency.waiverEndsAt(x);
-    return !!_deliverAt(_rosterCard(st, { ...base(x, drop), cardId: 'claim_lost',
+    const wcard = _rosterCard(st, { ...base(x, drop), cardId: 'claim_lost',
       preview: `The next-best fit on waivers: ${_ref(x)}.`,
       body: `${lead} The next-best fit on waivers is ${_ref(x)}, ${formatK(x.contractSalary || 0)}; the claim window closes ${When.untilDay(ends, atMs)}.`
-          + `${drop ? ` If it's ours, ${drop.name} goes to make room.` : ''}`,
+          + `${drop ? ' If it\'s ours, someone goes on waivers to make room, and you pick who.' : ''}`,
       yesLabel: `Claim ${x.name}`, noLabel: 'Pass', expiresAtMs: Math.min(ends, atMs + 2 * 86_400_000),
       _raw: { onYes: 'claim_next', onNo: null, onAuto: null },
-    }), atMs);
+    });
+    if (wcard) _addDropChoices(st, wcard);
+    return !!_deliverAt(wcard, atMs);
   }
   // A free agent.
   const fas = FreeAgency.freeAgentList(st).filter(near).sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, 12);
@@ -861,13 +873,15 @@ export function _claimLostCard(st, lost, winner, atMs) {
     const drop = dropFor(x);
     if (drop === null || FreeAgency.signBlocker(st, x.id, drop?.id || null)) continue;
     const t = FreeAgency.termsFor(st, x);
-    return !!_deliverAt(_rosterCard(st, { ...base(x, drop), cardId: 'claim_lost',
+    const fcard = _rosterCard(st, { ...base(x, drop), cardId: 'claim_lost',
       preview: `The next-best fit is a free agent: ${_ref(x)}.`,
       body: `${lead} The next-best fit is a free agent, ${_ref(x)}: ${formatK(t.salary || 0)}${t.years > 1 ? ` a year for ${t.years} years` : ' for the year'}.`
-          + `${drop ? ` ${drop.name} would go to make room.` : ''}`,
+          + `${drop ? ' Someone goes on waivers to make room, and you pick who.' : ''}`,
       yesLabel: `Sign ${x.name}`, noLabel: 'Pass', expiresAtMs: atMs + 2 * 86_400_000,
       _raw: { onYes: 'fa_pos_sign', onNo: null, onAuto: null },
-    }), atMs);
+    });
+    if (fcard) _addDropChoices(st, fcard);
+    return !!_deliverAt(fcard, atMs);
   }
   // Nobody now: the trade market, watched.
   if (!tradeWindow(st).open) return false;
@@ -1042,8 +1056,8 @@ export function _applyOffseasonAction(action, instance, atMs) {
       StateManager.mutate(s => {
         const p = s.players[id];
         if (!p || p.group !== PLAYER_GROUP.FREE_AGENT) return;
-        const room = Offseason.displacementFor(s, 'user', p);
-        Offseason.signFreeAgent(s, id, 'user', atMs, { displaceId: room?.id || null });
+        const ok = Offseason.displacementChoices(s, 'user', p, 99).some(r => r.id === instance._pick);   // r429 only the one the GM picked
+        Offseason.signFreeAgent(s, id, 'user', atMs, { displaceId: ok ? instance._pick : null });
         applyRosterMutation(s, reconcileRoster(s, 'user'));
         s.userTeam.finances.payroll = computePayroll(s);
       });

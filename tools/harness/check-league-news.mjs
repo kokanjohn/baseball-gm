@@ -235,19 +235,27 @@ check('…each group a decision for the GM\'s reason', [gwg, gmg, gcg].every(x =
 // the pick: claim and sign the one the GM taps
 T += 3 * H; clock.set(T); CE.releaseDueCards();
 const inbox = (c) => CE.getInbox().find(x => x.instanceId === c.instanceId);
+// r429 §122.327 never a drop the GM didn't name: a full side lists who goes, and a plain yes is no answer
 if (gwg && inbox(gwg)) {
-  const pick = gwg._choices.at(-1).key;
-  CE.resolve(gwg.instanceId, 'yes', { pick });
+  const full = gwg._choices.some(c => c.key.includes('|'));
+  check('a full side offers each way in with who goes ("sign — waive")', !full || gwg._choices.filter(c => c.key.includes('|')).every(c => /waive/.test(c.label)));
+  const before = JSON.stringify(S().userTeam.rosterIds);
+  CE.resolve(gwg.instanceId, 'yes');
+  check('a plain yes (no pick) is no answer: the card stays open and nobody is dropped', !inbox(gwg).resolved && JSON.stringify(S().userTeam.rosterIds) === before);
+}
+if (gwg && inbox(gwg)) {
+  const pick = gwg._choices.at(-1).key.split('|')[0];
+  CE.resolve(gwg.instanceId, 'yes', { pick: gwg._choices.at(-1).key });
   check(`a claim on the player picked (${S().players[pick].name})`, !!S().players[pick]._userClaim || S().players[pick].teamId === 'user', JSON.stringify(Object.keys(S().players[pick]).filter(k => /claim/i.test(k))));
 } else check('the waivers message reached the inbox', false);
 if (gmg && inbox(gmg)) {
-  const pick = gmg._choices[0].key;
-  CE.resolve(gmg.instanceId, 'yes', { pick });
+  const pick = gmg._choices[0].key.split('|')[0];
+  CE.resolve(gmg.instanceId, 'yes', { pick: gmg._choices[0].key });
   check(`a signing of the player picked (${S().players[pick].name})`, S().players[pick].teamId === 'user');   // (in transit to us)
 } else check('the release message reached the inbox', false);
 if (gcg && inbox(gcg)) {
-  const pick = gcg._choices.find(c => S().players[c.key].group === 'freeAgent')?.key;
-  if (pick) { CE.resolve(gcg.instanceId, 'yes', { pick }); check(`an ended contract's player signed (${S().players[pick].name})`, S().players[pick].teamId === 'user'); }
+  const pk = gcg._choices.find(c => S().players[c.key.split('|')[0]].group === 'freeAgent' && (!c.key.includes('|') || (S().userTeam.rosterIds || []).includes(c.key.split('|')[1])))?.key, pick = pk?.split('|')[0];
+  if (pick) { CE.resolve(gcg.instanceId, 'yes', { pick: pk }); check(`an ended contract's player signed (${S().players[pick].name})`, S().players[pick].teamId === 'user'); }
   else check('an ended-contract player was still there to sign', false);
 } else check('the contracts message reached the inbox', false);
 // only one of a group left: the single message

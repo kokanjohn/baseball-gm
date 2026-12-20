@@ -21,6 +21,7 @@ import { GM_HELLOS, LATER_HELLOS, NEW_GM_HELLOS } from '../../data/cards-first-d
 import { notesBonus, notesCover, GM_PROMISE, SHARED_NOTES, managerRead, leagueRead } from '../../engine/GmMeetings.js';
 import { scoutEye } from '../../engine/CoachEngine.js';
 import { readError } from '../../engine/TradeAdvice.js';
+import { dropPlayer } from '../../engine/TransactionEngine.js';
 import { deliverPromisedTalks } from '../../engine/cards/PromisedTalks.js';
 import { MANAGER_STYLES } from '../../engine/Strategy.js';
 
@@ -94,6 +95,8 @@ console.log('The promised calls');
   check(`on its day, ${club.name} make a real offer (${offer?.subject})`, !!offer && offer._proposingTeamId === club.id && !!offer._tradeOffer && /first call/i.test(offer.body || ''), offer?.body);
   check('…and the promise is kept once', !(SM.get().gmPromises || []).some(x => x.teamId === club.id && x.kind === 'veterans'));
   if (offer) console.log(`        “${offer.body.slice(0, 220)}…”`);
+  // r429 §122.327 a club can only offer us several players for one when we have the spots: nobody is dropped for us
+  SM.mutate(s => { const spare = (s.userTeam.rosterIds || []).map(id => s.players[id]).filter(p => p && !['SP', 'RP'].includes(p.pos)).slice(-2); spare.forEach(p => dropPlayer(s, p.id, 'user', Date.now())); });
   yes(card(def('gm_later_needs'), club2));
   const pr2 = (SM.get().gmPromises || []).find(x => x.teamId === club2.id && x.kind === 'pitching');
   let got2 = [];

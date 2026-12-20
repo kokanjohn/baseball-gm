@@ -8,7 +8,7 @@ import * as StateManager from '../../store/StateManager.js';
 import { PHASE, PLAYER_GROUP, ROSTER_LIMITS, REHAB } from '../../data/constants.js';
 import { placeOnILUpdate, dayToDayUpdate, clearInjuryUpdate } from '../InjuryEngine.js';
 import { activateFromIL, placeOnWaivers, reconcileRoster, applyRosterMutation, reserveGroup, fillLineupsAhead } from '../RosterEngine.js';
-import { queueTrade, tradeBlockers, startCooldown } from '../TradeEngine.js';
+import { queueTrade, tradeBlockers, startCooldown, ourSideBlocker } from '../TradeEngine.js';
 import { getRosterNeeds, rankPickups, signPickup, rosterIsFull, sideOf, releasePickups, dropPlayer } from '../TransactionEngine.js';
 import { formatK } from '../CardTokens.js';
 import * as Offseason from '../OffseasonEngine.js';
@@ -399,9 +399,8 @@ export function _applyRosterAction(instance, choice, state, { atMs = clockNow(),
       if (rosterIsFull(st, 'user', sideOf(player))) {
         const ok = (id) => { const d = st.players[id]; return !!d && d.teamId === 'user' && d.group !== PLAYER_GROUP.IL && !d.isInjured
           && (st.userTeam.rosterIds || []).includes(id) && _sendDownChoices(st, player).some(c => c.key === id); };
-        const pick = action === 'il_return_auto'
-          ? _sendDownChoices(st, player)[0]?.key
-          : instance._pick || (instance._choices?.length === 1 ? instance._choices[0].key : null);
+        if (action === 'il_return_auto') break;   // r429 §122.327 (an old card) nobody is waived for the GM
+        const pick = instance._pick || (instance._choices?.length === 1 ? instance._choices[0].key : null);
         if (!pick || !ok(pick)) break;
         StateManager.mutate(s => { dropPlayer(s, pick, 'user', atMs, { reason: 'corresponding move' }); });
         if (rosterIsFull(StateManager.get(), 'user', sideOf(player))) break;   // (still no room: stays on the IL)
@@ -500,12 +499,13 @@ export function _applyRosterAction(instance, choice, state, { atMs = clockNow(),
 
     // ── Trades ──────────────────────────────────────────────────
     case 'trade_execute': {
-      const offer    = instance._tradeOffer;
+      // r429 §122.327 with the roster full the GM named who goes (the choice they tapped): never one picked for us
+      const offer    = instance._tradeOffer && instance._pick ? { ...instance._tradeOffer, dropIds: [instance._pick] } : instance._tradeOffer;
       const proposer = instance._proposingTeamId;
       if (!offer || !proposer) break;
       // §85 the deal must still be makeable (the window, a player just
       // acquired, someone hurt or moved since it was offered).
-      const blocked = tradeBlockers(offer, state, atMs, proposer);
+      const blocked = tradeBlockers(offer, state, atMs, proposer) || ourSideBlocker(state, offer);
       if (blocked) {
         _deliverNotice(`trade:off:${instance.instanceId}`, {
           cardId: 'trade_off', tag: 'TRADE', sender: 'Scouting', avatar: '📞', type: 'normal',

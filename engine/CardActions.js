@@ -37,7 +37,7 @@ import { clockNow } from './Clock.js';
 import { startWork, workable, isPitcher as pitcherPos, startTeaching, activeTeaching, teachablePositions, startSimGames, activeSimGames, stretchRead } from './PlayerWork.js';
 import { activeWork, giveDayOff, givePitcherRest } from './DevelopmentEngine.js';
 import { setPitchRole } from './Positions.js';   // r163
-import { signBlocker, sign as signFA, claimBlocker, claim as claimWaiver, roomFor, autoDrop } from './FreeAgency.js';   // r168, §122.66
+import { signBlocker, sign as signFA, claimBlocker, claim as claimWaiver, roomFor } from './FreeAgency.js';   // r168, §122.66
 import { completeWatchClaim } from './TransactionEngine.js';   // r204 §122.82
 import { reportSummary } from './FaWatch.js';   // r204 §122.82
 import { setPenRole } from './Strategy.js';   // r169 (r318: the strategy is the manager's)
@@ -365,14 +365,15 @@ const simGames = {
 
 /** r168 §122.35 a free agent working out at a spot we need: sign (the card names who'd make room). */
 const faPosSign = {
-  feasible: (st, c) => !signBlocker(st, c._targetPlayerId, c._dropId || null),
-  apply: (d, c, atMs) => signFA(d, c._targetPlayerId, atMs, c._dropId || null),
+  feasible: (st, c) => !signBlocker(st, c._targetPlayerId, c._pick || null) || (!!roomFor(st, st.players[c._targetPlayerId]).needsDrop && !c._pick && !signBlocker(st, c._targetPlayerId, roomFor(st, st.players[c._targetPlayerId]).candidates[0]?.player.id || null)),
+  apply: (d, c, atMs) => signFA(d, c._targetPlayerId, atMs, c._pick || null),
 };
 
 /** §122.66 a claim on the next-best player on waivers (after another club won the one we wanted). */
 const claimNext = {
-  feasible: (st, c) => !claimBlocker(st, c._targetPlayerId, c._dropId || null) && !st.players[c._targetPlayerId]?._userClaim,
-  apply: (d, c) => { claimWaiver(d, c._targetPlayerId, c._dropId || null); return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: c._targetPlayerId }]; },
+  feasible: (st, c) => !st.players[c._targetPlayerId]?._userClaim && (!claimBlocker(st, c._targetPlayerId, c._pick || null)
+    || (!!roomFor(st, st.players[c._targetPlayerId]).needsDrop && !c._pick && !claimBlocker(st, c._targetPlayerId, roomFor(st, st.players[c._targetPlayerId]).candidates[0]?.player.id || null))),
+  apply: (d, c) => { claimWaiver(d, c._targetPlayerId, c._pick || null); return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: c._targetPlayerId }]; },
 };
 
 /**
@@ -615,14 +616,14 @@ const between = (lo, hi) => lo + eventRand() * (hi - lo);
 /** A veteran who wants to start: signs and reports to the bench (r153), for the GM to move in; the weakest bench bat goes down. */
 const signStarter = {
   feasible: (st, c) => isFA(st, role(c, 'acq_hitter')) && REGULAR_OR_SPRING.has(st.phase)
-    && (!fullFor(st, 'hitter') || (ours(st, role(c, 'drop_hitter')) && !rosterIsFull(st, 'user', 'hitter', { excluding: role(c, 'drop_hitter') })))
-    && affords(st, signingTerms(st, st.players[role(c, 'acq_hitter')]).salary, role(c, 'drop_hitter'), 'hitter'),
+    && (!fullFor(st, 'hitter') || reserveChoices(st, 'hitter', 99).some(x => !c._pick || x.id === c._pick))   // r429 §122.327 the GM names who goes
+    && affords(st, signingTerms(st, st.players[role(c, 'acq_hitter')]).salary, fullFor(st, 'hitter') ? (c._pick || reserveChoices(st, 'hitter', 1)[0]?.id) : null, 'hitter'),
   apply(d, c, atMs) {
     const id = role(c, 'acq_hitter');
     const p = d.players[id];
     if (p?._startAt) p._startAt = undefined;   // r153 no longer set; cleared on older saves
     // r153 they report to the bench; the GM moves them into the lineup.
-    return signToClub(d, id, 'user', atMs, { displaceId: role(c, 'drop_hitter') });
+    return signToClub(d, id, 'user', atMs, { displaceId: dropFor(d, c, 'hitter') });
   },
 };
 
@@ -640,7 +641,7 @@ const signProspect = (r) => ({
     const t = signingTerms(d, d.players[id]);
     const displaceId = dropFor(d, c, sideOf(d.players[id]));
     const ev = signToClub(d, id, 'user', atMs, { terms: t, displaceId });
-    if (c.cardId !== 'sc3_fail') payBonus(d, t.bonus || 0, `Signing bonus — ${d.players[id]?.name}`, atMs);
+    if (ev.length && c.cardId !== 'sc3_fail') payBonus(d, t.bonus || 0, `Signing bonus — ${d.players[id]?.name}`, atMs);
     return ev;
   },
 });
@@ -672,15 +673,16 @@ export function reserveChoices(st, side, n = 3) {
 /** §122 who goes when a signing needs his side's spot: the GM's pick from the sign sheet, else the weakest reserve. */
 export function dropFor(st, c, side) {
   if (!rosterIsFull(st, 'user', side)) return undefined;
+  // r429 §122.327 only the player the GM picked: nobody is dropped for us
   const pick = c?._pick && reserveChoices(st, side, 99).find(p => p.id === c._pick);
-  return (pick || weakestReserve(st, side))?.id;
+  return pick?.id;
 }
 
 /** A released veteran signs a short deal and joins the active roster. */
 const signReleased = {
   feasible: (st, c) => isFA(st, role(c, 'dfa_player')) && REGULAR_OR_SPRING.has(st.phase)
     && affords(st, signingTerms(st, st.players[role(c, 'dfa_player')]).salary),
-  apply: (d, c, atMs) => signToClub(d, role(c, 'dfa_player'), 'user', atMs),
+  apply: (d, c, atMs) => signToClub(d, role(c, 'dfa_player'), 'user', atMs, { displaceId: dropFor(d, c, sideOf(d.players[role(c, 'dfa_player')])) }),
 };
 
 /** A waiver claim: resolved when the 72-hour window closes, by claiming order (§20.2). */
@@ -692,6 +694,7 @@ const claimWaivers = {
   },
   apply(d, c) {
     d.players[role(c, 'dfa_player')]._userClaim = true;
+    d.players[role(c, 'dfa_player')]._userClaimDrop = dropFor(d, c, sideOf(d.players[role(c, 'dfa_player')])) || null;   // r429 §122.327 the one the GM named
     return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: role(c, 'dfa_player') }];
   },
 };
@@ -760,8 +763,9 @@ const indieSign = {
     && spends(st, signingTerms(st, st.players[c._targetPlayerId]).bonus || 0),
   apply(d, c, atMs) {
     const t = signingTerms(d, d.players[c._targetPlayerId]);
-    payBonus(d, t.bonus || 0, `Signing bonus — ${d.players[c._targetPlayerId]?.name}`, atMs);
-    return signToClub(d, c._targetPlayerId, 'user', atMs, { terms: t, displaceId: dropFor(d, c, sideOf(d.players[c._targetPlayerId])) });
+    const ev = signToClub(d, c._targetPlayerId, 'user', atMs, { terms: t, displaceId: dropFor(d, c, sideOf(d.players[c._targetPlayerId])) });
+    if (ev.length) payBonus(d, t.bonus || 0, `Signing bonus — ${d.players[c._targetPlayerId]?.name}`, atMs);   // (r429 nothing paid for a signing that didn't happen)
+    return ev;
   },
 };
 
@@ -784,8 +788,9 @@ const signTarget = {
   apply(d, c, atMs) {
     const id = c._targetPlayerId;
     const t = signingTerms(d, d.players[id]);
-    payBonus(d, t.bonus || 0, `Signing bonus — ${d.players[id]?.name}`, atMs);
-    return signToClub(d, id, 'user', atMs, { terms: t, displaceId: dropFor(d, c, sideOf(d.players[id])) });
+    const ev = signToClub(d, id, 'user', atMs, { terms: t, displaceId: dropFor(d, c, sideOf(d.players[id])) });
+    if (ev.length) payBonus(d, t.bonus || 0, `Signing bonus — ${d.players[id]?.name}`, atMs);   // (r429 nothing paid for a signing that didn't happen)
+    return ev;
   },
 };
 
@@ -794,7 +799,7 @@ const signTarget = {
 const watchDrop = (st, c, p) => {
   const room = roomFor(st, p);
   if (!room.needsDrop) return null;
-  return (room.candidates.find(x => x.player.id === c._pick) || room.candidates[0])?.player.id || null;
+  return room.candidates.find(x => x.player.id === c._pick)?.player.id || null;   // r429 only the one the GM picked
 };
 const watchSign = {
   feasible(st, c) {
@@ -803,16 +808,16 @@ const watchSign = {
   },
   apply: (d, c, atMs) => signFA(d, c._targetPlayerId, atMs, watchDrop(d, c, d.players[c._targetPlayerId])),
 };
-// r428 §122.326 league news: a message about several players; the GM picked one (the pick is the player), and our
-// weakest at the side makes room if the roster is full (the list said so).
-const lnTarget = (c) => c._pick || c._targetPlayerId;
+// r428 §122.326 league news: a message about several players; the GM picked one. r429 §122.327 with the roster
+// full the pick is the player AND who goes ("playerId|dropId"): nobody is dropped for us.
+const lnPick = (c) => { const [id, drop] = String(c._pick || c._targetPlayerId || '').split('|'); return { id, drop: drop || null }; };
 const lnSign = {
-  feasible(st, c) { const p = st.players[lnTarget(c)]; return !!p && !signBlocker(st, p.id, autoDrop(st, p)?.id || null); },
-  apply: (d, c, atMs) => signFA(d, lnTarget(c), atMs, autoDrop(d, d.players[lnTarget(c)])?.id || null),
+  feasible(st, c) { const { id, drop } = lnPick(c); const p = st.players[id]; return !!p && !signBlocker(st, p.id, drop); },
+  apply: (d, c, atMs) => { const { id, drop } = lnPick(c); return signFA(d, id, atMs, drop); },
 };
 const lnClaim = {
-  feasible(st, c) { const p = st.players[lnTarget(c)]; return !!p && !p._userClaim && !claimBlocker(st, p.id, autoDrop(st, p)?.id || null); },
-  apply: (d, c) => { const id = lnTarget(c); claimWaiver(d, id, autoDrop(d, d.players[id])?.id || null); return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: id }]; },
+  feasible(st, c) { const { id, drop } = lnPick(c); const p = st.players[id]; return !!p && !p._userClaim && !claimBlocker(st, p.id, drop); },
+  apply: (d, c) => { const { id, drop } = lnPick(c); claimWaiver(d, id, drop); return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: id }]; },
 };
 const watchLetGo = { feasible: () => true, apply: (d, c, atMs) => completeWatchClaim(d, c._targetPlayerId, atMs) };
 const faReportClose = {

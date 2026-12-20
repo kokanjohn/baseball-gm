@@ -1131,11 +1131,13 @@ export const AROUND_POOL = [
             '{party_name_cap} asked for a few of our players at a clinic.',
             'A request from {party_name}: a clinic on their fields, with some of our players.',
             '{party_name_cap} would love a few players at their fields for a clinic.',
+            '{party_name_cap} wrote to ask whether some of our players could run a clinic for their kids.',
           ],
           ask: [
             'An hour of teaching, catch with the kids, and autographs after.',
             'A short clinic: grounders, swings, and photos at the end.',
             'Two hours with the kids on a free morning, and some signed balls left behind.',
+            'Grounders and a few swings with the kids, then a stack of signed balls to leave with them.',
           ],
           stakes: [
             'The vans and the equipment run {charity_cost}, and the players give up a free morning.',

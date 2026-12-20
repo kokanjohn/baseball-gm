@@ -33,6 +33,7 @@ import {
 
 import { computeAge, baseballYear, isAvailable } from './PlayerFactory.js';
 import * as Finance from './FinanceEngine.js';
+import { dealOverfills, dealDropChoices } from './TransactionEngine.js';   // r429 §122.327 (a call-time import: the engines import each other)
 import { clockNow } from './Clock.js';
 import { eventRand } from './Dice.js';
 import { tradeTerms } from './Rivals.js';   // r302 §122.193 a club's history with ours
@@ -327,6 +328,7 @@ export function queueTrade(offer, proposingTeamId, atMs) {
     offer: {
       incomingIds: [...(offer.incomingIds || [])],
       outgoingIds: [...(offer.outgoingIds || [])],
+      dropIds:     [...(offer.dropIds || [])],   // r429 §122.327 the players the GM named to send down for it
       cashK:       offer.cashK || 0,             // §85 + = they pay us (once, at the trade)
       retain:      { ...(offer.retain || {}) },  // §85 salary share the sending club keeps paying this season
     },
@@ -637,7 +639,7 @@ export function evaluateForUser(offer, state) {
  * ourSideBlocker(state, offer) — can our owner carry the deal (salary we'd add,
  * cash we'd send)? Returns null or the reason.
  */
-export function ourSideBlocker(state, offer) {
+export function ourSideBlocker(state, offer, { canPick = false } = {}) {
   const P = (id) => state.players[id];
   const ret = offer.retain || {};
   const inK  = (offer.incomingIds || []).filter(id => Finance.isPaid(P(id)))
@@ -646,6 +648,12 @@ export function ourSideBlocker(state, offer) {
     .reduce((a, id) => a + (P(id)?.contractSalary || 0) * (1 - (ret[id] || 0)), 0);
   if (!Finance.canAddSalary(state, inK, outK)) return 'ownership won\'t approve the added payroll';
   if ((offer.cashK || 0) < 0 && !Finance.canSpend(state, -offer.cashK)) return 'club funds can\'t cover the cash';
+  // r429 §122.327 nobody is dropped for us to make room: the deal names who goes (offer.dropIds), or the GM opens the
+  // spot first. `canPick`: an offer made to us only needs a player the GM could name when they answer.
+  const over = dealOverfills(state, offer.incomingIds || [], offer.outgoingIds || [], offer.dropIds || []);
+  if (over && !(canPick && dealDropChoices(state, offer.incomingIds || [], offer.outgoingIds || []).length)) {
+    return over === 'roster' ? 'our roster would be over 28: waive or send down someone first' : `we'd be carrying more than ${over === 'pitchers' ? 'the 14 pitchers' : 'the 14 position players'} a roster holds: waive someone on that side first`;
+  }
   return null;
 }
 

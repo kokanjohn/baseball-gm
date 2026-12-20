@@ -6,6 +6,7 @@
  */
 import { say, wordsFor } from '../Say.js';   // r307 §122.201
 import * as StateManager from '../../store/StateManager.js';
+import { dealDropChoices } from '../TransactionEngine.js';   // r429 §122.327
 import { evaluateTrade, tradeBlockers, evaluateForUser, evaluateForClub, clubBar, rapportOf, rapportGrade, adjustRapport } from '../TradeEngine.js';
 import { formatK } from '../CardTokens.js';
 import * as Finance from '../FinanceEngine.js';
@@ -177,7 +178,7 @@ function _offerRead(st, kind, offer, room) {
 
 /** Can the offer be made right now, with both owners able to carry it? */
 export function _offerCanGo(st, offer, teamId, atMs) {
-  return !tradeBlockers(offer, st, atMs, teamId) && !Negotiation.ourSideBlocker(st, offer) && _tradeSalaryOk(st, offer, teamId);
+  return !tradeBlockers(offer, st, atMs, teamId) && !Negotiation.ourSideBlocker(st, offer, { canPick: true }) && _tradeSalaryOk(st, offer, teamId);
 }
 
 
@@ -286,6 +287,15 @@ export function deliverTradeOffer(offer, proposingTeamId, { kind = 'sell', room 
     ...(seed ? { _seed: true } : {}),
   });
 
+  // r429 §122.327 a deal that needs a spot opened: each way to accept names who goes on waivers (never a default)
+  {
+    const outs2 = dealDropChoices(state, offer.incomingIds || [], offer.outgoingIds || []);
+    if (outs2.length) {
+      instance._needsPick = true;
+      instance._choices = outs2.map(r => ({ key: r.id, label: `Accept the Trade — waive ${r.name}`,
+        sub: `${r.name} (${r.pos}, OVR ${r.ovr}) goes on waivers to make room: off the payroll at once` }));
+    }
+  }
   if (seed) {
     // New-franchise seed: visible immediately, never pushed.
     StateManager.mutate(s => {

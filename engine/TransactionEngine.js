@@ -299,6 +299,57 @@ export function rosterIsFull(state, teamId = 'user', side = null, { excluding = 
   return count[side] >= (side === 'pitcher' ? PITCHER_TARGET : HITTER_TARGET);
 }
 
+/**
+ * r429 §122.327 how far over its share would this deal leave our club (counting the players the GM names to let go)?
+ * { hitter, pitcher, total } — each only when the deal makes that side bigger (a club already over can still swap
+ * one for one). Nobody is dropped for us to make room: the GM names who goes, or opens the spot first.
+ */
+export function dealOverBy(state, incomingIds = [], outgoingIds = [], dropIds = []) {
+  const none = { hitter: 0, pitcher: 0, total: 0 };
+  if (!CAP_PHASES.has(state.phase)) return none;
+  const players = state.players || {};
+  const roster = state.userTeam?.rosterIds || [];
+  const side = (p) => isPitcher(p) ? 'pitcher' : 'hitter';
+  const before = { hitter: 0, pitcher: 0 };
+  for (const id of roster) { const p = players[id]; if (p && p.group !== PLAYER_GROUP.IL) before[side(p)]++; }
+  for (const t of pendingArrivals(state, 'user')) before[side(players[t.playerId])]++;
+  const after = { ...before };
+  for (const id of [...outgoingIds, ...dropIds.filter(d => !outgoingIds.includes(d))]) {
+    const p = players[id]; if (p && p.group !== PLAYER_GROUP.IL && roster.includes(id)) after[side(p)]--;
+  }
+  for (const id of incomingIds) if (players[id]) after[side(players[id])]++;
+  const grows = (k) => after[k] > before[k];
+  const total = after.hitter + after.pitcher;
+  return {
+    hitter: grows('hitter') ? Math.max(0, after.hitter - HITTER_TARGET) : 0,
+    pitcher: grows('pitcher') ? Math.max(0, after.pitcher - PITCHER_TARGET) : 0,
+    total: (grows('hitter') || grows('pitcher')) ? Math.max(0, total - ROSTER_LIMITS.ACTIVE_TOTAL) : 0,
+  };
+}
+/** The side a deal overfills ('roster' | 'pitchers' | 'position players'), else null. `dropIds` are the GM's named players. */
+export function dealOverfills(state, incomingIds = [], outgoingIds = [], dropIds = []) {
+  const o = dealOverBy(state, incomingIds, outgoingIds, dropIds);
+  return o.total > 0 ? 'roster' : o.pitcher > 0 ? 'pitchers' : o.hitter > 0 ? 'position players' : null;
+}
+/**
+ * The reserves the GM could send down to make room for a deal that overfills us by exactly one spot (the three
+ * lowest-rated healthy ones on that side, not in the lineup or rotation, not in the deal). [] when no deal needs
+ * room, or it needs more than one spot (the GM opens those first).
+ */
+export function dealDropChoices(state, incomingIds = [], outgoingIds = [], n = 3) {
+  const o = dealOverBy(state, incomingIds, outgoingIds);
+  const need = Math.max(o.hitter, o.pitcher, o.total);
+  if (need !== 1) return [];
+  const grew = incomingIds.map(id => state.players?.[id]).filter(Boolean);
+  const side = o.pitcher > 0 ? 'pitcher' : o.hitter > 0 ? 'hitter' : (grew.some(p => isPitcher(p)) ? 'pitcher' : 'hitter');
+  const u = state.userTeam;
+  const busy = new Set([...(u.lineupSlots || []).map(s => s.playerId), ...(u.rotation?.order || [])]);
+  return (u.rosterIds || []).map(id => state.players[id])
+    .filter(p => p && (isPitcher(p) ? 'pitcher' : 'hitter') === side && !busy.has(p.id) && !outgoingIds.includes(p.id)
+              && !p.isInjured && p.group !== PLAYER_GROUP.IL && p.group !== PLAYER_GROUP.IN_TRANSIT)
+    .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id))).slice(0, n);
+}
+
 /** The side a player takes a roster spot on. */
 export const sideOf = (p) => (isPitcher(p) ? 'pitcher' : 'hitter');
 
@@ -784,6 +835,7 @@ function _executeTrade(draft, tx, events, touched) {
       !A || !B ? 'team not found'
     : outgoingIds.some(id => !inOrg(A, id)) ? (aId === 'user' ? 'a player is no longer in our organization' : `a player is no longer with ${A.name}`)
     : incomingIds.some(id => !inOrg(B, id)) ? (bId === 'user' ? 'a player is no longer in our organization' : `a player is no longer with ${B.name}`)
+    : (tx.offer?.dropIds || []).some(id => !inOrg(draft.userTeam, id) || draft.players[id]?.group === PLAYER_GROUP.IL) ? 'the player we meant to send down is no longer there'
     : [...outgoingIds, ...incomingIds].some(id => draft.players[id]?.isInjured) ? 'a player failed the physical'
     : null;
   if (problem) {
@@ -808,13 +860,18 @@ function _executeTrade(draft, tx, events, touched) {
     fromTeam.rosterIds = fromTeam.rosterIds.filter(x => x !== m.id);
     formerClub[m.id] = m.from;
   }
+  // r429 §122.327 ours: the players the GM named go on waivers as the deal is made (never one picked for us)
+  for (const id of (withUser ? tx.offer?.dropIds || [] : [])) {
+    if (draft.userTeam.rosterIds.includes(id)) { events.push(dropPlayer(draft, id, 'user', at, { reason: 'corresponding move' })); touched.add('user'); }
+  }
   for (const m of moves) {
     const player = draft.players[m.id];
     const { tx: arr, patch } = makeArrival({ player, teamId: m.to, fromTeamId: m.from,
                                              reason: 'trade', atMs: at, by: 'trade' });
     // Room is made when the deal is made: a side that is already full puts
     // its weakest reserve on waivers now, not when the new player reports.
-    if (rosterIsFull(draft, m.to, sideOf(player))) {
+    // r429 never ours: a deal that would overfill our side isn't offered (TradeEngine.ourSideBlocker).
+    if (m.to !== 'user' && rosterIsFull(draft, m.to, sideOf(player))) {
       const out = _weakestReserve(draft, player, m.to, player.id);
       if (out) {
         events.push(dropPlayer(draft, out.id, m.to, at, { reason: 'corresponding move' }));
@@ -869,11 +926,18 @@ function _executeTrade(draft, tx, events, touched) {
 }
 
 function _resolveWaiver(draft, player, atMs, events, touched) {
-  const claimant = cpuWaiverClaimant(draft, player.id, atMs);
+  let claimant = cpuWaiverClaimant(draft, player.id, atMs);
   const userClaimed = !!player._userClaim;
   const userDrop = player._userClaimDrop || null;   // §96 who the GM chose to send down if the claim is ours
   player._userClaim = false;
   player._userClaimDrop = null;
+  // r429 our claim is only good with the player the GM chose to send down, still on our active roster on his side.
+  const userDropOk = !!(userDrop && draft.players[userDrop] && (draft.userTeam.rosterIds || []).includes(userDrop)
+    && draft.players[userDrop].group !== PLAYER_GROUP.IL
+    && ['SP', 'RP'].includes(draft.players[userDrop].pos) === ['SP', 'RP'].includes(player.pos));
+  if (claimant === 'user' && rosterIsFull(draft, 'user', sideOf(player)) && !userDropOk) {
+    claimant = null;   // (nobody is dropped for us: the claim lapses and the player clears as if no club had claimed him)
+  }
   if (claimant) {
     draft.waiverPool = (draft.waiverPool || []).filter(id => id !== player.id);
     // The claim won (§73, any club): with no spot on his side (§76), the
@@ -882,10 +946,7 @@ function _resolveWaiver(draft, player, atMs, events, touched) {
     if (rosterIsFull(draft, claimant, sideOf(player))) {
       // Ours: the player the GM chose, if still on our active roster on his
       // side; otherwise (or a CPU club) the weakest reserve on his side.
-      const chosen = claimant === 'user' && userDrop ? draft.players[userDrop] : null;
-      const out = chosen && (draft.userTeam.rosterIds || []).includes(chosen.id) && chosen.group !== PLAYER_GROUP.IL
-                  && ['SP', 'RP'].includes(chosen.pos) === ['SP', 'RP'].includes(player.pos)
-        ? chosen : _weakestReserve(draft, player, claimant);
+      const out = claimant === 'user' ? draft.players[userDrop] : _weakestReserve(draft, player, claimant);
       if (out) events.push(dropPlayer(draft, out.id, claimant, atMs, { reason: 'corresponding move' }));
     }
     const { tx, patch } = makeArrival({ player, teamId: claimant, fromTeamId: player._waivedBy || null,
@@ -978,7 +1039,7 @@ function _arrive(draft, tx, events, touched) {
   // that's already full — a bat for an arm in a trade — puts that side's
   // weakest reserve on waivers, so his club keeps its 14 and 14 and the side
   // he left opens for a signing.
-  if (_sideOver(draft, tx.teamId, sideOf(player))) {
+  if (tx.teamId !== 'user' && _sideOver(draft, tx.teamId, sideOf(player))) {   // (r429 never ours)
     const out = _weakestReserve(draft, player, tx.teamId, player.id);
     if (out) events.push(dropPlayer(draft, out.id, tx.teamId, tx.effectiveAt, { reason: 'corresponding move' }));
   }

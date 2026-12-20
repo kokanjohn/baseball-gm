@@ -240,7 +240,7 @@ export function buildTokenMap(cardDef, context, state) {
   }
   // A signing with the hitters' side of the 28 full puts the last bench bat on waivers (signStarter).
   values.drop_hitter_note = dropHitter && rosterIsFull(state, 'user', 'hitter')
-    ? ` To make room, ${values.drop_hitter_desc} would go on waivers.` : '';
+    ? ' The roster is full, so someone goes on waivers to make room; you pick who.' : '';
 
   // ── Phrase pools (one pick per token per card) ────────────────────────
   for (const [key, pool] of Object.entries(CARD_TOKEN_POOLS)) {

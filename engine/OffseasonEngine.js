@@ -426,12 +426,16 @@ export function signFreeAgent(draft, playerId, teamId, atMs, { displaceId = null
 
 /** The weakest same-side non-starter a club would move to make room for `player`. */
 export function displacementFor(draft, teamId, player) {
+  return displacementChoices(draft, teamId, player, 1)[0] || null;
+}
+/** r429 §122.327 the lowest-rated same-side non-starters who could make room (the GM picks among them; never for our club by default). */
+export function displacementChoices(draft, teamId, player, n = 3) {
   const t = _team(draft, teamId);
-  if (!t || hasRoomFor(draft, teamId, player)) return null;
+  if (!t || hasRoomFor(draft, teamId, player)) return [];
   const starters = new Set([...(t.lineupSlots || []).map(s => s.playerId), ...(t.rotation?.order || [])]);
   return (t.rosterIds || []).map(id => draft.players[id])
     .filter(p => p && isPitcher(p) === isPitcher(player) && !starters.has(p.id) && p.group !== PLAYER_GROUP.IL)
-    .sort((a, b) => (a.ovr || 0) - (b.ovr || 0))[0] || null;
+    .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id))).slice(0, n);
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -363,16 +363,15 @@ function _deliverILReturnCard(playerId, atMs) {
                     ? ` We're carrying ${_overSide(state, player)} ${sideOf(player) === 'pitcher' ? 'pitchers' : 'position players'}, more than the 14 a roster carries, so ${sideOf(player) === 'pitcher' ? 'pitchers' : 'position players'} have to go on waivers before ${player.name} can be activated (one at a time; this message comes back until there's room).`
                     : ` The active roster is full, so someone has to go on waivers before ${player.name} can be activated. Whoever goes comes off the payroll at once; any club can put in a claim over the next 72 hours.`)
                   + (choices.length ? ` These are our lowest-rated ${sideOf(player) === 'pitcher' ? 'arms' : 'bats'} off ${reserve}.` : ` Nobody on ${reserve} can go right now.`)
-                  + (choices.length && deadline ? ` If you haven't chosen by ${_clock(deadline)} (${_day(deadline, atMs)}), ${_managerName(state)} will waive ${choices[0].name} and activate ${player.name}.` : ` ${player.name} stays on the injured list until you choose.`)
+                  + (` ${player.name} stays on the injured list until you choose; nobody is waived for you.`)
                 : ' There is room on the active roster.')
             + ` ${player.name} rejoins on ${reserve}; ` + pickV([`a return to ${sideOf(player) === 'pitcher' ? (player.pos === 'SP' ? 'the rotation' : 'the bullpen') : 'the lineup'} is your call.`,
                                                                   `when ${player.name} goes back ${sideOf(player) === 'pitcher' ? (player.pos === 'SP' ? 'into the rotation' : 'into the bullpen') : 'into the lineup'} is up to you.`]),
     yesLabel: choices.length ? choices[0].label : stuck ? 'Understood' : `Activate ${player.name}`,
     noLabel:  `Place ${player.name} on waivers`,
     type:     'urgent',
-    expiresAtMs: choices.length ? deadline : null,
-    _raw: { onYes: stuck ? 'il_return_wait' : 'il_return_activate', onNo: 'il_return_waive', onAuto: choices.length ? 'il_return_auto' : null },
-    _autoLabel: choices.length ? `No answer — ${_managerName(state)} waived ${choices[0].name}` : undefined,
+    expiresAtMs: null,   // r429 §122.327 no deadline: nobody is waived for the GM
+    _raw: { onYes: stuck ? 'il_return_wait' : 'il_return_activate', onNo: 'il_return_waive', onAuto: null },
   });
   return _deliverAt(card, atMs);
 }

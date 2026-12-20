@@ -28,7 +28,9 @@ import { newsSettings, importanceOf, leagueEvents } from '../LeagueNews.js';
 import { composeText } from '../MessageParts.js';
 import { _rosterCard, _deliverAt } from './Delivery.js';
 import { _addDropChoices } from './PlayerCards.js';
-import { termsFor, claimBlocker, signBlocker, autoDrop } from '../FreeAgency.js';
+import { termsFor, claimBlocker, signBlocker, roomFor } from '../FreeAgency.js';
+import { reserveChoices } from '../CardActions.js';
+import { sideOf } from '../TransactionEngine.js';
 import { formatK } from '../CardTokens.js';
 import { dice, diceSeed } from '../Dice.js';
 import { movable } from '../LeagueTrades.js';
@@ -213,23 +215,29 @@ const count = (n) => `${n} players`;
 
 /** The players of a group we could claim or sign, best first, at most six (with who makes room when the roster is full). */
 function pickList(st, ids, mode) {
-  return ids.map(i => st.players[i]).filter(Boolean)
-    .map(p => { const drop = autoDrop(st, p); return { p, drop, bad: mode === 'claim' ? claimBlocker(st, p.id, drop?.id || null) : signBlocker(st, p.id, drop?.id || null) }; })
-    .filter(x => !x.bad)
-    .sort((a, b) => (b.p.ovr || 0) - (a.p.ovr || 0) || String(a.p.id).localeCompare(String(b.p.id)))
-    .slice(0, 6);
+  const bad = (p, dropId) => mode === 'claim' ? claimBlocker(st, p.id, dropId) : signBlocker(st, p.id, dropId);
+  const out = [];
+  const ranked = ids.map(i => st.players[i]).filter(Boolean)
+    .sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || String(a.id).localeCompare(String(b.id)));
+  for (const p of ranked) {
+    // r429 §122.327 nobody is dropped for us: with the side full, each way in is its own choice, naming who goes
+    if (roomFor(st, p).needsDrop) {
+      for (const d of reserveChoices(st, sideOf(p), 3)) if (!bad(p, d.id)) out.push({ p, drop: d });
+    } else if (!bad(p, null)) out.push({ p, drop: null });
+  }
+  return out.slice(0, 6);
 }
-/** The answer: pick the player (the pick is the player's id; ln_claim / ln_sign act on it). */
+/** The answer: pick the player (the pick is the player's id, or "id|dropId" when someone has to go; ln_claim / ln_sign act on it). */
 function pickFields(st, list_, mode) {
   return {
     yesLabel: mode === 'sign' ? 'Sign a Player' : 'Claim a Player', noLabel: 'Pass', autoResolve: 'roster', _gmReason: 'roster',
-    _targetPlayerId: list_[0].p.id, _aroundPlayerId: list_[0].p.id,
+    _targetPlayerId: list_[0].p.id, _aroundPlayerId: list_[0].p.id, _needsPick: true,
     _raw: { onYes: mode === 'sign' ? 'ln_sign' : 'ln_claim', onNo: null, onAuto: null },
     _choices: list_.map(({ p, drop }) => {
       const t = mode === 'sign' ? termsFor(st, p) : null;
       const bits = [p.pos, mode === 'sign' ? `${formatK(t.salary || 0)} a year${t.bonus ? ` and a ${formatK(t.bonus)} bonus` : ''}` : seasonLine(p)].filter(Boolean);
-      if (drop) bits.push(`${drop.name} goes to make room`);
-      return { key: p.id, label: `${mode === 'sign' ? 'Sign' : 'Claim'} ${p.name}`, sub: bits.join('; ') };
+      if (drop) bits.push(`${drop.name} goes on waivers to make room`);
+      return { key: drop ? `${p.id}|${drop.id}` : p.id, label: `${mode === 'sign' ? 'Sign' : 'Claim'} ${p.name}${drop ? ` — waive ${drop.name}` : ''}`, sub: bits.join('; ') };
     }),
   };
 }

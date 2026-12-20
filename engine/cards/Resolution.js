@@ -24,6 +24,7 @@ import { syncWinterOffers } from './OffseasonCards.js';
 import { _applyChoiceMoney, _keepImpact, _makePromise, _maybeChainFollowup, expire, tellRedSpend } from './Promises.js';
 import { cantAfford } from '../Spending.js';   // r393 §122.291
 import { HANDLED_CARD_ACTIONS, _applyRosterAction } from './ScoutingTips.js';
+import { _addDropChoices } from './PlayerCards.js';   // r429 §122.327
 import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
 import { nameCaptainFrom } from './Captain.js';   // r355 §122.256
 
@@ -48,8 +49,22 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
   // answer. Taken as one, it closed an injury report with no decision — the player stuck "being
   // evaluated" for months, holding a roster spot nobody could fill.
   if (choice === 'no' && !instance.noLabel) return;
+  // r429 §122.327 a signing that needs someone to go isn't answered without the GM naming who (never a default)
+  if (choice === 'yes' && instance._needsPick && !(pick != null && (instance._choices || []).some(c => c.key === pick)) && !instance._pick) return;
   // r393 §122.291 an answer the funds can't cover (past the owner's overdraft) isn't taken: the GM picks the other one
   if (cantAfford(state, instance, choice)) return { blocked: 'funds' };
+  // r429 §122.327 and a card made while there was room, tapped after the side filled: it gets its choices now and waits
+  // for the GM to name who goes (the tap isn't an answer)
+  // (and a pick the roster has moved past — the player traded, hurt or put in the lineup since the card was made — is
+  // no answer either: the card lists who can go now)
+  if (choice === 'yes' && !instance._pick && (pick == null ? !instance._needsPick : instance._needsPick)) {
+    const probe = { ...instance, _choices: undefined, _needsPick: undefined };
+    _addDropChoices(state, probe);
+    if (probe._needsPick && (pick == null || !probe._choices.some(c => c.key === pick))) {
+      StateManager.mutate(s => { const card = s.inbox.find(c => c.instanceId === instanceId); if (card) { card._choices = probe._choices; card._needsPick = true; } });
+      return { blocked: pick == null ? 'room' : 'stale' };
+    }
+  }
   // §113 a card with choices (`_choices`): the one the GM tapped. The
   // Completed tab shows it as the decision.
   if (choice === 'yes' && pick != null && (instance._choices || []).some(c => c.key === pick)) {

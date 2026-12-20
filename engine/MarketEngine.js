@@ -141,7 +141,10 @@ export function signToClub(draft, playerId, teamId, atMs, { displaceId = null, t
     ? !hasRoomFor(draft, teamId, p)
     : rosterIsFull(draft, teamId, sideOf(p));
   if (full) {
-    const out = (displaceId && draft.players[displaceId]) || displacementFor(draft, teamId, p);
+    // r429 never ours: a club of ours signs into a full roster only with the player the GM chose to send down.
+    const chosen = displaceId && draft.players[displaceId];
+    if (teamId === 'user' && !(chosen && chosen.teamId === 'user' && (t.rosterIds || []).includes(chosen.id))) return [];
+    const out = chosen || displacementFor(draft, teamId, p);
     if (out) events.push(dropPlayer(draft, out.id, teamId, atMs, { reason: 'corresponding move' }));
   }
   // (the mutation may replace the club's object — work on the current one)

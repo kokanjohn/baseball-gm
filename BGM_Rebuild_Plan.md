@@ -21156,3 +21156,27 @@ From play (Dec 20), after r427. Three asks, with the user's answers to three que
 **Screens:** test-push-settings-ui (eight alert rows, was seven) and test-game-pushes-ui (seven kinds; all on but League News, which is on only in Hardcore until set) were updated for the new toggle; both passed on a local run.
 
 **App:** `tfo-v2-r428`.
+
+## §122.327 (r429) Nobody is dropped for the GM
+
+**Decision (the GM's, settled):** a signing, a claim or a trade into a full side of the 28 happens only with the player the GM named to go. The game never picks one ("our weakest reserve") for us, anywhere. This replaces r428's "the weakest at the side makes room" on the League News sign and claim buttons and every older path like it.
+
+**What changed**
+- **Signing and claiming:** `signToClub` for our club refuses a full side without a named player that is on our roster. `dropFor` and the watch signing read only `_pick`; the fallbacks to the weakest reserve are gone. A claim awarded with no valid named player lapses (the player clears as if unclaimed).
+- **Every signing card carries the choices** when the side is full (`_addDropChoices`, now also `fa_pos_sign`, `claim_next`, the hitter signings, `sign_dfa`; a claim as well as a free agent). The offseason free-agent card (`os_free_agent`) lists the three lowest non-starters (`displacementChoices`). Cards that need a pick are marked `_needsPick`: a plain "yes" with no pick is no answer (`Resolution.resolve`). The text no longer names a player who "would go"; the choices do ("Sign X — waive Y").
+- **League News groups:** with the side full each way in is its own choice, `playerId|dropId` ("Sign A — waive B"); with room it's the player alone. The auto drop (`FreeAgency.autoDrop`) is gone.
+- **Trades:** `TransactionEngine.dealOverBy / dealOverfills / dealDropChoices`. A deal that makes one of our sides bigger than its share (or the 28) needs a named player (`offer.dropIds`, carried by `queueTrade`, executed by `_executeTrade`, void if that player is gone). The trade-desk offer card lists the choices when exactly one spot is needed ("Accept the Trade — waive X"); `trade_execute` takes the pick. A deal that needs two or more spots isn't offered until the GM opens them; our own composed deals are blocked with the reason ("waive someone on that side first"). A club already over its share can still swap one for one. The corresponding-move drop at execution and on arrival is for CPU clubs only.
+- **IL return:** the card has no deadline and no auto waive: the player stays on the IL until the GM chooses (the old `il_return_auto` is a no-op for cards already in a save).
+- **Bonuses** are paid only for a signing that happened.
+
+**Not touched:** CPU clubs (they still make their own room); the manager's deadline signings (they refuse a full side, as before); the offseason signing that goes over 28 (no auto cut: the user's surplus is advisory).
+
+**Checks:** `check-no-auto-drop` (10, new); check-league-news 63 (a plain yes is no answer; a full side names who goes); check-league-positions and check-gm-meetings updated for the picks and spare spots; the season bot answers a pick card with its first choice (`sim-season.js`), and the trade-desk "calls" floor is 1 (was 2: deals that would overfill a side aren't offered).
+
+**Also:** a card made while there was room is given its choices at the tap if the side has since filled, and a pick the roster has moved past (the player traded, hurt or in the lineup) is refreshed, not obeyed: the tap isn't an answer. Pool cards name the player they sign by role (`acq_pitcher`, `intl_player`, `nri`, `acq_hitter`, `dfa_player`), so the choices are built for that player. A waiver claim from a card (`waiver_dfa`) carries the GM's named player. The ag clinic message gained a fourth opening and ask (two sends read 60% alike).
+
+**Records:** all four changed (messages with choices; the groups of drops). `contender-2` now runs seed 2 (seed 1 reached the first spring game with six signings still reporting: the open-spot deadline, by its own design, fell on game day).
+
+**Offers:** deals that would need two or more spots on our side are no longer offered; the season's trade-desk "calls" floor is 1. Say the word if you want those offers to carry a pick for each spot.
+
+**App:** `tfo-v2-r429`.
