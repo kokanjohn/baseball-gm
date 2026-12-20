@@ -2181,7 +2181,10 @@ async function main() {
       // (r196 …and a suspended game's first part was played when it began: someone with no play in the
       //  second part played then — traded before it resumed, the stats still stand)
       const part1 = g.suspension && Number.isFinite(g.suspension.gameTime) ? [g.suspension.gameTime, g.suspension.atMs ?? g.suspension.gameTime] : null;
-      const on = (x, team) => (x.id in firstAt ? [firstAt[x.id], lastAt[x.id]] : part1 || [g.gameTime, g.gameTime]).every(t => onTeamAt(x.id, team, t));
+      // (r429 with no plays of his own kept, a suspended game's pitcher pitched in the first part (then) or the resumed one
+      //  (when it was finished): on the club at either time is a fair read — a signing can pitch the resumed part)
+      const on = (x, team) => x.id in firstAt ? [firstAt[x.id], lastAt[x.id]].every(t => onTeamAt(x.id, team, t))
+        : part1 ? [...part1, g.gameTime].some(t => onTeamAt(x.id, team, t)) : onTeamAt(x.id, team, g.gameTime);
       const wrong = [
         ...[...userSide.hitters, ...userSide.pitchers].filter(x => !on(x, 'user')),
         ...(oppT ? [...oppSide.hitters, ...oppSide.pitchers].filter(x => !on(x, oppT.id)) : []),
