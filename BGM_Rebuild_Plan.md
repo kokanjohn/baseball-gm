@@ -21153,4 +21153,6 @@ From play (Dec 20), after r427. Three asks, with the user's answers to three que
 
 **Checks:** check-league-news (61, was 47): the push (its own kind; none when the toggle is off; the GM's choice in another mode; Full GM's default is none), a club's three signings as one message, a lone signing alone, injuries with each time, a waivers list that claims the player picked, a release list and an ended contract that sign the player picked, a group with one left as a single message.
 
+**Screens:** test-push-settings-ui (eight alert rows, was seven) and test-game-pushes-ui (seven kinds; all on but League News, which is on only in Hardcore until set) were updated for the new toggle; both passed on a local run.
+
 **App:** `tfo-v2-r428`.

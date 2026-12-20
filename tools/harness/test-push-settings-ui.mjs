@@ -96,7 +96,7 @@ check('no fix button while receiving', (await btnState()) === null);
 const optionsShown = () => page.evaluate(() => { const o = document.getElementById('notif-options');
   return { shown: !!o && o.offsetParent !== null, rows: o ? o.querySelectorAll('.settings-row').length : 0,
            toggles: o ? o.querySelectorAll('.push-alert-toggle, #game-reminder-toggle').length : 0 }; });
-{ const o = await optionsShown(); check(`r348 on: the ${o.rows} individual alerts show (game reminder and every alert)`, o.shown && o.rows === 7 && o.toggles === 7, JSON.stringify(o)); }
+{ const o = await optionsShown(); check(`r348 on: the ${o.rows} individual alerts show (game reminder and every alert)`, o.shown && o.rows === 8 && o.toggles === 8, JSON.stringify(o)); }
 await shoot('receiving');
 
 // 2. The worker holds another endpoint: not registered, with the fix.
