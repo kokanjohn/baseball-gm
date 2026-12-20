@@ -40,6 +40,7 @@ import { penRoleOf } from '../../engine/Strategy.js';   // r169
 import { dealOfCard } from '../../engine/TradeEngine.js';   // r198 the deal table
 import * as FaWatch from '../../engine/FaWatch.js';   // r204 §122.82
 import * as FreeAgency from '../../engine/FreeAgency.js';
+import * as FaMarket from '../../engine/FaMarket.js';   // r424 §122.322
 import { formatK } from '../../engine/CardTokens.js';
 import { FA_WATCH, PHASE, FANTASY } from '../../data/constants.js';
 import { fantasyMode } from '../../engine/MessageTiers.js';   // r371 §122.272
@@ -769,7 +770,10 @@ function _renderCompose(state) {
  */
 function _faRowsHtml(card, state) {
   const now = Date.now();
-  const rows = FaWatch.reportRows(state, card, now);
+  // r424 §122.322 each open row: the market's read and where the price leaves the payroll, as things stand now
+  const flagged = new Set(card._faBuzz || []);
+  const rows = FaWatch.reportRows(state, card, now).map(r => (r.status === 'open' || r.status === 'watching'
+    ? { ...r, market: FaMarket.marketRead(state, r.p, { flagged: flagged.has(r.id) }, now), money: r.status === 'open' ? FaMarket.moneyRead(state, r.p) : null } : r));
   const watchingN = FaWatch.watching(state, now).length;
   const html = rows.map(r => {
     const p = r.p;
@@ -781,7 +785,8 @@ function _faRowsHtml(card, state) {
     else {
       // (room on the roster and the money: the sign sheet's questions, with the choices; here only what no choice fixes)
       const why = FreeAgency.signBlocker(state, p.id, null);
-      const blocked = why && /postseason|no coming back|not a free agent/.test(why) ? why : null;
+      // r424 §122.322 and the money, when no player going out would fix it
+      const blocked = why && /postseason|no coming back|not a free agent/.test(why) ? why : r.money?.key === 'no' ? 'ownership won\'t approve the added payroll' : null;
       const wb = FaWatch.watchBlocker(state, p.id, now);
       acts = `${blocked ? `<span class="fa-why">${_escape(blocked[0].toUpperCase() + blocked.slice(1))}</span>`
                         : `<button class="fa-btn primary" data-fa-sign="${p.id}">Sign (${_escape(formatK(price))})</button>`}
@@ -791,7 +796,8 @@ function _faRowsHtml(card, state) {
     return `<div class="fa-row">
         <div class="fa-who"><button class="msg-player" data-msg-player="${p.id}">${_escape(p.name)}</button>
           <span class="fa-meta">${_escape(posLabel(p))} · OVR ${p.ovr}</span>
-          ${r.race ? `<span class="fa-race fa-race-${r.race}">${r.race === 'alone' ? 'No other clubs yet' : 'Other clubs asking'}</span>` : ''}</div>
+          ${r.market ? `<span class="fa-race fa-mkt-${r.market.key}">${_escape(FaMarket.MARKET_WORDS[r.market.key])}</span>` : ''}
+          ${r.money && r.money.key !== 'no' ? `<span class="fa-money fa-money-${r.money.key}">${_escape(FaMarket.MONEY_WORDS[r.money.key])}</span>` : ''}</div>
         <div class="fa-acts">${acts}</div>
       </div>`;
   }).join('');

@@ -44,6 +44,7 @@ import * as Retirement from './Retirement.js';   // r223 §122.102
 import { starredIds } from './Starred.js';   // r275 §122.154
 import { clubMode, tradeWindow } from './TradeEngine.js';
 import { waiverEndsAt } from './FreeAgency.js';
+import { marketRead, payrollLine } from './FaMarket.js';   // r424 §122.322
 import { statusOf } from './PlayerStatus.js';
 import { withHistory } from './MessageHistory.js';   // r292 §122.174 answered messages that dropped off
 import { rehabFits, rehabReport } from './Rehab.js';   // r305 §122.198
@@ -972,7 +973,8 @@ W.sc_free_agents = (f, r, who) => {
     .sort((a, b) => (b.edge + 0.3 * (b.worth - level) + 0.5 * b.pts) - (a.edge + 0.3 * (a.worth - level) + 0.5 * a.pts))
     .slice(0, FA_REPORT_SIZE);   // r265 a few players a look
   if (!seen.length) return { body: ['We looked. Nobody out there is better than the ratings say right now.'], memo: { playerIds: [] } };
-  const out = [`We looked at ${list(seen.map(x => x.p.name))}.`];
+  // r424 §122.322 where the payroll stands, every move made included (the rule ownership approves by)
+  const out = [`We looked at ${list(seen.map(x => x.p.name))}. ${payrollLine(st)}`.trim()];
   for (const { p, edge } of seen) {
     const ask = signingTerms(st, p);
     const sr = p.subRatings || {};
@@ -1003,6 +1005,19 @@ W.sc_free_agents = (f, r, who) => {
   // sentence under each player (it read the same under almost all of them): a tag on the player's row in the
   // message, "No other clubs yet" / "Other clubs asking", as it stands when the GM looks (FaWatch.reportRows).
   const buzz = seen.filter(({ p, edge }) => edge >= 4 && isDiamond(p, level)).map(x => x.p.id);
+  // r424 §122.322 the market's read, from the outside (FaMarket): the one most likely to go, said in words (each
+  // row has its own tag, as it stands when the GM looks)
+  const hot = seen.map(x => ({ p: x.p, m: marketRead(st, x.p, { flagged: buzz.includes(x.p.id) }, f.atMs) })).filter(x => x.m.key === 'fast')
+    .sort((a, b) => (b.m.next - a.m.next) || (b.m.any - a.m.any) || ((b.p.ovr || 0) - (a.p.ovr || 0)))[0];
+  if (hot) {
+    const say = [`More than one club is thin at that spot and has the money, so I wouldn't expect ${hot.p.name} to last.`,
+      `${hot.p.name} won't be out there long: there are clubs short at that spot with room in their budget.`,
+      `If we want ${hot.p.name}, I'd move soon. Clubs that need the position can afford the price.`];
+    const one = [`A club that's thin at that spot has the money, so I'd expect ${hot.p.name} to go soon.`,
+      `${hot.p.name} fits a club that's short there and can pay. I wouldn't wait long.`,
+      `There's a club with a hole there and the money to fill it. ${hot.p.name} may not last.`];
+    out.push((hot.m.any >= 2 ? say : one)[Math.floor(r() * 3)]);
+  }
   // r204 §122.82 the report is a decision: sign any of them, or have the director keep an eye on one (up to
   // FA_WATCH.max at once, warned before another club signs). It stays open until these looks come back.
   const w = watching(st, f.atMs).map(f.P).filter(Boolean);

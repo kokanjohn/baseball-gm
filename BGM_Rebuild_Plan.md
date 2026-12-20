@@ -21000,3 +21000,41 @@ Promises can now be a list (each its own) and can name `skip`, what comes of a m
 The gate passed. The records were updated (the runs diverge).
 
 **App:** `tfo-v2-r423`.
+
+## §122.322 r424 — the free-agent report: the market's read, and our money
+
+From play (Dec 19). Three problems:
+- "No other clubs yet" was unclear, and it isn't something a scouting director could know.
+- The report showed a $1.4M player while we were already over the target after a signing.
+- The best outfielder on the market (OVR 74) had no tag and was signed by a CPU club within a day.
+
+**What it was:**
+- The tag only went on the players the scouts rated above their rating ("diamonds"), so most rows had none.
+- The report never said where the payroll stood. The Sign button showed the price whatever the money.
+
+**The market's read (`engine/FaMarket.js marketRead`)** is what a scouting director sees from the outside: who's thin where the player plays and has the money. It never reflects another club's intentions. It is read by the rule the clubs sign by:
+- In season it uses `TransactionEngine.cpuInterest` (`_upgradeFor`, now cpuFreeAgentLook's own test). It returns the clubs that would sign the player (`any`) and those for which the player is their best upgrade (`next`).
+- In the winter it uses `OffseasonEngine.cpuWinterInterest` (`_winterPick`, now _cpuSignOne's own choice).
+
+The tags:
+- **Won't last:** a club would sign the player next.
+- **Some interest likely:** most other clubs would sign them (`SOME_SHARE` 0.6, at least 3), though none first.
+- **Little demand:** fewer clubs would.
+- **Under the radar:** a flagged diamond before word gets around, when no club is about to sign them.
+
+In a test spring over ten days: Won't last, 7 of 7 signed; Some interest, 39 of 59; Little demand, 4 of 134. Every open or watched row has its tag, as it stands when the GM looks. The report also says it in words for the player most likely to go ("More than one club is thin at that spot and has the money, so I wouldn't expect Ortiz to last").
+
+**The money (`moneyRead`, `payrollLine`)** is read by the rule ownership approves by (`canAddSalary`: the payroll now with every move made, the target, the owner's stretch):
+- Each open row shows "Fits the budget", "Over the target; ownership would allow it" or "Only if a salary goes out".
+- When no player going out would fix it, the Sign button gives way to "Ownership won't approve the added payroll".
+- The report opens with where the payroll stands: "We're at $22.9M, over our $22M target, and ownership would go to $24.0M."
+
+**Checks:**
+- check-fa-market (new, 9): the read against what the clubs do over ten days; the winter's read; the money read against what ownership approves, with or without a salary going out; going over the target changes it; the report's payroll line; no "No other clubs yet".
+- test-fa-report-ui: each row's market and money read as FaMarket gives it, and the payroll in the text.
+
+The gate passed.
+
+**Next:** a transaction history on player cards (r425, agreed).
+
+**App:** `tfo-v2-r424`.

@@ -1006,38 +1006,60 @@ export function cpuFreeAgencyRound(draft, atMs) {
   return events;
 }
 
+/**
+ * r424 §122.322 the free agent a CPU club would sign next in the winter (and who'd make room): the best one its owner
+ * can pay that fills its biggest need (or its side), or, when it's full, the best who beats its weakest reserve by
+ * FA_UPGRADE_MIN. → { fa, displaceId } or null. `_cpuSignOne` signs it; the report reads it (cpuWinterInterest).
+ */
+function _winterPick(draft, t, atMs) {
+  // §78.5 only the free agents this club's owner can pay for.
+  const pool = freeAgents(draft, t.id).filter(fa => !held(fa) &&   // r204 §122.82 claimed: waiting on us
+    Finance.canAddSalary(draft, (fa._ask || marketTerms(draft, fa)).salary, 0, t.id));
+  // §122.9 a CPU club sees a free agent's rating — his worth, once word has got around.
+  const seen = (p) => cpuView(p, atMs);
+  if (activeCount(draft, t.id) >= ROSTER_LIMITS.ACTIVE_TOTAL) {
+    // A full club still upgrades: the best free agent who beats its weakest same-side reserve by FA_UPGRADE_MIN.
+    for (const fa of [...pool].sort((a, b) => seen(b) - seen(a))) {
+      const out = displacementFor(draft, t.id, fa);
+      if (out && seen(fa) >= (out.ovr || 0) + FA_UPGRADE_MIN) return { fa, displaceId: out.id };
+    }
+    return null;
+  }
+  const need = teamNeed(draft, t.id);
+  if (!need) return null;
+  const byOvr = (a, b) => seen(b) - seen(a);
+  const best = pool.filter(p => _fits(p, need)).sort(byOvr)[0]
+    || pool.filter(p => _fits(p, { side: need.side, pos: null })).sort(byOvr)[0];
+  return best ? { fa: best, displaceId: null } : null;
+}
+
 /** One free-agent signing for a CPU club: its biggest need, or an upgrade when it's full. */
 function _cpuSignOne(draft, t, atMs) {
-  const events = [];
-  {
-    // §78.5 only the free agents this club's owner can pay for.
-    const pool = freeAgents(draft, t.id).filter(fa => !held(fa) &&   // r204 §122.82 claimed: waiting on us
-      Finance.canAddSalary(draft, (fa._ask || marketTerms(draft, fa)).salary, 0, t.id));
-    if (activeCount(draft, t.id) >= ROSTER_LIMITS.ACTIVE_TOTAL) {
-      // A full club still upgrades: the best free agent who beats its weakest
-      // same-side reserve by FA_UPGRADE_MIN sends that man to the farm.
-      // §122.9 a CPU club sees a free agent's rating — his worth, once word has got around.
-      const seen = (p) => cpuView(p, atMs);
-      for (const fa of [...pool].sort((a, b) => seen(b) - seen(a))) {
-        const out = displacementFor(draft, t.id, fa);
-        if (out && seen(fa) >= (out.ovr || 0) + FA_UPGRADE_MIN) {
-          if (!claimInstead(draft, fa, t.id, atMs, { displaceId: out.id })) events.push(...(signFreeAgent(draft, fa.id, t.id, atMs, { displaceId: out.id }) || []));
-          break;
-        }
-      }
-      return events;
-    }
-    const need = teamNeed(draft, t.id);
-    if (!need) return events;
-    const byOvr = (a, b) => cpuView(b, atMs) - cpuView(a, atMs);
-    const best = pool.filter(p => _fits(p, need)).sort(byOvr)[0]
-      || pool.filter(p => _fits(p, { side: need.side, pos: null })).sort(byOvr)[0];
-    if (!best) return events;
-    // r204 §122.82 a player we watch: the club moves to sign, and we hear first (it signs at the deadline)
-    if (claimInstead(draft, best, t.id, atMs)) return events;
-    events.push(...(signFreeAgent(draft, best.id, t.id, atMs) || []));
+  const pick = _winterPick(draft, t, atMs);
+  if (!pick) return [];
+  // r204 §122.82 a player we watch: the club moves to sign, and we hear first (it signs at the deadline)
+  if (claimInstead(draft, pick.fa, t.id, atMs, pick.displaceId ? { displaceId: pick.displaceId } : undefined)) return [];
+  return signFreeAgent(draft, pick.fa.id, t.id, atMs, pick.displaceId ? { displaceId: pick.displaceId } : undefined) || [];
+}
+
+/**
+ * r424 §122.322 the clubs whose next winter signing would be this free agent (by the rule they sign by: _winterPick).
+ * Read, not done.
+ */
+export function cpuWinterInterest(state, fa, atMs) {
+  const ask = (fa._ask || marketTerms(state, fa)).salary;
+  const any = [], next = [];
+  for (const t of state.leagueTeams || []) {
+    if (cutBy(fa, t.id) || held(fa) || !Finance.canAddSalary(state, ask, 0, t.id)) continue;
+    const full = activeCount(state, t.id) >= ROSTER_LIMITS.ACTIVE_TOTAL;
+    const out = full ? displacementFor(state, t.id, fa) : null, need = full ? null : teamNeed(state, t.id);
+    const wants = full ? !!out && cpuView(fa, atMs) >= (out.ovr || 0) + FA_UPGRADE_MIN
+      : !!need && (_fits(fa, need) || _fits(fa, { side: need.side, pos: null }));
+    if (!wants) continue;
+    any.push(t.id);
+    if (_winterPick(state, t, atMs)?.fa.id === fa.id) next.push(t.id);
   }
-  return events;
+  return { any, next };
 }
 
 /**

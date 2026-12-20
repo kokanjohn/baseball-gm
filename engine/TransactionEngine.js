@@ -462,6 +462,38 @@ function _cpuFill(draft, teamId, atMs, short, events) {
  * randomness: the same world makes the same moves.
  * @returns {Object[]} events
  */
+function _upgradeFor(draft, team, fa, atMs, margin = upgradeMargin(clubStyle(draft, team), FA_CPU_UPGRADE_MARGIN)) {
+  if (cutBy(fa, team.id)) return null;   // r200 not back to the club that let the player go
+  const w = weakestFor(draft, team, fa, atMs);
+  const weak = w?.p;
+  const seen = clubValue(draft, team, fa, atMs);   // §122.9 the rating (or the worth, once word is out); r362 and the numbers
+  if (!weak || seen < w.v + margin) return null;
+  // An upgrade is a choice, not a hole: it fits under the season's payroll target (or saves
+  // money) — not the owner's stretch past it, nor the league-minimum allowance that lets
+  // any club fill an empty spot.
+  const net = (signingTerms(draft, fa).salary || 0) - (weak.contractSalary || 0);
+  if (net > 0 && net > seasonTarget(team.finances || {}) - payrollOf(draft, team.id)) return null;
+  return { weak, gain: seen - w.v, seen };
+}
+
+/**
+ * r424 §122.322 the clubs that would sign this free agent in season, by the rule they sign by (cpuFreeAgentLook):
+ * a clear upgrade on their weakest in the role, that fits under their payroll target. Read, not done (the report's
+ * read of the market: what a scouting director sees from the outside — who's thin there and has the money).
+ */
+export function cpuInterest(state, fa, atMs) {
+  const any = [], next = [];
+  for (const t of state.leagueTeams || []) {
+    const u = _upgradeFor(state, t, fa, atMs);
+    if (!u) continue;
+    any.push(t.id);
+    // (the one it signs next: its biggest gain among the free agents, as cpuFreeAgentLook picks)
+    const better = _healthyFreeAgents(state).some(o => o.id !== fa.id && !held(o) && (() => { const v = _upgradeFor(state, t, o, atMs); return v && (v.gain > u.gain || (v.gain === u.gain && v.seen > u.seen)); })());
+    if (!better) next.push(t.id);
+  }
+  return { any, next };
+}
+
 export function cpuFreeAgentLook(draft, atMs) {
   const events = [];
   const order = [...(draft.leagueTeams || [])].sort((a, b) =>
@@ -473,19 +505,10 @@ export function cpuFreeAgentLook(draft, atMs) {
     const margin = upgradeMargin(clubStyle(draft, team), FA_CPU_UPGRADE_MARGIN);
     let best = null;
     for (const fa of _healthyFreeAgents(draft)) {
-      if (cutBy(fa, team.id)) continue;   // r200 not back to the club that let the player go
       if (held(fa)) continue;             // r204 §122.82 a club has moved to sign this one: it waits on us
-      const w = weakestFor(draft, team, fa, atMs);
-      const weak = w?.p;
-      const seen = clubValue(draft, team, fa, atMs);   // §122.9 the rating (or the worth, once word is out); r362 and the numbers
-      if (!weak || seen < w.v + margin) continue;
-      // An upgrade is a choice, not a hole: it fits under the season's payroll target (or saves
-      // money) — not the owner's stretch past it, nor the league-minimum allowance that lets
-      // any club fill an empty spot.
-      const net = (signingTerms(draft, fa).salary || 0) - (weak.contractSalary || 0);
-      if (net > 0 && net > seasonTarget(team.finances || {}) - payrollOf(draft, team.id)) continue;
-      const gain = seen - w.v;
-      if (!best || gain > best.gain || (gain === best.gain && seen > best.seen)) best = { fa, weak, gain, seen };
+      const u = _upgradeFor(draft, team, fa, atMs, margin);
+      if (!u) continue;
+      if (!best || u.gain > best.gain || (u.gain === best.gain && u.seen > best.seen)) best = { fa, ...u };
     }
     if (!best) continue;
     // r204 §122.82 a player we watch: the club moves to sign, and we hear first (it signs at the deadline)
