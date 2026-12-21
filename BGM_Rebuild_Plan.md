@@ -21211,3 +21211,54 @@ From play (Dec 20), after r427. Three asks, with the user's answers to three que
 **App:** `tfo-v2-r431`.
 
 **Also (r431): the postseason rain-start finding, found and closed.** `audit-situation-words` read "tonight's game" in a rain-start message as "no game today". The game was on that night, began in the rain and was **suspended**; the suspended game plays on the next day, so the played year's schedule no longer held tonight's first pitch (a postponed game keeps it in `postponements`, a suspended one in `suspension`, which the export left out). The message was right; the audit's export now counts a suspension's first pitch as the day's (multi-season `postponed`, `today`). No message changed.
+
+## §122.330 (design, not built) The owner notices: neglect, escalation and firing
+
+Settled with the user in conversation. Nothing is built yet. It is built into the game for everyone; a setting to turn it off may come later.
+
+**Why.** Pushes thin out when the app stays closed: `ui/PushClient.js` plans only the next 24 hours of messages (`MESSAGES_AHEAD_MS`) and the next game within 36 hours (`GAME_HORIZON_MS`). Past that, nothing is planned until the app reopens. A real GM who goes quiet gets noticed, and eventually replaced.
+
+**What counts as neglect.**
+- Only decisions the GM has to make: a card with a GM reason (§122.214: roster, deal, staff, money, ballpark, fans, press, discipline, weather, relations).
+- Neglect is a decision that lapses unanswered and somebody covers it: the manager fills a gap, a default is applied, a deadline is missed. Having someone cover for the GM is always neglect.
+- Notices, news and choices that cost nothing don't count.
+- Answering a decision, late or not, shows the GM is there, but it only pauses the clock. It does not clear the slate.
+
+**The clock.** Real days, the same patience in every phase (offseason included). Starting numbers: a few days of neglect before the owner writes, a few more for the warning, then the firing. Exact values go in `data/constants.js` once chosen.
+
+**The ladder.**
+1. The existing follow-up (§122.158): the sender chases once, with about a third of the time left.
+2. The owner reaches out after a few days of neglect.
+3. A formal warning from the owner, with a clear deadline and what happens at its end.
+4. Firing when the deadline passes without a real response.
+
+**Tone.** The owner's words vary with how well the club is doing and with the owner's patience (their archetype). A losing club with an impatient owner feels it sooner and harder. Messages are written in parts, with varied wording, and the owner is a person who never names himself.
+
+**Pushes.** Specific, built on the follow-ups. An unanswered follow-up escalates to the owner. Each escalation step (owner's note, warning, firing notice) is planned ahead with a time and pushed, so several days of silence are covered. Quiet hours and the push toggles apply.
+
+**Firing.**
+- On the next open, a message says the GM has been fired and that a new club must be created.
+- It shows a brief overview of what the GM has done in the game so far.
+- Then the team is deleted and setup opens, as Delete Team does today (`ui/App.js` `_confirmDeleteTeam`).
+
+**Existing saves.** Not handled. The user will start a new team after this is built.
+
+**Checks to add.** The ladder in order; answering pauses the clock; a covered decision counts; no escalation in a quiet stretch with nothing to decide; the push schedule includes the owner steps; the firing path deletes the team; no metric numbers in the text; GM-line check passes (the owner's messages have a reason: `staff` or `relations`).
+
+**Settled numbers (the user).** 3 days of neglect before the owner writes, then 3 days of warning, then the firing. The owner's patience moves the days a little as well as the tone. The owner already has a patience model (`OWNER_PROFILE.patienceBase`, trust and the season's pace against the win target, `FinanceEngine`, §78.4); the days read from it, roughly 2 for an impatient owner on a losing club to 4 for a patient one on a winning club. The warning's length stays 3 days for everyone unless the user says otherwise.
+
+**Build in steps (each its own release, each asked about before it starts).**
+1. Tracking: the neglect clock (real days), what counts as covered or lapsed, and the pause on an answer; checks only, no messages.
+2. The owner's two messages (reaching out, the formal warning) with varied wording by club results and patience; the reset note after the GM answers.
+3. Pushes: the escalation steps planned ahead in `getPushSchedule`, several days out.
+4. Firing: the next-open message, the overview of the GM's time, the team deleted, setup opens.
+
+## §122.331 (r432) The push look-ahead reaches three days
+
+`ui/PushClient.js` `MESSAGES_AHEAD_MS` goes from 24 to 72 hours: every message through the next three days is planned for the phone, so the first owner warning (§122.330: 3 days of neglect) falls inside it. The game horizon stays 36 hours (the game reminders already cover the next three games).
+
+**Measured first** (`foresee` on a seed-1 east club, six moments across 25 days): a 3-day look costs the same as a 1-day look (about 0.5 s early to about 3.5 s late in the season, dominated by the game look-ahead), and it finds 1–24 messages. The push worker keeps the earliest 200 items, so the schedule stays far under its cap.
+
+**What the user will notice.** After a stretch away from the app the pushes keep coming for about three days instead of one. A message that the app foresees but you answer or see first is taken off the phone as before. Nothing else changes.
+
+**App:** `tfo-v2-r432`.

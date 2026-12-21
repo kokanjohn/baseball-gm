@@ -65,7 +65,7 @@ let _syncFresh = false;   // r138 a pending sync must rerun the look-ahead
 let _lastSyncSignature = '';
 // r139 §121 the foresight: our next game and the next day's messages.
 const GAME_HORIZON_MS   = 36 * 3600_000;   // our next game, if it's this close (else the next visit looks)
-const MESSAGES_AHEAD_MS = 24 * 3600_000;   // every message through the next day
+const MESSAGES_AHEAD_MS = 72 * 3600_000;   // every message through the next three days (r432 §122.331: covers the owner's first warning)
 const REFRESH_AFTER_MS  = 4 * 3600_000;    // looked again while the app is open, before the horizon runs down
 const SETTLE_MS         = 1500;            // after an input, before looking again (taps come in runs)
 let _fs = null;            // { inputRev, at, nextGameTime, game, foreseen }
