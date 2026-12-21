@@ -8,6 +8,7 @@ import { changeAtmosphere } from '../Atmosphere.js';   // r387 §122.288
 import * as PlayEdges from '../PlayEdges.js';   // r316 §122.211
 import * as StateManager from '../../store/StateManager.js';
 import * as GMP from '../GMProfile.js';
+import * as OW from '../OwnerWatch.js';   // r433 §122.332
 import { teamRating, recordRating } from '../RosterEngine.js';
 import { setFlag } from '../NarrativeEngine.js';
 import { clampWinTarget } from '../PrestigeEngine.js';
@@ -101,6 +102,7 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
     }
     _logChoice(s, instance, choice);   // §122.57
     GMP.recordDecision(s, instance, choice, clockNow());   // r219 §122.98 the GM's profile
+    OW.noteAnswer(s, instance);   // r433 §122.332 an answered decision clears the owner's clock
 
     // Apply soft metric effects
     _applySoftEffects(s, effects, choice, instance);

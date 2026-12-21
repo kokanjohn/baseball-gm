@@ -21262,3 +21262,28 @@ Settled with the user in conversation. Nothing is built yet. It is built into th
 **What the user will notice.** After a stretch away from the app the pushes keep coming for about three days instead of one. A message that the app foresees but you answer or see first is taken off the phone as before. Nothing else changes.
 
 **App:** `tfo-v2-r432`.
+
+## §122.332 (r433) The owner's neglect clock (step 1 of §122.330: tracking only)
+
+Nothing the user sees changes yet: no message, no push, no firing. The clock runs and is checked; steps 2 to 4 read it.
+
+**Answers to the two questions asked before building (the user).**
+- **What clears it:** the next answered decision clears the whole clock (not a pause that keeps the days). This replaces "only pauses the clock" from the first round, after it was pointed out that a pause that never forgot would end a mostly attentive GM's job over a season.
+- **When a lapse counts:** not while the app is in use. A decision that lapses within 12 hours (`OWNER_WATCH.idleMs`) of the app being last in use doesn't count. The 12 hours is mine; the user can change it.
+
+**`engine/OwnerWatch.js` (pure, precached).** `state.ownerWatch = { sinceMs, lapses, lastActiveMs }`.
+- `isGmDecision(card)`: a decision (`GmLine.isDecision`) with a GM reason (`GmLine.gmReason`), not a live message, not a compose card.
+- `noteLapse(draft, card, atMs)`: counts when the card is a GM decision and the app was untouched for `idleMs` before `atMs` (no visit on record counts). The first one sets `sinceMs`.
+- `noteAnswer(draft, card)`: a GM decision answered sets `sinceMs` to null and `lapses` to 0.
+- `touch(draft, atMs)`: the app is in use (never moves back).
+- `speakAfterDays(patience)`: 2 days for an owner at patience 30 or less, 4 at 70 or more, linear between (`OWNER_WATCH.speakDays`; patience is `FinanceEngine.patience`: his personality, the season's pace, his trust in the GM, his mood).
+- `status(state, nowMs, patience)`: `phase` 'none' | 'quiet' (running, the owner hasn't spoken) | 'warn' (he has: from `speakAtMs` until `fireAtMs`) | 'fire'. The warning runs `OWNER_WATCH.warnDays` (3) after he speaks. Step 2 writes his notes inside 'warn'.
+
+**Hooks.**
+- `Promises.expire` (every lapse, covered or not, including the manager's roster clock): `noteLapse`, except the staff's quiet answer under Important only (not neglect).
+- `Resolution.resolve` (the GM's own answer): `noteAnswer`.
+- `ui/App.js` `_touchOwnerWatch`: after each tick's catch-up (never before it, so a decision that lapsed while the app was closed sees the time of the last visit), only while the page is showing, written at most every five minutes.
+
+**Check:** `check-owner-watch` (25: the engine's rules, the phases and both patience ends, a headless run of days away starting the clock, an answer clearing it, a lapse right after the app was in use not counting).
+
+**App:** `tfo-v2-r433`.

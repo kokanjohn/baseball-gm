@@ -9,6 +9,7 @@ import { SPEND } from '../../data/constants.js';
 import * as StateManager from '../../store/StateManager.js';
 import { FOLLOWUP_POOL } from '../../data/cards-pool.js';
 import * as GMP from '../GMProfile.js';
+import * as OW from '../OwnerWatch.js';
 import { beginInjury } from '../InjuryEngine.js';
 import { resolvePromise, PROMISE_WHEN } from '../Promises.js';
 import { exposeRatings } from '../Diamonds.js';
@@ -231,6 +232,8 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
   // r219 §122.98 a decision left to lapse: the staff decided (the profile notes it). r296 not when the GM's setting
   // gave it to them (Important only): that isn't neglect.
   if (!staff && !instance._live) StateManager.mutate(s => { GMP.recordDecision(s, instance, 'auto', atMs); });
+  // r433 §122.332 a decision of the GM's that lapsed (or was covered) while the app sat untouched: the owner's clock
+  if (!staff) StateManager.mutate(s => { OW.noteLapse(s, instance, atMs); });
 
   const before = Impact.snapshot(StateManager.get(), instance, atMs);   // r255 §122.134
   // r394 §122.292 a live message missed during a game costs nothing (the user's call, Dec 15): it closes as passed,

@@ -2211,6 +2211,15 @@ export const OWNER_PATIENCE = Object.freeze({
   allowanceFrom: 35, allowancePerPt: 0.6, allowanceMax: 25,   // strain (%) he lets pass silently
   costPerWinOver: 1.2, costPerWinStrain: 5,                   // the Lab: payroll per win vs league
 });
+// r433 §122.332 the owner notices a GM who isn't there (§122.330). Real days. A decision the GM had to make that lapsed
+// (or that someone covered) while the app sat untouched starts the clock; answering any decision clears it. The owner
+// writes after `speakDays` (shorter for an impatient owner, longer for a patient one), the warning runs `warnDays`,
+// then the firing. `idleMs`: the app counts as "in use" if it was touched this recently when the decision lapsed.
+export const OWNER_WATCH = Object.freeze({
+  idleMs: 12 * 3600_000,
+  speakDays: Object.freeze({ min: 2, max: 4, patienceLow: 30, patienceHigh: 70 }),   // by the owner's patience (FinanceEngine.patience)
+  warnDays: 3,
+});
 // Strain beyond his allowance → stage (points of strain over the allowance).
 export const OWNER_STAGE = Object.freeze({ watching: 0, concerned: 8, cuts: 18 });
 export const OWNER_TRUST_FX = Object.freeze({

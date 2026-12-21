@@ -39,7 +39,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r432';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r433';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -992,9 +992,27 @@ async function _runTick({ quiet = false } = {}) {
     await _tickGame();
     await _advanceRosterClock();
     await _releaseDueCards({ quiet });
+    await _touchOwnerWatch();   // r433 §122.332 after the catch-up, never before it
   } finally {
     _tickBusy = false;
   }
+}
+
+/**
+ * r433 §122.332 the app is in use: the owner's clock sees the GM around. Only while the page is showing, and only
+ * after the catch-up has run (a decision that lapsed while the app was closed must see the time of the last visit).
+ * Written at most every five minutes (a state write on every tick would save the game five seconds apart).
+ */
+async function _touchOwnerWatch() {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+  const st = StateManager.get();
+  if (!st?.userTeam) return;
+  const { clockNow } = await import('../engine/Clock.js');
+  const OW = await import('../engine/OwnerWatch.js');
+  const now = clockNow();
+  const last = st.ownerWatch?.lastActiveMs;
+  if (Number.isFinite(last) && now - last < 5 * 60_000) return;
+  StateManager.mutate(s => { OW.touch(s, now); });
 }
 
 /** Our game: reveal what's due; commit it once final (world work, dated at the final out). */
