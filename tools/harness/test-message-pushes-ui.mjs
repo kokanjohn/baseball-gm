@@ -1,6 +1,6 @@
 // §121 (r139) Every message pushable, in the real app — against a fake push
 // worker and a fake browser push service (as test-game-pushes-ui.mjs):
-//   1. opened, the app works out the next day in its worker (the page never
+//   1. opened, the app works out the next three days in its worker (the page never
 //      runs it) and registers every message the world will make — exactly
 //      the look-ahead's (computed here on the page to compare);
 //   2. a GM answer → the foresight is stale → worked out again in the worker
@@ -80,10 +80,11 @@ const expected = () => page.evaluate(async () => {
   const CE = await import('/baseball-gm/engine/CardEngine.js');
   const LA = await import('/baseball-gm/engine/LookAhead.js');
   const n = Date.now();
-  const f = LA.foresee(n, n + 24 * 3600_000, 36 * 3600_000);
+  // r433 the app looks three days ahead (r432 §122.331)
+  const f = LA.foresee(n, n + 72 * 3600_000, 36 * 3600_000);
   return { items: CE.getPushSchedule(SM.get(), n, f.game, f.foreseen).filter(i => i.kind === 'messages')
              .map(({ id, deliverAt, title, body }) => ({ id, deliverAt, title, body })),
-           planned: (SM.get().scheduledCards || []).filter(c => !c._seed && c.deliverAtMs > n && c.deliverAtMs <= n + 24 * 3600_000).length };
+           planned: (SM.get().scheduledCards || []).filter(c => !c._seed && c.deliverAtMs > n && c.deliverAtMs <= n + 72 * 3600_000).length };
 });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -92,7 +93,7 @@ const s1 = await waitFor(s => s.where === 'worker' && s.valid);
 await page.waitForTimeout(800);
 const e1 = await expected();
 const r1 = msgItems(regs.at(-1));
-console.log(`    worker: ${s1.ms} ms, ${s1.messages} messages foreseen in the next 24 hours (${e1.planned} of them already planned); ${r1.length} message pushes registered`);
+console.log(`    worker: ${s1.ms} ms, ${s1.messages} messages foreseen in the next three days (${e1.planned} of them already planned); ${r1.length} message pushes registered`);
 r1.slice(0, 6).forEach(i => console.log(`      ${new Date(i.deliverAt).toISOString().slice(5, 16)}  ${i.title}: ${i.body}`));
 check('opened, the next day is worked out in the worker (not on the page)', s1.where === 'worker' && s1.valid, JSON.stringify(s1));
 check('…and every message the world will make is registered — exactly the look-ahead\'s', same(r1, e1.items), `${r1.length} vs ${e1.items.length}`);

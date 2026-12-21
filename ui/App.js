@@ -1012,7 +1012,7 @@ async function _touchOwnerWatch() {
   const now = clockNow();
   const last = st.ownerWatch?.lastActiveMs;
   if (Number.isFinite(last) && now - last < 5 * 60_000) return;
-  StateManager.mutate(s => { OW.touch(s, now); });
+  StateManager.world(() => StateManager.mutate(s => { OW.touch(s, now); }));   // (the world's own work: not an input, so the push look-ahead isn't thrown away)
 }
 
 /** Our game: reveal what's due; commit it once final (world work, dated at the final out). */
