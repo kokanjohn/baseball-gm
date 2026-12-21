@@ -53,7 +53,7 @@ let c = lose(lost1.id, now);
 console.log(`    ${c?.subject} — ${c?.body}`);
 check('lost, another reliever on waivers: a decision to claim the next-best fit', !!c && c.yesLabel === `Claim ${alt1.name}` && c._raw.onYes === 'claim_next'
       && new RegExp(`${B.name} had priority`).test(c.body) && !/Understood/.test(c.yesLabel || ''), JSON.stringify(c && { y: c.yesLabel, n: c.noLabel }));
-CE.resolve(c.instanceId, 'yes');
+CE.resolve(c.instanceId, 'yes', c._choices?.[0] ? { pick: c._choices[0].key } : {});   // r429: a full side names who goes
 check('Claim: our claim on the next one is in', SM.get().players[alt1.id]._userClaim === true);
 
 now += 86_400_000;
@@ -70,7 +70,7 @@ SM.mutate(s => {
 c = lose(lost2.id, now);
 console.log(`    ${c?.subject} — ${c?.body}`);
 check('lost, nobody on waivers: a decision to sign the best free agent who fits', !!fa && !!c && c.yesLabel === `Sign ${fa.name}` && c._raw.onYes === 'fa_pos_sign', JSON.stringify(c && { y: c.yesLabel }));
-if (c) CE.resolve(c.instanceId, 'yes');
+if (c) CE.resolve(c.instanceId, 'yes', c._choices?.[0] ? { pick: c._choices[0].key } : {});
 check('Sign: the free agent is ours', SM.get().players[fa?.id]?.teamId === 'user', SM.get().players[fa?.id]?.teamId);
 
 now += 86_400_000;
