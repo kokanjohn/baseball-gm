@@ -92,6 +92,14 @@ await page.click('#compose-back').catch(() => {});
 // The reply comes back before the deal is due; until it carries a counter.
 const got = await page.evaluate(async (deal) => {
   const CE = await import('/baseball-gm/engine/CardEngine.js'); const SM = await import('/baseball-gm/store/StateManager.js');
+  // r429 §122.327 nobody is waived for us: a counter that adds a player needs a free spot, so open two (a spare bat, a spare arm)
+  const TX = await import('/baseball-gm/engine/TransactionEngine.js');
+  SM.mutate(s => {
+    const st = s.userTeam, play = new Set([...(s.lineupSlots || []).map(x => x.playerId), ...((s.rotation && s.rotation.order) || [])]);
+    const res = (st.rosterIds || []).map(id => s.players[id]).filter(p => p && !play.has(p.id));
+    const bat = res.filter(p => !['SP', 'RP'].includes(p.pos)).slice(-1), arm = res.filter(p => ['SP', 'RP'].includes(p.pos)).slice(-1);
+    [...bat, ...arm].forEach(p => TX.dropPlayer(s, p.id, 'user', Date.now()));
+  });
   const pend = (SM.get().scheduledCards || []).filter(c => c.isCompose);
   const due = pend.map(c => c.deliverAtMs);
   CE.releaseDueCards(Math.max(...due));

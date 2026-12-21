@@ -77,7 +77,7 @@ await tap('.nav-item[data-tab="decisions"]');
 await tap(`[data-open="${S.id}"]`);
 await page.waitForTimeout(2600);
 const read = await page.evaluate(() => ({ body: document.querySelector('.mr-body')?.innerText || '', btn: [...document.querySelectorAll('[data-resolve]')].map(b => b.textContent.trim()) }));
-check(`the message: ${read.btn.join(' / ')}`, /would start over/.test(read.body) && read.btn.includes(`Sign ${S.fa}`) && read.btn.includes('Pass'), read.body);
+check(`the message: ${read.btn.join(' / ')}`, /would start over/.test(read.body) && read.btn.some(b => b.startsWith(`Sign ${S.fa}`)) && read.btn.includes('Pass'), read.body);
 await page.screenshot({ path: `${out}/league-pos-message-${theme}.png` });
 
 check('no page errors', errors.length === 0, errors.join(' | '));
