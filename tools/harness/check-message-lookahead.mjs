@@ -37,7 +37,7 @@ const arrivals = (from, to) => [...(SM.get().inbox || []).filter(c => !c._seed &
     .map(({ c, x, i }) => ({ instanceId: `${c.instanceId}:u${i}`, cardId: c.cardId, sender: c.sender || null, subject: x.subject || c.subject || null, arrivedAtMs: x.atMs }))];
 const gm = () => {   // answer what's waiting: the first choice (an input, between windows)
   for (const c of (SM.get().inbox || []).filter(c => !c.resolved && !c.isCompose)) {
-    try { resolveCard(c.instanceId, 'yes'); } catch { try { resolveCard(c.instanceId, 'no'); } catch { /* not answerable */ } }
+    try { if (resolveCard(c.instanceId, 'yes')?.blocked || (c._needsPick && !c._pick)) { const k = (SM.get().inbox.find(x => x.instanceId === c.instanceId)?._choices || c._choices || [])[0]?.key; if (k != null) resolveCard(c.instanceId, 'yes', { pick: k }); } } catch { try { resolveCard(c.instanceId, 'no'); } catch { /* not answerable */ } }
   }
 };
 
