@@ -352,7 +352,7 @@ const auditSched = new Map();
 const noteMail = () => {
   const st = SM.get();
   if (process.env.AUDIT) auditSched.set(st.seasonNum, (st.schedule || []).map(g => ({ gameTime: g.gameTime, isHome: !!g.isHome, isSpring: !!g.isSpring, isPlayoff: !!g.isPlayoff,
-    status: g.status, postponed: (g.postponements || []).map(p => p.gameTime),
+    status: g.status, postponed: [...(g.postponements || []).map(p => p.gameTime), ...(g.suspension ? [g.suspension.gameTime] : [])],   // (a game suspended by rain had today's first pitch too, and plays on another day)
     // r357 §122.258 (the situation-words audit: GameDay reads these)
     opponentId: g.opponentId || null, seriesGame: g.seriesGame ?? null, seriesLength: g.seriesLength ?? null, cancelled: !!g.cancelled, date: g.date || null })));
   for (const x of Object.values(st.userTeam?.coachingStaff || {})) if (x?.name && !x.vacant) persons.add(x.name);
@@ -369,7 +369,7 @@ const sitNow = (at) => {
   const next = nextGameOf(st, at), prev = [...sched].reverse().find(g => g._committed && g.gameTime < at) || null;
   const opening = sched.find(g => !g.isSpring && !g.isPlayoff);
   // (a game just postponed still had today's time: "Today's game is postponed")
-  const today = (st.schedule || []).flatMap(g => [g.gameTime, ...(g.postponements || []).map(p => p.gameTime)]).filter(t => Number.isFinite(t) && day(t) === day(at));
+  const today = (st.schedule || []).flatMap(g => [g.gameTime, ...(g.postponements || []).map(p => p.gameTime), ...(g.suspension ? [g.suspension.gameTime] : [])]).filter(t => Number.isFinite(t) && day(t) === day(at));
   return { phase: phaseOf(st), today, next: next ? gameDay(st, next) : null,
     onTrip: !!prev && !prev.isHome && !!next && !next.isHome && !next.isSpring, opening: opening?.gameTime ?? null };
 };

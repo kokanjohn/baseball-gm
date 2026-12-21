@@ -21209,3 +21209,5 @@ From play (Dec 20), after r427. Three asks, with the user's answers to three que
 **Checks:** `check-no-auto-drop` 27 (a starter can be named; the sheet's engine; signing with a starter named opens his spot).
 
 **App:** `tfo-v2-r431`.
+
+**Also (r431): the postseason rain-start finding, found and closed.** `audit-situation-words` read "tonight's game" in a rain-start message as "no game today". The game was on that night, began in the rain and was **suspended**; the suspended game plays on the next day, so the played year's schedule no longer held tonight's first pitch (a postponed game keeps it in `postponements`, a suspended one in `suspension`, which the export left out). The message was right; the audit's export now counts a suspension's first pitch as the day's (multi-season `postponed`, `today`). No message changed.
