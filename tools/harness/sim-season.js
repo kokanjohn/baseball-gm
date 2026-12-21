@@ -1353,8 +1353,8 @@ async function checkFreeAgency(st) {
     const full = rosterIsFull(c, 'user', 'hitter');
     const room = FA.roomFor(c, c.players[vet.id]);
     const ask = FA.signBlocker(c, vet.id, null);
-    check(`free agency: with the hitters full, a signing asks who goes down (${full ? ask : 'not full'})`,
-          !full || (room.needsDrop && /choose a player/.test(ask) && room.candidates.every(x => !['SP', 'RP'].includes(x.player.pos))));
+    check(`free agency: with the 28 full, a signing asks who goes down — anyone on the roster, a starter too (${full ? ask : 'not full'})`,
+          !full || (room.needsDrop && /choose a player/.test(ask) && room.candidates.some(x => ['SP', 'RP'].includes(x.player.pos)) && room.candidates.some(x => x.starter)));   // r431 §122.329 not just his side
     const drop = room.candidates[0]?.player.id || null;
     const before = held(c);
     const why = FA.signBlocker(c, vet.id, drop);
@@ -1376,7 +1376,7 @@ async function checkFreeAgency(st) {
     const vet = benchOf(c);
     applyRosterMutation(c, Roster.placeOnWaivers(c, vet.id, { atMs: now, reason: 'test' }));
     const room = FA.roomFor(c, c.players[vet.id]);
-    const drop = room.needsDrop ? room.candidates[room.candidates.length - 1].player.id : null;   // our best bench bat, not the weakest
+    const drop = room.needsDrop ? room.candidates.filter(x => !x.starter && !['SP', 'RP'].includes(x.player.pos)).at(-1)?.player.id : null;   // our best bench bat, not the weakest
     const why = FA.claimBlocker(c, vet.id, drop, now);
     check(`free agency: we can put in a claim (${why || 'ok'})`, !why);
     if (!why) {
