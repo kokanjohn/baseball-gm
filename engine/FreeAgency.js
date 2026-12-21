@@ -66,7 +66,7 @@ export function roomFor(state, p) {
   const starters = new Set([...(u.lineupSlots || []).map(s => s.playerId), ...(u.rotation?.order || [])]);
   const outcome = { kind: offseason(state) ? 'released' : 'waivers' };
   const candidates = (u.rosterIds || []).map(id => state.players[id])
-    .filter(x => x && isP(x) === isP(p) && x.group !== PLAYER_GROUP.IL && x.group !== PLAYER_GROUP.IN_TRANSIT)
+    .filter(x => x && x.group !== PLAYER_GROUP.IL && x.group !== PLAYER_GROUP.IN_TRANSIT)   // r431 §122.329 anyone on the active roster (the 28 is the cap, not a side)
     .sort((a, b) => (a.ovr || 0) - (b.ovr || 0))
     .map(x => ({ player: x, starter: starters.has(x.id), outcome }));
   return { needsDrop, candidates };

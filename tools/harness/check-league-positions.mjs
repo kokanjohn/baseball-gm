@@ -109,7 +109,7 @@ if (card) {
   // r429 §122.327 a full side lists who goes (the GM picks), never a default
   const pick = card._choices?.[0]?.key, drop = pick || null;
   check('…a full side names who goes in its choices, and a plain yes is no answer', !card._needsPick || (card._choices.length >= 1 && (CE.resolve(card.instanceId, 'yes'), !CE.getInbox().find(c => c.instanceId === card.instanceId).resolved)));
-  CE.resolve(card.instanceId, 'yes', pick ? { pick } : {});
+  const rr = CE.resolve(card.instanceId, 'yes', pick ? { pick } : {});
   check(`yes: ${better.name} signs with us${drop ? ` and ${P(drop).name} makes room` : ''}`, P(better.id).teamId === 'user' && (!drop || P(drop).teamId !== 'user' || P(drop).onWaivers));
 }
 
