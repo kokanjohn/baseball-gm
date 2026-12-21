@@ -652,21 +652,14 @@ const signProspect = (r) => ({
  * when a signing needs his spot. null when every one of them plays.
  */
 export function weakestReserve(st, side) {
-  const u = st.userTeam;
-  const playing = new Set([...(u.lineupSlots || []).map(sl => sl.playerId), ...(u.rotation?.order || [])]);
-  return (u.rosterIds || []).map(id => st.players[id])
-    .filter(p => p && sideOf(p) === side && !playing.has(p.id) && !p.isInjured
-              && p.group !== PLAYER_GROUP.IL && p.group !== PLAYER_GROUP.IN_TRANSIT)
-    .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id)))[0] || null;
+  return reserveChoices(st, side, 1)[0] || null;
 }
 
-/** §122 our lowest-rated healthy reserves on a side (not in the lineup or the rotation), lowest first. */
+/** r431 §122.329 our lowest-rated healthy players (any side, starters too: the GM's call, the spot opens), lowest first. */
 export function reserveChoices(st, side, n = 3) {
   const u = st.userTeam;
-  const playing = new Set([...(u.lineupSlots || []).map(sl => sl.playerId), ...(u.rotation?.order || [])]);
   return (u.rosterIds || []).map(id => st.players[id])
-    .filter(p => p && sideOf(p) === side && !playing.has(p.id) && !p.isInjured
-              && p.group !== PLAYER_GROUP.IL && p.group !== PLAYER_GROUP.IN_TRANSIT)
+    .filter(p => p && !p.isInjured && p.group !== PLAYER_GROUP.IL && p.group !== PLAYER_GROUP.IN_TRANSIT)
     .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id))).slice(0, n);
 }
 

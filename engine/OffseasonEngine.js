@@ -241,6 +241,7 @@ function _sideCounts(draft, teamId) {
  */
 export function hasRoomFor(draft, teamId, player) {
   if (activeCount(draft, teamId) >= ROSTER_LIMITS.ACTIVE_TOTAL) return false;
+  if (teamId === 'user') return true;   // r431 §122.329 ours: the 28 is the only cap
   const c = _sideCounts(draft, teamId);
   return isPitcher(player) ? c.pitcher < PITCHER_TARGET : c.hitter < HITTER_TARGET;
 }
@@ -432,9 +433,11 @@ export function displacementFor(draft, teamId, player) {
 export function displacementChoices(draft, teamId, player, n = 3) {
   const t = _team(draft, teamId);
   if (!t || hasRoomFor(draft, teamId, player)) return [];
+  // r431 §122.329 ours: anyone on the active roster (the GM's call); a CPU club lets go its lowest same-side non-starter
   const starters = new Set([...(t.lineupSlots || []).map(s => s.playerId), ...(t.rotation?.order || [])]);
+  const mine = teamId === 'user';
   return (t.rosterIds || []).map(id => draft.players[id])
-    .filter(p => p && isPitcher(p) === isPitcher(player) && !starters.has(p.id) && p.group !== PLAYER_GROUP.IL)
+    .filter(p => p && (mine || (isPitcher(p) === isPitcher(player) && !starters.has(p.id))) && p.group !== PLAYER_GROUP.IL)
     .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id))).slice(0, n);
 }
 

@@ -10,8 +10,9 @@ import * as SM from '../../store/StateManager.js';
 import * as CE from '../../engine/CardEngine.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { signToClub } from '../../engine/MarketEngine.js';
-import { dealOverfills, dealDropCombos, benchCandidates, rosterIsFull } from '../../engine/TransactionEngine.js';
+import { dealOverfills, dealDropCombos, waivableCandidates, rosterIsFull } from '../../engine/TransactionEngine.js';
 import { ourSideBlocker, queueTrade } from '../../engine/TradeEngine.js';
+import { pickAnyInfo, addCustomPick, customPickValid } from '../../engine/cards/PickAny.js';
 import { proposeTrade, talkWith } from '../../engine/Negotiation.js';
 import { dropFor, reserveChoices } from '../../engine/CardActions.js';
 import { liveUntil } from './drive.mjs';
@@ -32,7 +33,7 @@ const at = clock.get();
 
 console.log('A signing into a full side');
 const fa = Object.values(S().players).find(p => p.group === 'freeAgent' && !isP(p));
-check('the hitters are full (14) for the test', rosterIsFull(S(), 'user', 'hitter'), `${hitters().length}`);
+check('the roster is full (28) for the test: a side isn\'t what counts', rosterIsFull(S(), 'user', 'hitter') === rosterIsFull(S(), 'user', 'pitcher'), `${hitters().length}`);
 const before = JSON.stringify(S().userTeam.rosterIds);
 SM.mutate(d => { signToClub(d, fa.id, 'user', at); });
 check('no player named: nobody is signed, nobody is dropped', JSON.stringify(S().userTeam.rosterIds) === before && S().players[fa.id].group === 'freeAgent');
@@ -46,7 +47,7 @@ const club = S().leagueTeams[0];
 const active = () => S().userTeam.rosterIds.map(id => S().players[id]).filter(p => p && p.group !== 'il').length;
 const theirs = (f, n) => club.rosterIds.map(id => S().players[id]).filter(p => p && f(p) && !p.isInjured).sort((a, b) => (a.contractSalary || 0) - (b.contractSalary || 0)).slice(0, n);
 const lineup = new Set(S().userTeam.lineupSlots.map(x => x.playerId));
-const myBench = () => benchCandidates(S());
+const myBench = () => waivableCandidates(S());
 check('the roster is full for the test (27 on the club, one signing arriving)', active() >= 27, `${active()}`);
 const two = theirs(p => !isP(p), 2), arm = theirs(p => isP(p), 1)[0];
 const m1 = myBench().find(p => !isP(p)), m2 = myBench().find(p => isP(p));
@@ -57,7 +58,8 @@ check('one for two (fewer coming in): no room needed', !over([two[0]], [m1, m2])
 check('two for one: one spot short', !!over(two, [m1]) && dealDropCombos(S(), two.map(p => p.id), [m1.id]).need === 1);
 check('three for one: two spots short', dealDropCombos(S(), [...two, arm].map(p => p.id), [m1.id]).need === 2);
 const c1 = dealDropCombos(S(), two.map(p => p.id), [m1.id]).combos;
-check('…the choices are bench players only, none in the deal', c1.length && c1.every(cb => cb.every(p => !lineup.has(p.id) && p.id !== m1.id && ['bh', 'pb'].includes(p.group))), JSON.stringify(c1.map(cb => cb.map(p => p.group))));
+check('…the choices are healthy players on the active roster, none in the deal', c1.length && c1.every(cb => cb.every(p => p.id !== m1.id && !p.isInjured && p.group !== 'il' && S().userTeam.rosterIds.includes(p.id))));
+check('…and a starter can be named too', waivableCandidates(S()).some(p => lineup.has(p.id)));
 const c2 = dealDropCombos(S(), [...two, arm].map(p => p.id), [m1.id]).combos;
 check('…and two spots name two players per choice', c2.length && c2.every(cb => cb.length === 2));
 const offer = { incomingIds: two.map(p => p.id), outgoingIds: [m1.id] };
@@ -73,12 +75,30 @@ await liveUntil(S().schedule.find(g => !g.isSpring && g.gameTime > clock.get()).
 const tx = S().transactions.find(t => t.kind === 'trade' && JSON.stringify(t.offer.incomingIds) === JSON.stringify(offer.incomingIds));
 check('made: the two arrive, the named bench player is on waivers, the roster is not over', tx?.status !== 'cancelled' && S().players[two[0].id].teamId === 'user' && pick.every(id => S().players[id].onWaivers || S().players[id].teamId !== 'user') && active() <= 28, JSON.stringify({ st: tx?.status, note: tx?.note, n: active() }));
 
+console.log('\nChoose someone else: anyone on the roster, a starter too');
+{
+  const st0 = S();
+  const starter = st0.userTeam.lineupSlots.find(x => x.playerId && !isP(S().players[x.playerId]))?.playerId;
+  const spare = Object.values(S().players).find(p => p.group === 'freeAgent' && !isP(p));
+  const card = { instanceId: 'test-pickany', cardId: 'x', _needsPick: true, _raw: { onYes: 'sign_dfa' }, _choices: [{ key: 'a', label: `Sign ${spare.name} — waive Someone`, sub: '' }] };
+  SM.mutate(d => { d.inbox = [...(d.inbox || []), card]; });
+  const info = pickAnyInfo(S(), S().inbox.find(c => c.instanceId === 'test-pickany'));
+  check('a signing card offers the whole roster to pick from (a starter is in it)', info?.kind === 'drop' && info.need === 1 && info.cands.some(c => c.id === starter && c.starter));
+  const key = addCustomPick('test-pickany', [starter]);
+  check('naming a starter adds his choice to the card', key === starter && S().inbox.find(c => c.instanceId === 'test-pickany')._choices.some(c => c.key === starter && c.custom && /waive/.test(c.label)));
+  check('…and it stays good while he is still ours', customPickValid(S(), S().inbox.find(c => c.instanceId === 'test-pickany'), starter));
+  check('someone not on our roster can\'t be named', addCustomPick('test-pickany', [spare.id]) === null);
+  SM.mutate(d => { signToClub(d, spare.id, 'user', clock.get(), { displaceId: starter }); });
+  const slotNow = S().userTeam.lineupSlots.find(x => x.playerId === starter);
+  check('signed with the starter named: he is waived and his lineup spot is open', S().players[spare.id].teamId === 'user' && !slotNow && (S().players[starter].onWaivers || S().players[starter].teamId !== 'user'));
+}
+
 console.log('\nA composed offer: the pick goes with it');
 {
   const clubs = S().leagueTeams.filter(t => t.id !== club.id);
   const tm = clubs[0];
   const tw = tm.rosterIds.map(id => S().players[id]).filter(p => p && !p.isInjured && (p.contractSalary || 0) < 1500).slice(0, 2);
-  const mb = benchCandidates(S());
+  const mb = waivableCandidates(S());
   const bat = { incomingIds: tw.map(p => p.id), outgoingIds: [], cashK: 0 };
   const need = dealDropCombos(S(), bat.incomingIds, [], []).need;
   if (need > 0 && mb.length >= need) {

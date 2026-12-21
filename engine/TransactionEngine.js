@@ -295,7 +295,7 @@ export function rosterIsFull(state, teamId = 'user', side = null, { excluding = 
   }
   for (const t of pendingArrivals(state, teamId)) count[isPitcher(players[t.playerId]) ? 'pitcher' : 'hitter']++;
   if (count.hitter + count.pitcher >= ROSTER_LIMITS.ACTIVE_TOTAL) return true;
-  if (!side) return false;
+  if (!side || teamId === 'user') return false;   // r431 §122.329 ours: the 28 is the only cap (a CPU club keeps its 14 and 14)
   return count[side] >= (side === 'pitcher' ? PITCHER_TARGET : HITTER_TARGET);
 }
 
@@ -325,15 +325,14 @@ export function dealOverfills(state, incomingIds = [], outgoingIds = [], dropIds
   return dealOverBy(state, incomingIds, outgoingIds, dropIds).total > 0 ? 'roster' : null;
 }
 /**
- * r430 §122.327 the players the GM could name to go on waivers for a deal: the healthy bench (not the lineup, the
- * rotation or the bullpen, nobody in the deal), lowest-rated first. The bench takes the difference, so the starters stay.
+ * r431 §122.329 the players the GM could name to go on waivers for a deal: anyone healthy on the active roster who
+ * isn't in the deal, starters too (a starter's spot opens and the GM moves a bench player in), lowest-rated first.
  */
-export function benchCandidates(state, outgoingIds = []) {
+export function waivableCandidates(state, outgoingIds = []) {
   const u = state.userTeam || {};
-  const busy = new Set([...(u.lineupSlots || []).map(x => x.playerId), ...(u.rotation?.order || []), ...outgoingIds]);
+  const out = new Set(outgoingIds);
   return (u.rosterIds || []).map(id => state.players?.[id])
-    .filter(p => p && !busy.has(p.id) && (p.group === PLAYER_GROUP.BENCH_HITTERS || p.group === PLAYER_GROUP.PITCHER_BENCH)
-              && !p.isInjured && p.group !== PLAYER_GROUP.IL && p.group !== PLAYER_GROUP.IN_TRANSIT)
+    .filter(p => p && !out.has(p.id) && !p.isInjured && p.group !== PLAYER_GROUP.IL && p.group !== PLAYER_GROUP.IN_TRANSIT)
     .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id)));
 }
 /**
@@ -343,7 +342,7 @@ export function benchCandidates(state, outgoingIds = []) {
 export function dealDropCombos(state, incomingIds = [], outgoingIds = [], dropIds = [], n = 3) {
   const need = dealOverBy(state, incomingIds, outgoingIds, dropIds).total;
   if (!need) return { need: 0, combos: [] };
-  const cands = benchCandidates(state, outgoingIds).filter(p => !dropIds.includes(p.id));
+  const cands = waivableCandidates(state, outgoingIds).filter(p => !dropIds.includes(p.id));
   if (cands.length < need) return { need, combos: [] };
   const pool = cands.slice(0, need + 2), out = [];
   const walk = (start, acc) => {
@@ -939,8 +938,7 @@ function _resolveWaiver(draft, player, atMs, events, touched) {
   player._userClaimDrop = null;
   // r429 our claim is only good with the player the GM chose to send down, still on our active roster on his side.
   const userDropOk = !!(userDrop && draft.players[userDrop] && (draft.userTeam.rosterIds || []).includes(userDrop)
-    && draft.players[userDrop].group !== PLAYER_GROUP.IL
-    && ['SP', 'RP'].includes(draft.players[userDrop].pos) === ['SP', 'RP'].includes(player.pos));
+    && draft.players[userDrop].group !== PLAYER_GROUP.IL);   // r431 any player of ours: the 28 is the only cap
   if (claimant === 'user' && rosterIsFull(draft, 'user', sideOf(player)) && !userDropOk) {
     claimant = null;   // (nobody is dropped for us: the claim lapses and the player clears as if no club had claimed him)
   }

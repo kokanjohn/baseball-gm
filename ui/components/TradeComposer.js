@@ -18,7 +18,7 @@ import {
   tradeBlockers, rapportOf, rapportGrade, clubMode, cooldownUntil, remainingShare,
 } from '../../engine/TradeEngine.js';
 import { proposeTrade, talkIsOpen, ourSideBlocker } from '../../engine/Negotiation.js';
-import { benchCandidates, dealOverBy } from '../../engine/TransactionEngine.js';   // r430 §122.328 who goes if the deal is made
+import { waivableCandidates, dealOverBy } from '../../engine/TransactionEngine.js';   // r430 §122.328 who goes if the deal is made
 import * as Finance from '../../engine/FinanceEngine.js';
 import { formatK } from '../../engine/CardTokens.js';
 import { posLabel } from '../../engine/Positions.js';   // r163 §122.35
@@ -84,11 +84,12 @@ function _offer() {
 /** r430 §122.328 the room the deal needs and who could go: { need, picks, bench }. The picks are kept only while still valid. */
 function _room(state) {
   const need = dealOverBy(state, _d.theirIds, _d.ourIds, []).total;
-  const bench = need ? benchCandidates(state, _d.ourIds) : [];
+  const bench = need ? waivableCandidates(state, _d.ourIds) : [];
   const ok = new Set(bench.map(p => p.id));
   _d.dropIds = (_d.dropIds || []).filter(id => ok.has(id));
   if (_d.dropIds.length > need) _d.dropIds = need ? _d.dropIds.slice(-need) : [];
-  return { need, picks: _d.dropIds, bench };
+  const u = state.userTeam || {};
+  return { need, picks: _d.dropIds, bench, starters: new Set([...(u.lineupSlots || []).map(x => x.playerId), ...(u.rotation?.order || [])]) };
 }
 
 function _dealHtml(state) {
@@ -123,8 +124,8 @@ function _dealHtml(state) {
   const target = Finance.seasonTarget(state.userTeam.finances);
   const canSend = !blocked && !ours && (!room.need || room.picks.length === room.need) && (_d.theirIds.length || _d.ourIds.length);
   const waiveHtml = !room.need ? '' : `<div class="tc-sec">Who goes if they say yes</div>
-    <div class="tc-hint">This leaves us ${room.need} over the 28. ${room.bench.length >= room.need ? `Pick ${room.need} bench player${room.need > 1 ? 's' : ''} to go on waivers if the deal is made. Nobody goes unless they say yes.` : 'We don\'t have enough bench players to make room for it.'}</div>
-    <div class="tc-list">${room.bench.map(p => `<button class="tc-row${room.picks.includes(p.id) ? ' on' : ''}" data-waive="${p.id}"><span class="tc-row-name">${_esc(p.name)}</span><span class="tc-row-meta">${posLabel(p)} · OVR ${p.ovr} · ${formatK(p.contractSalary || 0)}</span><span class="tc-row-mark">${room.picks.includes(p.id) ? 'Waive' : ''}</span></button>`).join('')}</div>`;
+    <div class="tc-hint">This leaves us ${room.need} over the 28. ${room.bench.length >= room.need ? `Pick ${room.need} player${room.need > 1 ? 's' : ''} to go on waivers if the deal is made. Nobody goes unless they say yes.` : 'We don\'t have enough players to make room for it.'}</div>
+    <div class="tc-list">${room.bench.map(p => `<button class="tc-row${room.picks.includes(p.id) ? ' on' : ''}" data-waive="${p.id}"><span class="tc-row-name">${_esc(p.name)}</span><span class="tc-row-meta">${posLabel(p)} · OVR ${p.ovr} · ${formatK(p.contractSalary || 0)}${room.starters.has(p.id) ? ' · starts' : ''}</span><span class="tc-row-mark">${room.picks.includes(p.id) ? 'Waive' : ''}</span></button>`).join('')}</div>`;
   return `${_head(team?.name || 'Trade', sub, true)}
     ${blocked ? `<div class="tc-warn">Can't send right now: ${_esc(blocked)}.</div>` : ''}
     <div class="tc-sec">They send</div>

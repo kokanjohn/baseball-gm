@@ -24,6 +24,7 @@ import { syncWinterOffers } from './OffseasonCards.js';
 import { _applyChoiceMoney, _keepImpact, _makePromise, _maybeChainFollowup, expire, tellRedSpend } from './Promises.js';
 import { cantAfford } from '../Spending.js';   // r393 §122.291
 import { HANDLED_CARD_ACTIONS, _applyRosterAction } from './ScoutingTips.js';
+import { customPickValid } from './PickAny.js';
 import { _addDropChoices } from './PlayerCards.js';   // r429 §122.327
 import { tellConditions } from './ConditionNotes.js';   // r352 §122.253
 import { nameCaptainFrom } from './Captain.js';   // r355 §122.256
@@ -57,7 +58,9 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
   // for the GM to name who goes (the tap isn't an answer)
   // (and a pick the roster has moved past — the player traded, hurt or put in the lineup since the card was made — is
   // no answer either: the card lists who can go now)
-  if (choice === 'yes' && !instance._pick && (pick == null ? !instance._needsPick : instance._needsPick)) {
+  // (r431 §122.329 the GM's own names ("Choose someone else") are good while they all still fit: the list of three isn't the test)
+  const ownPick = pick != null && (instance._choices || []).some(c => c.key === pick && c.custom) && customPickValid(state, instance, pick);
+  if (choice === 'yes' && !instance._pick && !ownPick && (pick == null ? !instance._needsPick : instance._needsPick)) {
     const probe = { ...instance, _choices: undefined, _needsPick: undefined };
     _addDropChoices(state, probe);
     if (probe._needsPick && (pick == null || !probe._choices.some(c => c.key === pick))) {

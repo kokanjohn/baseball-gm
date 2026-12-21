@@ -21196,3 +21196,16 @@ From play (Dec 20), after r427. Three asks, with the user's answers to three que
 **Checks:** `check-no-auto-drop` 21 (total-only, bench-only, two spots, a swap of a bat for an arm, the named players go only when made, a composed offer carries the pick); check-trade-advice and test-trade-advice-ui answer the pick.
 
 **App:** `tfo-v2-r430`.
+
+## §122.329 (r431) Anyone can be named to go; signings and claims use the 28 only
+
+**Decision (the GM's, settled):** (1) "Only bench players can be named" (§122.328) was wrong: the GM is free to waive a starter, knowing a bench player can move into the spot. (2) Signings and claims are held to the 28 alone, like trades: more bats than arms, or the other way round, is fine.
+
+**What changed**
+- **The 28 is the only cap for our club** everywhere: `rosterIsFull(…, 'user', side)` and the offseason `hasRoomFor` ignore the side (a CPU club keeps its 14 and 14). A claim's named player may be on either side.
+- **Anyone can be named:** `waivableCandidates` (trades) and `reserveChoices` / `weakestReserve` (signings, claims, League News) are any healthy player on the active roster who isn't in the deal, lowest-rated first, starters included. The offseason `displacementChoices` for our club likewise. A starter who is waived leaves his spot open: the GM moves a bench player in (the manager fills it at the usual deadline if not), as when a starter is traded or hurt.
+- **Cards list the three lowest-rated players and "Choose someone else"** (`engine/cards/PickAny.js`, `ui/components/PickAnySheet.js`): a sheet with the whole active roster (starters marked), as many picks as the deal needs; a message that lists several players to sign asks first which comes in. The GM's names become one more choice on the card (`custom`), good while all still fit. The composer's list is the whole roster too, with "starts" shown.
+
+**Checks:** `check-no-auto-drop` 27 (a starter can be named; the sheet's engine; signing with a starter named opens his spot).
+
+**App:** `tfo-v2-r431`.

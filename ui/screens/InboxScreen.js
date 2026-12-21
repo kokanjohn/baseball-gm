@@ -44,6 +44,8 @@ import * as FaMarket from '../../engine/FaMarket.js';   // r424 §122.322
 import { formatK } from '../../engine/CardTokens.js';
 import { FA_WATCH, PHASE, FANTASY } from '../../data/constants.js';
 import { fantasyMode } from '../../engine/MessageTiers.js';   // r371 §122.272
+import { openPickAny } from '../components/PickAnySheet.js';   // r431 §122.329
+import { pickAnyInfo } from '../../engine/cards/PickAny.js';
 import { askScoutingButton, askScouting } from '../components/AskScouting.js';   // r208 §122.86
 import { askable } from '../../engine/AskAdvice.js';   // r391 §122.289
 import { cantAfford } from '../../engine/Spending.js';   // r393 §122.291
@@ -519,6 +521,7 @@ function _renderReading(card, inbox, state) {
           <span class="mc-label">${_escape(c.label)}${k === 0 && !card._noRec ? ' <span class="mc-rec">Recommended</span>' : ''}</span>
           ${c.sub ? `<span class="mc-sub">${_escape(c.sub)}</span>` : ''}
         </button>`).join('')}
+        ${!card.resolved && pickAnyInfo(state, card) ? `<button class="msg-choice alt" data-pickany="${card.instanceId}"><span class="mc-label">Choose someone else</span><span class="mc-sub">Anyone on the roster, a starter too</span></button>` : ''}
         ${card.noLabel ? `<button class="msg-choice alt" data-resolve="${card.instanceId}" data-choice="no">
           <span class="mc-label">${_escape(card.noLabel)}</span></button>` : ''}
       </div>` : `
@@ -1138,6 +1141,13 @@ function _attachTabListeners(state) {
                           cashK: r.offer.cashK || 0, retain: r.offer.retain || {}, round: r.round, dealKey: on?.deal.key || null, dropIds: r.offer.dropIds || [] });
     });
   });
+
+  // r431 §122.329 anyone on the roster can be named to go
+  document.querySelectorAll('[data-pickany]').forEach(btn => btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const id = btn.dataset.pickany;
+    openPickAny(id, (key) => _resolveCard(id, 'yes', key));
+  }));
 
   // Card resolution buttons
   document.querySelectorAll('[data-resolve]').forEach(btn => {
