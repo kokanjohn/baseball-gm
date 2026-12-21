@@ -33,7 +33,7 @@ import {
 
 import { computeAge, baseballYear, isAvailable } from './PlayerFactory.js';
 import * as Finance from './FinanceEngine.js';
-import { dealOverfills, dealDropChoices } from './TransactionEngine.js';   // r429 §122.327 (a call-time import: the engines import each other)
+import { dealOverfills, dealDropCombos } from './TransactionEngine.js';   // r429 §122.327 (a call-time import: the engines import each other)
 import { clockNow } from './Clock.js';
 import { eventRand } from './Dice.js';
 import { tradeTerms } from './Rivals.js';   // r302 §122.193 a club's history with ours
@@ -648,13 +648,40 @@ export function ourSideBlocker(state, offer, { canPick = false } = {}) {
     .reduce((a, id) => a + (P(id)?.contractSalary || 0) * (1 - (ret[id] || 0)), 0);
   if (!Finance.canAddSalary(state, inK, outK)) return 'ownership won\'t approve the added payroll';
   if ((offer.cashK || 0) < 0 && !Finance.canSpend(state, -offer.cashK)) return 'club funds can\'t cover the cash';
-  // r429 §122.327 nobody is dropped for us to make room: the deal names who goes (offer.dropIds), or the GM opens the
-  // spot first. `canPick`: an offer made to us only needs a player the GM could name when they answer.
+  // r430 §122.328 nobody is dropped for us: over the 28, the deal names who goes (offer.dropIds) when it's made. An offer
+  // made to us (`canPick`) only needs enough bench players that the GM could name when they answer.
   const over = dealOverfills(state, offer.incomingIds || [], offer.outgoingIds || [], offer.dropIds || []);
-  if (over && !(canPick && dealDropChoices(state, offer.incomingIds || [], offer.outgoingIds || []).length)) {
-    return over === 'roster' ? 'our roster would be over 28: waive or send down someone first' : `we'd be carrying more than ${over === 'pitchers' ? 'the 14 pitchers' : 'the 14 position players'} a roster holds: waive someone on that side first`;
+  if (over) {
+    const { combos } = dealDropCombos(state, offer.incomingIds || [], offer.outgoingIds || [], offer.dropIds || []);
+    if (!(canPick && combos.length)) return canPick || !combos.length
+      ? 'we don\'t have the bench players to make room for it (the roster holds 28)'
+      : 'our roster would be over 28: name who goes if they say yes';
   }
   return null;
+}
+
+/**
+ * r430 §122.328 who the GM could name to go if this deal is made, as card choices: `{ need, choices }` — a choice per
+ * set of bench players (key: their ids, comma-joined), labelled with the card's own yes. No choices when the deal needs no room.
+ */
+export function tradePickChoices(state, offer, verb = 'Accept the Trade') {
+  const { need, combos } = dealDropCombos(state, offer.incomingIds || [], offer.outgoingIds || [], offer.dropIds || []);
+  const names = (ps) => ps.length < 2 ? ps[0].name : ps.slice(0, -1).map(p => p.name).join(', ') + ' and ' + ps[ps.length - 1].name;
+  return { need, choices: combos.map(ps => ({ key: ps.map(p => p.id).join(','),
+    label: `${verb} — waive ${names(ps)}`,
+    sub: ps.map(p => `${p.name} (${p.pos}, OVR ${p.ovr})`).join('; ') + ' go on waivers if the deal goes through: off the payroll at once' })) };
+}
+
+/** r430 §122.328 the offer with the players the GM already named (on `from`'s offer, or its own) that are still ours and not in the deal. */
+export function carryDrops(state, offer, from = null) {
+  const mine = new Set(state.userTeam?.rosterIds || []), out = new Set(offer.outgoingIds || []);
+  const ids = [...new Set([...(offer.dropIds || []), ...(from?.dropIds || [])])].filter(id => mine.has(id) && !out.has(id));
+  return { ...offer, dropIds: ids };
+}
+/** The offer a trade message is about, with what the GM named when the talk was opened (a counter doesn't carry it). */
+export function withTalkDrops(state, card, offer) {
+  const talk = card?._talkTeamId ? talkWith(state, card._talkTeamId) : null;
+  return carryDrops(state, offer, talk?.offer);
 }
 
 /** The bar this club sets (net value it needs), by its GM's rapport with ours. */

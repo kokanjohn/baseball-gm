@@ -530,7 +530,7 @@ export function _applyLeagueTradeAction(action, instance, atMs) {
     return;
   }
   if (action === 'lt_offer_send') {
-    const res = Negotiation.proposeTrade(instance._ideaTeamId, instance._ideaOffer, atMs, { round: instance._ideaRound ?? null });
+    const res = Negotiation.proposeTrade(instance._ideaTeamId, { ...instance._ideaOffer, dropIds: [...(instance._ideaOffer.dropIds || []), ...String(instance._pick || '').split(',').filter(Boolean)] }, atMs, { round: instance._ideaRound ?? null });
     if (!res.ok) {
       _deliverNotice(`lt:unsent:${instance.instanceId}`, {
         cardId: 'lt_unsent', tag: 'TRADE', sender: 'Scouting', avatar: '📞',

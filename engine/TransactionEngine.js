@@ -300,54 +300,59 @@ export function rosterIsFull(state, teamId = 'user', side = null, { excluding = 
 }
 
 /**
- * r429 §122.327 how far over its share would this deal leave our club (counting the players the GM names to let go)?
- * { hitter, pitcher, total } — each only when the deal makes that side bigger (a club already over can still swap
- * one for one). Nobody is dropped for us to make room: the GM names who goes, or opens the spot first.
+ * r430 §122.328 how far over the 28 would this deal leave our club (counting the players the GM names to let go)?
+ * { hitter: 0, pitcher: 0, total } — only the total counts: the club may carry more bats than arms or the other
+ * way round (the bench takes the difference), and only a deal that makes the club bigger can need room (a club
+ * already over can still swap one for one). Nobody is dropped for us: the GM names who goes.
  */
 export function dealOverBy(state, incomingIds = [], outgoingIds = [], dropIds = []) {
   const none = { hitter: 0, pitcher: 0, total: 0 };
   if (!CAP_PHASES.has(state.phase)) return none;
   const players = state.players || {};
   const roster = state.userTeam?.rosterIds || [];
-  const side = (p) => isPitcher(p) ? 'pitcher' : 'hitter';
-  const before = { hitter: 0, pitcher: 0 };
-  for (const id of roster) { const p = players[id]; if (p && p.group !== PLAYER_GROUP.IL) before[side(p)]++; }
-  for (const t of pendingArrivals(state, 'user')) before[side(players[t.playerId])]++;
-  const after = { ...before };
+  let before = 0;
+  for (const id of roster) { const p = players[id]; if (p && p.group !== PLAYER_GROUP.IL) before++; }
+  before += pendingArrivals(state, 'user').length;
+  let after = before;
   for (const id of [...outgoingIds, ...dropIds.filter(d => !outgoingIds.includes(d))]) {
-    const p = players[id]; if (p && p.group !== PLAYER_GROUP.IL && roster.includes(id)) after[side(p)]--;
+    const p = players[id]; if (p && p.group !== PLAYER_GROUP.IL && roster.includes(id)) after--;
   }
-  for (const id of incomingIds) if (players[id]) after[side(players[id])]++;
-  const grows = (k) => after[k] > before[k];
-  const total = after.hitter + after.pitcher;
-  return {
-    hitter: grows('hitter') ? Math.max(0, after.hitter - HITTER_TARGET) : 0,
-    pitcher: grows('pitcher') ? Math.max(0, after.pitcher - PITCHER_TARGET) : 0,
-    total: (grows('hitter') || grows('pitcher')) ? Math.max(0, total - ROSTER_LIMITS.ACTIVE_TOTAL) : 0,
-  };
+  for (const id of incomingIds) if (players[id]) after++;
+  return { hitter: 0, pitcher: 0, total: after > before ? Math.max(0, after - ROSTER_LIMITS.ACTIVE_TOTAL) : 0 };
 }
-/** The side a deal overfills ('roster' | 'pitchers' | 'position players'), else null. `dropIds` are the GM's named players. */
+/** 'roster' when the deal (with the GM's named players) leaves us over 28, else null. */
 export function dealOverfills(state, incomingIds = [], outgoingIds = [], dropIds = []) {
-  const o = dealOverBy(state, incomingIds, outgoingIds, dropIds);
-  return o.total > 0 ? 'roster' : o.pitcher > 0 ? 'pitchers' : o.hitter > 0 ? 'position players' : null;
+  return dealOverBy(state, incomingIds, outgoingIds, dropIds).total > 0 ? 'roster' : null;
 }
 /**
- * The reserves the GM could send down to make room for a deal that overfills us by exactly one spot (the three
- * lowest-rated healthy ones on that side, not in the lineup or rotation, not in the deal). [] when no deal needs
- * room, or it needs more than one spot (the GM opens those first).
+ * r430 §122.327 the players the GM could name to go on waivers for a deal: the healthy bench (not the lineup, the
+ * rotation or the bullpen, nobody in the deal), lowest-rated first. The bench takes the difference, so the starters stay.
  */
-export function dealDropChoices(state, incomingIds = [], outgoingIds = [], n = 3) {
-  const o = dealOverBy(state, incomingIds, outgoingIds);
-  const need = Math.max(o.hitter, o.pitcher, o.total);
-  if (need !== 1) return [];
-  const grew = incomingIds.map(id => state.players?.[id]).filter(Boolean);
-  const side = o.pitcher > 0 ? 'pitcher' : o.hitter > 0 ? 'hitter' : (grew.some(p => isPitcher(p)) ? 'pitcher' : 'hitter');
-  const u = state.userTeam;
-  const busy = new Set([...(u.lineupSlots || []).map(s => s.playerId), ...(u.rotation?.order || [])]);
-  return (u.rosterIds || []).map(id => state.players[id])
-    .filter(p => p && (isPitcher(p) ? 'pitcher' : 'hitter') === side && !busy.has(p.id) && !outgoingIds.includes(p.id)
+export function benchCandidates(state, outgoingIds = []) {
+  const u = state.userTeam || {};
+  const busy = new Set([...(u.lineupSlots || []).map(x => x.playerId), ...(u.rotation?.order || []), ...outgoingIds]);
+  return (u.rosterIds || []).map(id => state.players?.[id])
+    .filter(p => p && !busy.has(p.id) && (p.group === PLAYER_GROUP.BENCH_HITTERS || p.group === PLAYER_GROUP.PITCHER_BENCH)
               && !p.isInjured && p.group !== PLAYER_GROUP.IL && p.group !== PLAYER_GROUP.IN_TRANSIT)
-    .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id))).slice(0, n);
+    .sort((a, b) => (a.ovr || 0) - (b.ovr || 0) || String(a.id).localeCompare(String(b.id)));
+}
+/**
+ * The ways the GM could make room for a deal that leaves us over: `need` spots, and up to `n` sets of that many
+ * bench players (the lowest-rated first). need 0 → []. Fewer bench players than spots → [] (the deal can't be made).
+ */
+export function dealDropCombos(state, incomingIds = [], outgoingIds = [], dropIds = [], n = 3) {
+  const need = dealOverBy(state, incomingIds, outgoingIds, dropIds).total;
+  if (!need) return { need: 0, combos: [] };
+  const cands = benchCandidates(state, outgoingIds).filter(p => !dropIds.includes(p.id));
+  if (cands.length < need) return { need, combos: [] };
+  const pool = cands.slice(0, need + 2), out = [];
+  const walk = (start, acc) => {
+    if (acc.length === need) { out.push([...acc]); return; }
+    for (let i = start; i < pool.length; i++) { acc.push(pool[i]); walk(i + 1, acc); acc.pop(); }
+  };
+  walk(0, []);
+  out.sort((x, y) => x.reduce((a, p) => a + (p.ovr || 0), 0) - y.reduce((a, p) => a + (p.ovr || 0), 0) || x.map(p => p.id).join().localeCompare(y.map(p => p.id).join()));
+  return { need, combos: out.slice(0, n) };
 }
 
 /** The side a player takes a roster spot on. */
@@ -837,6 +842,7 @@ function _executeTrade(draft, tx, events, touched) {
     : incomingIds.some(id => !inOrg(B, id)) ? (bId === 'user' ? 'a player is no longer in our organization' : `a player is no longer with ${B.name}`)
     : (tx.offer?.dropIds || []).some(id => !inOrg(draft.userTeam, id) || draft.players[id]?.group === PLAYER_GROUP.IL) ? 'the player we meant to send down is no longer there'
     : [...outgoingIds, ...incomingIds].some(id => draft.players[id]?.isInjured) ? 'a player failed the physical'
+    : aId === 'user' && dealOverfills(draft, incomingIds, outgoingIds, tx.offer?.dropIds || []) ? 'our roster has no room for it: nobody was named to go'   // r430 never one picked for us
     : null;
   if (problem) {
     tx.status = 'cancelled';

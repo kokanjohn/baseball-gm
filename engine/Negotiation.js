@@ -24,7 +24,7 @@ import { TRADE } from '../data/constants.js';
 import * as Finance from './FinanceEngine.js';
 import {
   cpuRespond, buildCounter, evaluateForClub, tradeBlockers, queueTrade,
-  adjustRapport, startCooldown, clubBar, talkWith, talkIsOpen, ourSideBlocker,
+  adjustRapport, startCooldown, clubBar, talkWith, talkIsOpen, ourSideBlocker, carryDrops,
 } from './TradeEngine.js';
 import { deliverTalkReply, withdrawTalkCards } from './CardEngine.js';
 import { formatK } from './CardTokens.js';
@@ -61,6 +61,7 @@ export function proposeTrade(teamId, offer, atMs = clockNow(), { round = null } 
     retain: Object.fromEntries(Object.entries(offer.retain || {}).filter(([, v]) => v > 0)),
     proposingTeamId: teamId,
   };
+  clean.dropIds = carryDrops(state, clean, offer).dropIds;   // r430 §122.328 who goes if they say yes (named when we sent it)
   const blocked = tradeBlockers(clean, state, atMs, teamId) || ourSideBlocker(state, clean);
   if (blocked) return { ok: false, reason: blocked };
   const open = talkWith(state, teamId);
@@ -137,11 +138,13 @@ export function callOff(teamId, atMs) {
  *   'ask'         — after a pass: what would it take?
  *   'move_on'     — after a pass
  */
-export function act(teamId, action, atMs = clockNow()) {
+export function act(teamId, action, atMs = clockNow(), { dropIds = [] } = {}) {
   const state = StateManager.get();
   const talk = talkWith(state, teamId);
   if (!talk) return { ok: false };
-  const finish = (offer, rapport) => {
+  const finish = (offer0, rapport) => {
+    // r430 §122.328 who goes: what we named when the talk opened, plus the GM's pick on this answer (never one picked for us)
+    const offer = carryDrops(state, { ...offer0, dropIds: [...(offer0.dropIds || []), ...dropIds] }, talk.offer);
     const blocked = tradeBlockers(offer, state, atMs, teamId) || ourSideBlocker(state, offer);
     if (blocked) return { ok: false, reason: blocked };
     StateManager.mutate(s => {

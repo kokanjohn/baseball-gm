@@ -6,8 +6,7 @@
  */
 import { say, wordsFor } from '../Say.js';   // r307 §122.201
 import * as StateManager from '../../store/StateManager.js';
-import { dealDropChoices } from '../TransactionEngine.js';   // r429 §122.327
-import { evaluateTrade, tradeBlockers, evaluateForUser, evaluateForClub, clubBar, rapportOf, rapportGrade, adjustRapport } from '../TradeEngine.js';
+import { tradePickChoices, evaluateTrade, tradeBlockers, evaluateForUser, evaluateForClub, clubBar, rapportOf, rapportGrade, adjustRapport } from '../TradeEngine.js';
 import { formatK } from '../CardTokens.js';
 import * as Finance from '../FinanceEngine.js';
 import * as Negotiation from '../Negotiation.js';
@@ -287,14 +286,10 @@ export function deliverTradeOffer(offer, proposingTeamId, { kind = 'sell', room 
     ...(seed ? { _seed: true } : {}),
   });
 
-  // r429 §122.327 a deal that needs a spot opened: each way to accept names who goes on waivers (never a default)
+  // r430 §122.328 a deal that leaves us over the 28: each way to accept names who goes on waivers (never a default)
   {
-    const outs2 = dealDropChoices(state, offer.incomingIds || [], offer.outgoingIds || []);
-    if (outs2.length) {
-      instance._needsPick = true;
-      instance._choices = outs2.map(r => ({ key: r.id, label: `Accept the Trade — waive ${r.name}`,
-        sub: `${r.name} (${r.pos}, OVR ${r.ovr}) goes on waivers to make room: off the payroll at once` }));
-    }
+    const { choices } = tradePickChoices(state, offer, 'Accept the Trade');
+    if (choices.length) { instance._needsPick = true; instance._choices = choices; }
   }
   if (seed) {
     // New-franchise seed: visible immediately, never pushed.
@@ -421,7 +416,7 @@ export function _applyTalkAction(action, instance, atMs) {
     Negotiation.act(teamId, 'move_on', atMs);
     return;
   }
-  const res = Negotiation.act(teamId, map[action], atMs);
+  const res = Negotiation.act(teamId, map[action], atMs, { dropIds: String(instance._pick || '').split(',').filter(Boolean) });   // r430 who goes
   if (res && res.ok === false && res.reason) {
     _deliverNotice(`talk:off:${instance.instanceId}`, {
       cardId: 'trade_off', tag: 'TRADE', sender: 'Scouting', avatar: '📞', type: 'normal',

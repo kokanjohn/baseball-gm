@@ -14,6 +14,7 @@ import { formatK } from '../CardTokens.js';
 import * as Offseason from '../OffseasonEngine.js';
 import { CARD_ACTIONS, reserveChoices } from '../CardActions.js';
 import { signingTerms } from '../MarketEngine.js';
+import { dealOfCard, tradePickChoices, withTalkDrops } from '../TradeEngine.js';
 import { baseballYear, computeAge } from '../PlayerFactory.js';
 import * as FreeAgency from '../FreeAgency.js';
 import * as FaWatch from '../FaWatch.js';
@@ -162,6 +163,14 @@ export function _scoutFindsGone(atMs) {
  */
 export function _addDropChoices(state, instance) {
   if (!instance || instance._choices?.length) return;
+  // r430 §122.328 a trade message (an offer, our counter, a deal they accepted): if it leaves us over the 28, who goes
+  if (/^(trade_execute|lt_offer_send|talk_finalize|talk_take_counter)$/.test(instance._raw?.onYes || '')) {
+    const deal = dealOfCard(state, instance);
+    if (!deal) return;
+    const { choices } = tradePickChoices(state, withTalkDrops(state, instance, deal.offer), instance.yesLabel || 'Make the Deal');
+    if (choices.length) { instance._needsPick = true; instance._choices = choices; }
+    return;
+  }
   const tk = instance._tokenPlayers || {};
   // (a pool card names the player it signs by role: the one its action reads, which isn't always the card's `_targetPlayerId`)
   const roleOf = { sign_acquire_pitcher: 'acq_pitcher', sign_prospect_pitcher: 'acq_pitcher', sign_intl_player: 'intl_player', sign_intl_flyer: 'intl_player',

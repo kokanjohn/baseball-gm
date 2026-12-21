@@ -21180,3 +21180,19 @@ From play (Dec 20), after r427. Three asks, with the user's answers to three que
 **Offers:** deals that would need two or more spots on our side are no longer offered; the season's trade-desk "calls" floor is 1. Say the word if you want those offers to carry a pick for each spot.
 
 **App:** `tfo-v2-r429`.
+
+## §122.328 (r430) Trades: propose freely, name who goes when the deal is made
+
+**Decision (the GM's, settled):** r429 blocked trades that left a side over its share and asked the GM to open spots first. That was made without asking, and the GM didn't want it. Now:
+- **Only the 28 is a hard cap** (the injured list doesn't count). More bats than arms, or the other way, is the GM's call: the bench takes the difference. The 14/14 split no longer applies to trades. (Signings and claims still use their per-side check from r429: the GM hasn't been asked about those.)
+- **A trade is never blocked for room.** The GM composes and proposes any deal, lopsided either way, without freeing a spot first: nobody is waived for a deal that isn't made.
+- **Who goes is named when the deal is sent** (composer, or the director's counter, or a deal we revise) **or when it is accepted** (a club's offer, a deal they accepted, their counter). Any number of spots: the card lists the lowest-rated bench sets ("Accept the Trade — waive A and B"); the composer lists the whole bench with a pick for each spot it needs. The named players go on waivers only as the deal is made.
+- **Only bench players can be named** (`benchCandidates`: not in the lineup, the rotation or the bullpen, nobody in the deal, healthy). A deal with fewer bench players than spots can't be made. The starters stay.
+- A deal that would leave us over 28 at the moment it is made, with nobody named, is void ("our roster has no room for it: nobody was named to go"): never one picked for us.
+- CPU clubs keep making their own room.
+
+**How:** `dealOverBy` counts the total only, and only when the deal makes the club bigger. New `benchCandidates`, `dealDropCombos`, `tradePickChoices`, `carryDrops`, `withTalkDrops`. `proposeTrade` keeps `dropIds` on the offer; `act` merges the GM's pick with what the talk already named. The tap on a trade card whose deal needs room lists the sets (the same probe as signings) and waits for a pick. `ourSideBlocker` only says "name who goes" when nobody is named; offers made to us (`canPick`), the director's counters and ghost-card checks accept a deal a pick could fix. The composer has a "Who goes if they say yes" list.
+
+**Checks:** `check-no-auto-drop` 21 (total-only, bench-only, two spots, a swap of a bat for an arm, the named players go only when made, a composed offer carries the pick); check-trade-advice and test-trade-advice-ui answer the pick.
+
+**App:** `tfo-v2-r430`.

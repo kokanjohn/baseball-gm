@@ -125,6 +125,8 @@ const countered = SM.speculate(() => {
         && d.versions[0].offer === reply._adviceOffer && d.versions[1].offer === reply._ideaOffer && d.offer === reply._ideaOffer);
   return true;
 });
+// r430 §122.328 a deal that leaves us over the 28 asks who goes: the tap lists them, the next names one (nobody is picked for us)
+const yesPick = (id) => { if (resolve(id, 'yes')?.blocked) resolve(id, 'yes', { pick: getInbox().find(x => x.instanceId === id)?._choices?.[0]?.key }); };
 // A counter from a director who sees room (so the decision is there to check).
 const withCounter = () => { setDirector(countered ? 85 : 30); for (let i = 0; i < 40; i++) { const { reply } = ask(); if (reply?._ideaOffer) return reply; SM.mutate(s => { s.composeLog = []; }); clock.set(clock.get() + 60_000); } return null; };
 if (!countered) console.log('    (no counter from the first ask — asking until the director sees one)');
@@ -133,7 +135,7 @@ SM.speculate(() => {
   const reply = withCounter();
   check('a counter came', !!reply);
   if (!reply) return;
-  resolve(reply.instanceId, 'yes');
+  yesPick(reply.instanceId);
   const talk = talkWith(S(), deal.teamId);
   check(`sent as round 2 of the talks (${talk?.status})`, !!talk && talk.round === 2 && JSON.stringify(talk.offer.incomingIds) === JSON.stringify(reply._ideaOffer.incomingIds) && talk.offer.cashK === reply._ideaOffer.cashK);
   check('…replacing their offer', !getInbox().some(x => x.instanceId === deal.instanceId && !x.resolved));
@@ -152,7 +154,7 @@ SM.speculate(() => {
   const t = clock.get();
   const reply = withCounter();
   if (!reply) return;
-  resolve(deal.instanceId, 'yes');
+  yesPick(deal.instanceId);
   advanceClock(clock.get());
   syncRosterCards([], clock.get());
   check('take their offer instead, and the counter goes away', !getInbox().some(x => x.instanceId === reply.instanceId && !x.resolved));
@@ -194,12 +196,12 @@ for (const how of ['reply', 'theirs', 'walk']) SM.speculate(() => {
     console.log(`    ${reply?.body.replace(/\n\n/g, '\n    ')}`);
     check('the reply: they said yes — make it official or walk away', /have said yes/.test(reply?.body || '') && reply.yesLabel === 'Make It Official' && reply.noLabel === 'Walk Away' && !reply._ideaOffer);
     check('…with the deal table', JSON.stringify(dealOfCard(S(), reply)?.offer) === JSON.stringify(d.offer));
-    resolve(reply.instanceId, 'yes');
+    yesPick(reply.instanceId);
     const queued = (S().transactions || []).some(x => JSON.stringify(x).includes(d.offer.incomingIds[0]));
     check('Make It Official: the deal goes through (queued, as from their yes)', queued && talkWith(S(), deal.teamId)?.status === 'done', talkWith(S(), deal.teamId)?.status);
     check('…and their yes goes away (one decision)', !getInbox().some(x => x.instanceId === card.instanceId && !x.resolved));
   } else if (how === 'theirs') {
-    resolve(card.instanceId, 'yes');
+    yesPick(card.instanceId);
     syncRosterCards([], clock.get());
     check('answered on their yes instead: the reply goes away', !getInbox().some(x => x.instanceId === reply.instanceId && !x.resolved));
   } else {
@@ -251,7 +253,7 @@ SM.speculate(() => {
         card?.yesLabel === 'Make the Offer' && card?.noLabel === 'Not Now' && card?._reviseLabel === 'Adjust It First' && !card._adviceDeal);
   const teamId = card._ideaTeamId;
   clock.set(c.deliverAtMs + 60_000);
-  resolve(card.instanceId, 'yes');
+  yesPick(card.instanceId);
   const talk = talkWith(S(), teamId);
   check(`Make the Offer starts talks (round ${talk?.round}), and they take it (${talk?.status})`, talk?.round === 1 && talk?.status === 'agreed');
   clock.set(t0);
@@ -290,7 +292,8 @@ console.log('An offer we\'re putting together');
           card?.yesLabel === 'Make the Offer' && card?.noLabel === 'Not Now' && card?._reviseLabel === 'Adjust It First');
     check('…still asked until it\'s answered', draftAsked(S(), key));
     clock.set(c.deliverAtMs + 60_000);
-    resolve(card.instanceId, 'yes');
+    // r430 §122.328 an offer that leaves us over the 28 asks who goes first (the tap lists them; nobody is picked for us)
+    if (resolve(card.instanceId, 'yes')?.blocked) { const k = getInbox().find(x => x.instanceId === card.instanceId)?._choices?.[0]?.key; resolve(card.instanceId, 'yes', { pick: k }); }
     const talk = talkWith(S(), bid.teamId);
     check(`Make the Offer starts talks (round ${talk?.round}); the offer can be asked about again`, talk?.round === 1 && !draftAsked(S(), key));
     clock.set(t0);

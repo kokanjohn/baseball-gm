@@ -500,7 +500,7 @@ export function _applyRosterAction(instance, choice, state, { atMs = clockNow(),
     // ── Trades ──────────────────────────────────────────────────
     case 'trade_execute': {
       // r429 §122.327 with the roster full the GM named who goes (the choice they tapped): never one picked for us
-      const offer    = instance._tradeOffer && instance._pick ? { ...instance._tradeOffer, dropIds: [instance._pick] } : instance._tradeOffer;
+      const offer    = instance._tradeOffer && instance._pick ? { ...instance._tradeOffer, dropIds: [...(instance._tradeOffer.dropIds || []), ...String(instance._pick).split(',').filter(Boolean)] } : instance._tradeOffer;
       const proposer = instance._proposingTeamId;
       if (!offer || !proposer) break;
       // §85 the deal must still be makeable (the window, a player just

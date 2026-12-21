@@ -133,11 +133,14 @@ const STAT = /^star_(big|streak|milestone|leader|form)$/;
 const byDay = {}; for (const x of came.filter(x => STAT.test(x.cardId) && !/hurt us|against us|Against us/.test(x.body))) { const k = new Date(x.arrivedAtMs).toDateString(); byDay[k] = (byDay[k] || 0) + 1; }
 check(`stat notes at most two a day (most: ${Math.max(0, ...Object.values(byDay))})`, Object.values(byDay).every(n => n <= 2) && came.length >= 8);
 const lastAt = {}, lastSet = {}; let gapBad = 0, repeat = 0;
-for (const x of came.filter(x => STAT.test(x.cardId)).sort((p, q) => p.arrivedAtMs - q.arrivedAtMs)) {
-  const id = x._targetPlayerId;
+// (the answers run in order for a player across every kind of note — a signing or an injury note between two stat notes counts as one)
+for (const x of came.filter(x => STAT.test(x.cardId) || x._starSet).sort((p, q) => p.arrivedAtMs - q.arrivedAtMs)) {
+  const id = x._targetPlayerId, stat = STAT.test(x.cardId);
+  if (x._starSet && lastSet[id] === x._starSet) { repeat++; }
+  if (x._starSet) lastSet[id] = x._starSet;
+  if (!stat) continue;
   if (!/hurt us|against us|Against us/.test(x.body) && lastAt[id] != null && x.arrivedAtMs - lastAt[id] < 7 * DAY - H) gapBad++;
-  if (x._starSet && lastSet[id] === x._starSet) repeat++;
-  lastAt[id] = x.arrivedAtMs; if (x._starSet) lastSet[id] = x._starSet;
+  lastAt[id] = x.arrivedAtMs;
 }
 check(`a week between stat notes on one player (${gapBad} too soon)`, gapBad === 0);
 check(`the answers never the same twice running for a player (${repeat})`, repeat === 0);

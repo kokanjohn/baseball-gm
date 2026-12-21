@@ -18,6 +18,7 @@ import {
   tradeBlockers, rapportOf, rapportGrade, clubMode, cooldownUntil, remainingShare,
 } from '../../engine/TradeEngine.js';
 import { proposeTrade, talkIsOpen, ourSideBlocker } from '../../engine/Negotiation.js';
+import { benchCandidates, dealOverBy } from '../../engine/TransactionEngine.js';   // r430 §122.328 who goes if the deal is made
 import * as Finance from '../../engine/FinanceEngine.js';
 import { formatK } from '../../engine/CardTokens.js';
 import { posLabel } from '../../engine/Positions.js';   // r163 §122.35
@@ -26,10 +27,10 @@ import { askScoutingButton, askScouting, askDraftButton, askDraft } from './AskS
 let _d = null;          // the deal being built
 let _view = 'deal';     // 'teams' | 'deal' | 'theirs' | 'ours'
 
-export function openTradeComposer({ teamId = null, theirIds = [], ourIds = [], cashK = 0, retain = {}, round = null, dealKey = null } = {}) {
+export function openTradeComposer({ teamId = null, theirIds = [], ourIds = [], cashK = 0, retain = {}, round = null, dealKey = null, dropIds = [] } = {}) {
   _injectCSS();
   // dealKey: r208 §122.86 the deal on the table this counters — Scouting is asked about that deal, by message
-  _d = { teamId, theirIds: [...theirIds], ourIds: [...ourIds], cashK, retain: { ...retain }, round, dealKey };
+  _d = { teamId, theirIds: [...theirIds], ourIds: [...ourIds], cashK, retain: { ...retain }, round, dealKey, dropIds: [...dropIds] };
   _view = teamId ? 'deal' : 'teams';
   document.getElementById('tc-overlay')?.remove();
   const overlay = document.createElement('div');
@@ -77,14 +78,25 @@ function _teamsHtml(state) {
 // ── The deal ─────────────────────────────────────────────────
 
 function _offer() {
-  return { incomingIds: _d.theirIds, outgoingIds: _d.ourIds, cashK: _d.cashK, retain: _d.retain };
+  return { incomingIds: _d.theirIds, outgoingIds: _d.ourIds, cashK: _d.cashK, retain: _d.retain, dropIds: _d.dropIds || [] };
+}
+
+/** r430 §122.328 the room the deal needs and who could go: { need, picks, bench }. The picks are kept only while still valid. */
+function _room(state) {
+  const need = dealOverBy(state, _d.theirIds, _d.ourIds, []).total;
+  const bench = need ? benchCandidates(state, _d.ourIds) : [];
+  const ok = new Set(bench.map(p => p.id));
+  _d.dropIds = (_d.dropIds || []).filter(id => ok.has(id));
+  if (_d.dropIds.length > need) _d.dropIds = need ? _d.dropIds.slice(-need) : [];
+  return { need, picks: _d.dropIds, bench };
 }
 
 function _dealHtml(state) {
   const team = (state.leagueTeams || []).find(t => t.id === _d.teamId);
   const offer = _offer();
   const blocked = tradeBlockers(offer, state, Date.now(), _d.teamId);
-  const ours = ourSideBlocker(state, offer);
+  const room = _room(state);
+  const ours = room.need && room.picks.length < room.need ? null : ourSideBlocker(state, offer);
   const inSeason = remainingShare(state) > 0;
   const mode = clubMode(state, _d.teamId);
   const sub = `${team?.wins || 0}–${team?.losses || 0} · ${mode === 'buyer' ? 'Buying' : mode === 'seller' ? 'Selling' : 'Listening'} · Relationship: ${rapportGrade(rapportOf(state, _d.teamId))}`;
@@ -109,7 +121,10 @@ function _dealHtml(state) {
   const cashLabel = c > 0 ? `They send ${formatK(c)}` : c < 0 ? `We send ${formatK(-c)}` : 'No cash';
   const payAfter = Finance.payrollOf(state, 'user') + _payDelta(state);
   const target = Finance.seasonTarget(state.userTeam.finances);
-  const canSend = !blocked && !ours && (_d.theirIds.length || _d.ourIds.length);
+  const canSend = !blocked && !ours && (!room.need || room.picks.length === room.need) && (_d.theirIds.length || _d.ourIds.length);
+  const waiveHtml = !room.need ? '' : `<div class="tc-sec">Who goes if they say yes</div>
+    <div class="tc-hint">This leaves us ${room.need} over the 28. ${room.bench.length >= room.need ? `Pick ${room.need} bench player${room.need > 1 ? 's' : ''} to go on waivers if the deal is made. Nobody goes unless they say yes.` : 'We don\'t have enough bench players to make room for it.'}</div>
+    <div class="tc-list">${room.bench.map(p => `<button class="tc-row${room.picks.includes(p.id) ? ' on' : ''}" data-waive="${p.id}"><span class="tc-row-name">${_esc(p.name)}</span><span class="tc-row-meta">${posLabel(p)} · OVR ${p.ovr} · ${formatK(p.contractSalary || 0)}</span><span class="tc-row-mark">${room.picks.includes(p.id) ? 'Waive' : ''}</span></button>`).join('')}</div>`;
   return `${_head(team?.name || 'Trade', sub, true)}
     ${blocked ? `<div class="tc-warn">Can't send right now: ${_esc(blocked)}.</div>` : ''}
     <div class="tc-sec">They send</div>
@@ -118,6 +133,7 @@ function _dealHtml(state) {
     <div class="tc-sec">We send</div>
     ${side(_d.ourIds, 'ours') || '<div class="tc-empty">No players yet.</div>'}
     ${add(_d.ourIds, 'ours', 'Add from our roster')}
+    ${waiveHtml}
     <div class="tc-sec">Cash</div>
     <div class="tc-cash"><button class="tc-step" data-cash="-50">−</button><span>${cashLabel}</span><button class="tc-step" data-cash="50">+</button></div>
     <div class="tc-hint">Minus: we send cash. Plus: they send cash.</div>
@@ -191,6 +207,12 @@ function _wire(body, state) {
     const i = list.indexOf(el.dataset.drop);
     if (i >= 0) list.splice(i, 1);
     delete _d.retain[el.dataset.drop];
+    _render();
+  }));
+  body.querySelectorAll('[data-waive]').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.waive, need = dealOverBy(state, _d.theirIds, _d.ourIds, []).total;
+    const cur = _d.dropIds || [];
+    _d.dropIds = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-need);
     _render();
   }));
   body.querySelectorAll('[data-keep]').forEach(el => el.addEventListener('click', () => {

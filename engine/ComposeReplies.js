@@ -1572,7 +1572,7 @@ W.sc_offer = (f, r, who, arg) => {
   const { lines, bottom } = fieldWords(f, deal);
   out.push(`${mg && !mg.vacant && mg.name ? `${poss(mg.name)} read on the field` : 'The coaches\' read on the field'}: ${[...lines, bottom].join(' ')}`);
   // How they'll take it (the scouts' read), our side's limits in it.
-  out.push(scoutRead(offer, st, team.id, ourSideBlocker(st, offer)).join(' '));
+  out.push(scoutRead(offer, st, team.id, ourSideBlocker(st, offer, { canPick: true })).join(' '));
   out.push(`On payroll: ${payrollWords(f, offer)}`);
   out.push(`We can make the offer as it stands — ${team.name} will answer on their own clock — adjust it first, or leave it.`);   // r324 (a plural name)
   return {

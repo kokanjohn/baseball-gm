@@ -10,8 +10,9 @@ import * as SM from '../../store/StateManager.js';
 import * as CE from '../../engine/CardEngine.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { signToClub } from '../../engine/MarketEngine.js';
-import { dealOverfills, dealDropChoices, rosterIsFull } from '../../engine/TransactionEngine.js';
+import { dealOverfills, dealDropCombos, benchCandidates, rosterIsFull } from '../../engine/TransactionEngine.js';
 import { ourSideBlocker, queueTrade } from '../../engine/TradeEngine.js';
+import { proposeTrade, talkWith } from '../../engine/Negotiation.js';
 import { dropFor, reserveChoices } from '../../engine/CardActions.js';
 import { liveUntil } from './drive.mjs';
 
@@ -40,20 +41,55 @@ const res = reserveChoices(S(), 'hitter', 3);
 SM.mutate(d => { signToClub(d, fa.id, 'user', at, { displaceId: res[0].id }); });
 check('a named player: the signing happens and that player goes', S().players[fa.id].teamId === 'user' && S().players[res[0].id].teamId !== 'user');
 
-console.log('\nA trade that needs a spot');
+console.log('\nA trade: only the 28 matters; the bench takes the difference');
 const club = S().leagueTeams[0];
-const two = club.rosterIds.map(id => S().players[id]).filter(p => p && !isP(p)).sort((a, b) => (a.contractSalary || 0) - (b.contractSalary || 0)).slice(0, 2);
-const mine = [...hitters()].sort((a, b) => (b.contractSalary || 0) - (a.contractSalary || 0)).find(p => !S().userTeam.lineupSlots.some(s => s.playerId === p.id)) || hitters()[0];
-const offer = { incomingIds: two.map(p => p.id), outgoingIds: [mine.id] };
-const full = () => !!ourSideBlocker(S(), offer);
-check('two bats for one on a full side overfills the hitters', dealOverfills(S(), offer.incomingIds, offer.outgoingIds) !== null || !rosterIsFull(S(), 'user', 'hitter'));
-const choices = dealDropChoices(S(), offer.incomingIds, offer.outgoingIds);
-check('…and names who could go (reserves, never a starter)', !choices.length || choices.every(p => !S().userTeam.lineupSlots.some(s => s.playerId === p.id) && !(S().userTeam.rotation?.order || []).includes(p.id)));
-if (choices.length) {
-  check('…the deal as it stands is blocked (no one picked for us)', !!ourSideBlocker(S(), offer));
-  check('…with the GM\'s named player it is not', !ourSideBlocker(S(), { ...offer, dropIds: [choices[0].id] }), String(ourSideBlocker(S(), { ...offer, dropIds: [choices[0].id] })));
-  check('…and it can be offered to us (a player could be named when we answer)', !ourSideBlocker(S(), offer, { canPick: true }));
-  check('the queued trade carries who goes', JSON.stringify(queueTrade({ ...offer, dropIds: [choices[0].id] }, club.id, at).offer.dropIds) === JSON.stringify([choices[0].id]));
+const active = () => S().userTeam.rosterIds.map(id => S().players[id]).filter(p => p && p.group !== 'il').length;
+const theirs = (f, n) => club.rosterIds.map(id => S().players[id]).filter(p => p && f(p) && !p.isInjured).sort((a, b) => (a.contractSalary || 0) - (b.contractSalary || 0)).slice(0, n);
+const lineup = new Set(S().userTeam.lineupSlots.map(x => x.playerId));
+const myBench = () => benchCandidates(S());
+check('the roster is full for the test (27 on the club, one signing arriving)', active() >= 27, `${active()}`);
+const two = theirs(p => !isP(p), 2), arm = theirs(p => isP(p), 1)[0];
+const m1 = myBench().find(p => !isP(p)), m2 = myBench().find(p => isP(p));
+const over = (ins, outs, drops = []) => dealOverfills(S(), ins.map(p => p.id), outs.map(p => p.id), drops);
+check('one for one: no room needed', !over([two[0]], [m1]));
+check('a bat for an arm (one for one): no room needed, whatever the sides read', !over([two[0]], [m2]));
+check('one for two (fewer coming in): no room needed', !over([two[0]], [m1, m2]));
+check('two for one: one spot short', !!over(two, [m1]) && dealDropCombos(S(), two.map(p => p.id), [m1.id]).need === 1);
+check('three for one: two spots short', dealDropCombos(S(), [...two, arm].map(p => p.id), [m1.id]).need === 2);
+const c1 = dealDropCombos(S(), two.map(p => p.id), [m1.id]).combos;
+check('…the choices are bench players only, none in the deal', c1.length && c1.every(cb => cb.every(p => !lineup.has(p.id) && p.id !== m1.id && ['bh', 'pb'].includes(p.group))), JSON.stringify(c1.map(cb => cb.map(p => p.group))));
+const c2 = dealDropCombos(S(), [...two, arm].map(p => p.id), [m1.id]).combos;
+check('…and two spots name two players per choice', c2.length && c2.every(cb => cb.length === 2));
+const offer = { incomingIds: two.map(p => p.id), outgoingIds: [m1.id] };
+check('as it stands the deal is blocked: nobody is picked for us', /name who goes/.test(ourSideBlocker(S(), offer) || ''), String(ourSideBlocker(S(), offer)));
+check('…it can be made to us (the GM names who when they answer)', !ourSideBlocker(S(), offer, { canPick: true }));
+const pick = c1[0].map(p => p.id);
+check('…with the GM\'s named player it is fine', !ourSideBlocker(S(), { ...offer, dropIds: pick }), String(ourSideBlocker(S(), { ...offer, dropIds: pick })));
+check('the queued trade carries who goes', JSON.stringify(queueTrade({ ...offer, dropIds: pick }, club.id, at).offer.dropIds) === JSON.stringify(pick));
+// made for real: the named player goes only when the deal is made
+SM.mutate(d => { d.transactions = [...(d.transactions || []), queueTrade({ ...offer, dropIds: pick }, club.id, at)]; });
+check('queued: nobody goes yet', pick.every(id => S().players[id].teamId === 'user' && !S().players[id].onWaivers));
+await liveUntil(S().schedule.find(g => !g.isSpring && g.gameTime > clock.get()).gameTime + DAY);
+const tx = S().transactions.find(t => t.kind === 'trade' && JSON.stringify(t.offer.incomingIds) === JSON.stringify(offer.incomingIds));
+check('made: the two arrive, the named bench player is on waivers, the roster is not over', tx?.status !== 'cancelled' && S().players[two[0].id].teamId === 'user' && pick.every(id => S().players[id].onWaivers || S().players[id].teamId !== 'user') && active() <= 28, JSON.stringify({ st: tx?.status, note: tx?.note, n: active() }));
+
+console.log('\nA composed offer: the pick goes with it');
+{
+  const clubs = S().leagueTeams.filter(t => t.id !== club.id);
+  const tm = clubs[0];
+  const tw = tm.rosterIds.map(id => S().players[id]).filter(p => p && !p.isInjured && (p.contractSalary || 0) < 1500).slice(0, 2);
+  const mb = benchCandidates(S());
+  const bat = { incomingIds: tw.map(p => p.id), outgoingIds: [], cashK: 0 };
+  const need = dealDropCombos(S(), bat.incomingIds, [], []).need;
+  if (need > 0 && mb.length >= need) {
+    const r0 = proposeTrade(tm.id, bat, clock.get());
+    check('sent with nobody named: refused, nobody waived', !r0.ok && /name who goes/.test(r0.reason || ''), JSON.stringify(r0));
+    const named = mb.slice(0, need).map(p => p.id);
+    const r1 = proposeTrade(tm.id, { ...bat, dropIds: named }, clock.get());
+    const t = talkWith(S(), tm.id);
+    check('sent with who goes: the offer goes, carrying them', r1.ok && JSON.stringify(t?.talk?.offer?.dropIds || t?.offer?.dropIds) === JSON.stringify(named), JSON.stringify({ r1, d: t?.talk?.offer?.dropIds || t?.offer?.dropIds }));
+    check('…and nobody has been waived yet', named.every(id => S().players[id].teamId === 'user' && !S().players[id].onWaivers));
+  } else check('(no room needed for these two; skipped)', true);
 }
 
 console.log(`\n${fail ? 'FAILED' : 'ALL PASSED'} — ${pass} passed, ${fail} failed`);

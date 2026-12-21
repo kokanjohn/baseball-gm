@@ -1135,7 +1135,7 @@ function _attachTabListeners(state) {
       // r208 §122.86 the deal on the table this counters (the message itself, or the one Scouting's reply is about)
       const on = scoutingDeal(StateManager.get(), card._adviceDeal ? { key: card._adviceDeal } : { instanceId: card.instanceId }, Date.now());
       openTradeComposer({ teamId: r.teamId, theirIds: r.offer.incomingIds || [], ourIds: r.offer.outgoingIds || [],
-                          cashK: r.offer.cashK || 0, retain: r.offer.retain || {}, round: r.round, dealKey: on?.deal.key || null });
+                          cashK: r.offer.cashK || 0, retain: r.offer.retain || {}, round: r.round, dealKey: on?.deal.key || null, dropIds: r.offer.dropIds || [] });
     });
   });
 

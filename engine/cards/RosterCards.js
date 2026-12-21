@@ -1180,7 +1180,7 @@ function _rosterConditionCards(delivered, atMs) {
     // §90 a package Pro Scouting put together that can no longer be offered
     // (a player in it moved or got hurt, the window closed, the club cooled off).
     if (c._ideaOffer && c._ideaTeamId) return !!(tradeBlockers(c._ideaOffer, state, Math.max(atMs, c.deliverAtMs || 0), c._ideaTeamId)
-                                                  || Negotiation.ourSideBlocker(state, c._ideaOffer));
+                                                  || Negotiation.ourSideBlocker(state, c._ideaOffer, { canPick: true }));
     return false;
   });
 

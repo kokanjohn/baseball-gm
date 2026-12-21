@@ -219,7 +219,7 @@ const clone = (o) => ({ ...o, incomingIds: [...(o.incomingIds || [])], outgoingI
 
 /** Could this deal be sent as it stands — both sides able to carry it? */
 function _canGo(state, offer, teamId, atMs) {
-  if (tradeBlockers(offer, state, atMs, teamId) || ourSideBlocker(state, offer)) return false;
+  if (tradeBlockers(offer, state, atMs, teamId) || ourSideBlocker(state, offer, { canPick: true })) return false;
   const ev = evaluateForClub(offer, state, teamId);
   return ev.booksOk && ev.cashOk;
 }
