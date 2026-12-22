@@ -228,8 +228,21 @@ export function lookAheadCopy(state) {
   return { ...state, leagueSchedule: { ...ls, dayMap } };
 }
 
-export function foresee(nowMs, untilMs, gameHorizonMs) {
+/** r435 §122.334 the owner's notes to a GM who isn't there (they ride out further than other messages: see foresee) */
+export const OWNER_NOTE_CARD = /^promise_owner_(reach|warn)$/;
+
+/**
+ * foresee(nowMs, untilMs, gameHorizonMs, ownerUntilMs) — our next game (if it's within the game horizon) and every
+ * message through `untilMs`. r435 §122.334: the owner's notes are foreseen out to `ownerUntilMs` (later than the rest:
+ * the owner writes after a few days of silence, so a GM who stays away is still told, and brought back); nothing else
+ * is kept past `untilMs`, and `untilMs` stays what the schedule knows the foresight covers.
+ */
+export function foresee(nowMs, untilMs, gameHorizonMs, ownerUntilMs = untilMs) {
   const g = getNextGame();
   const game = g && Number.isFinite(g.gameTime) && g.gameTime - nowMs <= gameHorizonMs ? lookAhead(nowMs) : null;
-  return { game, foreseen: lookAheadMessages(nowMs, untilMs), nextGameTime: g?.gameTime ?? null };
+  const far = Math.max(untilMs, ownerUntilMs);
+  const foreseen = lookAheadMessages(nowMs, far);
+  if (far > untilMs) foreseen.messages = foreseen.messages.filter(m => m.arrivedAtMs <= untilMs || OWNER_NOTE_CARD.test(m.cardId || ''));
+  foreseen.untilMs = untilMs;
+  return { game, foreseen, nextGameTime: g?.gameTime ?? null };
 }

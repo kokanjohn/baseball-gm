@@ -21325,3 +21325,10 @@ The ladder, strikes and leash of the addendum above, built. Still nothing about 
 **Check:** `check-owner-watch` (46: the engine's rules, the leash, forgiveness, the ladder, no calendar firing; a GM away through the notes, the warning and the end; the notes' words; a second cycle with its own words; the app in use).
 
 **App:** `tfo-v2-r434`.
+
+### §122.334 — r435: the owner's notes reach the phone (owner plan, step 3)
+- The push look-ahead keeps its 72 h for every ordinary message. The owner's two notes (`promise_owner_reach`, `promise_owner_warn`) are foreseen further out, to 8 days (`OWNER_AHEAD_MS` in `ui/PushClient.js`), because the clock can't start until 12 h after the last open and his first note comes about 2½–4½ days after it, his warning about 3 days later.
+- `foresee(nowMs, untilMs, gameHorizonMs, ownerUntilMs)` (`engine/LookAhead.js`) runs one speculation to the longer horizon and drops everything past `untilMs` except those two cards. The foresight still reports `untilMs` as its coverage. `ForesightWorker` passes the new value through.
+- `getPushSchedule` no longer lists a pending owner placeholder from `scheduledCards`, so a note isn't pushed twice (the foresight carries it). The push reads like the message: sender is the owner, body is the note's subject. No quiet hours (as for all message pushes).
+- Not built (asked, not agreed): a plain "your inbox is waiting" fallback after a long silence.
+- Check: `check-owner-pushes` (11). Messages unchanged, so no record update. Next: step 4, the firing screen.

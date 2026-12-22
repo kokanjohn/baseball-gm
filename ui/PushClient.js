@@ -66,6 +66,7 @@ let _lastSyncSignature = '';
 // r139 §121 the foresight: our next game and the next day's messages.
 const GAME_HORIZON_MS   = 36 * 3600_000;   // our next game, if it's this close (else the next visit looks)
 const MESSAGES_AHEAD_MS = 72 * 3600_000;   // every message through the next three days (r432 §122.331: covers the owner's first warning)
+const OWNER_AHEAD_MS    = 8 * 24 * 3600_000;   // r435 §122.334 the owner's notes further out: a patient owner's first note comes after 4½ days of silence, his warning 3 later
 const REFRESH_AFTER_MS  = 4 * 3600_000;    // looked again while the app is open, before the horizon runs down
 const SETTLE_MS         = 1500;            // after an input, before looking again (taps come in runs)
 let _fs = null;            // { inputRev, at, nextGameTime, game, foreseen }
@@ -262,7 +263,7 @@ function _foreseeHere() {
   const now = Date.now(), inputRev = StateManager.inputRevision();
   try {
     const t0 = performance.now();
-    const out = foresee(now, now + MESSAGES_AHEAD_MS, GAME_HORIZON_MS);
+    const out = foresee(now, now + MESSAGES_AHEAD_MS, GAME_HORIZON_MS, now + OWNER_AHEAD_MS);
     _fs = { inputRev, at: now, ...out, where: 'page', ms: Math.round(performance.now() - t0) };
   } catch (err) {
     console.warn('[PushClient] look-ahead failed:', err?.message);
@@ -283,7 +284,7 @@ function _foreseeSoon() {
     _fsJob = { id, inputRev };
     let state;
     try { state = lookAheadCopy(StateManager.get()); } catch { return; }   // r293 §122.175 less the league's finished box scores
-    w.postMessage({ id, state, nowMs: now, untilMs: now + MESSAGES_AHEAD_MS, gameHorizonMs: GAME_HORIZON_MS, seenMoments: seenMoments() });
+    w.postMessage({ id, state, nowMs: now, untilMs: now + MESSAGES_AHEAD_MS, ownerUntilMs: now + OWNER_AHEAD_MS, gameHorizonMs: GAME_HORIZON_MS, seenMoments: seenMoments() });
     _fsJob.at = now;
   }, SETTLE_MS);
 }

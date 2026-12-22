@@ -8,7 +8,7 @@
  * for the page, which would stutter after every tap. Here it runs beside it:
  * the page posts a copy of the save, this posts back what will happen.
  *
- * Message in:  { id, state, nowMs, untilMs, gameHorizonMs, seenMoments }
+ * Message in:  { id, state, nowMs, untilMs, gameHorizonMs, ownerUntilMs, seenMoments }
  * Message out: { id, game, foreseen: { untilMs, messages }, ms } | { id, error }
  *
  * Module worker (new Worker(url, { type: 'module' })). Nothing here is saved:
@@ -21,12 +21,12 @@ import { foresee } from '../engine/LookAhead.js';
 import { setSeenMoments } from '../engine/CardEngine.js';
 
 self.onmessage = (e) => {
-  const { id, state, nowMs, untilMs, gameHorizonMs, seenMoments } = e.data || {};
+  const { id, state, nowMs, untilMs, gameHorizonMs, ownerUntilMs, seenMoments } = e.data || {};
   const t0 = performance.now();
   try {
     StateManager.adopt(state);
     setSeenMoments(seenMoments || []);
-    const out = foresee(nowMs, untilMs, gameHorizonMs);
+    const out = foresee(nowMs, untilMs, gameHorizonMs, ownerUntilMs);
     self.postMessage({ id, ...out, ms: Math.round(performance.now() - t0) });
   } catch (err) {
     self.postMessage({ id, error: String(err?.message || err) });
