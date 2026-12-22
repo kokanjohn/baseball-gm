@@ -47,7 +47,7 @@ const isOwnerPush = (i) => i.title.includes(ownerName) || /owner/i.test(i.title)
 const items = allPush.filter(isOwnerPush);
 if (!items.length) console.log('      (titles: ' + [...new Set(allPush.map(i => i.title))].join(' / ') + ')');
 console.log(`      pushes from the owner: ${items.map(i => `"${i.body}" +${((i.deliverAt - now) / DAY).toFixed(1)}d`).join(' | ')}`);
-check('the owner\'s two notes are pushed, under his name', items.length === 2, String(items.length));
+check('the owner\'s two notes are pushed, under his name (and the dismissal, if it comes within the reach)', items.length >= 2 && items.length <= 3 && items[0].body !== items[1].body, String(items.length));
 check('...with the note\'s subject as the body', items.every(i => i.body && i.body !== 'New message in your inbox'));
 check('...each once (no double)', new Set(items.map(i => i.id)).size === items.length);
 
@@ -58,7 +58,7 @@ const st2 = SM.get();
 const f2 = foresee(now, now + H3, G, now + D8);
 const items2 = getPushSchedule(st2, now, f2.game, f2.foreseen).filter(isOwnerPush);
 const ids = items2.map(i => i.id);
-check('a note that has landed needs no push, and the warning ahead is pushed once', ids.length === new Set(ids).size && items2.length <= 1, JSON.stringify(items2.map(i => i.body)));
+check('a note that has landed needs no push, and the warning ahead is pushed once', ids.length === new Set(ids).size && items2.length <= 2, JSON.stringify(items2.map(i => i.body)));
 
 // silence: nothing running yet, the app untouched: the lapses ahead start the clock and the notes follow
 SM.mutate(s => { s.ownerWatch = { sinceMs: null, lapses: 0, lapsed: [], lastActiveMs: now - DAY, strikes: 0, cleanSinceMs: null, reachedMs: null, warnedMs: null, firedMs: null, reachQueued: false, warnQueued: false }; });

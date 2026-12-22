@@ -44,6 +44,14 @@ function _pinPage(ctx, page) {
 }
 
 export async function pinEnv(ctx, { seed = SEED } = {}) {
+  // r436 §122.335 a test that moves the clock far ahead lets decisions lapse, and the owner lets the GM go: the dismissal
+  // sheet would cover the screen under test. Hidden unless the test asks to see it (html[data-show-fired], test-fired-ui).
+  await ctx.addInitScript(() => {
+    const css = document.createElement('style');
+    css.textContent = 'html:not([data-show-fired]) #fired-overlay{display:none!important}';
+    const put = () => (document.head || document.documentElement).appendChild(css);
+    if (document.documentElement) put(); else document.addEventListener('DOMContentLoaded', put);
+  });
   await ctx.addInitScript((pin) => {
     const O = Date;
     const now = () => window.__tfoNow ?? window.__tfoNowInit ?? pin;
