@@ -102,7 +102,8 @@ check('…and every message the world will make is registered — exactly the lo
 const answered = await page.evaluate(async () => {
   const CE = await import('/baseball-gm/engine/CardEngine.js');
   const EB = await import('/baseball-gm/ui/EventBus.js');
-  const c = CE.getInbox().find(x => !x.resolved && !x.isCompose);
+  // (a decision: r434 the owner's notes are notices, and a notice's answer is no input to the world)
+  const c = CE.getInbox().find(x => !x.resolved && !x.isCompose && x.noLabel) || CE.getInbox().find(x => !x.resolved && !x.isCompose);
   if (!c) return null;
   try { CE.resolve(c.instanceId, 'no'); } catch { CE.resolve(c.instanceId, 'yes'); }
   EB.emit('card:resolved', { instanceId: c.instanceId, choice: 'no' });
