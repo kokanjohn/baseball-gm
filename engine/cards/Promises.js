@@ -79,6 +79,29 @@ export function _makePromise(instance, choice, atMs) {
 }
 
 
+/**
+ * r434 §122.333 the owner's notes that have come due (called as messages are released): once the clock has run the owner's
+ * days (shortened by earlier warnings) his first note is queued; the warning, a few days after that. Each is a placeholder
+ * dated at its own moment and written from the world as it is when it lands (OwnerNotes). Queued once a cycle each.
+ */
+export function deliverOwnerNotesDue(nowMs) {
+  const st = StateManager.get();
+  const w = st?.ownerWatch;
+  if (!w || !Number.isFinite(w.sinceMs) || Number.isFinite(w.firedMs)) return 0;
+  const { speak, warn } = OW.waits(Finance.patience(st), w.strikes);
+  const at1 = w.sinceMs + Math.round(speak * 86_400_000), at2 = at1 + Math.round(warn * 86_400_000);
+  const queue = [];
+  if (!w.reachQueued && nowMs >= at1) queue.push(['owner_reach', at1]);
+  if (!w.warnQueued && nowMs >= at2) queue.push(['owner_warn', at2]);
+  if (!queue.length) return 0;
+  StateManager.mutate(s => { for (const [k] of queue) s.ownerWatch[k === 'owner_reach' ? 'reachQueued' : 'warnQueued'] = true; });
+  for (const [kind, at] of queue) {
+    const rec = { id: diceId(dice(diceSeed(st), 'owner-note', kind, w.sinceMs)), kind, cardId: kind, madeAtMs: w.sinceMs, season: st.seasonNum || 1, params: { sinceMs: w.sinceMs } };
+    _schedulePromise(rec, at, at + 3 * 86_400_000);
+  }
+  return queue.length;
+}
+
 function _schedulePromise(rec, atMs, expiresAtMs = null) {
   const st = StateManager.get();
   return _deliverAt(_rosterCard(st, {
@@ -144,6 +167,7 @@ export function _landPromises(s, landed, atMs) {
   for (const { land, card } of landed) {
     if (!land) continue;
     if (land.effects) _applySoftEffects(s, land.effects, 'yes', card || {});
+    if (land.owner) OW.noteSent(s, land.owner, atMs);   // r434 §122.333 the owner's note went out: the warning is a strike
     if (land.fundsK) Finance.post(s.userTeam.finances, land.fundsK, 'cards', land.fundsLabel || card?.subject || 'Front office', atMs);
     // (r401 §122.299 an outcome remembered for the next time its message comes)
     if (land.went && land.cardId) s.outcomeLog = { ...(s.outcomeLog || {}), [land.cardId]: { went: land.went, atMs, season: s.seasonNum || 1 } };

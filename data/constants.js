@@ -2219,6 +2219,10 @@ export const OWNER_WATCH = Object.freeze({
   idleMs: 12 * 3600_000,
   speakDays: Object.freeze({ min: 2, max: 4, patienceLow: 30, patienceHigh: 70 }),   // by the owner's patience (FinanceEngine.patience)
   warnDays: 3,
+  leash: Object.freeze([1, 0.75, 0.5]),   // r434: both waits scaled by the strikes so far (0, 1, 2 or more), each at least `minDays`
+  minDays: 1,
+  forgiveDays: 30,                        // r434: a real month with the clock not running forgives one strike
+  listMax: 3,                             // r434: the decisions the owner's notes can name
 });
 // Strain beyond his allowance → stage (points of strain over the allowance).
 export const OWNER_STAGE = Object.freeze({ watching: 0, concerned: 8, cuts: 18 });

@@ -17,7 +17,7 @@ import { followUpAt, followUpText } from '../FollowUps.js';
 import { eventRand } from '../Dice.js';
 import { rainHolds } from '../FieldCare.js';
 import { _scheduleCards } from './Delivery.js';
-import { _afterLanding, _landPromises, _writePromise } from './Promises.js';
+import { _afterLanding, _landPromises, _writePromise, deliverOwnerNotesDue } from './Promises.js';
 import { list } from './ScoutingTips.js';
 import { _createInstance } from './Selection.js';
 import { toInbox, VIA } from './Entry.js';   // r291 §122.172
@@ -156,6 +156,7 @@ export function deliverMomentCard(moment, context, game = null, timing = 'soon')
 export function releaseDueCards(nowMs = clockNow()) {
   // r292 §122.174 the newest answered messages kept; older ones leave notes (MessageHistory)
   if (trimDue(StateManager.get(), MESSAGE_HISTORY)) StateManager.mutate(s => trimAnswered(s, MESSAGE_HISTORY));
+  deliverOwnerNotesDue(nowMs);   // r434 §122.333 the owner's notes to a GM who isn't there, when they're due
   const out = _releaseDue(nowMs);
   if (out.length && !StateManager.isSpeculating()) _released.push(...out.filter(c => !staffHandles(c)));   // (r296 not the staff's)
   _staffAnswer();   // r296 §122.180 Important only: what the staff took, answered

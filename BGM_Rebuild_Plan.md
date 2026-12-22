@@ -21287,3 +21287,41 @@ Nothing the user sees changes yet: no message, no push, no firing. The clock run
 **Check:** `check-owner-watch` (25: the engine's rules, the phases and both patience ends, a headless run of days away starting the clock, an answer clearing it, a lapse right after the app was in use not counting).
 
 **App:** `tfo-v2-r433`.
+
+## §122.330 addendum (settled with the user before step 2): the ladder, strikes and the leash
+
+**The ladder (replaces the 3-day deadline).**
+1. Quiet: the first neglected decision starts the clock (§122.332).
+2. Reaching out: the owner writes after 2 to 4 days (his patience), naming the decisions that were covered.
+3. Formal warning: 3 days after that. It says in plain words that one more missed decision ends it ("one more missed decision and you're out"). There is no time deadline.
+4. Fired: the next decision of the GM's that lapses after the warning, and a lapse after the warning always counts, even with the app open. (It is the only way the clock fires: a calendar alone never does. If nothing reaches the GM after the warning, nothing happens until it does.)
+5. Cleared at any point by answering a GM decision (the clock, the warning and the lapsed list are forgotten; the strikes below stay).
+
+**Both notes are notices.** One "Understood" button. Acknowledging a notice never clears the clock. Neither is a decision (so neither can itself lapse, and neither needs a GM reason). The reaching-out note only starts the owner's clock; it costs no trust. Nothing else is written when the GM answers (no "back on track" note).
+
+**Strikes and the leash.** Each warning sent is a strike. A repeat shortens both waits and changes what the owner says.
+- The waits are scaled by 1 (no earlier strike), 0.75 (one) and 0.5 (two or more), each stage at least 1 day. Three is as short as it gets.
+- Both notes are sent every cycle; their words change by strike: plain, "we've been here before", "you were already warned".
+- A strike fades: each 30 real days with the clock not running forgives one (`OWNER_WATCH.forgiveDays`; "fade after a season" by the user, in real days since a season is live).
+- Both notes name up to three of the decisions that went unanswered (who was waiting, and what about).
+
+**Words.** Owner's voice by archetype, by how the club is doing (winning, middling, losing), by strike, and by his patience through when he writes. Written in parts, varied wording, gender-neutral, no weekday names, no metric numbers, the owner never names himself. The staff are the ones waiting on the GM; the owner doesn't say he sent the questions.
+
+## §122.333 (r434) The owner reaches out, warns, and a lapse after the warning ends it (step 2 of §122.330)
+
+The ladder, strikes and leash of the addendum above, built. Still nothing about the firing itself (the screen, the deleted team: step 4) and no push (step 3); the state says it happened (`ownerWatch.firedMs`).
+
+**`engine/OwnerWatch.js`** (r433's clock, extended; pure): `strikes` (warnings sent, fading one per `OWNER_WATCH.forgiveDays` (30 real days) with the clock off, applied when the next clock starts), `reachedMs`, `warnedMs`, `firedMs`, `lapsed` (the last three decisions that went unanswered: who and what), `cleanSinceMs`. `noteLapse` returns false, true, 'started' (the caller schedules the notes) or 'fired'. After the warning a lapse always counts, even with the app in use; it must be a decision that was delivered after the warning, and lapse after it. `waits(patience, strikes)`: the days to the first note and the warning, scaled by 1, 0.75, 0.5 (zero, one, two or more strikes), each at least a day. `status` is `none | quiet | reached | warned | fire`. A calendar alone never fires. Answering a decision clears the clock, the warning and the list; the strikes stay.
+
+**`engine/OwnerNotes.js`** (pure): `owner_reach` and `owner_warn` are promise resolvers (`Promises.RESOLVERS`). `deliverOwnerNotesDue` (cards/Promises.js, called as messages are released) queues each placeholder once a cycle, only when it comes due (the first after the owner's days, the warning after that; dated at its own moment); each writes the message from the world as it is when it lands, and nothing if the clock was cleared meanwhile or has run out (the placeholder's `sinceMs` no longer matches). Landing records it (`land.owner` → `noteSent`): the warning is a strike.
+- Both are notices (`_notice`: Understood; they can't lapse into neglect and need no GM reason; acknowledging clears nothing). Sender the owner, 💼, OWNERSHIP; the warning is `urgent`.
+- Written in parts (`composeText`, id by strike tier, so every cycle's wording rotates on its own): the owner's voice by archetype (3 versions each, six types), how the club is doing (winning, middling, losing), what the owner says about the history (tier 1 "we've been here before", tier 2 "you were already warned"), the unanswered decisions named (up to three: whose and what about, "the manager's", with titles after a name dropped), and the close (the warning's: one more decision left unanswered and you're out). Subjects by tier.
+- The staff are the ones who were waiting on the GM; the owner doesn't say he sent the questions. No weekday names, no metric numbers, gender-neutral, the owner never names himself.
+
+**Found by the gate, kept:** scheduling both notes when the clock *started* made two placeholders for every restart (132 in a season run), which pushed ordinary cards out of the day; queuing them only when due fixed it. The owner's notes are also left out of a day's count (`DayPlan.isOutcomeWord`), like the word of how something turned out (§122.301): they add to the day, they don't take a set's place. The notes never name the owner's own messages (a check found one: the owner named in the third person).
+
+**Records:** `contender-2` and `ember-1` now carry the notes (the bot GMs leave decisions unanswered: 10 + 3 and 6 + 2 notes) and the run diverges from there; `important-1` and `hardcore-1` are unchanged.
+
+**Check:** `check-owner-watch` (46: the engine's rules, the leash, forgiveness, the ladder, no calendar firing; a GM away through the notes, the warning and the end; the notes' words; a second cycle with its own words; the app in use).
+
+**App:** `tfo-v2-r434`.

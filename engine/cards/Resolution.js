@@ -102,7 +102,7 @@ export function resolve(instanceId, choice, { pick = null } = {}) {
     }
     _logChoice(s, instance, choice);   // §122.57
     GMP.recordDecision(s, instance, choice, clockNow());   // r219 §122.98 the GM's profile
-    OW.noteAnswer(s, instance);   // r433 §122.332 an answered decision clears the owner's clock
+    OW.noteAnswer(s, instance, clockNow());   // r433 §122.332 an answered decision clears the owner's clock
 
     // Apply soft metric effects
     _applySoftEffects(s, effects, choice, instance);
