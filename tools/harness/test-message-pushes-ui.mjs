@@ -121,7 +121,7 @@ const n3 = regs.length;
 await page.evaluate(async () => {
   const CE = await import('/baseball-gm/engine/CardEngine.js');
   const EB = await import('/baseball-gm/ui/EventBus.js');
-  const c = CE.getInbox().find(x => !x.resolved && !x.isCompose);
+  const c = CE.getInbox().find(x => !x.resolved && !x.isCompose && x.noLabel) || CE.getInbox().find(x => !x.resolved && !x.isCompose);
   if (c) { try { CE.resolve(c.instanceId, 'no'); } catch { CE.resolve(c.instanceId, 'yes'); } EB.emit('card:resolved', { instanceId: c.instanceId, choice: 'no' }); }
   Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
   document.dispatchEvent(new Event('visibilitychange'));
