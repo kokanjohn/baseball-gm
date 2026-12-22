@@ -9,6 +9,7 @@ import { clock, seedRandom } from './shims.js';            // MUST be first (ins
 import * as SM from '../../store/StateManager.js';
 import * as CE from '../../engine/CardEngine.js';
 import { startNewGame } from '../../engine/GameEngine.js';
+import { tenureOf } from '../../engine/OwnerNotes.js';
 import * as OW from '../../engine/OwnerWatch.js';
 import { OWNER_NOTE_RESOLVERS, itemsText, standingOf } from '../../engine/OwnerNotes.js';
 import { OWNER_WATCH } from '../../data/constants.js';
@@ -88,7 +89,7 @@ clock.set(Date.UTC(2026, 10, 16, 15));
 await startNewGame({ archetypeId: 'contender', gmName: 'T', city: 'T', nickname: 'T', abbr: 'TST', icon: 'x', bannerColor: '#333', region: 'east', messageMode: 'hardcore' });
 const first = S().schedule.find(g => !g.isSpring).gameTime;
 const seen = [];   // what the owner wrote, as it landed (the inbox lets a read notice go)
-CE.onRelease((st, cards) => { for (const c of cards) if (c._promiseKind === 'owner_reach' || c._promiseKind === 'owner_warn') seen.push(c); });
+CE.onRelease((st, cards) => { for (const c of cards) if (c._promiseKind === 'owner_reach' || c._promiseKind === 'owner_warn' || c._promiseKind === 'owner_fire') seen.push(c); });
 const notes = (kind) => seen.filter(c => c._promiseKind === kind);
 // the app is never touched; nobody answers: decisions lapse, the clock starts, the notes come
 await liveUntil(first + 2 * DAY);
@@ -103,6 +104,14 @@ check('the first note came before the warning, after the start', reach && warn &
 const wait = OW.waits(patience(S()), 0);
 check('...at the owner\'s days', reach && Math.abs(reach.deliverAtMs - (w2.sinceMs + wait.speak * DAY)) < 2 * HOUR || (reach && reach.deliverAtMs >= w2.sinceMs + 1.9 * DAY), `${reach && (reach.deliverAtMs - w2.sinceMs) / DAY}`);
 check('the next lapse after the warning ended the job', Number.isFinite(w2.firedMs) && w2.firedMs >= w2.warnedMs, JSON.stringify(w2));
+// r436 §122.335 the dismissal: the owner's last word lands when the job ends, and the screen's summary is ready
+const fireNote = notes('owner_fire')[0];
+check('the owner\'s dismissal landed at the moment the job ended', !!fireNote && Math.abs(fireNote.deliverAtMs - w2.firedMs) < HOUR, JSON.stringify(fireNote && { at: fireNote.deliverAtMs, fired: w2.firedMs }));
+check('...a notice from the owner, no decision, no weekday or gendered word', fireNote && fireNote.sender === S().userTeam.ownerName && !fireNote.noLabel && !OW.isGmDecision(fireNote) && !/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|he|she|his|her)\b/i.test(fireNote.body), fireNote?.body);
+check('...and it says the job is over', fireNote && /(over|no longer|dismissal|out)/i.test(fireNote.body + ' ' + fireNote.subject), fireNote?.body);
+console.log(`      fire: "${fireNote?.subject}" — ${fireNote?.body}`);
+const tn = tenureOf(S());
+check('the tenure overview adds up (seasons, record)', tn.wins === tn.seasons.reduce((n, h) => n + h.wins, 0) + (tn.current?.wins || 0) && tn.titles <= tn.playoffs, JSON.stringify(tn));
 // what they say
 const all = [reach, warn].filter(Boolean);
 check('both are notices from the owner', all.every(c => c.sender === S().userTeam.ownerName && c.tag === 'OWNERSHIP' && !c.noLabel));

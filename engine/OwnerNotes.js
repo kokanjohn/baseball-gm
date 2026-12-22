@@ -114,7 +114,56 @@ function note(kind, s, rec, atMs) {
   };
 }
 
+// ── r436 §122.335 the last one: the owner lets the GM go (the decision that lapsed after the warning) ──
+const FIRE_OPEN = {
+  ember:       ['I gave this club every chance to get back on its feet, and it needed a GM who showed up.', 'This franchise has been through enough without an empty chair. I\'m ending it.', 'I warned you, because this club can\'t afford to drift. It drifted anyway.'],
+  contender:   ['I warned you that winning takes a GM who answers. It didn\'t change.', 'A contender can\'t wait on a GM who isn\'t there. I\'ve made a change.', 'I put you in this chair to win, and I told you what it would take to keep it.'],
+  empire:      ['I told you I don\'t pay this much for an empty chair. I meant it.', 'This organization doesn\'t run itself, and I won\'t keep paying someone to let it.', 'You were warned, in plain words. This is the result.'],
+  gambler:     ['I like a bold GM, and I told you I don\'t like an absent one. I\'m done betting on you.', 'I stretched this about as far as it goes, and then you called my bluff.', 'You can\'t play from the sidelines, and I said so.'],
+  lab:         ['The warning was clear and the data since then is clearer. The conclusion is final.', 'I gave you the pattern and the consequence. The pattern held.', 'A process needs an owner. After the warning, it still had none.'],
+  institution: ['This club has a standard, and I told you what the next lapse would mean.', 'I do not take this lightly, and I did not take the warning lightly either.', 'In this organization, people answer. I made that clear.'],
+};
+const FIRE_LIST = ['{Item} sat unanswered after my warning.', 'After the warning, {item} went unanswered.', '{Item} was the last of it: left waiting, after I told you not to.'];
+const FIRE_CLOSE = ['Your time as GM is over, effective now.', 'You\'re no longer the GM. This club will find someone who answers.', 'Consider this your dismissal. The job is no longer yours.'];
+const FIRE_SUBJECT = ['You\'re out', 'Your time here is over', 'This is your dismissal'];
+
+function fire(s, rec, atMs) {
+  const w = s.ownerWatch;
+  if (!w || !Number.isFinite(w.firedMs) || w.firedMs !== rec.params?.firedMs) return null;
+  const arch = FIRE_OPEN[s.archetype] ? s.archetype : 'contender';
+  const own = String(s.userTeam?.ownerName || 'Ownership');
+  const last = (w.lapsed || []).filter(e => e.from !== own && e.from !== 'Ownership').slice(-1);
+  const item = itemsText(last);
+  const parts = { open: FIRE_OPEN[arch], close: FIRE_CLOSE, ...(item ? { list: FIRE_LIST.map(t => t.replace('{item}', item).replace('{Item}', cap(item))) } : {}) };
+  const out = composeText(s, atMs, { id: 'owner_fire', from: 'owner', parts, subject: FIRE_SUBJECT, body: `{@open}${item ? ' {@list}' : ''} {@close}` });
+  if (!out) return null;
+  return {
+    card: { sender: s.userTeam?.ownerName || 'Ownership', avatar: '💼', tag: 'OWNERSHIP', type: 'urgent',
+      subject: out.subject, body: out.body, _parts: out._parts, _from: out._from, _partsId: out._partsId,
+      ...(out._partsRound ? { _partsRound: out._partsRound } : {}), ...(out._partsRelaxed ? { _partsRelaxed: out._partsRelaxed } : {}), _notice: true },
+    land: {},
+  };
+}
+
+/**
+ * tenureOf(state) — r436 §122.335 what the GM did with the club, for the dismissal screen: each finished season (year,
+ * record, how the postseason went), the season in progress, and the totals. Pure; the screen words it.
+ */
+export function tenureOf(state) {
+  const done = (state?.seasonHistory || []).map(h => ({
+    seasonNum: h.seasonNum, year: h.year, wins: h.wins || 0, losses: h.losses || 0,
+    result: h.postseason?.result || '', playoffs: !!h.postseason?.result && h.postseason.result !== 'Did not qualify',
+    champion: h.postseason?.result === 'Champions',
+  }));
+  const t = state?.userTeam || {};
+  const cur = (t.wins || t.losses) ? { seasonNum: state.seasonNum || 1, wins: t.wins || 0, losses: t.losses || 0 } : null;
+  const wins = done.reduce((n, h) => n + h.wins, 0) + (cur?.wins || 0);
+  const losses = done.reduce((n, h) => n + h.losses, 0) + (cur?.losses || 0);
+  return { seasons: done, current: cur, wins, losses, playoffs: done.filter(h => h.playoffs).length, titles: done.filter(h => h.champion).length };
+}
+
 export const OWNER_NOTE_RESOLVERS = {
+  owner_fire: (s, rec, atMs) => fire(s, rec, atMs),
   owner_reach: (s, rec, atMs) => note('reach', s, rec, atMs),
   owner_warn: (s, rec, atMs) => note('warn', s, rec, atMs),
 };

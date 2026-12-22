@@ -21332,3 +21332,10 @@ The ladder, strikes and leash of the addendum above, built. Still nothing about 
 - `getPushSchedule` no longer lists a pending owner placeholder from `scheduledCards`, so a note isn't pushed twice (the foresight carries it). The push reads like the message: sender is the owner, body is the note's subject. No quiet hours (as for all message pushes).
 - Not built (asked, not agreed): a plain "your inbox is waiting" fallback after a long silence.
 - Check: `check-owner-pushes` (11). Messages unchanged, so no record update. Next: step 4, the firing screen.
+
+### §122.335 — r436: the owner lets the GM go (owner plan, step 4)
+- The decision that lapses after the warning ends the job (`firedMs`, step 2). Now the owner writes his last word at that moment (`owner_fire`, `engine/OwnerNotes.js`): a notice, three versions each of an opening by owner type, the last unanswered item, and the close ("your time as GM is over"). Subject: "You're out" / "Your time here is over" / "This is your dismissal". It lands dated at the lapse.
+- Push: the dismissal is foreseen like his other notes. The owner-only foresight is now 10 days (`OWNER_AHEAD_MS`), since the dismissal can come a couple of days after the warning.
+- On the next open (`App._checkFired`, after the catch-up) a sheet that can't be closed (`ui/components/FiredSheet.js`) says the owner ended the job, shows a short overview, then one button, "Start a new team", deletes the save and opens setup (as Delete Team does). Overview (agreed): record and seasons only: each finished season's year, record and postseason result, the season in progress, totals (seasons, overall record, playoff trips, titles). Built by `tenureOf` (pure). Not included (not chosen): the owner's reason, money and roster, time on the job.
+- Existing saves are not handled. Built in for everyone; a setting may come later.
+- Checks: `check-owner-watch` (+4: dismissal lands at the lapse, wording, tenure totals); record updated (contender-2 now shows the dismissal and diverges after it).

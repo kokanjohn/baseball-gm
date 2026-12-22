@@ -102,6 +102,15 @@ export function deliverOwnerNotesDue(nowMs) {
   return queue.length;
 }
 
+/** r436 §122.335 the decision that lapsed after the warning ended the job: the owner's dismissal lands at that moment */
+function _queueFireNote(atMs) {
+  const st = StateManager.get();
+  const w = st?.ownerWatch;
+  if (!w || !Number.isFinite(w.firedMs)) return;
+  const rec = { id: diceId(dice(diceSeed(st), 'owner-note', 'owner_fire', w.firedMs)), kind: 'owner_fire', cardId: 'owner_fire', madeAtMs: w.firedMs, season: st.seasonNum || 1, params: { firedMs: w.firedMs } };
+  _schedulePromise(rec, atMs, atMs + 3 * 86_400_000);
+}
+
 function _schedulePromise(rec, atMs, expiresAtMs = null) {
   const st = StateManager.get();
   return _deliverAt(_rosterCard(st, {
@@ -257,7 +266,11 @@ export function expire(instanceId, atMs = clockNow(), { staff = false } = {}) { 
   // gave it to them (Important only): that isn't neglect.
   if (!staff && !instance._live) StateManager.mutate(s => { GMP.recordDecision(s, instance, 'auto', atMs); });
   // r433 §122.332 a decision of the GM's that lapsed (or was covered) while the app sat untouched: the owner's clock
-  if (!staff) StateManager.mutate(s => { OW.noteLapse(s, instance, atMs); });
+  if (!staff) {
+    let lapse = false;
+    StateManager.mutate(s => { lapse = OW.noteLapse(s, instance, atMs); });
+    if (lapse === 'fired') _queueFireNote(atMs);   // r436 §122.335 the owner's last word
+  }
 
   const before = Impact.snapshot(StateManager.get(), instance, atMs);   // r255 §122.134
   // r394 §122.292 a live message missed during a game costs nothing (the user's call, Dec 15): it closes as passed,

@@ -229,7 +229,7 @@ export function lookAheadCopy(state) {
 }
 
 /** r435 §122.334 the owner's notes to a GM who isn't there (they ride out further than other messages: see foresee) */
-export const OWNER_NOTE_CARD = /^promise_owner_(reach|warn)$/;
+export const OWNER_NOTE_CARD = /^promise_owner_(reach|warn|fire)$/;
 
 /**
  * foresee(nowMs, untilMs, gameHorizonMs, ownerUntilMs) — our next game (if it's within the game horizon) and every

@@ -73,7 +73,7 @@ export function onDay(state, key) {
 export function isOutcomeWord(c) {
   return !!(c?._backfire || c?._goodLuck || c?._raw?._backfire || c?._raw?._goodLuck
     || c?._promiseKind === 'outcome' || c?._promiseRec?.kind === 'outcome'
-    || /^owner_(reach|warn)$/.test(c?._promiseKind || c?._promiseRec?.kind || ''));   // (r434 §122.333 the owner's notes to a GM who isn't there: they add to the day, they don't take a set's place)
+    || /^owner_(reach|warn|fire)$/.test(c?._promiseKind || c?._promiseRec?.kind || ''));   // (r434 §122.333 the owner's notes to a GM who isn't there: they add to the day, they don't take a set's place)
 }
 
 /**

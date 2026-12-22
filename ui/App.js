@@ -39,7 +39,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r435';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r436';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -993,9 +993,41 @@ async function _runTick({ quiet = false } = {}) {
     await _advanceRosterClock();
     await _releaseDueCards({ quiet });
     await _touchOwnerWatch();   // r433 §122.332 after the catch-up, never before it
+    await _checkFired();        // r436 §122.335 the owner let the GM go while away: say so, then a new team
   } finally {
     _tickBusy = false;
   }
+}
+
+/**
+ * r436 §122.335 the owner has let the GM go (a decision lapsed after the warning): the dismissal screen, once. It shows the
+ * time as GM; its one button deletes the save and opens setup, as Settings → Delete Team does.
+ */
+let _firedShown = false;
+async function _checkFired() {
+  if (_firedShown) return;
+  const st = StateManager.get();
+  if (!st?.userTeam || !Number.isFinite(st.ownerWatch?.firedMs)) return;
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+  _firedShown = true;
+  const { tenureOf } = await import('../engine/OwnerNotes.js');
+  const { openFired } = await import('./components/FiredSheet.js');
+  const t = tenureOf(st);
+  const team = st.userTeam;
+  openFired({
+    ownerName: team.ownerName || 'The owner',
+    teamName: `${team.city || ''} ${team.nickname || ''}`.trim() || 'the club',
+    ...t,
+    currentLabel: seasonName(st.seasonNum || 1),
+    onNewTeam: async () => {
+      if (_tickInterval) { clearInterval(_tickInterval); _tickInterval = null; }
+      await StateManager.deleteAllSlots();
+      _firedShown = false;
+      _showScreen('setup');
+      const { mount: mountSetup } = await import('./screens/SetupScreen.js');
+      mountSetup();
+    },
+  });
 }
 
 /**
