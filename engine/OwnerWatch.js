@@ -20,6 +20,7 @@ const DAY = 86_400_000;
 /** Is it a decision the GM had to make (so that leaving it counts)? */
 export function isGmDecision(card) {
   if (!card || card._live || card.isCompose) return false;
+  if (card._leagueNews || card._starNews) return false;   // r437 §122.336 optional scouting news the GM switched on or starred: ignoring it is no neglect
   return isDecision(card) && !!gmReason(card).reason;
 }
 
@@ -28,6 +29,14 @@ const _w = (draft) => (draft.ownerWatch ||= { sinceMs: null, lapses: 0, lapsed: 
 /** The app is in use (the page is open and showing). Call after the catch-up, never before it. */
 export function touch(draft, atMs) {
   const w = _w(draft);
+  // r437 §122.336 a save from before: scouting items that lapsed (r433-r436) don't count. With nothing else on the list and
+  // no warning sent, the clock was theirs alone: it stops.
+  if (w.lapsed?.some(e => /scouting/i.test(String(e.from || '')))) {
+    w.lapsed = w.lapsed.filter(e => !/scouting/i.test(String(e.from || '')));
+    if (!w.lapsed.length && Number.isFinite(w.sinceMs) && !Number.isFinite(w.warnedMs) && !Number.isFinite(w.firedMs)) {
+      w.sinceMs = null; w.lapses = 0; w.reachedMs = null; w.reachQueued = false; w.warnQueued = false;
+    }
+  }
   if (!Number.isFinite(w.lastActiveMs) || atMs > w.lastActiveMs) w.lastActiveMs = atMs;
 }
 

@@ -112,6 +112,19 @@ check('...and it says the job is over', fireNote && /(over|no longer|dismissal|o
 console.log(`      fire: "${fireNote?.subject}" — ${fireNote?.body}`);
 const tn = tenureOf(S());
 check('the tenure overview adds up (seasons, record)', tn.wins === tn.seasons.reduce((n, h) => n + h.wins, 0) + (tn.current?.wins || 0) && tn.titles <= tn.playoffs, JSON.stringify(tn));
+// r437 §122.336 optional scouting news is no neglect
+{
+  const ln = { cardId: 'ln_signed', sender: 'Scouting Desk', _leagueNews: true, _gmReason: 'deal', yesLabel: 'Ask', noLabel: 'Noted', autoResolve: 'roster', _raw: { onYes: 'lt_ask_player' } };
+  const sn = { ...ln, cardId: 'star_x', _leagueNews: false, _starNews: true };
+  const x = {};
+  check('league news and starred news never count as neglect', OW.noteLapse(x, ln, T0 + 40 * DAY) === false && OW.noteLapse(x, sn, T0 + 40 * DAY) === false && !x.ownerWatch?.sinceMs);
+  const y = { ownerWatch: { sinceMs: T0, lapses: 1, lapsed: [{ from: 'Scouting Desk', subject: 'x', atMs: T0 }], lastActiveMs: T0, strikes: 0, warnedMs: null, firedMs: null, reachedMs: null } };
+  OW.touch(y, T0 + DAY);
+  check('a save with only scouting lapses on the clock: it stops', y.ownerWatch.sinceMs == null && y.ownerWatch.lapsed.length === 0);
+  const z = { ownerWatch: { sinceMs: T0, lapses: 2, lapsed: [{ from: 'Scouting Desk', subject: 'x', atMs: T0 }, { from: 'Hartmann', subject: 'y', atMs: T0 }], lastActiveMs: T0, strikes: 0, warnedMs: null, firedMs: null, reachedMs: null } };
+  OW.touch(z, T0 + DAY);
+  check('...with another lapse on it, the clock runs on without the scouting one', Number.isFinite(z.ownerWatch.sinceMs) && z.ownerWatch.lapsed.length === 1);
+}
 // what they say
 const all = [reach, warn].filter(Boolean);
 check('both are notices from the owner', all.every(c => c.sender === S().userTeam.ownerName && c.tag === 'OWNERSHIP' && !c.noLabel));

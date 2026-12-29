@@ -21340,3 +21340,10 @@ The ladder, strikes and leash of the addendum above, built. Still nothing about 
 - Existing saves are not handled. Built in for everyone; a setting may come later.
 - Checks: `check-owner-watch` (+4: dismissal lands at the lapse, wording, tenure totals); record updated (contender-2 now shows the dismissal and diverges after it).
 - Tests: the screen tests move the clock far ahead (decisions lapse, so the owner fires the GM), so `ui-env.mjs` hides the dismissal sheet unless a test sets `html[data-show-fired]`; `test-fired-ui` shows it, reads it and taps "Start a new team" (save deleted, setup open). `check-owner-pushes` now allows the dismissal among the owner's pushes.
+
+## §122.336 — r437: optional scouting news is never neglect
+Found while auditing league news (Dec 29): a league-news message with a "Pass" answer has a GM reason, so the owner's neglect clock (§122.332) counted it when it lapsed, and after the warning one lapsed scouting item would end the job (841 of 1,024 league-news messages in a Hardcore year have an answer). The GM's choice (Dec 29): league news and starred-player news never count.
+- `OwnerWatch.isGmDecision` is false for `_leagueNews` and `_starNews` cards: they don't start the clock, don't count after a warning, and answering one doesn't clear it.
+- A save from before: `touch` drops scouting lapses from the list; with nothing else on it and no warning sent, the clock stops.
+- Checks: `check-owner-watch` (+3, 53). Records: ember-1 changed by one message; the others are unchanged.
+- Next: r438, the league-news digests (one Director digest and one Desk digest per look, up to 6 lines, staggered batches, one pick list, one push each).
