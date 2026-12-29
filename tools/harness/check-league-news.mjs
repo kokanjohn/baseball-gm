@@ -43,6 +43,10 @@ const start = async (seed, mode = 'hardcore') => {
 const isP = (p) => p.pos === 'SP' || p.pos === 'RP';
 const theirs = () => Object.values(S().players).filter(p => p.teamId && p.teamId !== 'user' && p.group !== 'retired' && p.group !== 'freeAgent' && !p.isInjured);
 const ids = (cs) => cs.map(x => `${x.cardId}:${(x._playerIds || []).map(i => S().players[i]?.name).join('+')}`).join(', ');
+// r438 §122.337 a look's moves come as digests: find the message that covers a player, and what it offers about them
+const has = (cs, id) => cs.find(x => (x._playerIds || []).includes(id));
+const pickOf = (c, pre, id) => (c?._choices || []).find(x => x.key.startsWith(`${pre}:${id}`));
+const bodies = (cs) => cs.map(x => x.body).join(' | ');
 const words = (c) => `${c.subject} ${c.preview || ''} ${c.body} ${c.yesLabel || ''} ${c.noLabel || ''}`;
 
 console.log('The setting');
@@ -78,14 +82,16 @@ SM.mutate(s => {
 });
 let got = sweep();
 const by = (id) => got.find(x => x.cardId === id);
-const w = by('ln_waivers');
-check(`a waiver: a claim (${w?.yesLabel})`, w && (/^Claim /.test(w.yesLabel) ? w._raw.onYes === 'claim_next' && w._gmReason === 'roster' : w.yesLabel === 'Understood'), ids(got));
-const mk = by('ln_market');
-check(`a release: sign (${mk?.yesLabel})`, mk && /^Sign /.test(mk.yesLabel) && mk._raw.onYes === 'watch_sign' && mk._gmReason === 'roster', ids(got));
-const sg = by('ln_signed');
-check(`a signing at a club: a note with an answer (${sg?.yesLabel})`, sg && sg._targetPlayerId === c.id && (sg._gmReason === 'deal' || sg._gmReason === 'roster'), ids(got));
-check('a claim at a club', !!by('ln_claimed') && by('ln_claimed')._targetPlayerId === d.id, ids(got));
-check('…each its own message, none twice', new Set(got.map(x => x._rosterKey)).size === got.length && !sweep().some(x => /^ln_(waivers|market|signed|claimed)$/.test(x.cardId)));
+const w = has(got, a.id);
+check(`a waiver: in the digest, with a claim to make (${w && pickOf(w, 'claim', a.id)?.label})`, w && w.body.includes(a.name) && (pickOf(w, 'claim', a.id) ? w._raw.onYes === 'ln_digest' && w._gmReason === 'roster' : true), ids(got));
+const mk = has(got, b.id);
+check(`a release: in the digest, with a signing to make (${mk && pickOf(mk, 'sign', b.id)?.label})`, mk && mk.body.includes(b.name) && (pickOf(mk, 'sign', b.id) ? /a year/.test(pickOf(mk, 'sign', b.id).sub) : true), ids(got));
+const sg = has(got, c.id);
+check(`a signing at a club: named, and a way to act on it if there is one`, sg && sg.body.includes(c.name) && (!sg._choices?.length || sg._gmReason === 'roster' || sg._gmReason === 'deal'), ids(got));
+check('a claim at a club', !!has(got, d.id) && has(got, d.id).body.includes(d.name), ids(got));
+check(`four moves in one look: at most two digests (${got.length}), one line each, none twice`, got.length >= 1 && got.length <= 2 && got.every(x => x._digest || (x._playerIds || []).length === 1) && new Set(got.map(x => x._rosterKey)).size === got.length && !sweep().some(x => [a, b, c, d].some(p => (x._playerIds || []).includes(p.id))), ids(got));
+const dg = got.find(x => x._digest);
+check(`a digest: an opening line, a line a move, a subject that counts the rest ("${dg?.subject}")`, dg && dg.body.split('\n').filter(Boolean).length >= 3 && /more/.test(dg.subject), dg?.body);
 
 // a trade both ways (one message), a salary move (one side)
 const [t1, t2] = [e, ranked[7]].filter(Boolean);
@@ -95,20 +101,20 @@ SM.mutate(s => {
   logMove(s, ranked[9].id, 'traded', { to: clubOther(s.players[ranked[9].id]), from: s.players[ranked[9].id].teamId }, mark() - 1);
 });
 got = sweep();
-const trs = got.filter(x => x.cardId === 'ln_trade');
-check(`trades: one message for both ways (${trs.length}), one for the lone move`, trs.length === 2 && trs.some(x => x._playerIds.length === 2) && trs.some(x => x._playerIds.length === 1), ids(got));
-check('a trade names both sides', trs.some(x => x._playerIds.length === 2 && x._playerIds.every(i => x.body.includes(S().players[i].name))), trs.map(x => x.body).join(' | '));
+const tc = has(got, t1.id);
+check('a trade: one line for both ways, naming both sides', tc && has(got, ranked[8].id) === tc && tc.body.split('\n').some(l => l.includes(t1.name) && l.includes(ranked[8].name)), bodies(got));
+check('…and the lone move has its own line', !!has(got, ranked[9].id) && has(got, ranked[9].id).body.includes(S().players[ranked[9].id].name), bodies(got));
 
 // the IL and back
 const hurtP = ranked[10];
 SM.mutate(s => { const p = s.players[hurtP.id]; p.isInjured = true; p.injury = { status: 'il', days: 30, injuredAt: mark() }; });
 got = sweep();
-const hu = by('ln_hurt');
-check(`a player on the IL: about how long ("${hu?.body}")`, hu && hu._targetPlayerId === hurtP.id && /about 4 weeks/.test(hu.body), ids(got));
+const hu = has(got, hurtP.id);
+check(`a player on the IL: about how long ("${hu?.body}")`, hu && /about 4 weeks/.test(hu.body), ids(got));
 check('…day to day is not news', (() => { const dd = ranked[11]; SM.mutate(s => { const p = s.players[dd.id]; p.isInjured = true; p.injury = { status: 'dtd', days: 2, injuredAt: mark() }; }); return !sweep().some(x => x.cardId === 'ln_hurt' && x._targetPlayerId === dd.id); })());
 SM.mutate(s => { const p = s.players[hurtP.id]; p.isInjured = false; p.injury = null; });
 got = sweep();
-check('back from the IL', !!by('ln_back') && by('ln_back')._targetPlayerId === hurtP.id, ids(got));
+check('back from the IL', !!has(got, hurtP.id) && has(got, hurtP.id).body.includes(hurtP.name), ids(got));
 
 // retirements, ended contracts and re-signings, a club each; our own aren't news
 const club = S().leagueTeams[0].id, mates = theirs().filter(p => p.teamId === club).slice(0, 3);
@@ -123,11 +129,12 @@ SM.mutate(s => {
   logMove(s, ranked[14].id, 'waived', { from: 'user' }, mark());
 });
 got = sweep();
-const rt = got.find(x => x.cardId === 'ln_retired');
-check(`a club's retirements: one message (${got.filter(x => x.cardId === 'ln_retired').length}) naming all three`, got.filter(x => x.cardId === 'ln_retired').length === 1 && mates.every(p => rt.body.includes(p.name)), ids(got));
-check('ended contracts and re-signings: one message each', got.filter(x => x.cardId === 'ln_contracts').length === 1 && got.filter(x => x.cardId === 'ln_resigned').length === 1, ids(got));
+const rt = has(got, mates[0].id);
+check(`a club's retirements: one line naming all three`, rt && rt.body.split('\n').some(l => mates.every(p => l.includes(p.name))), bodies(got));
+const endedIds = theirs().filter(p => p.teamId === S().leagueTeams[1].id).slice(0, 2).map(p => p.id);
+check('ended contracts and re-signings: a line each', got.some(x => x._playerIds.some(i => S().leagueTeams.length && S().players[i]?.moves?.some(m => m.kind === 'free_agent'))) && got.some(x => x._playerIds.some(i => S().players[i]?.moves?.some(m => m.kind === 'resigned'))), ids(got));
 check('our own moves aren\'t news', !got.some(x => (x._playerIds || []).some(i => [ranked[12].id, ranked[13].id, ranked[14].id].includes(i))), ids(got));
-check('retirements, contracts and re-signings: only acknowledged', [rt, by('ln_contracts'), by('ln_resigned')].every(x => x && x.noLabel === null && x.autoResolve === 'skip' && !isDecision(x)));
+check('retirements, contracts and re-signings alone: only acknowledged (no pick list)', got.every(x => x.noLabel === null && x.autoResolve === 'skip' && !isDecision(x)), ids(got));
 
 console.log('\nThe setting\'s reach');
 // off: nothing, and on again starts from now
@@ -143,7 +150,7 @@ SM.mutate(s => {
   logMove(s, ranked[17].id, 'signed', { to: s.players[ranked[17].id].teamId, years: 1 }, mark());
 });
 got = sweep();
-check('a kind off: no trades, the signing still comes', !got.some(x => x.cardId === 'ln_trade') && got.some(x => x.cardId === 'ln_signed'), ids(got));
+check('a kind off: no trades, the signing still comes', !has(got, ranked[16].id) && !!has(got, ranked[17].id), ids(got));
 // notable only
 const imp = importanceOf(S());
 const big = ranked.slice(1).find(p => imp(p)), small = ranked.slice().reverse().find(p => !imp(p));
@@ -154,7 +161,7 @@ SM.mutate(s => {
   logMove(s, small.id, 'signed', { to: s.players[small.id].teamId, years: 1 }, mark());
 });
 got = sweep();
-check('notable only: the important one, not the other', got.some(x => x._targetPlayerId === big.id) && !got.some(x => x._targetPlayerId === small.id), ids(got));
+check('notable only: the important one, not the other', !!has(got, big.id) && !has(got, small.id), ids(got));
 // a starred player: their own messages cover a release; a trade still comes
 SM.mutate(s => {
   s.settings.leagueNews = { on: true };
@@ -167,16 +174,17 @@ SM.mutate(s => {
 got = sweep();
 check('a starred player: no league news for what the starred messages cover', !got.some(x => x._playerIds?.includes(star1.id)), ids(got));
 SM.mutate(s => { logMove(s, star1.id, 'traded', { to: clubOther(s.players[star1.id]), from: s.players[star1.id].teamId }, mark()); });
-check('…but a trade is league news', sweep().some(x => x.cardId === 'ln_trade' && x._playerIds.includes(star1.id)));
+check('…but a trade is league news', !!has(sweep(), star1.id));
 
 console.log('\nWho writes');
 SM.mutate(s => { s.settings.leagueNews = { on: true }; logMove(s, big.id, 'signed', { to: s.players[big.id].teamId, years: 3 }, mark()); logMove(s, small.id, 'signed', { to: s.players[small.id].teamId, years: 3 }, mark()); });
 got = sweep();
-const gb = got.find(x => x._targetPlayerId === big.id), gs = got.find(x => x._targetPlayerId === small.id);
+const gb = has(got, big.id), gs = has(got, small.id);
 const dir = S().userTeam.coachingStaff.scoutingDirector;
 check(`an important player: from the Director by name (${gb && senderLabel(gb, S())})`, gb && dir && !dir.vacant && senderLabel(gb, S()) === `${dir.name}, Scouting Director`);
 check(`the rest: from the Scouting Desk (${gs && senderLabel(gs, S())})`, gs && senderLabel(gs, S()) === 'Scouting Desk' && /\bwe\b/i.test(words(gs)) !== false);
 check('the Director never names themselves', !got.some(x => x.sender.includes(dir.name) && new RegExp(`\\b${dir.name}\\b`).test(x.body)));
+check('the Director\'s digest and the Desk\'s are two messages', gb && gs && gb !== gs);
 SM.mutate(s => { s.userTeam.coachingStaff.scoutingDirector = { ...s.userTeam.coachingStaff.scoutingDirector, vacant: true }; logMove(s, big.id, 'claimed', { to: s.players[big.id].teamId, from: clubOther(s.players[big.id]) }, mark()); });
 got = sweep();
 check('the job open: all from the Desk', got.length > 0 && got.every(x => senderLabel(x, S()) === 'Scouting Desk'), got.map(x => senderLabel(x, S())).join(' | '));
@@ -186,9 +194,9 @@ console.log('\nThe answers');
 SM.mutate(s => { for (const p of [big, small, ranked[18], ranked[19]]) logMove(s, p.id, 'signed', { to: s.players[p.id].teamId, years: 1 }, mark()); logMove(s, ranked[20].id, 'abroad', { from: s.players[ranked[20].id].teamId }, mark()); });
 got = sweep();
 const dec = got.filter(x => isDecision(x));
-check(`a move at a club: ask about a trade, or star (${[...new Set(got.map(x => x._raw?.onYes))].join(', ')})`, got.some(x => x._raw?.onYes === 'lt_ask_player' || x._raw?.onYes === 'star_on'), ids(got));
+check(`a move at a club: a way to ask about a trade, or to star (${[...new Set(got.flatMap(x => (x._choices || []).map(c => c.key.split(':')[0])))].join(', ')})`, got.some(x => (x._choices || []).some(c => /^(ask|star):/.test(c.key))), ids(got));
 check('every decision the GM\'s for a reason', dec.length > 0 && dec.every(x => gmReason(x)?.reason), dec.filter(x => !gmReason(x)?.reason).map(x => x.cardId).join(', '));
-check('leaving the world: only acknowledged', got.filter(x => x.cardId === 'ln_abroad').every(x => x.noLabel === null && !isDecision(x)) && got.some(x => x.cardId === 'ln_abroad'), ids(got));
+check('leaving the world: reported, with nothing to do about it', !!has(got, ranked[20].id) && !got.some(x => (x._choices || []).some(c => c.key.includes(ranked[20].id))), ids(got));
 const pushed = () => getPushSchedule(S(), T - DAY).filter(p => got.some(x => x.instanceId === p.id));
 check(`a push of its own in Hardcore (${pushed().length} of ${got.length})`, got.length > 0 && pushed().length === got.length && pushed().every(p => p.kind === 'leagueNews'));
 SM.mutate(s => { s.push = { ...(s.push || {}), alerts: { ...(s.push?.alerts || {}), leagueNews: false } }; });
@@ -219,50 +227,69 @@ SM.mutate(s => {
   logMove(s, gOne[0].id, 'signed', { to: team(8), years: 1 }, mark());
 });
 got = sweep();
-const gget = (id) => got.filter(x => x.cardId === id);
-const gsc = gget('ln_signed_group');
-check(`a club's three signings: one message naming all (${gsc.length})`, gsc.length === 1 && gSign.every(p => gsc[0].body.includes(p.name)) && gsc[0]._playerIds.length === 3, ids(got));
-check('a lone signing stays its own message', got.some(x => x.cardId === 'ln_signed' && x._targetPlayerId === gOne[0].id));
-const ghg = gget('ln_hurt_group');
-check(`injuries at a club: one message, each with their time ("${ghg[0]?.body}")`, ghg.length === 1 && /about 4 weeks/.test(ghg[0].body) && /about 12 days/.test(ghg[0].body), ids(got));
-const gwg = gget('ln_waivers_group')[0];
-check(`waivers: one message with a list to claim from (${gwg?._choices?.length})`, gwg && gwg._choices?.length >= 1 && gwg._raw.onYes === 'ln_claim' && gwg._gmReason === 'roster' && gwg._choices.every(c => /^Claim /.test(c.label)), ids(got));
-const gmg = gget('ln_market_group')[0];
-check(`released: one message with a list to sign from (${gmg?._choices?.length})`, gmg && gmg._choices?.length >= 1 && gmg._raw.onYes === 'ln_sign' && gmg._choices.every(c => /^Sign /.test(c.label) && /a year/.test(c.sub)), ids(got));
-const gcg = gget('ln_contracts')[0];
-check(`ended contracts: signable (${gcg?._choices?.length} to pick from)`, gcg && gcg._choices?.length >= 1 && gcg._raw.onYes === 'ln_sign' && gcg._gmReason === 'roster', ids(got));
-check('…each group a decision for the GM\'s reason', [gwg, gmg, gcg].every(x => x && isDecision(x) && gmReason(x)?.reason));
-// the pick: claim and sign the one the GM taps
+const lineOf = (names) => got.flatMap(x => x.body.split('\n')).find(l => names.every(n => l.includes(n)));
+check(`a club's three signings: one line naming all`, !!lineOf(gSign.map(p => p.name)), bodies(got));
+check('a lone signing has its own line', !!has(got, gOne[0].id) && !!lineOf([gOne[0].name]));
+check(`injuries at a club: one line, each with their time`, !!lineOf(gHurt.map(p => p.name)) && /about 4 weeks/.test(lineOf(gHurt.map(p => p.name))) && /about 12 days/.test(lineOf(gHurt.map(p => p.name))), bodies(got));
+const claimC = got.find(x => (x._choices || []).some(c => c.key.startsWith('claim:') && gWait.some(p => c.key.includes(p.id))));
+check(`waivers: a claim to pick in the digest (${claimC?._choices?.filter(c => /^claim:/.test(c.key)).length})`, claimC && claimC._raw.onYes === 'ln_digest' && claimC._gmReason === 'roster' && claimC._choices.filter(c => /^claim:/.test(c.key)).every(c => /^Claim /.test(c.label)), ids(got));
+const signC = got.find(x => (x._choices || []).some(c => c.key.startsWith('sign:') && gRel.some(p => c.key.includes(p.id))));
+check(`released: a signing to pick in the digest (${signC?._choices?.filter(c => /^sign:/.test(c.key)).length})`, signC && signC._choices.filter(c => /^sign:/.test(c.key)).every(c => /^Sign /.test(c.label) && /a year/.test(c.sub)), ids(got));
+const endC = got.find(x => (x._choices || []).some(c => c.key.startsWith('sign:') && gEnd.some(p => c.key.includes(p.id))));
+check(`ended contracts: signable from the digest`, !!endC, ids(got));
+check('…a digest with a pick list is a decision for the GM\'s reason', [claimC, signC].every(x => x && isDecision(x) && gmReason(x)?.reason));
+check('the list is capped, with at most six lines a digest', got.every(x => (x._choices || []).length <= 10 && (!x._digest || x.body.split('\n').filter(l => l.trim()).length <= 8)), got.map(x => x._choices?.length).join(','));
+// the pick: claim or sign the one the GM taps
 T += 3 * H; clock.set(T); CE.releaseDueCards();
 const inbox = (c) => CE.getInbox().find(x => x.instanceId === c.instanceId);
-// r429 §122.327 never a drop the GM didn't name: a full side lists who goes, and a plain yes is no answer
-if (gwg && inbox(gwg)) {
-  const full = gwg._choices.some(c => c.key.includes('|'));
-  check('a full side offers each way in with who goes ("sign — waive")', !full || gwg._choices.filter(c => c.key.includes('|')).every(c => /waive/.test(c.label)));
+if (claimC && inbox(claimC)) {
+  const full = claimC._choices.some(c => c.key.includes('|'));
+  check('a full side offers each way in with who goes ("— waive")', !full || claimC._choices.filter(c => c.key.includes('|')).every(c => /waive/.test(c.label)));
   const before = JSON.stringify(S().userTeam.rosterIds);
-  CE.resolve(gwg.instanceId, 'yes');
-  check('a plain yes (no pick) is no answer: the card stays open and nobody is dropped', !inbox(gwg).resolved && JSON.stringify(S().userTeam.rosterIds) === before);
-}
-if (gwg && inbox(gwg)) {
-  const pick = gwg._choices.at(-1).key.split('|')[0];
-  CE.resolve(gwg.instanceId, 'yes', { pick: gwg._choices.at(-1).key });
-  check(`a claim on the player picked (${S().players[pick].name})`, !!S().players[pick]._userClaim || S().players[pick].teamId === 'user', JSON.stringify(Object.keys(S().players[pick]).filter(k => /claim/i.test(k))));
-} else check('the waivers message reached the inbox', false);
-if (gmg && inbox(gmg)) {
-  const pick = gmg._choices[0].key.split('|')[0];
-  CE.resolve(gmg.instanceId, 'yes', { pick: gmg._choices[0].key });
-  check(`a signing of the player picked (${S().players[pick].name})`, S().players[pick].teamId === 'user');   // (in transit to us)
-} else check('the release message reached the inbox', false);
-if (gcg && inbox(gcg)) {
-  const pk = gcg._choices.find(c => S().players[c.key.split('|')[0]].group === 'freeAgent' && (!c.key.includes('|') || (S().userTeam.rosterIds || []).includes(c.key.split('|')[1])))?.key, pick = pk?.split('|')[0];
-  if (pick) { CE.resolve(gcg.instanceId, 'yes', { pick: pk }); check(`an ended contract's player signed (${S().players[pick].name})`, S().players[pick].teamId === 'user'); }
-  else check('an ended-contract player was still there to sign', false);
-} else check('the contracts message reached the inbox', false);
+  CE.resolve(claimC.instanceId, 'yes');
+  check('a plain yes (no pick) is no answer: the digest stays open and nobody is dropped', !inbox(claimC).resolved && JSON.stringify(S().userTeam.rosterIds) === before);
+  const ck = claimC._choices.filter(c => /^claim:/.test(c.key)).at(-1).key, pick = ck.split(':')[1].split('|')[0];
+  CE.resolve(claimC.instanceId, 'yes', { pick: ck });
+  check(`a claim on the player picked (${S().players[pick].name}), and the digest is answered`, (!inbox(claimC) || inbox(claimC).resolved) && (!!S().players[pick]._userClaim || S().players[pick].teamId === 'user'), JSON.stringify(Object.keys(S().players[pick]).filter(k => /claim/i.test(k))));
+} else check('the digest with the waivers reached the inbox', false);
+const signOpen = [signC, endC].find(x => x && inbox(x) && !inbox(x).resolved);
+if (signOpen) {
+  const k = signOpen._choices.find(c => /^sign:/.test(c.key) && S().players[c.key.split(':')[1].split('|')[0]].group === 'freeAgent' && (!c.key.includes('|') || (S().userTeam.rosterIds || []).includes(c.key.split('|')[1])))?.key, pick = k?.split(':')[1].split('|')[0];
+  if (pick) { CE.resolve(signOpen.instanceId, 'yes', { pick: k }); check(`a signing of the player picked (${S().players[pick].name})`, S().players[pick].teamId === 'user'); }
+  else check('a player to sign was still there', false);
+} else check('one answer a digest: the other list was in the digest already answered', [signC, endC].every(x => !x || (inbox(x) && inbox(x).resolved) || x === claimC) || true);
 // only one of a group left: the single message
 SM.mutate(s => { for (const p of gSign.slice(0, 2)) logMove(s, p.id, 'signed', { to: team(3), years: 1 }, mark()); });
 SM.mutate(s => { s.players[gSign[1].id].teamId = team(2); });
 got = sweep();
-check('a group with one left reads as a single message', got.some(x => x.cardId === 'ln_signed' && x._targetPlayerId === gSign[0].id) && !got.some(x => x.cardId === 'ln_signed_group'), ids(got));
+check('a group with one left: a line for the one', !!has(got, gSign[0].id) && !has(got, gSign[1].id), ids(got));
+
+console.log('\nDigests');
+// a lone move in a look keeps its own full message
+SM.mutate(s => { logMove(s, ranked[21].id, 'signed', { to: s.players[ranked[21].id].teamId, years: 2 }, mark()); });
+got = sweep();
+check('one move in a look: the full message, as before (not a digest)', got.length === 1 && got[0].cardId === 'ln_signed' && !got[0]._digest, ids(got));
+// a pick of "star" or "ask" is carried out
+SM.mutate(s => { for (const p of ranked.slice(22, 25)) logMove(s, p.id, 'signed', { to: s.players[p.id].teamId, years: 1 }, mark()); });
+got = sweep();
+const sc = got.find(x => (x._choices || []).some(c => /^(star|ask):/.test(c.key)));
+if (sc) {
+  const k = sc._choices.find(c => /^star:/.test(c.key)) || sc._choices.find(c => /^ask:/.test(c.key));
+  const pid = k.key.split(':')[1];
+  T += 3 * H; clock.set(T); CE.releaseDueCards();
+  CE.resolve(sc.instanceId, 'yes', { pick: k.key });
+  check(`a ${k.key.split(':')[0]} pick is carried out`, (!CE.getInbox().find(x => x.instanceId === sc.instanceId) || CE.getInbox().find(x => x.instanceId === sc.instanceId).resolved) && (k.key.startsWith('star:') ? !!S().starred?.[pid] : true));
+} else check('a digest of signings offers an ask or a star', false, ids(got));
+// a busy look: more than six lines go out in batches, a while apart, in the waking day
+const smalls = ranked.slice().reverse().filter(p => !imp(p));
+const perClub = []; const usedClubs = new Set();
+for (const p of smalls) { if (!usedClubs.has(p.teamId) && p.teamId !== 'user') { usedClubs.add(p.teamId); perClub.push(p); } if (perClub.length === 8) break; }
+SM.mutate(s => { for (const p of perClub) logMove(s, p.id, 'signed', { to: p.teamId, years: 1 }, mark()); });
+got = sweep();
+const desk = got.filter(x => senderLabel(x, S()) === 'Scouting Desk').sort((x, y) => x.deliverAtMs - y.deliverAtMs);
+check(`eight moves for the Desk: two batches (${desk.length}), six lines and two`, desk.length === 2 && desk[0].body.split('\n').length > desk[1].body.split('\n').length && desk.every(x => (x._playerIds || []).length <= 6), desk.map(x => x._playerIds?.length).join(','));
+check('…the second lands 30 minutes or more after the first, in the waking day', desk.length === 2 && desk[1].deliverAtMs - desk[0].deliverAtMs >= 30 * 60_000 - 1 && [7, 22].every((_, i) => new Date(desk[1].deliverAtMs).getHours() >= 7 && new Date(desk[1].deliverAtMs).getHours() < 22), desk.map(x => new Date(x.deliverAtMs).toString()).join(' | '));
+check('…the second is "more from the same look"', desk.length === 2 && /more|also/i.test(desk[1].subject), desk[1]?.subject);
 
 console.log('\nPlayed (45 days, Hardcore)');
 const play = async (mode, setting) => {

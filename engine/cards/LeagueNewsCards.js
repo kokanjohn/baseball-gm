@@ -11,6 +11,11 @@
  * players leaving are each one message (a lone move stays its own); trades, retirements, ended contracts and
  * re-signings group as before.
  *
+ * r438 §122.337 a look's moves come as digests, not one message each: the Director's (the important ones, in a person's
+ * voice) and the Desk's, each a line per move (a club's group is one line) and one pick list for what the GM could do
+ * (claim, sign, ask a club about a player, star: `ln_digest`). More than DIGEST.max lines run on in further messages that
+ * land 30-90 minutes apart, in the waking day. A look with a single move keeps its full message.
+ *
  * Who writes: an important one (the player would start for us, or is among the league's best at the role) comes from
  * the Scouting Director, by name, in a person's voice; the rest from the Scouting Desk, "we". With the job open, all
  * from the Desk. A player the GM starred keeps the starred messages for what they cover (available, signed, hurt).
@@ -61,7 +66,10 @@ function answersFor(st, p, at, person) {
 }
 
 /** One message from its pieces. `ids` are the players it's about; `p` the one the answers are about. */
-function make(st, at, { id, key, ids, p, parts, subject, preview, set = null, fields = {}, person }) {
+let _collect = null;   // r438 §122.337 while a digest is being put together, a message's pieces are kept instead of a card made
+function make(st, at, args) {
+  if (_collect) { _collect.push({ ...args, at }); return { _collected: true }; }
+  const { id, key, ids, p, parts, subject, preview, set = null, fields = {}, person } = args;
   const d = director(st);
   const from = person ? 'staff:scoutingDirector' : 'dept:scouting';
   const words = composeText(st, at, { id, from, parts: { ...parts, ...(set ? { close: set.close } : {}) }, subject, preview,
@@ -271,7 +279,7 @@ function signedGroup(st, ev, at, person) {
   if (live.length < 2) return live.length ? signedCard(st, one(ev, live), at, person) : null;
   const club = clubName(st, ev.toId), who = list(plain(st, live)), p = best(st, live), set = answersFor(st, p, at, person);
   return make(st, at, { id: 'ln_signed_group', key: `signed:${ev.toId}:${live.join('+')}:${ev.at}`, ids: live, p, set, person,
-    parts: { open: [`${club} signed ${who}.`, `${who} all signed with ${club}.`, `${club} added ${who}.`] },
+    parts: { open: [`${club} signed ${who}.`, `${who} signed on with ${club}.`, `${club} added ${who}.`] },
     subject: [`${club} signed ${count(live.length)}`, `${club} signed ${who}`, `${who} found a club`], preview: [`${club} signed ${who}…`] });
 }
 
@@ -337,7 +345,9 @@ export function leagueNewsSweep(atMs) {
 
   const imp = importanceOf(st), starred = new Set(starredIds(st)), hasDirector = !!director(st);
   const r = dice(diceSeed(st), 'league-news', atMs);
-  const cards = [];
+  // r438 §122.337 each look: the moves become lines of at most two digests, the Director's (the important ones, by name) and
+  // the Desk's. A digest holds up to DIGEST.max lines; a busier look runs on in further messages that land a while apart.
+  const lists = { dir: [], desk: [] };
   for (const ev0 of events) {
     if (!cfg.kinds[ev0.group]) continue;
     let ev = { ...ev0, ids: ev0.ids.filter(id => st.players[id] && !(STAR_COVERS.has(ev0.type) && starred.has(id))) };
@@ -347,11 +357,119 @@ export function leagueNewsSweep(atMs) {
       ev = { ...ev, ids: ev.ids.filter(ok), ...(ev.sides ? { sides: Object.fromEntries(Object.entries(ev.sides).map(([k, v]) => [k, v.filter(ok)]).filter(([, v]) => v.length)) } : {}) };
     }
     if (!ev.ids.length) continue;
-    const at = landAt(Math.max(atMs, ev.at), r, SOON.has(ev.type));
-    const card = BUILD[ev.type]?.(st, ev, at, important && hasDirector);
-    if (!card) continue;
-    const parked = _deliverAt(card, at);
-    if (parked) cards.push(parked);
+    const person = important && hasDirector;
+    _collect = [];
+    try { BUILD[ev.type]?.(st, ev, atMs, person); } finally { var got = _collect; _collect = null; }
+    if (!got[0]) continue;
+    const top = Math.max(...ev.ids.map(id => st.players[id]?.ovr || 0));
+    (person ? lists.dir : lists.desk).push({ ev, a: got[0], person, top, soon: SOON.has(ev.type) });
+  }
+  const cards = [];
+  for (const [who, items] of Object.entries(lists)) {
+    if (!items.length) continue;
+    items.sort((x, y) => y.top - x.top || x.ev.at - y.ev.at || String(x.ev.ids[0]).localeCompare(String(y.ev.ids[0])));
+    let prev = null;
+    for (let b = 0; b * DIGEST.max < items.length; b++) {
+      const batch = items.slice(b * DIGEST.max, (b + 1) * DIGEST.max);
+      const soon = batch.some(x => x.soon);
+      const at = b === 0 ? landAt(atMs, r, soon) : afterHours(prev + (DIGEST.gapMin[0] + Math.floor(r() * (DIGEST.gapMin[1] - DIGEST.gapMin[0]))) * 60_000, r);
+      prev = at;
+      const card = batch.length === 1 ? lone(st, batch[0], at) : digest(st, who === 'dir', batch, at, b, atMs);
+      if (!card) continue;
+      const parked = _deliverAt(card, at);
+      if (parked) cards.push(parked);
+    }
   }
   return cards;
+}
+
+// ── r438 §122.337 a look's moves in one message ────────────────────────────────
+
+/** Lines per digest, and the minutes between one batch and the next when a busy look needs more than one. */
+export const DIGEST = Object.freeze({ max: 6, gapMin: [30, 90], choices: 10, perItem: 3 });
+
+/** A moment in the waking day: a time that falls at night moves to the morning. */
+function afterHours(ms, r) {
+  const h = new Date(ms).getHours();
+  if (h >= 7 && h < 22) return ms;
+  const m = new Date(ms);
+  if (h >= 22) m.setDate(m.getDate() + 1);
+  m.setHours(7, 45, 0, 0);
+  return m.getTime() + Math.floor(r() * 90) * 60_000;
+}
+
+/** One move on its own in a look: the full message, as before. */
+function lone(st, it, at) {
+  const card = BUILD[it.ev.type]?.(st, it.ev, at, it.person);
+  return card && !card._collected ? card : null;
+}
+
+/** What the GM could do about one line: claim, sign, ask a club about a trade, or star. `pid` is the player it's about. */
+function answersOf(st, a) {
+  const f = a.fields || {}, on = f._raw?.onYes;
+  if (f._choices?.length && (on === 'ln_claim' || on === 'ln_sign')) {
+    const mode = on === 'ln_sign' ? 'sign' : 'claim';
+    return f._choices.map(c => ({ key: `${mode}:${c.key}`, label: c.label, sub: c.sub, pid: String(c.key).split('|')[0] }));
+  }
+  if ((on === 'claim_next' || on === 'watch_sign') && a.p) {
+    const mode = on === 'watch_sign' ? 'sign' : 'claim';
+    const list_ = pickList(st, [a.p.id], mode);
+    return list_.length ? pickFields(st, list_, mode)._choices.map(c => ({ key: `${mode}:${c.key}`, label: c.label, sub: c.sub, pid: a.p.id })) : [];
+  }
+  if (a.set && a.p) {
+    return a.set.onYes === 'lt_ask_player'
+      ? [{ key: `ask:${a.p.id}`, label: `Ask ${clubName(st, a.p.teamId)} about ${a.p.name}`, sub: 'Scouting finds out what it would take', pid: a.p.id }]
+      : [{ key: `star:${a.p.id}`, label: `Star ${a.p.name}`, sub: 'Add to our starred players', pid: a.p.id }];
+  }
+  return [];
+}
+
+const first = (v) => Array.isArray(v) ? v[0] : v;
+const INTRO = {
+  dir:  [['Here\'s what I\'ve been watching around the league.', 'A few things I wanted you to see.', 'Some movement around the league worth your time.'],
+         ['More from the same look.', 'A few more I wanted you to see.', 'And a few more from around the league.']],
+  desk: [['Here\'s what we\'ve been seeing around the league.', 'Some movement around the league, from our look.', 'A few notes from around the league.'],
+         ['More from the same look.', 'A few more from our look.', 'And a few more from around the league.']],
+};
+const OUTRO = {
+  dir:  ['If one of them is worth a move, tell me which and I\'ll get on it.', 'Pick one from the list if you want me to act on it.', 'Say the word on one of these and I\'ll handle it.'],
+  desk: ['If one of them is worth a move, tell us which and we\'ll get on it.', 'Pick one from the list if you want us to act on it.', 'Say the word on one of these and we\'ll handle it.'],
+};
+const pluralMore = (n) => n === 1 ? '1 more' : `${n} more`;
+
+/** Two or more moves in one message: a line each (their own wording), one pick list for what the GM could do. */
+function digest(st, person, batch, at, b, lookMs) {
+  const d = director(st), who = person ? 'dir' : 'desk', from = person ? 'staff:scoutingDirector' : 'dept:scouting';
+  const lines = batch.map(it => {
+    const out = composeText(st, at, { id: it.a.id, from: it.a.person ? 'staff:scoutingDirector' : 'dept:scouting', parts: { open: it.a.parts.open }, subject: it.a.subject, body: '{@open}' });
+    return out?.body || null;
+  });
+  if (lines.some(x => !x)) return null;
+  // the pick list: what could be done, the player's own lines first, at most `perItem` each and `choices` in all
+  const all = [];
+  const seen = new Set();
+  batch.forEach(it => { for (const c of answersOf(st, it.a).slice(0, DIGEST.perItem)) if (!seen.has(c.key)) { seen.add(c.key); all.push(c); } });
+  const rank = (c) => c.key.startsWith('claim') || c.key.startsWith('sign') ? 0 : c.key.startsWith('ask') ? 1 : 2;
+  const choices = all.map((c, i) => ({ c, i })).sort((x, y) => rank(x.c) - rank(y.c) || x.i - y.i).map(x => x.c).slice(0, DIGEST.choices);
+  const head = first(batch[0].a.subject), n = batch.length - 1;
+  const subject = b === 0 ? [`${head}, and ${pluralMore(n)}`, `Around the league: ${head}, and ${pluralMore(n)}`, `${head}, plus ${pluralMore(n)}`]
+                          : [`More from the league: ${head}, and ${pluralMore(n)}`, `${head}, and ${pluralMore(n)}, from the same look`, `Also around the league: ${head}, and ${pluralMore(n)}`];
+  const ids = [...new Set(batch.flatMap(it => it.ev.ids))];
+  const p = best(st, ids);
+  const words = composeText(st, at, { id: `ln_digest_${who}`, from, subject, preview: [`${head}…`, `${head}, and ${pluralMore(n)}…`],
+    parts: { open: INTRO[who][b ? 1 : 0], lines: [lines.join('\n')], ...(choices.length ? { close: OUTRO[who] } : {}) },
+    body: `{@open}\n\n{@lines}${choices.length ? '\n\n{@close}' : ''}` });
+  if (!words) return null;
+  const r = dice(diceSeed(st), 'ln-labels', `digest:${who}:${lookMs}:${b}`);
+  const one = (xs) => xs[Math.floor(r() * xs.length) % xs.length];
+  return _rosterCard(st, {
+    cardId: 'ln_digest', tag: 'SCOUTING', sender: person && d ? `${d.name}, Scouting Director` : DESK, avatar: person ? '📈' : '📋', type: 'normal',
+    _rosterKey: `ln:digest:${who}:${lookMs}:${b}`, _targetPlayerId: choices[0] ? choices[0].pid : (p?.id || null), _playerIds: ids, _aroundPlayerId: p?.id || null,
+    _leagueNews: true, _digest: true, _tier: 'important', expiresAtMs: at + 2 * DAY,
+    ...words,
+    ...(choices.length ? {
+      yesLabel: one(['Make a Move', 'Act on One', 'Pick One']), noLabel: one(['Pass', 'Not Now', 'Just Noting It']), autoResolve: 'roster', _gmReason: 'roster',
+      _needsPick: true, _choices: choices.map(({ key, label, sub }) => ({ key, label, sub })), _raw: { onYes: 'ln_digest', onNo: null, onAuto: null },
+    } : { yesLabel: one(['Noted', 'Good to Know', 'Understood']), noLabel: null, autoResolve: 'skip', _gmReason: 'roster', _raw: {} }),
+  });
 }

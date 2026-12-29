@@ -812,6 +812,21 @@ const lnClaim = {
   feasible(st, c) { const { id, drop } = lnPick(c); const p = st.players[id]; return !!p && !p._userClaim && !claimBlocker(st, p.id, drop); },
   apply: (d, c) => { const { id, drop } = lnPick(c); claimWaiver(d, id, drop); return [{ type: 'WAIVER_CLAIM_ENTERED', playerId: id }]; },
 };
+// r438 §122.337 a digest's pick: "claim:id|drop", "sign:id|drop", "star:id" or "ask:id" (the ask is Scouting's call to a club: ScoutingTips)
+const lnDigestPick = (c) => { const k = String(c._pick || ''), i = k.indexOf(':'); return { mode: k.slice(0, i), rest: k.slice(i + 1) }; };
+const lnDigest = {
+  feasible(st, c) {
+    const { mode, rest } = lnDigestPick(c), id = rest.split('|')[0], sub = { ...c, _pick: rest, _targetPlayerId: id };
+    return mode === 'claim' ? lnClaim.feasible(st, sub) : mode === 'sign' ? lnSign.feasible(st, sub) : mode === 'star' ? canAddStar(st, id) : mode === 'ask' ? !!st.players[id] : false;
+  },
+  apply(d, c, atMs) {
+    const { mode, rest } = lnDigestPick(c), id = rest.split('|')[0], sub = { ...c, _pick: rest, _targetPlayerId: id };
+    if (mode === 'claim') return lnClaim.apply(d, sub, atMs);
+    if (mode === 'sign') return lnSign.apply(d, sub, atMs);
+    if (mode === 'star') { toggleStar(d, id, atMs); return []; }
+    return [];
+  },
+};
 const watchLetGo = { feasible: () => true, apply: (d, c, atMs) => completeWatchClaim(d, c._targetPlayerId, atMs) };
 const faReportClose = {
   feasible: () => true,
@@ -1016,6 +1031,7 @@ export const CARD_ACTIONS = Object.freeze({
   watch_sign:            watchSign,     // r204 §122.82
   ln_sign:               lnSign,        // r428 §122.326
   ln_claim:              lnClaim,       // r428 §122.326
+  ln_digest:             lnDigest,      // r438 §122.337
   watch_let_go:          watchLetGo,
   fa_report_close:       faReportClose,
   personal_leave:        personalLeave,

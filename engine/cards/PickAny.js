@@ -12,6 +12,7 @@ const names = (ps) => ps.length < 2 ? ps[0].name : ps.slice(0, -1).map(p => p.na
 /** { kind: 'trade'|'news'|'drop', need, cands: [{ id, name, pos, ovr, salary, starter }], signees: [{ id, label }] | null } or null. */
 export function pickAnyInfo(state, card) {
   if (!card || card.resolved || !card._needsPick || !card._choices?.length) return null;
+  if (card._digest) return null;   // r438 §122.337 a league-news digest lists its own ways in (each names who goes)
   const u = state.userTeam || {};
   const playing = new Set([...(u.lineupSlots || []).map(x => x.playerId), ...(u.rotation?.order || [])]);
   const view = (ps) => ps.map(p => ({ id: p.id, name: p.name, pos: p.pos, ovr: p.ovr, salary: p.contractSalary || 0, starter: playing.has(p.id) }));

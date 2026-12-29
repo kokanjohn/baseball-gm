@@ -251,6 +251,8 @@ export function _applyRosterAction(instance, choice, state, { atMs = clockNow(),
   if (action.startsWith('talk_')) { _applyTalkAction(action, instance, atMs); return; }
   if (action.startsWith('lt_')) { _applyLeagueTradeAction(action, instance, atMs); return; }
   if (action.startsWith('wx_')) { _applyWeatherAction(action, instance, atMs); return; }
+  // r438 §122.337 a league-news digest's "ask a club about a player": Scouting makes the call (the other picks are CardActions')
+  if (action === 'ln_digest' && String(instance._pick || '').startsWith('ask:')) { _applyLeagueTradeAction('lt_ask_player', { ...instance, _targetPlayerId: String(instance._pick).slice(4) }, atMs); return; }
   if (CARD_ACTIONS[action]) { _applyCardAction(action, { ...instance, choice }, atMs, feasible); return; }
 
   const playerId = instance._targetPlayerId || null;
