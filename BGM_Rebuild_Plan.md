@@ -21358,3 +21358,8 @@ From play (Dec 29). The user asked to combine the Scouting Director's and the Sc
 - **Measured** (Hardcore seed 4273, a year and the winter): 474 messages (was 1,024): 84 from the Director, 390 from the Desk, 276 of them digests; a day with news has a median 2 (was 5), 90th 4 (was 9), peak 6 (was 28); a six-hour look has a median 1, 90th 2, peak 5; a digest has a median 4 lines, 7 at most. hardcore-1 record: 2,717 → 2,120 messages.
 - **Checks:** `check-league-news` rewritten for digests (70): the digest's shape, a lone move, claims/signings/stars/asks carried out, one answer a digest, a busy look in two batches 30+ minutes apart in the waking day.
 - **App:** `tfo-v2-r438`.
+
+## §122.338 — Closed items (Dec 29)
+- The plain "your inbox is waiting" fallback push after a long silence: **not wanted**. The owner's notes carry the push side of the neglect plan (§122.334).
+- The radar's Recenter button overlapping a map label: **fine as it is**.
+Both are resolved and are not raised again.
