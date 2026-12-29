@@ -21345,5 +21345,5 @@ The ladder, strikes and leash of the addendum above, built. Still nothing about 
 Found while auditing league news (Dec 29): a league-news message with a "Pass" answer has a GM reason, so the owner's neglect clock (§122.332) counted it when it lapsed, and after the warning one lapsed scouting item would end the job (841 of 1,024 league-news messages in a Hardcore year have an answer). The GM's choice (Dec 29): league news and starred-player news never count.
 - `OwnerWatch.isGmDecision` is false for `_leagueNews` and `_starNews` cards: they don't start the clock, don't count after a warning, and answering one doesn't clear it.
 - A save from before: `touch` drops scouting lapses from the list; with nothing else on it and no warning sent, the clock stops.
-- Checks: `check-owner-watch` (+3, 53). Records: ember-1 changed by one message; the others are unchanged.
+- Checks: `check-owner-watch` (+3, 53). Records: ember-1 has one message fewer (1,219) and contender-2 a one-line change; the others are unchanged.
 - Next: r438, the league-news digests (one Director digest and one Desk digest per look, up to 6 lines, staggered batches, one pick list, one push each).
