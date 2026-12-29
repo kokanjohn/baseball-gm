@@ -121,7 +121,7 @@ const pd = sea.filter(r => r.opt === 'perdiem');
 check(`the per diem only for a series, worded for it (${pd.length}: "${pd[0]?.label}")`,
   pd.every(r => r.d.stretch !== 'single' && /This Series|Here/.test(r.label)));
 const lone = { ...roadSeries.g, seriesGame: 1, seriesLength: 1 };
-const loneOpts = new Set(Array.from({ length: 12 }, (_, k) => reportOption(S(), lone, { chance: 0, atMs: lone.gameTime - (5 + k) * H, lastKey: k % 2 ? 'breakfast' : null }).key));
+const loneOpts = new Set(Array.from({ length: 12 }, (_, k) => reportOption(S(), lone, { chance: 0, atMs: lone.gameTime - (5 + k) * H, lastKey: k % 2 ? 'breakfast' : null })?.key));
 check(`a lone road game (a makeup): no per diem (${[...loneOpts].join(', ')})`, !loneOpts.has('perdiem'));
 
 console.log(`\n${fail ? `${fail} FAILED — ` : 'ALL PASSED — '}${pass} passed, ${fail} failed`);
