@@ -2064,7 +2064,14 @@ export const DAY_REPORT = Object.freeze({
 
 // r357 §122.258 how the club travels (the user's choice, Dec 9): the parks are 150–185 miles apart (360 at most), so
 // a bus, and a flight only for a leg of flyKm or more (about 250 miles). Spring road games are day trips by bus.
-export const TRAVEL = Object.freeze({ flyKm: 400 });
+export const TRAVEL = Object.freeze({
+  flyKm: 400,
+  // r439 §122.339 the day's clock (GameDay.dayTimeline): a spring day trip's bus leaves its ride (km at busKmh) plus a pregame
+  // buffer before first pitch; a hotel's first bus a fixed time before. Meals end at their hour; a report needs `noticeH`
+  // before the first thing it speaks of, an option `optionNoticeMin` before the moment it concerns.
+  busKmh: 88, dayTripBufferH: [2.25, 2.5, 2.75, 3], hotelBusH: [3.5, 3.75, 4], fallbackKm: 260,
+  breakfastEnd: 10.5, lunchEnd: 14, checkoutBy: 12, noticeH: 1.5, optionNoticeMin: 45,
+});
 
 export const MESSAGE_MODES_SHOWN = Object.freeze(['fantasy', 'important', 'normal', 'hardcore']);   // r322 §122.221 Hardcore offered; r369 Fantasy
 

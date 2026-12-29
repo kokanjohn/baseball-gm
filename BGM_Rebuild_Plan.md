@@ -21363,3 +21363,13 @@ From play (Dec 29). The user asked to combine the Scouting Director's and the Sc
 - The plain "your inbox is waiting" fallback push after a long silence: **not wanted**. The owner's notes carry the push side of the neglect plan (§122.334).
 - The radar's Recenter button overlapping a map label: **fine as it is**.
 Both are resolved and are not raised again.
+
+## §122.339 — The day's clock: travel and day reports (r439, Dec 29)
+- **Why:** a Travel Coordinator message at 1:42 PM said the bus left at 4:20 for a 7 PM game, and offered breakfast before it. Root causes: the bus time was a flat 2.5–3.25 h before first pitch (ignoring a ride of about three hours); the report's delivery time was chosen apart from the day's events; options were picked from a fixed list without asking whether their moment was still ahead.
+- **Rule:** a time a message states, and an option tied to a moment, come from one timeline, never from a constant in the writer.
+- **`GameDay.dayTimeline(state, g)`** (pure): spring day trip departure = first pitch − ride (distance at `TRAVEL.busKmh`) − a pregame buffer (2.25–3 h, its own dice); hotel road trip first bus 3.5–4 h before; home none. `at(h)` is a clock hour on game day.
+- **Report time (`reportAt`):** a road report lands at least `TRAVEL.noticeH` before the bus; when the bus leaves before the morning's earliest hour, the report comes the evening before (18:30–21:00, not before the last game's end + 2.5 h) and says "tomorrow".
+- **Wording (`tc_report`):** the bus line follows the clock (today / tomorrow / past tense).
+- **Options (`reportOption`):** breakfast is offered only before its meal ends and before the bus, the crew's lunch and the late checkout likewise (45 minutes' notice); a passed option is swapped for one that still fits (the ride-back meal, the per diem, the field walk); when none fits, the report is just the thank-you.
+- **Constants:** `TRAVEL` (bus speed, buffers, meal ends, notice).
+- **App:** `tfo-v2-r439`.

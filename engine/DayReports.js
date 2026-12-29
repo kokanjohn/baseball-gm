@@ -25,9 +25,9 @@
  *
  * PURE: no StateManager.
  */
-import { DAY_REPORT as R } from '../data/constants.js';
+import { DAY_REPORT as R, TRAVEL } from '../data/constants.js';
 import { dice, diceSeed } from './Dice.js';
-import { gameDay, stretchWords } from './GameDay.js';   // r356 §122.257 the day's shape
+import { gameDay, stretchWords, dayTimeline } from './GameDay.js';   // r356 §122.257 the day's shape
 
 const H = 3_600_000, DAY = 86_400_000;
 const k = (n) => `$${n}K`;
@@ -57,7 +57,21 @@ export function reportAt(state, g) {
   let lead = between(rand(state, key, 'lead'), night || dh ? V.leadLate : V.lead);
   if (V.lateChance && rand(state, key, 'late') < V.lateChance) lead = between(rand(state, key, 'overdue'), V.leadOverdue);   // (r336 §122.237 on the road too)
   const morning = new Date(T); morning.setHours(Math.floor(V.earliest), Math.round((V.earliest % 1) * 60), 0, 0);
-  return Math.round(Math.max(T - lead * H, Math.min(morning.getTime(), T - 30 * 60_000)) / 60_000) * 60_000;
+  let at = Math.max(T - lead * H, Math.min(morning.getTime(), T - 30 * 60_000));
+  // r439 §122.339 a road report lands before we leave (the day's clock): never after the bus, and when the bus goes before
+  // the morning's earliest hour, the evening before ("tomorrow we leave at ...")
+  const dep = !g.isHome ? dayTimeline(state, g)?.departAt : null;
+  if (Number.isFinite(dep)) {
+    const latest = dep - TRAVEL.noticeH * H;
+    if (at > latest) at = latest;
+    if (at < morning.getTime()) {
+      const d0 = new Date(dep); d0.setHours(0, 0, 0, 0);
+      let eve = d0.getTime() - DAY + between(rand(state, key, 'eve'), [18.5, 21]) * H;
+      if (prev) eve = Math.max(eve, prev.gameTime + 2.5 * H);
+      at = eve < d0.getTime() - 2 * H ? eve : Math.max(at, morning.getTime());   // (no evening to send it: the morning, as late as it is)
+    }
+  }
+  return Math.round(at / 60_000) * 60_000;
 }
 
 export function isLate(state, card, nowMs) {
@@ -77,6 +91,12 @@ const pick = (state, key, n, xs) => xs[Math.floor(rand(state, key, 'say', n) * x
  */
 export function reportOption(state, g, facts = {}) {
   const key = reportKey(state, g) + (facts.update ? `:${facts.atMs}` : '');
+  // r439 §122.339 an option tied to a moment (breakfast, the crew's lunch, the late checkout) is offered only while that
+  // moment is still ahead by the notice it takes; the rest of the day's options stand in
+  const tl = dayTimeline(state, g);
+  const ahead = (ms) => !Number.isFinite(facts.atMs) || !Number.isFinite(ms) || ms - facts.atMs >= TRAVEL.optionNoticeMin * 60_000;
+  const hasTime = (o) => !o.by || o.by.every(ahead);
+  const meal = (h) => tl?.at ? tl.at(h) : NaN;
   const u = state.userTeam || {};
   const chance = facts.chance ?? 0;
   const before = Number.isFinite(g?.gameTime) && facts.atMs < g.gameTime && !g._committed && !g.cancelled;
@@ -91,11 +111,11 @@ export function reportOption(state, g, facts = {}) {
     if (before && u.fieldWear?.gameTime === g.gameTime) {
       return { key: 'infield', costK: R.infieldK,
         label: pick(state, key, 'il', [`Extra Work on the Infield (${k(R.infieldK)})`, `Firm Up the Infield (${k(R.infieldK)})`]),
-        line: pick(state, key, 'i', [`The infield is still soft from the rental. ${k(R.infieldK)} in extra hours this morning would firm it up before first pitch.`,
+        line: pick(state, key, 'i', [`The infield is still soft from the rental. ${k(R.infieldK)} in extra hours today would firm it up before first pitch.`,
           `The rental left the infield soft. With ${k(R.infieldK)} of extra work today we can have it playing true again.`]) };
     }
     const day = [
-      { key: 'lunch', costK: R.lunchK,
+      { key: 'lunch', costK: R.lunchK, by: [meal(TRAVEL.lunchEnd)],
         label: pick(state, key, 'll', [`Lunch for the Crew (${k(R.lunchK)})`, `Buy the Crew Lunch (${k(R.lunchK)})`, `Feed the Crew Today (${k(R.lunchK)})`]), line: null },
       { key: 'walk', costK: 0,
         label: pick(state, key, 'wl', ['Walk the Field With Them', 'Take a Look at the Field Myself', 'Walk the Infield Before the Game']),
@@ -103,7 +123,7 @@ export function reportOption(state, g, facts = {}) {
           `Come walk the field with me sometime today if you can. Whatever we spot now saves us money the next time it rains.`,
           null]) },
     ];
-    return _rotate(state, key, day, facts.lastKey);
+    return _rotate(state, key, day.filter(hasTime), facts.lastKey);
   }
   if (before && chance >= R.handsChance && getaway(state, g) && !facts.getawayAsked) {
     const costK = Math.round(between(rand(state, key, 'flight'), R.flightK));
@@ -121,34 +141,35 @@ export function reportOption(state, g, facts = {}) {
   const gd = gameDay(state, g);
   if (gd?.travel === 'daytrip') {
     const spring = [
-      { key: 'breakfast', costK: R.breakfastK,
+      { key: 'breakfast', costK: R.breakfastK, by: [meal(TRAVEL.breakfastEnd), tl?.departAt],
         label: pick(state, key, 'sbl', [`Breakfast Before the Bus (${k(R.breakfastK)})`, `Cover Breakfast at the Complex (${k(R.breakfastK)})`]), line: null },
       { key: 'busmeal', costK: R.busMealK,
         label: pick(state, key, 'bml', [`Food for the Ride Back (${k(R.busMealK)})`, `A Real Spread on the Bus (${k(R.busMealK)})`]),
         line: pick(state, key, 'bm', [`It's a long ride back after the game. ${k(R.busMealK)} would put a real meal on the bus instead of sandwiches.`,
           `For ${k(R.busMealK)} the players get a proper meal for the ride home, not a cooler of sandwiches.`, null]) },
     ];
-    return _rotate(state, key, spring, facts.lastKey);
+    return _rotate(state, key, spring.filter(hasTime), facts.lastKey);
   }
   const sw = stretchWords(gd);
   const day = [
-    { key: 'breakfast', costK: R.breakfastK,
+    { key: 'breakfast', costK: R.breakfastK, by: [meal(TRAVEL.breakfastEnd)],
       label: pick(state, key, 'bl', [`Breakfast at the Hotel (${k(R.breakfastK)})`, `Cover the Team Breakfast (${k(R.breakfastK)})`]), line: null },
     // (the per diem is for a stay: a series or a round, never a lone game)
     ...(gd?.stretch !== 'single' ? [{ key: 'perdiem', costK: R.perDiemK,
       label: pick(state, key, 'pl', [`Raise the Per Diem ${sw.this.replace(/^this/, 'This').replace(/ (\w)/, (m, c) => ' ' + c.toUpperCase())} (${k(R.perDiemK)})`, `A Bigger Per Diem Here (${k(R.perDiemK)})`]),
       line: pick(state, key, 'p', [`This is a pricey city. A bigger per diem ${sw.for} would be ${k(R.perDiemK)}, and the players notice.`,
         `Meals here cost more than most stops. ${k(R.perDiemK)} would raise the per diem ${sw.for}.`, null]) }] : []),
-    ...(getaway(state, g) ? [{ key: 'checkout', costK: R.checkoutK,
+    ...(getaway(state, g) ? [{ key: 'checkout', costK: R.checkoutK, by: [meal(TRAVEL.checkoutBy)],
       label: pick(state, key, 'cl', [`Late Checkout for the Players (${k(R.checkoutK)})`, `Keep the Rooms Until the Bus (${k(R.checkoutK)})`]),
       line: pick(state, key, 'c', [`We leave town after the game. A late checkout keeps the players' rooms until the bus, for ${k(R.checkoutK)}.`,
         `It's getaway day. For ${k(R.checkoutK)} the hotel holds our rooms until the bus leaves, instead of everyone in the lobby by noon.`]) }] : []),
-  ].filter(o => !(o.key === 'perdiem' && facts.perDiemOffered));   // (once a series or a round)
+  ].filter(o => !(o.key === 'perdiem' && facts.perDiemOffered) && hasTime(o));   // (once a series or a round)
   return _rotate(state, key, day, facts.lastKey);
 }
 
 /** One of the day's options, by the dice, not the one offered last time. */
 function _rotate(state, key, list, lastKey) {
+  if (!list.length) return null;   // (nothing fits the moment: the report is a thank-you)
   const fresh = list.filter(o => o.key !== lastKey);
   const pool = fresh.length ? fresh : list;
   return pool[Math.floor(rand(state, key, 'opt') * pool.length) % pool.length];

@@ -78,6 +78,7 @@ const OPT_MSG = {
 
 /** The option's card fields (its label, its reply, what the action reads). */
 function _optFields(state, key, opt, g) {
+  if (!opt) return { noLabel: null, _reportOpt: null, _reportCostK: 0 };   // r439 §122.339 nothing fit the moment: a thank-you only
   return { noLabel: opt.label, _reportOpt: opt.key, _reportCostK: opt.costK || 0, ...(g && !g.isHome ? { _reportOpp: g.opponentId } : {}),
     noMsg: pickOf(state, `${key}:no`, OPT_MSG[opt.key] || ['Done.']) };
 }
@@ -91,7 +92,7 @@ export function writeDayReport(state, card) {
   const h = _history(state, d.home, g, atMs);
   const opt = reportOption(state, g || { isHome: d.home, gameTime: d.gameTime, date: d.date }, { chance: reply?.memo?.chance ?? 0, atMs, ...h });
   let body = reply?.body || (d.lines || []).map(l => l.text).join('\n\n');
-  if (opt.line && reply?.body) { const ps = body.split('\n\n'); ps.splice(ps.length - 1, 0, opt.line); body = ps.join('\n\n'); }
+  if (opt?.line && reply?.body) { const ps = body.split('\n\n'); ps.splice(ps.length - 1, 0, opt.line); body = ps.join('\n\n'); }
   const key = card._rosterKey;
   const last = (d.lines || [])[d.lines.length - 1];
   const opp = g?.opponent || '';
@@ -99,7 +100,9 @@ export function writeDayReport(state, card) {
   const city = club?.city || (club?.name || g?.opponent || '').split(' ').slice(0, -1).join(' ') || 'town';
   const subject = last?.subject || pickOf(state, `${key}:subj`, d.home
     ? ['The field today', opp ? `Field report: the ${opp} game` : 'Field report', opp ? `The field for the ${opp} game` : 'Today\'s field', 'Today\'s field report']
-    : [`Today in ${city}`, `The day in ${city}`, `${city}: today's schedule`]);
+    : (new Date(atMs).toDateString() === new Date(d.gameTime).toDateString()
+      ? [`Today in ${city}`, `The day in ${city}`, `${city}: today's schedule`]
+      : [`Tomorrow in ${city}`, `The day in ${city} tomorrow`, `${city}: tomorrow's schedule`]));   // (r439 §122.339 sent the evening before)
   const wx = (d.lines || []).length ? { _wxCrew: true, _wxGameTime: d.gameTime, ...((d.lines || []).some(l => l.calledOff) ? { _wxCalledOff: true } : {}) } : {};   // (pushed under Weather: it carries the weather's word)
   // (words after it, in the same release: updates in it, as if it had been waiting in Messages)
   const later = d.later || [], newest = later[later.length - 1];
@@ -116,7 +119,7 @@ function _asUpdate(state, m) {
   const h = _history(state, d.home, g, m.deliverAtMs);
   const opt = reportOption(state, g || { isHome: d.home, gameTime: d.gameTime }, { chance: m._reportChance ?? 0, atMs: m.deliverAtMs, update: true, ...h });
   const key = m._rosterKey;
-  return { ...m, cardId: sideOf(d.home).cardId, _dayReport: d, body: opt.line ? `${m.body}\n\n${opt.line}` : m.body,
+  return { ...m, cardId: sideOf(d.home).cardId, _dayReport: d, body: opt?.line ? `${m.body}\n\n${opt.line}` : m.body,
     yesLabel: 'Thank You', autoResolve: 'skip', _noRec: true, _gmReason: 'ballpark', _thanks: { staff: sideOf(d.home).staff },
     yesMsg: pickOf(state, `${key}:yes`, d.home ? THANKS : THANKS_ROAD), ..._optFields(state, key, opt, g),
     _raw: { ...(m._raw || {}), onYes: 'report_thanks', onNo: 'report_option' } };

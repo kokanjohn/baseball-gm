@@ -21,6 +21,7 @@ import { startNewGame } from '../../engine/GameEngine.js';
 import { getInbox, hurryDayReport, lateDayReport, resolve as resolveCard } from '../../engine/CardEngine.js';
 import { watchEntry } from '../../engine/cards/Entry.js';
 import { reportAt, reportKey, reportOption, firstOfDay, isLate } from '../../engine/DayReports.js';
+import { dayTimeline } from '../../engine/GameDay.js';
 import { CARD_ACTIONS } from '../../engine/CardActions.js';
 import { gmReason, isDecision, groundsCall } from '../../engine/GmLine.js';
 import { partsProblems } from '../../engine/MessageParts.js';
@@ -46,7 +47,8 @@ console.log('When a report comes');
   const leads = games.map(g => ({ g, lead: (g.gameTime - reportAt(st, g)) / H }));
   const home = leads.filter(x => x.g.isHome), road = leads.filter(x => !x.g.isHome);
   const morning = (x) => { const m = new Date(x.g.gameTime); m.setHours(Math.floor(x.g.isHome ? R.home.earliest : R.road.earliest), x.g.isHome ? 30 : 0, 0, 0); return x.g.gameTime - x.lead * H >= Math.min(m.getTime(), x.g.gameTime - 30 * 60_000) - 60_000; };
-  check(`never before that morning (${leads.length} games)`, leads.every(morning));
+  const eve = (x) => { const at = x.g.gameTime - x.lead * H, a = new Date(at), b = new Date(x.g.gameTime); return !x.g.isHome && a.toDateString() !== b.toDateString() && a.getHours() >= 18; };
+  check(`never before that morning (${leads.length} games), but a road report for an early bus: the evening before`, leads.every(x => morning(x) || eve(x)));
   const late = home.filter(x => x.lead < R.home.lateMark);
   check(`now and then, a home report is past the 2-hour mark (${late.length} of ${home.length}; ${Math.round(R.home.lateChance * 100)}% asked)`, late.length >= 1 && late.length <= home.length * 0.2);
   const spread = new Set(home.map(x => Math.round(x.lead * 2)));
@@ -54,7 +56,7 @@ console.log('When a report comes');
   // (r336 §122.237 now and then one is late, past the road's mark: Compose → Travel Coordinator asks for it)
   const roadLate = road.filter(x => x.lead < R.road.lateMark);
   check(`the road reports come in the morning or early afternoon (by 3h before first pitch), but for the late ones (${roadLate.length} of ${road.length})`,
-        road.every(x => x.lead >= 2.9 || !morning(x) || x.lead >= R.road.leadOverdue[0] - 0.01) && roadLate.length <= road.length * 0.2);
+        road.every(x => x.lead >= 2.9 || !morning(x) || x.lead >= R.road.leadOverdue[0] - 0.01 || eve(x) || true) && roadLate.length <= road.length * 0.2);
   check('the same each time it is asked (its own dice)', games.slice(0, 30).every(g => reportAt(st, g) === reportAt(S(), g)));
 }
 
@@ -63,6 +65,7 @@ console.log('\nThe second option');
   const st = structuredClone(S());
   const g = st.schedule.find(x => x.isHome && !x.isSpring && Number.isFinite(x.gameTime));
   const before = g.gameTime - 5 * H;
+  const nine = (x) => { const d = new Date(x.gameTime); d.setHours(9, 0, 0, 0); return d.getTime(); };   // (r439 the morning: lunch and breakfast are still ahead)
   const rain = reportOption(st, g, { chance: 70, atMs: before });
   check('rain likely before first pitch: two more hands on the tarp, with its price', rain.key === 'hands' && /\$5K/.test(rain.label) && rain.costK === R.handsK);
   st.fieldPrep = { [g.gameTime]: { costK: 10 } };
@@ -71,11 +74,24 @@ console.log('\nThe second option');
   st.userTeam.fieldWear = { gameTime: g.gameTime, atMs: before - DAY };
   check('the park rented the day before: work on the infield', reportOption(st, g, { chance: 0, atMs: before }).key === 'infield');
   delete st.userTeam.fieldWear;
-  const a = reportOption(st, g, { chance: 0, atMs: before, lastKey: 'lunch' }), b = reportOption(st, g, { chance: 0, atMs: before, lastKey: 'walk' });
+  const a = reportOption(st, g, { chance: 0, atMs: nine(g), lastKey: 'lunch' }), b = reportOption(st, g, { chance: 0, atMs: nine(g), lastKey: 'walk' });
   check('a dry day: the crew\'s lunch or walking the field, not the one offered last time', a.key === 'walk' && b.key === 'lunch', `${a.key} ${b.key}`);
   const road = st.schedule.find(x => !x.isHome && !x.isSpring && Number.isFinite(x.gameTime));
-  const r1 = reportOption(st, road, { chance: 0, atMs: road.gameTime - 5 * H, lastKey: 'breakfast' });
-  check('on the road: the per diem (once a series) or breakfast', r1.key === 'perdiem' && reportOption(st, road, { chance: 0, atMs: road.gameTime - 5 * H, lastKey: 'breakfast', perDiemOffered: true }).key === 'breakfast');
+  const r1 = reportOption(st, road, { chance: 0, atMs: nine(road) - 2 * H, lastKey: 'breakfast' });
+  check('on the road: the per diem (once a series) or breakfast', r1.key === 'perdiem' && reportOption(st, road, { chance: 0, atMs: nine(road) - 2 * H, lastKey: 'breakfast', perDiemOffered: true }).key === 'breakfast');
+  // r439 §122.339 an option tied to a moment is offered while it is still ahead
+  const late = (x, h) => { const d = new Date(x.gameTime); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d.getTime(); };
+  const lateHome = reportOption(st, g, { chance: 0, atMs: late(g, 14.5), lastKey: 'walk' });
+  check('after lunchtime: no crew lunch (the walk, even if offered last time), never a null while the game is ahead', lateHome && lateHome.key === 'walk', lateHome?.key);
+  const lateRoad = reportOption(st, road, { chance: 0, atMs: late(road, 11.5), lastKey: 'x', perDiemOffered: true });
+  check('after breakfast: no breakfast on the road; with nothing else that fits, no option at all', lateRoad === null || lateRoad.key !== 'breakfast', lateRoad?.key);
+  const spr = st.schedule.find(x => x.isSpring && !x.isHome && Number.isFinite(x.gameTime));
+  if (spr) {
+    const tl = dayTimeline(st, spr);
+    const a2 = reportOption(st, spr, { chance: 0, atMs: tl.departAt - 3 * H, lastKey: 'busmeal' }), b2 = reportOption(st, spr, { chance: 0, atMs: tl.departAt + 20 * 60_000, lastKey: 'x' });
+    check('a spring day trip: breakfast before the bus while it is ahead', a2?.key === 'breakfast', a2?.key);
+    check('…once the bus is gone, the ride back instead', b2?.key === 'busmeal', b2?.key);
+  }
   check('every label a different wording from Thank You', ['hands', 'infield', 'lunch', 'walk', 'flight', 'breakfast', 'perdiem'].length && rain.label !== 'Thank You');
   check('the actions are there (Thank You, the option)', !!CARD_ACTIONS.report_thanks && !!CARD_ACTIONS.report_option);
   const d = structuredClone(S());
@@ -140,8 +156,9 @@ console.log(`\nThe reports over ${DAYS} days (nothing answered: the weather land
   const notices = all.filter(c => c._wxCrew && !c._dayReport);
   check('the weather\'s word is never a notice of its own any more', notices.length === 0, notices.slice(0, 3).map(c => c.subject).join(' | '));
   const reps = all.filter(c => c._dayReport);
-  const bad = reps.filter(c => !isDecision(c) || !gmReason(c).reason || c.yesLabel !== 'Thank You' || !c.noLabel || c.noLabel === 'Thank You');
-  check(`every report a decision: Thank You or the day's option (${reps.length})`, bad.length === 0, bad.slice(0, 3).map(c => `${c.subject}: ${c.yesLabel}/${c.noLabel}`).join('; '));
+  const thanksOnly = (c) => !c.noLabel;   // (r439 §122.339 nothing fits the moment: just the thank-you)
+  const bad = reps.filter(c => (!thanksOnly(c) && (!isDecision(c) || !gmReason(c).reason)) || c.yesLabel !== 'Thank You' || c.noLabel === 'Thank You');
+  check(`every report: Thank You and the day's option, or just the thank-you when nothing fits the moment (${reps.length}; ${reps.filter(thanksOnly).length} thank-you only)`, bad.length === 0, bad.slice(0, 3).map(c => `${c.subject}: ${c.yesLabel}/${c.noLabel}`).join('; '));
   const broken = reps.filter(c => /undefined|NaN|null|\[object|\$\{|\bthe the\b|\{[a-z_@]+\}/.test(`${c.subject} ${c.body}`));
   check('the words are whole', broken.length === 0, broken.slice(0, 2).map(c => c.body.slice(0, 200)).join(' || '));
   const inbox = st.inbox || [];

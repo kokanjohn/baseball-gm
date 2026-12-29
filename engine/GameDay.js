@@ -28,6 +28,7 @@
  */
 import { REGION_MAPS } from '../data/region-maps.js';
 import { TRAVEL } from '../data/constants.js';
+import { dice, diceSeed } from './Dice.js';
 
 const DAY = 86_400_000;
 
@@ -85,6 +86,36 @@ export function gameDay(state, g) {
     phase, home, stretch, game, of, opener: game === 1, finale: game === of, travel, legIn, legOut, getaway, doubleheader,
     dayGame: new Date(g.gameTime).getHours() < 17,
   };
+}
+
+/**
+ * r439 §122.339 the day's clock (the user's report: a bus "at 4:20" for a 7:05 game, in a message that came at 1:42, with
+ * breakfast to buy before it). Every time a message states, and every option tied to a moment, comes from here, so what
+ * a message says and when it lands can't disagree.
+ *
+ *   departAt   when we leave for the park on a road game day: a spring day trip's bus (first pitch less the ride, at our
+ *              bus's speed, less a pregame buffer: 150-185 miles is about three hours), the season's first bus from the
+ *              hotel; null at home
+ *   by         'complex' | 'hotel' (where we leave from)
+ *   rideMs     the ride (day trip), else 0
+ *   at(h)      the local clock hour `h` on game day (a meal's end, checkout)
+ */
+export function dayTimeline(state, g) {
+  if (!g || !Number.isFinite(g.gameTime)) return null;
+  const T = g.gameTime, H = 3_600_000;
+  const day = gameDay(state, g);
+  const r = dice(diceSeed(state), 'day-clock', g.gameTime)();
+  const at = (h) => { const d = new Date(T); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d.getTime(); };
+  const five = (ms) => Math.round(ms / 300_000) * 300_000;
+  if (!day || day.travel === 'home') return { departAt: null, by: null, rideMs: 0, at, day };
+  if (day.travel === 'daytrip') {
+    const km = (g.opponentId ? kmBetween(state, 'user', g.opponentId) : null) ?? TRAVEL.fallbackKm;
+    const rideMs = Math.round(km / TRAVEL.busKmh * H);
+    const buf = TRAVEL.dayTripBufferH[Math.floor(r * TRAVEL.dayTripBufferH.length) % TRAVEL.dayTripBufferH.length];
+    return { departAt: five(T - rideMs - buf * H), by: 'complex', rideMs, at, day };
+  }
+  const lead = TRAVEL.hotelBusH[Math.floor(r * TRAVEL.hotelBusH.length) % TRAVEL.hotelBusH.length];
+  return { departAt: five(T - lead * H), by: 'hotel', rideMs: 0, at, day };
 }
 
 /** How a message says "this stretch" (a per diem "for the series", a visit "this series"): it fits the day. */

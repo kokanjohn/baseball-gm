@@ -18,6 +18,7 @@ import { supportPerson } from './SupportStaff.js';   // r336 §122.237
 import { notesBonus, notesCover } from './GmMeetings.js';   // r338 §122.239
 import { composeFacts, avgOf, fmtAvg, eraOf } from './ComposeFacts.js';
 import { MS_HOUR, MS_DAY } from './WeatherClimate.js';
+import { dayTimeline } from './GameDay.js';   // r439 §122.339 the day's clock
 import { crowdFor, seasonTarget } from './FinanceEngine.js';
 import { worthOf, trueOVR, isDiamond } from './Diamonds.js';
 import { signingTerms } from './MarketEngine.js';
@@ -344,14 +345,21 @@ W.tc_report = (f, r, who, arg = {}) => {
   // complex (no hotel, no flight, no series); the season's road leaves from the hotel. What the GM needs: when we
   // leave, the forecast, and the offer. (Where we go after, and the bags, were the coordinator's own business.)
   const day = gameDay(f.state, g);
+  // r439 §122.339 the bus time is the day's clock's (the ride, the pregame), and the words follow when this lands: the evening
+  // before ("tomorrow"), or after it has gone (past tense)
+  const tl = dayTimeline(f.state, g);
+  const bus = tl?.departAt;
+  const gone = Number.isFinite(bus) && bus <= f.atMs;
+  const sameDay = Number.isFinite(bus) && new Date(bus).toDateString() === new Date(f.atMs).toDateString();
+  const at = f.clock(bus), pick3 = (xs) => xs[Math.floor(r() * xs.length) % xs.length];
   if (day?.travel === 'daytrip') {
-    const bus = g.gameTime - (2.5 + Math.floor(r() * 3) * 0.25) * MS_HOUR;
-    out.push([`The bus to ${city} leaves the complex at ${f.clock(bus)}.`, `We leave the complex for ${city} at ${f.clock(bus)}.`,
-              `The bus for ${city} goes at ${f.clock(bus)}.`][Math.floor(r() * 3)]);
+    out.push(gone ? pick3([`The bus to ${city} left the complex at ${at}.`, `We left the complex for ${city} at ${at}.`, `The bus for ${city} went at ${at}.`])
+      : !sameDay ? pick3([`Tomorrow's bus to ${city} leaves the complex at ${at}.`, `We leave the complex for ${city} tomorrow at ${at}.`, `The bus for ${city} goes tomorrow at ${at}.`])
+      : pick3([`The bus to ${city} leaves the complex at ${at}.`, `We leave the complex for ${city} at ${at}.`, `The bus for ${city} goes at ${at}.`]));
   } else {
-    const bus = g.gameTime - (3.5 + Math.floor(r() * 3) * 0.25) * MS_HOUR;
-    out.push([`The first bus leaves the hotel at ${f.clock(bus)}, the second an hour later.`, `Buses to the park at ${f.clock(bus)} and an hour after.`,
-              `We leave the hotel for the park at ${f.clock(bus)}; a second bus goes an hour later.`][Math.floor(r() * 3)]);
+    out.push(gone ? pick3([`The first bus left the hotel at ${at}, the second an hour later.`, `Buses to the park went at ${at} and an hour after.`, `We left the hotel for the park at ${at}; a second bus went an hour later.`])
+      : !sameDay ? pick3([`Tomorrow the first bus leaves the hotel at ${at}, the second an hour later.`, `Buses to the park tomorrow at ${at} and an hour after.`, `We leave the hotel for the park tomorrow at ${at}; a second bus goes an hour later.`])
+      : pick3([`The first bus leaves the hotel at ${at}, the second an hour later.`, `Buses to the park at ${at} and an hour after.`, `We leave the hotel for the park at ${at}; a second bus goes an hour later.`]));
   }
   const { fc, text } = forecastWords(f, g);
   if (fc) {
