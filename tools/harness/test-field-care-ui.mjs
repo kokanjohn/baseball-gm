@@ -33,6 +33,8 @@ const info = await page.evaluate(async ({ theme, now }) => {
   SM.mutate(s => { const x = s.schedule.find(y => y.gameTime === g.gameTime); x.opponent ||= 'Gulfport Mullets'; });
   CE.deliverFieldPrepCard({ gameTime: g.gameTime, opp: SM.get().schedule.find(y => y.gameTime === g.gameTime).opponent, chance: 70, kind: 'storms', wetIn: 0.9, costK: 17, drainage: 0 }, now - 60_000);
   CE.deliverDrainageCard({ level: 1, costK: 150, wet: 4, startAt: now + 9 * 86_400_000, readyAt: now + 15 * 86_400_000, homeAt: now + 17 * 86_400_000 }, now - 30_000);
+  // (r443 §122.343 the offer is as the test wrote it: a 70% the radar doesn't have is rebuilt at release into a word — covered in check-moment-guard)
+  SM.mutate(s => { for (const c of s.scheduledCards || []) if (c.cardId === 'field_prep') delete c._rebuild; });
   CE.releaseDueCards(now);
   const ib = SM.get().inbox;
   return { prep: ib.find(c => c.cardId === 'field_prep')?.instanceId, drain: ib.find(c => c.cardId === 'field_drainage')?.instanceId, gameTime: g.gameTime };
