@@ -44,7 +44,8 @@ check(`one left queued from an old save, not earned, is skipped (next: ${ms.firs
 check(`earned, it shows (${ms.earned})`, ms.earned === 'FRANCHISE_LEGEND');
 
 const dash = async () => page.evaluate(() => ({
-  meters: [...document.querySelectorAll('.morale-val')].map(e => e.textContent.trim()),
+  // (r446 §122.346 Owner Trust is a card now, beside the Record card)
+  meters: [...document.querySelectorAll('.morale-val, #dash-trust-card .stat-value')].map(e => e.textContent.trim()),
   div: document.querySelector('.div-pos-value')?.textContent.trim(),
 }));
 const d0 = await dash();
