@@ -103,7 +103,7 @@ export function deliverOwnerNotesDue(nowMs) {
 }
 
 /** r436 §122.335 the decision that lapsed after the warning ended the job: the owner's dismissal lands at that moment */
-function _queueFireNote(atMs) {
+export function _queueFireNote(atMs) {
   const st = StateManager.get();
   const w = st?.ownerWatch;
   if (!w || !Number.isFinite(w.firedMs)) return;

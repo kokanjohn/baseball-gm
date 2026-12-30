@@ -21,6 +21,7 @@ import { dayWord } from '../ComposeFacts.js';   // r443 §122.343
 import { forecastForGame } from '../GameWeather.js';
 import { rainTotal } from '../WeatherConditions.js';
 import { prepCostK } from '../FieldCare.js';
+import { MONEY_WARN } from '../OwnerNotes.js';   // r448 §122.348
 import * as Development from '../DevelopmentEngine.js';
 import * as Finance from '../FinanceEngine.js';
 import { isAvailable } from '../PlayerFactory.js';
@@ -559,7 +560,7 @@ export function deliverOwnerCutOrder(playerId, amountK, atMs) {
     cardId: 'owner_cut_order', tag: 'OWNERSHIP', sender: 'Front Office', relay: owner, avatar: '💼', type: 'urgent',
     _rosterKey: `owner:order:${state.seasonNum}:${order.dueAt}`, _targetPlayerId: playerId,
     // r317 §122.212 the front office's words through the season's memory (composeText); the facts in every version
-    ...(_wordsOf(composeText(state, atMs, { id: 'owner_cut_order', from: 'dept:front_office', body: `${owner} sent word this morning: "${line}" {@ask} {@which} {@ways} {@stakes}`,
+    ...(_wordsOf(composeText(state, atMs, { id: 'owner_cut_order', from: 'dept:front_office', body: `${owner} sent word this morning: "${line}" {@ask} {@which} {@ways} {@stakes}${state.ownerJudge?.money?.warnedMs ? ' {@last}' : ''}`,   // r448 §122.348 after the warning: what keeping it means
       subject: [`${owner} wants ${formatK(amountK)} off the payroll`, `A payroll cut: ${formatK(amountK)}`, `${owner}'s order: ${formatK(amountK)} off the payroll`, `${formatK(amountK)} off the payroll, by order`],
       preview: [`${owner} sent word: "${line}" Due ${due.startsWith('in ') ? due : `by ${due}`}.`, `${formatK(amountK)} off the payroll, due ${due.startsWith('in ') ? due : `by ${due}`}.`, `Ownership wants ${formatK(amountK)} cut.`],
       parts: {
@@ -573,6 +574,9 @@ export function deliverOwnerCutOrder(playerId, amountK, atMs) {
         stakes: [`Or tell ownership we're keeping that contract and take the hit with them. Missing the deadline costs their trust and shrinks next season's payroll target.`,
                  `Keeping the contract is also an answer, and ownership will hold it against us: a missed deadline costs their trust and next season's payroll target.`,
                  `Or we keep it and take the heat; missing the deadline costs ownership's trust and shrinks next season's payroll target.`],
+        ...(state.ownerJudge?.money?.warnedMs ? { last: [`This time it's more than trust: ${owner} already warned you, and another missed order ends your job.`,
+                 `Remember the warning: if this order is missed too, ${owner} makes a change at GM.`,
+                 `After the last warning, missing this one costs you the job.`] } : {}),
       } })) || { subject: `${owner} wants ${formatK(amountK)} off the payroll`, preview: `Due ${due}.`, body: `${owner} sent word this morning: "${line}" Ownership wants ${formatK(amountK)} a year off the payroll.` }),
     _choices: [
       { key: 'dump', label: `Move ${p.name} to another club`, sub: 'A salary dump: the contract goes, nothing much comes back' },
@@ -598,7 +602,7 @@ export function deliverOwnerOrderResult(result, atMs) {
     cardId: result.met ? 'owner_order_met' : 'owner_order_missed', tag: 'OWNERSHIP', sender: owner, avatar: '💼',
     type: result.met ? 'good' : 'urgent',
     // r317 §122.212 the owner's words through the season's memory (composeText)
-    ...(_wordsOf(composeText(state, atMs, { id: result.met ? 'owner_order_met' : 'owner_order_missed', from: 'owner', body: '{@said}',
+    ...(_wordsOf(composeText(state, atMs, { id: result.met ? 'owner_order_met' : 'owner_order_missed', from: 'owner', body: result.warned ? '{@said}{@warn}' : '{@said}',   // r448 §122.348 the first missed order is a warning
       subject: result.met ? ['Thank you for the payroll cut', 'The payroll cut, done', 'You delivered on the payroll'] : ["The payroll wasn't cut", 'The payroll cut didn\'t happen', 'About the payroll cut'],
       preview: result.met ? [`${formatK(result.cutK)} off the payroll, as I asked…`, `Payroll down ${formatK(result.cutK)}…`, 'You made the cut…']
                           : [`I asked for ${formatK(result.amountK)} off the payroll. It didn't happen…`, `${formatK(result.amountK)} asked, and not delivered…`, 'The cut didn\'t happen…'],
@@ -614,7 +618,7 @@ export function deliverOwnerOrderResult(result, atMs) {
         // r333 §122.234 more ways to say it (two missed orders in one season read 62% alike)
         `The deadline came and went: ${formatK(Math.max(0, result.cutK))} cut against the ${formatK(result.amountK)} I ordered. Expect a smaller payroll target next season, and less trust from me.`,
         `When I order a cut, I expect it made. ${formatK(result.amountK)} ordered, ${formatK(Math.max(0, result.cutK))} done. Next season's target comes down, and so does my faith in this front office.`,
-      ] } })) || { subject: result.met ? 'Thank you for the payroll cut' : "The payroll wasn't cut", preview: '', body: result.met ? `Payroll came down ${formatK(result.cutK)}.` : `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}.` }),
+      ], ...(result.warned ? { warn: MONEY_WARN } : {}) } })) || { subject: result.met ? 'Thank you for the payroll cut' : "The payroll wasn't cut", preview: '', body: result.met ? `Payroll came down ${formatK(result.cutK)}.` : `I asked for ${formatK(result.amountK)} off the payroll and got ${formatK(Math.max(0, result.cutK))}.` }),
     yesLabel: 'Understood', expiresAtMs: atMs + 3 * 86_400_000,
     // r331 §122.232 missed: show the owner a plan for next season (some trust back), or stand by the roster (the record
     // answers for it: a winning one earns a little back, a losing one costs more)

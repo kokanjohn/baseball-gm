@@ -130,6 +130,7 @@ const FIRE_SUBJECT = ['You\'re out', 'Your time here is over', 'This is your dis
 function fire(s, rec, atMs) {
   const w = s.ownerWatch;
   if (!w || !Number.isFinite(w.firedMs) || w.firedMs !== rec.params?.firedMs) return null;
+  if (w.firedFor === 'results' || w.firedFor === 'money') return judgeFire(s, w, atMs);   // r448 §122.348
   const arch = FIRE_OPEN[s.archetype] ? s.archetype : 'contender';
   const own = String(s.userTeam?.ownerName || 'Ownership');
   const last = (w.lapsed || []).filter(e => e.from !== own && e.from !== 'Ownership').slice(-1);
@@ -160,6 +161,82 @@ export function tenureOf(state) {
   const wins = done.reduce((n, h) => n + h.wins, 0) + (cur?.wins || 0);
   const losses = done.reduce((n, h) => n + h.losses, 0) + (cur?.losses || 0);
   return { seasons: done, current: cur, wins, losses, playoffs: done.filter(h => h.playoffs).length, titles: done.filter(h => h.champion).length };
+}
+
+// ── r448 §122.348 the owner judges the results and the money (OwnerJudge): his words ──
+const _arch = (s, table) => (table[s.archetype] ? s.archetype : 'contender');
+const _note = (s, atMs, id, parts, subject, body, type = 'urgent') => {
+  const out = composeText(s, atMs, { id, from: 'owner', parts, subject, body });
+  if (!out) return null;
+  return { sender: s.userTeam?.ownerName || 'Ownership', avatar: '💼', tag: 'OWNERSHIP', type,
+    subject: out.subject, body: out.body, _parts: out._parts, _from: out._from, _partsId: out._partsId,
+    ...(out._partsRound ? { _partsRound: out._partsRound } : {}), ...(out._partsRelaxed ? { _partsRelaxed: out._partsRelaxed } : {}), _notice: true };
+};
+
+const HOT_OPEN = {
+  ember:       ['I know this club is rebuilding, and I gave it room. This season was more than rebuilding.', 'A young club gets patience from me. This year went past what patience covers.', 'I expected growing pains this year. Not this many losses.'],
+  contender:   ['This club was built to win, and it didn\'t come close.', 'I didn\'t pay for a contender to watch it finish this far short.', 'A contender doesn\'t miss by this much.'],
+  empire:      ['With the money this organization spends, a season like that is not acceptable.', 'I don\'t pay for a roster like this to fall short. It fell well short.', 'This organization expects to win every year. It didn\'t come close.'],
+  gambler:     ['I\'ll take a swing and a miss. This was a strikeout.', 'I bet on you this year, and the bet went bad.', 'I like risk. I don\'t like losing this much.'],
+  lab:         ['The numbers on this season are clear, and they\'re not good.', 'We set a target from the data. The result missed it by a wide margin.', 'The model expected more. So did I.'],
+  institution: ['This club has a standard, and this season fell well below it.', 'The people who built this club would not accept a year like this. Neither will I.', 'A season this far short of what we expect is not who we are.'],
+};
+const HOT_FACT = ['We finished with {wins} wins against a target of {target}.', '{wins} wins, when I asked for {target}.', 'The target was {target} wins. We got {wins}.'];
+const HOT_ASK = ['Next season I need {next} wins. Consider yourself on the hot seat.', 'You\'re on the hot seat. Next season, {next} wins.', 'Get to {next} wins next season. Miss badly again, and I make a change.'];
+const HOT_SAVE = ['A postseason series won would also do it.', 'Win a series in October and we\'ll talk differently.', 'Or win a round in October; that counts with me too.'];
+const HOT_SUBJECT = ['You\'re on the hot seat', 'Next season matters', 'About this season, and the next'];
+
+export function hotSeatNote(s, r, atMs) {
+  const fill = (xs) => xs.map(t => t.replace('{wins}', r.wins).replace('{target}', r.target).replace('{next}', r.next));
+  return _note(s, atMs, 'owner_hot_seat', { open: HOT_OPEN[_arch(s, HOT_OPEN)], fact: fill(HOT_FACT), ask: fill(HOT_ASK), save: HOT_SAVE },
+    HOT_SUBJECT, '{@open} {@fact} {@ask} {@save}');
+}
+
+const OFF_OPEN = ['That\'s the season I was waiting for.', 'You answered the question I asked last year.', 'This is what I wanted to see.'];
+const OFF_WHY = { target: ['{wins} wins, against the {target} I asked for.', 'You reached the target: {wins} wins.', 'The target was {target}. You got {wins}.'],
+                  series: ['A series won in October. That counts.', 'Winning a round in the postseason was enough for me.', 'The October win is what I needed.'] };
+const OFF_CLOSE = ['You\'re off the hot seat.', 'The hot seat is gone. Keep it that way.', 'Consider the hot seat cleared.'];
+export function hotSeatClearedNote(s, r, atMs) {
+  const fill = (xs) => xs.map(t => t.replace('{wins}', r.wins).replace('{target}', r.target));
+  return _note(s, atMs, 'owner_hot_off', { open: OFF_OPEN, why: fill(r.saved && r.missedBy > 0 ? OFF_WHY.series : OFF_WHY.target), close: OFF_CLOSE },
+    ['Off the hot seat', 'The hot seat is cleared', 'You delivered'], '{@open} {@why} {@close}', 'good');
+}
+
+const STILL = ['We finished short of the {target} I asked for, with {wins}, but close enough that I\'ll hold off. You\'re still on the hot seat for next season.',
+  '{wins} wins against my {target}. Not a collapse, so you keep the job, but the hot seat stays.',
+  'Short of {target}, at {wins}, though not by enough for me to act. The hot seat carries into next season.'];
+export function hotSeatStillNote(s, r, atMs) {
+  return _note(s, atMs, 'owner_hot_still', { said: STILL.map(t => t.replace('{wins}', r.wins).replace('{target}', r.target)) },
+    ['Still on the hot seat', 'The hot seat stays', 'Close, not enough'], '{@said}');
+}
+
+/** The extra words on a missed cut order when it is the first: one more and the job is gone. */
+export const MONEY_WARN = [' This is a formal warning: miss another order, or dig us deeper into the red, and you\'re done.',
+  ' Take this as a warning. Another missed order, or deeper losses, and I find a new GM.',
+  ' Consider yourself warned: one more missed order, or the books getting worse, and the job is gone.'];
+
+const FIRE_RESULTS = {
+  ember:       ['I gave this rebuild two seasons of patience. It didn\'t move.', 'A young club needs a GM who can grow it. Two bad years say that isn\'t you.', 'I warned you after last season. This one was no better.'],
+  contender:   ['I put you on the hot seat to see if this club could win. It couldn\'t.', 'Two seasons this far short of the target is enough.', 'I told you what I needed this season. It didn\'t come.'],
+  empire:      ['Two years of falling short with this payroll. I\'m making a change.', 'I warned you. This organization doesn\'t wait for a third bad year.', 'You had the money and the warning. The results didn\'t follow.'],
+  gambler:     ['I doubled down on you after last year. I lost the bet again.', 'Two bad seasons in a row. I\'m cashing out.', 'I gave you another hand. It went the same way.'],
+  lab:         ['Two seasons of data point the same way. The conclusion is a new GM.', 'I set the target from the model, twice. You missed it badly, twice.', 'The hot seat was the test. The result is in.'],
+  institution: ['This club\'s standard was missed two years running. That ends it.', 'I warned you last season, and I meant it.', 'Two seasons below our standard. This organization makes a change.'],
+};
+const FIRE_RESULTS_FACT = ['{wins} wins, against the {target} I asked for.', 'The target was {target}. We won {wins}.', 'We needed {target} wins and got {wins}.'];
+const FIRE_MONEY = ['I warned you about the payroll. It happened again.', 'After my warning, the books got worse, not better.', 'I told you what another missed order would mean.'];
+const FIRE_MONEY_FACT = { order: ['Another cut I ordered didn\'t happen.', 'The second payroll cut I asked for never came.', 'You missed another of my payroll orders.'],
+                          red: ['We\'re deeper in the red than when I warned you.', 'The losses grew after the warning.', 'The books went further into the red after I warned you.'] };
+
+const JUDGE_CLOSE = ['Your time as GM is over, effective now.', 'This club needs a different GM, and that means you\'re done.', 'Consider this your dismissal. The job is no longer yours.'];
+
+function judgeFire(s, w, atMs) {
+  const d = w.firedDetail || {};
+  const parts = w.firedFor === 'results'
+    ? { open: FIRE_RESULTS[_arch(s, FIRE_RESULTS)], fact: FIRE_RESULTS_FACT.map(t => t.replace('{wins}', d.wins ?? '').replace('{target}', d.target ?? '')), close: JUDGE_CLOSE }
+    : { open: FIRE_MONEY, fact: FIRE_MONEY_FACT[d.kind === 'red' ? 'red' : 'order'], close: JUDGE_CLOSE };
+  const card = _note(s, atMs, `owner_fire_${w.firedFor}`, parts, FIRE_SUBJECT, '{@open} {@fact} {@close}');
+  return card ? { card, land: {} } : null;
 }
 
 export const OWNER_NOTE_RESOLVERS = {

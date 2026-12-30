@@ -484,6 +484,7 @@ export function beginOffseason(draft, atMs) {
   draft.ilReturnQueue = [];
   draft.impScores = {};
   draft.userTeam._ownerWinTarget = nextWinTarget(draft);
+  delete draft.userTeam._seasonWinTarget;
   const out = _retirements(draft, atMs, nextYear);
   if (posTurn.length) out.push({ type: 'POSITIONS_TURN', teamId: 'user', changes: posTurn, atMs });
   return [...out, ...mgrMoves];
@@ -496,6 +497,7 @@ function _lockSeason(draft, atMs) {
     .flatMap(r => r === 'WORLD_SERIES' ? b.WORLD_SERIES.series : [...b.divA[r].series, ...b.divB[r].series]) : [];
   const userSeries = series.filter(s => s.teamA?.id === 'user' || s.teamB?.id === 'user');
   const lost = userSeries.find(s => s.status === 'final' && (s.winner === 'A' ? s.teamB : s.teamA)?.id === 'user');
+  const roundsWon = userSeries.filter(s => s.status === 'final' && (s.winner === 'A' ? s.teamA : s.teamB)?.id === 'user').length;   // r448 §122.348 a series won saves a GM's year
   const label = { WILD_CARD: 'Wild Card', FIRST_ROUND: 'First Round', DIVISION_SERIES: 'Division Series', WORLD_SERIES: 'World Series' };
   const result = b?.champion?.id === 'user' ? 'Champions'
     : lost ? `Lost in the ${label[lost.round]}`
@@ -509,8 +511,8 @@ function _lockSeason(draft, atMs) {
     year:       baseballYear(draft),
     wins:       u.wins || 0,
     losses:     u.losses || 0,
-    winTarget:  u._ownerWinTarget || null,
-    postseason: { wins: u.postseasonWins || 0, losses: u.postseasonLosses || 0, result },
+    winTarget:  u._seasonWinTarget ?? u._ownerWinTarget ?? null,   // r448 §122.348 the season's own target, before a promotion's bump
+    postseason: { wins: u.postseasonWins || 0, losses: u.postseasonLosses || 0, result, roundsWon },
     champion:   b?.champion ? { id: b.champion.id, name: b.champion.name } : null,
     standings,
     lockedAt:   atMs,

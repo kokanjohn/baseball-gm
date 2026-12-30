@@ -90,7 +90,9 @@ export function winTargetInfo(state) {
   else if (need > left) { tone = 'behind'; line = 'Out of reach'; }
   else if (pace == null) { line = `Need ${need}`; }
   else { tone = pace >= target ? 'good' : pace >= target - 4 ? 'close' : 'behind'; line = `Pace ${pace}`; }
-  return { target, wins, played, pace, need, tone, line };
+  // r448 §122.348 on the owner's hot seat this season (OwnerJudge): the target is the one that keeps the job
+  const hot = !!(state.ownerJudge?.hotSeat && state.ownerJudge.hotSeat.season === (state.seasonNum || 1));
+  return { target, wins, played, pace, need, tone, line, hot, moneyWarned: !!state.ownerJudge?.money?.warnedMs };
 }
 
 /** Snapshot of every metric a card decision can move. */

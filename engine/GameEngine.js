@@ -120,6 +120,7 @@ import { lastWeatherCall } from './LastTime.js';   // r408 §122.306
 import { pickTold, crewMessage, postponedMessage, decisionWords, pickToldAway, awayMessage, awayPostponedMessage, mustTell } from './WeatherMessages.js';
 import { fieldFor, drainageLevel, drainageCostK, roadWindow, prepCostK, wetHomeGames, settleDrainage } from './FieldCare.js';   // r170
 import { rainTotal } from './WeatherConditions.js';   // r170
+import * as OwnerJudge from './OwnerJudge.js';   // r448 §122.348
 import { findMakeupSlot, seriesShift, gameTeams, clubFreeAt } from './WeatherSchedule.js';
 
 import {
@@ -1326,6 +1327,7 @@ function _applyPhase(newPhase) {
         });
 
       StateManager.mutate(s => {
+        s.userTeam._seasonWinTarget = winTarget;   // r448 §122.348 the target this season was played for (a promotion below raises next season's)
         s.prestigeScore   = prestigeMutations.prestigeScore;
         s.prestigeTier    = prestigeMutations.prestigeTier;
         s.prestigeHistory = prestigeMutations.prestigeHistory;
@@ -2861,12 +2863,13 @@ function _finishLeagueGame(date, i) {
  * owner looks at the books. A worse mood (or an order) reaches the inbox.
  */
 function _payday(i, atMs) {
-  let res = null, review = null, amountK = 0, playerId = null;
+  let res = null, review = null, amountK = 0, playerId = null, judged = null;
   StateManager.mutate(s => {
     res = Finance.payday(s, i, atMs, 'user');
     if (!res) return;
     s.userTeam.finances.payroll = Finance.payrollOf(s, 'user');
     review = Finance.ownerReview(s, atMs);
+    judged = OwnerJudge.judgeMoney(s, review, atMs);   // r448 §122.348 a missed order warns; after the warning, the end
     const sign = res.total >= 0 ? '+' : '−';
     s.activityFeed = pruneActivityFeed([...(s.activityFeed || []),
       buildActivityFeedEntry('payday', s.userTeam.abbr,
@@ -2874,7 +2877,7 @@ function _payday(i, atMs) {
         + ` · `
         + `${formatK(res.received.media + res.received.local)} media & sponsors (${sign}${formatK(Math.abs(res.total))})`, atMs)]);
     // The owner orders cuts: name the contract to move, due the next payday.
-    if (review.stage === 'cuts' && !s.userTeam.finances.owner.order) {
+    if (judged !== 'fired' && review.stage === 'cuts' && !s.userTeam.finances.owner.order) {
       amountK = Finance.cutOrderAmount(s);
       const p = amountK > 0 ? Finance.contractToMove(s, amountK) : null;
       const cal = s.userTeam.finances.cal;
@@ -2887,7 +2890,8 @@ function _payday(i, atMs) {
   });
   if (!res) return [];
   const rank = (st) => FinanceStages.indexOf(st);
-  if (review.orderResult) CardEngine.deliverOwnerOrderResult(review.orderResult, atMs + _rng(30, 90) * 60_000);
+  if (judged === 'fired') { CardEngine._queueFireNote(atMs + _rng(30, 90) * 60_000); return [{ type: 'PAYDAY', atMs, ...res }]; }   // r448 §122.348
+  if (review.orderResult) CardEngine.deliverOwnerOrderResult({ ...review.orderResult, warned: judged === 'warned' }, atMs + _rng(30, 90) * 60_000);
   if (review.stage === 'cuts' && playerId) {
     CardEngine.deliverOwnerCutOrder(playerId, amountK, atMs + _rng(30, 120) * 60_000);
   } else if (review.lateCut) {   // r334 §122.235 too late for a cut: next season's target instead
@@ -3557,6 +3561,11 @@ function _runOffseasonStep(step, atMs) {
     _feedLeagueMoves(ev);
     // §112 the season, looked back on: every offseason message reads from it.
     StateManager.mutate(s => { if (s.offseason) s.offseason.review = seasonReview(s); });
+    // r448 §122.348 the owner judges the season against his target: the hot seat, cleared, or the end
+    let verdict = null;
+    StateManager.mutate(s => { verdict = OwnerJudge.judgeSeason(s, atMs); });
+    if (verdict?.verdict === 'fired') { CardEngine._queueFireNote(cardAt(1, OFFSEASON_CARD_HOUR)); done(); return events; }
+    if (verdict && ['hotseat', 'cleared', 'still'].includes(verdict.verdict)) CardEngine.deliverOwnerJudgeNote(verdict, cardAt(1, OFFSEASON_CARD_HOUR) - 30 * 60_000);
     const offer = Offseason.ownershipOffer(StateManager.get());
     CardEngine.deliverOwnershipCard(offer, cardAt(1, OFFSEASON_CARD_HOUR), springAt);
     for (const e of ev.filter(e => e.type === 'RETIRED' && e.teamId === 'user')) {

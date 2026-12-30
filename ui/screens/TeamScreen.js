@@ -730,7 +730,7 @@ function _renderStaff(state) {
           <div class="staff-card-name">${_escape(u.ownerName)}</div>
           <div class="staff-card-role">Owner</div>
         </div>
-        ${wt ? `<div class="staff-card-meta"><span class="staff-salary">Expects ${wt.target} wins</span><span class="owner-target-sub${wt.tone ? ` t-${wt.tone}` : ''}">${_escape(wt.line)}</span></div>` : ''}
+        ${wt ? `<div class="staff-card-meta"><span class="staff-salary">${wt.hot ? 'Hot seat: ' : 'Expects '}${wt.target} wins</span><span class="owner-target-sub${wt.tone ? ` t-${wt.tone}` : ''}">${_escape(wt.line)}</span></div>` : ''}
       </button>` : '';
   // r336 §122.237 the other offices' people: no salary or contract (club employees); tap for the relationship and to rename
   // (r341 §122.242 the relationship word is in the sheet only, not on the card)
@@ -1221,6 +1221,8 @@ function _openOwnerSheet(state) {
     row('Mood', _escape(stageName), _escape(stageText)),
     row('Trust in you', `${trustWord} (${trust})`),
     Number.isFinite(wins) ? row('Expects', `${wins} wins this season`, reg.length ? `${won} so far, ${reg.length} games played${wt0?.pace != null ? ` · on pace for ${wt0.pace}` : ''}` : '') : '',
+    wt0?.hot ? row('Hot seat', `${wins} wins this season`, 'Miss badly again and the owner makes a change. A postseason series won also saves the job.') : '',   // r448 §122.348
+    wt0?.moneyWarned ? row('Money warning', 'One more strike', 'Another missed cut order, or the books deeper in the red, and the owner makes a change.') : '',
     target ? row('Payroll target', formatMoney(target), `Payroll now ${formatMoney(payroll)}`) : '',
     order ? row('Order', `${formatMoney(order.amountK || 0)} off the payroll`, Number.isFinite(order.dueAt) ? (() => { const d = When.untilDay(order.dueAt, Date.now(), { ui: true }); return _escape(d.startsWith('in ') ? `Due ${d}` : `Due by ${d}`); })() : '') : '',
   ].join('');

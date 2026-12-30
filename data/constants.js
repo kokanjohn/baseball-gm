@@ -2234,6 +2234,18 @@ export const OWNER_WATCH = Object.freeze({
   forgiveDays: 30,                        // r434: a real month with the clock not running forgives one strike
   listMax: 3,                             // r434: the decisions the owner's notes can name
 });
+// r448 §122.348 the owner judges the results and the money (the user, Dec 30): two strikes each, kept apart, a warning
+// first. Results, at the season's end: a miss of more than `margin` wins under the target (by owner; `firstSeason` in a
+// GM's first season) is a strike, unless the club won a postseason series; the first puts the GM on the hot seat for the
+// next season, a second strike in a row ends it; meeting the target or winning a series clears it. Money: a missed cut
+// order is a warning; after it, another missed order, or a payday deeper in the red than at the warning with the owner
+// ordering cuts, ends it; `forgiveDays` of clean paydays (funds above zero, no cuts) forgive the warning.
+export const OWNER_JUDGE = Object.freeze({
+  margin: Object.freeze({ ember: 12, contender: 8, empire: 5, gambler: 8, lab: 8, institution: 8 }),
+  firstSeason: 15,
+  gamblerMoodPer: 4,   // the Gambler's mood (±20) moves his margin by mood / 4 (a sour mood, a shorter leash)
+  forgiveDays: 45,
+});
 // Strain beyond his allowance → stage (points of strain over the allowance).
 export const OWNER_STAGE = Object.freeze({ watching: 0, concerned: 8, cuts: 18 });
 export const OWNER_TRUST_FX = Object.freeze({

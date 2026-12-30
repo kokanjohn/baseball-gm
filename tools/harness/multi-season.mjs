@@ -319,6 +319,8 @@ await startNewGame({ archetypeId: ARCH, gmName: 'Test GM', city: 'Testville', ni
 await SM.init();
 // r296 §122.180 MODE=important: the season in Important only (the staff answer the optional messages)
 if (process.env.MODE) SM.mutate(s => { s.settings.messageMode = process.env.MODE; });
+// r448 §122.348 OWNER_HOT=1: the GM starts on the owner's hot seat with a target out of reach (the season's end judges it)
+if (process.env.OWNER_HOT) SM.mutate(s => { s.ownerJudge = { hotSeat: { season: s.seasonNum || 1, target: 130 }, money: null }; s.userTeam._ownerWinTarget = 130; });
 // The day plan's measure (§122.181): DAYPLAN=normal|hardcore asks the pools for more each day, the existing
 // messages only, to see how far they reach before they run dry. (Measure only; the game is unchanged without it.)
 const DAYPLAN = process.env.DAYPLAN || null;
@@ -397,6 +399,7 @@ for (let n = 1; n <= SEASONS; n++) {
   const outcome = [...(os.cards.values())].find(c => c.cardId === 'fo_event')?._foOffer?.kind;
   const kinds = [...new Set(R.map(c => c.cardId))].sort();
   story.push(`season ${n}: ${rec}, ${h.postseason?.result || '—'}; ${games} games; offseason cards: ${kinds.join(' ')}; fan event ${outcome || '—'}`);
+  if (process.env.OWNER_HOT) story.push(`  the owner: fired ${SM.get().ownerWatch?.firedFor || 'no'}; hot seat ${JSON.stringify(SM.get().ownerJudge?.hotSeat || null)}; rounds won ${h.postseason?.roundsWon ?? '—'}; his notes ${[...(SM.get().inbox || [])].filter(c => /owner_(hot|fire)|promise_owner_fire/.test(c.cardId || '')).map(c => `${c.cardId}: ${c.subject} — ${(c.body || '').slice(0, 140)}`).join(' | ') || 'none'}`);
   checkTurn(prev, os, `season ${n}→${n + 1}`);
   logStrength(`spring ${n + 1}`);
 }

@@ -29,8 +29,9 @@ export {
   resolve, _relForChecks,
 } from './cards/Resolution.js';
 export {
-  keepPromises, expire,
+  keepPromises, expire, _queueFireNote,
 } from './cards/Promises.js';
+export { deliverOwnerJudgeNote } from './cards/OwnerJudgeCards.js';   // r448 §122.348
 export {
   deliverInjuryAct1, deliverInjuryAct2, syncRosterCards, expireDueRosterCards,
 } from './cards/RosterCards.js';

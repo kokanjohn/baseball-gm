@@ -625,8 +625,8 @@ function _renderDashboard(state) {
             <div class="stat-label">${isSpring ? 'Spring record' : 'Record'}</div>
             <div class="stat-value"><span class="rec-w">${cardW}</span><span class="rec-dash">–</span><span class="rec-l">${cardL}</span></div>
           </div>
-          ${wt ? `<div class="stat-target">
-            <div class="stat-label">Target</div>
+          ${wt ? `<div class="stat-target${wt.hot ? ' hot' : ''}">
+            <div class="stat-label">${wt.hot ? 'Hot seat' : 'Target'}</div>
             <div class="stat-target-val">${wt.target}</div>
             <div class="stat-target-sub${wt.tone ? ` t-${wt.tone}` : ''}">${_escape(wt.line)}</div>
           </div>` : ''}
