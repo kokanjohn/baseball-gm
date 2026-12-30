@@ -29,7 +29,8 @@ import { voiceProblems, RULE_NAMES } from './voice-rules.mjs';
 import { profile as gmProfile } from '../../engine/GMProfile.js';   // r219 §122.98
 import { runAt, setClock } from '../../engine/Clock.js';
 import * as Rec from './recorder.mjs';   // r289 §122.168 the record (RECORD=file)
-import { watchEntry } from '../../engine/cards/Entry.js';        // r295 §122.178 every message as it comes…
+import { watchEntry } from '../../engine/cards/Entry.js';
+import { judgeCard, judgeAnswer, summarize } from './time-weather-rules.mjs';   // r442 §122.342 TW_OUT=file: the time/weather audit over every season        // r295 §122.178 every message as it comes…
 import { watchTrim } from '../../engine/MessageHistory.js';      // …and as it leaves Messages (answered)
 import { GAME_STATUS, PHASE, ROSTER_LIMITS, PLAYER_GROUP, OFFSEASON_DAYS } from '../../data/constants.js';
 import { gameDay, nextGameOf, phaseOf } from '../../engine/GameDay.js';   // r357 §122.258
@@ -54,6 +55,8 @@ if (RECORD) {
   watchEntry((via, where, cards) => { if (where === 'inbox') for (const c of cards) Rec.arrived(c); });
   watchTrim((cards) => { for (const c of cards) Rec.left(c); });
 }
+const TW = process.env.TW_OUT, twRows = [];
+if (process.env.TW_OUT) watchEntry((via, where, cards) => { if (where === 'inbox') for (const c of cards) { try { const r = judgeCard(SM.get(), c); if (r) twRows.push(r); } catch { /* */ } } });
 function gmActs() {
   if (RECORD) Rec.note(SM.get());
   for (let guard = 0; guard < 60; guard++) {
@@ -69,7 +72,7 @@ function gmActs() {
     tally[c.cardId] = tally[c.cardId] || { yes: 0, no: 0, left: 0 };
     tally[c.cardId][ans || 'left']++;
     if (GM_ALL && ans === 'yes' && !pick && c._choices?.length) pick = c._choices[Math.floor(Math.random() * c._choices.length)].key;
-    if (ans) resolveCard(c.instanceId, ans, { pick });
+    if (ans) { if (TW) { const a = judgeAnswer(SM.get(), c, ans, clock.get()); if (a) twRows.push(a); } resolveCard(c.instanceId, ans, { pick }); }
   }
   if (RECORD) Rec.note(SM.get());
 }
@@ -398,6 +401,11 @@ for (let n = 1; n <= SEASONS; n++) {
   logStrength(`spring ${n + 1}`);
 }
 
+if (TW) {
+  const sum = summarize(twRows);
+  writeFileSync(TW, JSON.stringify({ arch: ARCH, seed: SEED, seasons: SEASONS, mode: process.env.MODE || 'normal', ...sum }));
+  say(`time/weather audit: ${sum.total} messages and answers, ${sum.bad} with a finding → ${TW}`);
+}
 say(`\n${ARCH} seed ${SEED}, ${SEASONS} seasons`);
 if (process.env.AUDIT) {
   noteMail();

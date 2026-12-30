@@ -35,6 +35,7 @@ import { RIVAL_POOL } from '../../data/cards-rivals.js';
 import { EMERGENCIES } from '../../data/cards-emergency.js';
 import { PHASE } from '../../data/constants.js';
 import { judge, sitName } from './situation-words.mjs';
+import { judgeCard } from './time-weather-rules.mjs';   // r442 §122.342 the time/weather rules, on every version at sampled hours
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = process.env.OUT || '/tmp/situation-words.json';
@@ -76,7 +77,23 @@ export function situationAt(sched, phase, atMs, region = null) {
 
 // ── the findings ──
 const found = new Map();   // key → { id, where, rule, word, why, example, sits:Set, n }
+// r442 §122.342 every version that speaks of a time or the weather, judged at four hours of the day (9, 1, 6, 9) on the day it could come
+const TW_WORDS = /\b(tonight|tomorrow|today|this (morning|afternoon|evening)|last night|yesterday|overnight|breakfast|lunch|dinner|first pitch|\d{1,2}:\d\d|rain|storm|shower|drizzle|tarp|mud|snow|heat|hot|humid|cold|chill|freez|wind|sunny|forecast)\w*/i;
+const twFound = new Map();
+const twNote = (src, id, where, text) => {
+  if (src === 'played' || typeof text !== 'string' || !TW_WORDS.test(text)) return;
+  const base = dayOf(clock.get());
+  for (const h of [9, 13, 18, 21]) {
+    let r = null; try { r = judgeCard(S(), { cardId: id, sender: src }, { at: base + h * H, text, kind: where }); } catch { /* a text that needs its own facts */ }
+    for (const f of r?.flags || []) {
+      const key = `${id}|${where}|${f.rule}`;
+      const e = twFound.get(key) || { src, id, where, rule: f.rule, word: f.word, why: f.why, example: text.slice(0, 220), hours: new Set(), n: 0 };
+      e.hours.add(h); e.n++; twFound.set(key, e);
+    }
+  }
+};
 const note = (src, id, where, text, sit) => {
+  twNote(src, id, where, text);
   for (const f of judge(text, sit)) {
     const key = `${src}|${id}|${where}|${f.id}`;
     const e = found.get(key) || { src, id, where, rule: f.id, word: f.word, why: f.why, example: String(text).slice(0, 220), sits: new Set(), n: 0 };
@@ -217,6 +234,8 @@ if (DO_B) {
 // ── the list ──
 const list = [...found.values()].map(e => ({ ...e, sits: [...e.sits] })).sort((a, b) => a.rule.localeCompare(b.rule) || a.id.localeCompare(b.id));
 writeFileSync(OUT, JSON.stringify(list, null, 1));
+writeFileSync(process.env.TW_OUT || '/tmp/time-weather-versions.json', JSON.stringify([...twFound.values()].map(e => ({ ...e, hours: [...e.hours] })), null, 1));
+console.log(`time/weather rules on every version: ${twFound.size} findings → ${process.env.TW_OUT || '/tmp/time-weather-versions.json'}`);
 const byRule = {};
 for (const e of list) (byRule[e.rule] ||= []).push(e);
 for (const [rule, es] of Object.entries(byRule)) {
