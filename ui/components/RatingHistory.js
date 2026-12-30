@@ -1,7 +1,7 @@
 /**
  * ui/components/RatingHistory.js
- * §95 The club's Rating over time — opened from the Rating card on the
- * dashboard. A bottom sheet with a line chart of every change since the GM
+ * §95 The club's Team OVR over time — opened from the Team OVR card on the
+ * Team screen (r446 §122.346; it was the dashboard's Rating card). A bottom sheet with a line chart of every change since the GM
  * took over (state.ratingHistory, kept for the life of the franchise), season
  * boundaries marked, a touch/hover crosshair with the date and rating, and a
  * list of the changes as a text view of the same data.
@@ -81,7 +81,7 @@ function _chart(pts) {
                 + `<text x="${W - PAD.r}" y="${H - 8}" class="rh-axis" text-anchor="end">${last.now ? 'Now' : _day(t1)}</text>`;
 
   return {
-    svg: `<svg viewBox="0 0 ${W} ${H}" class="rh-svg" id="rh-svg" role="img" aria-label="Rating over time">
+    svg: `<svg viewBox="0 0 ${W} ${H}" class="rh-svg" id="rh-svg" role="img" aria-label="Team OVR over time">
       ${grid}${seasons}
       <line x1="${PAD.l}" x2="${W - PAD.r}" y1="${H - PAD.b}" y2="${H - PAD.b}" class="rh-base"/>
       <path d="${d}" class="rh-line"/>
@@ -107,7 +107,7 @@ export function openRatingHistory(state) {
   if (pts.length < 2 || pts[pts.length - 1].t - pts[0].t < 60_000) {
     const r = pts[0]?.r ?? teamRating(state, 'user');
     content = `
-      <div class="rh-summary"><div class="rh-now">${r}</div><div class="rh-sub">Rating today</div></div>
+      <div class="rh-summary"><div class="rh-now">${r}</div><div class="rh-sub">Team OVR today</div></div>
       <div class="rh-empty">The history starts the day you took over. Every time the rating moves — a trade, a signing, an injury, a player developing — it's added here, season after season.</div>`;
   } else {
     const first = pts[0], last = pts[pts.length - 1];
@@ -120,7 +120,7 @@ export function openRatingHistory(state) {
     content = `
       <div class="rh-summary">
         <div class="rh-now">${last.r}</div>
-        <div class="rh-sub">Rating now · ${delta === 0 ? 'unchanged' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`} over ${When.spanText(Date.now() - first.t)}</div>
+        <div class="rh-sub">Team OVR now · ${delta === 0 ? 'unchanged' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`} over ${When.spanText(Date.now() - first.t)}</div>
       </div>
       <div class="rh-stats">
         <div><span class="rh-k">High</span> ${hi.r} <span class="rh-d">${_day(hi.t)}</span></div>
@@ -142,7 +142,7 @@ export function openRatingHistory(state) {
     <div class="modal-sheet" style="max-height:calc(86 * var(--vh));display:flex;flex-direction:column;">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <div style="font-size:18px;font-weight:800;color:var(--text);">Rating</div>
+        <div style="font-size:18px;font-weight:800;color:var(--text);">Team OVR</div>
         <button class="modal-close" id="rh-close" aria-label="Close">×</button>
       </div>
       <div class="modal-divider"></div>

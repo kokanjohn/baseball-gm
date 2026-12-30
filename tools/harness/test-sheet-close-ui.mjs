@@ -116,7 +116,7 @@ await page.waitForTimeout(500);
 await sheet("Schedule: the game's stats", () => page.evaluate(() => document.querySelector('[data-game-idx="0"]')?.click()), '#sched-result-sheet', 'sheet-x-stats');
 await sheet('Schedule: scores', () => page.evaluate(() => document.getElementById('sched-scores-btn')?.click()), '#sched-scores-overlay');
 await sheet('Player card', () => page.evaluate(async (id) => { const PC = await import('/baseball-gm/ui/components/PlayerCard.js'); const SM = await import('/baseball-gm/store/StateManager.js'); PC.openPlayerCard(id, SM.get()); }, S.pid), '#player-card-overlay');
-await sheet('Team rating history', imp('/baseball-gm/ui/components/RatingHistory.js', 'openRatingHistory', 'state'));
+await sheet('Team OVR history', imp('/baseball-gm/ui/components/RatingHistory.js', 'openRatingHistory', 'state'));
 await sheet('Forecast', imp('/baseball-gm/ui/components/ForecastSheet.js', 'openForecastSheet', 'stateObj'));
 if (S.fa) await sheet('Sign a free agent', imp('/baseball-gm/ui/components/SignSheet.js', 'openSignSheet', [S.fa, 'sign']), '#sign-sheet-overlay', 'sheet-x-sign');
 await sheet('Trade composer', imp('/baseball-gm/ui/components/TradeComposer.js', 'openTradeComposer', [{}]));

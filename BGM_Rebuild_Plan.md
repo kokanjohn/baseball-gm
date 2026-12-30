@@ -21449,3 +21449,12 @@ Both are resolved and are not raised again.
 - **Code:** `index.html` (the two rows and panels, `settings-group-panel`), `ui/App.js` (one `wire()` block for both rows). No setting, default or push behavior changed.
 - **Tests:** `test-push-settings-ui` and `test-game-pushes-ui` open the push panel first.
 - **App:** `tfo-v2-r445`.
+
+## §122.346 — The owner's target in sight; one club rating (r446, Dec 30)
+- **Why (the user, Dec 30):** with results about to count toward a firing (r447), the owner's win target has to be easy to see, always (spring included). Two ratings (Dashboard "Rating", Team "Team OVR") were confusing. No added height on the dashboard.
+- **Dashboard:** Wins, Losses and Rating are now two cards. **Record** (2/3 width): the record ("42–38"; "Spring record" in spring), and at its right the owner's **Target** with one line under it: "this season" (spring, or no games yet), "Need N" (before 15 games), "Pace N" (green on pace, amber within 4, red behind), "Out of reach", or at the end "Met" / "Missed by N". **Owner trust** (1/3): the number, colored like its bar was. The Owner Trust bar under Morale is gone (the card replaces it). Same card height as before; the stats area is 39px shorter.
+- **Game log:** the Record card opens it, with Wins and Losses as tabs.
+- **One rating, Team OVR** (`RosterEngine.teamRating`): the average OVR of who plays, the lineup, the rotation and the bullpen, healthy (it was the whole healthy roster, bench included; the Team screen computed its own). Every place reads it: the Team screen card, a club's sheet on the League screen ("Team OVR"), decision effects, the rating history. The **Team OVR card** on the Team screen opens the history chart (it was the dashboard's Rating card). Points recorded before r446 were the roster average, so the line may step at the change.
+- **Staff tab:** the owner is first, above the manager, with "Expects N wins" and the same pace line; the owner's sheet adds "on pace for N".
+- **Shared:** `ui/formatters.winTargetInfo(state)` for both.
+- **App:** `tfo-v2-r446`.

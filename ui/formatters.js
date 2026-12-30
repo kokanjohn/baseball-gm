@@ -20,7 +20,7 @@
  *   applyTeamColors() looks up the correct hex for the active theme automatically.
  */
 
-import { COLOR_PALETTE, COLOR_PRIMARY_DEFAULT, COLOR_SECONDARY_DEFAULT } from '../data/constants.js';
+import { COLOR_PALETTE, COLOR_PRIMARY_DEFAULT, COLOR_SECONDARY_DEFAULT, REGULAR_SEASON_GAME_COUNT, OWNER_PATIENCE } from '../data/constants.js';
 import { computeAge } from '../engine/PlayerFactory.js';
 import { teamRating } from '../engine/RosterEngine.js';
 
@@ -67,6 +67,30 @@ export function metricBarColor(val) {
 /** Team rating shown on the Dashboard: mean OVR of healthy rostered players. */
 export function computeRosterOvr(state) {
   return state ? teamRating(state, 'user') : 0;   // §95 one definition (RosterEngine)
+}
+
+/**
+ * r446 §122.346 the owner's win target, as the GM should always see it (Dashboard, the owner's card):
+ * { target, wins, played, pace (projected wins, once OWNER_PATIENCE.paceAfterGames are played), need (wins still to get),
+ *   tone ('good' | 'close' | 'behind' | null), line (the short words) }. Null with no target.
+ */
+export function winTargetInfo(state) {
+  const u = state?.userTeam || {};
+  const target = u._ownerWinTarget;
+  if (!Number.isFinite(target)) return null;
+  const spring = state.phase === 'SPRING_TRAINING';
+  const wins = spring ? 0 : (u.wins || 0), played = spring ? 0 : (u.wins || 0) + (u.losses || 0);
+  const left = Math.max(0, REGULAR_SEASON_GAME_COUNT - played);
+  const need = Math.max(0, target - wins);
+  const pace = played >= OWNER_PATIENCE.paceAfterGames ? Math.round(wins / played * REGULAR_SEASON_GAME_COUNT) : null;
+  const over = !spring && left === 0;
+  let tone = null, line;
+  if (spring || played === 0) line = 'this season';
+  else if (over) { tone = wins >= target ? 'good' : wins >= target - 3 ? 'close' : 'behind'; line = wins >= target ? 'Met' : `Missed by ${target - wins}`; }
+  else if (need > left) { tone = 'behind'; line = 'Out of reach'; }
+  else if (pace == null) { line = `Need ${need}`; }
+  else { tone = pace >= target ? 'good' : pace >= target - 4 ? 'close' : 'behind'; line = `Pace ${pace}`; }
+  return { target, wins, played, pace, need, tone, line };
 }
 
 /** Snapshot of every metric a card decision can move. */

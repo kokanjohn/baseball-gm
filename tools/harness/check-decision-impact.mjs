@@ -27,7 +27,7 @@ const first = S().schedule[0].gameTime;
 clock.set(first - 20 * 60_000);
 CE.releaseDueCards(clock.get());
 
-const M = [['Team rating', s => teamRating(s, 'user')], ['Team morale', s => s.userTeam.morale], ['Stadium atmosphere', s => s.userTeam.atmosphere],
+const M = [['Team OVR', s => teamRating(s, 'user')], ['Team morale', s => s.userTeam.morale], ['Stadium atmosphere', s => s.userTeam.atmosphere],
   ['Owner trust', s => s.userTeam.ownerTrust], ['Manager confidence', s => s.userTeam.managerConfidence], ['Club funds', s => s.userTeam.finances.funds]];
 const decisions = (S().inbox || []).filter(c => !c.resolved && c.noLabel && c.yesLabel !== c.noLabel && !c._choices);
 check(`decisions waiting on the first day (${decisions.length})`, decisions.length >= 5, decisions.map(c => c.cardId).join(', '));

@@ -38,7 +38,7 @@ import {
 import { GAME_STATUS, PLAYER_GROUP } from '../../data/constants.js';
 import {
   formatRecord, formatStreak, formatDate, metricBarColor, computeRosterOvr,
-  formatPhaseLabel, formatMoney, formatOVR, formatGameLabel,
+  formatPhaseLabel, formatMoney, formatOVR, formatGameLabel, winTargetInfo,
 } from '../formatters.js';
 import { createRadarCard, MAP_H as RADAR_MAP_H } from '../components/RadarCard.js';
 import { openRadarSheet, venueOf } from '../components/RadarSheet.js';
@@ -559,7 +559,6 @@ function _renderDashboard(state) {
   const ownerTrust = Math.round(team.ownerTrust ?? 60);
   const phase      = state.phase;
 
-  const rosterOvr   = computeRosterOvr(state);
   const divStanding = _getDivStanding(state);
   const nextGame    = _getNextGame(state);
 
@@ -589,7 +588,7 @@ function _renderDashboard(state) {
     bannerRecord = `${wins}–${losses}${ties ? `–${ties}` : ''} · Season record`;
   }
 
-  const ovrClass = rosterOvr >= 70 ? 'c-green' : rosterOvr >= 55 ? 'c-accent' : 'c-red';
+  const wt = winTargetInfo(state);   // r446 §122.346 always shown, spring included
   // r345 §122.246 today on the season's calendar ("MAR" over "14")
   const _bd = ballDate(state, Date.now());
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -616,21 +615,22 @@ function _renderDashboard(state) {
         </div>
       </div>
 
-      <div class="stat-grid">
-        <div class="stat-card c-green" id="dash-wins-card"
-          style="flex-direction:column;align-items:center;justify-content:center;padding:10px 8px;cursor:pointer;">
-          <div class="stat-label" style="text-align:center;">Wins</div>
-          <div class="stat-value">${cardW}</div>
-        </div>
-        <div class="stat-card c-red" id="dash-losses-card"
-          style="flex-direction:column;align-items:center;justify-content:center;padding:10px 8px;cursor:pointer;">
-          <div class="stat-label" style="text-align:center;">Losses</div>
-          <div class="stat-value">${cardL}</div>
-        </div>
-        <div class="stat-card ${ovrClass}" id="dash-rating-card"
-          style="flex-direction:column;align-items:center;justify-content:center;padding:10px 8px;cursor:pointer;">
-          <div class="stat-label" style="text-align:center;">Rating</div>
-          <div class="stat-value">${formatOVR(rosterOvr)}</div>
+      <!-- r446 §122.346 the record and the owner's target in one card (it was Wins, Losses and Rating), and Owner Trust -->
+      <div class="stat-grid stat-grid-record">
+        <button type="button" class="stat-card stat-record" id="dash-record-card" aria-label="Record ${cardW} and ${cardL}${wt ? `, owner expects ${wt.target} wins` : ''}">
+          <div class="stat-record-main">
+            <div class="stat-label">${isSpring ? 'Spring record' : 'Record'}</div>
+            <div class="stat-value"><span class="rec-w">${cardW}</span><span class="rec-dash">–</span><span class="rec-l">${cardL}</span></div>
+          </div>
+          ${wt ? `<div class="stat-target">
+            <div class="stat-label">Target</div>
+            <div class="stat-target-val">${wt.target}</div>
+            <div class="stat-target-sub${wt.tone ? ` t-${wt.tone}` : ''}">${_escape(wt.line)}</div>
+          </div>` : ''}
+        </button>
+        <div class="stat-card stat-trust" id="dash-trust-card">
+          <div class="stat-label">Owner trust</div>
+          <div class="stat-value" style="color:${metricBarColor(ownerTrust)};">${ownerTrust}</div>
         </div>
       </div>
 
@@ -648,13 +648,6 @@ function _renderDashboard(state) {
         </div>
         <div class="progress-bar">
           <div class="progress-fill" style="width:${atmosphere}%;background:${metricBarColor(atmosphere)};"></div>
-        </div>
-        <div class="morale-row" style="margin-top:10px">
-          <span class="morale-label">Owner Trust</span>
-          <span class="morale-val">${ownerTrust}</span>
-        </div>
-        <div class="progress-bar">
-          <div class="progress-fill" style="width:${ownerTrust}%;background:${metricBarColor(ownerTrust)};"></div>
         </div>
       </div>
     </div>
@@ -1459,7 +1452,7 @@ function _fitRadar() {
 // GAME LOG MODAL
 // ─────────────────────────────────────────────────────────────
 
-function _openGameLogModal(state, filter) {
+function _openGameLogModal(state, filter, quiet = false) {
   document.getElementById('dash-game-log-overlay')?.remove();
 
   // r257 the games the card counts: the spring's in spring, the season's after (it listed both)
@@ -1467,7 +1460,7 @@ function _openGameLogModal(state, filter) {
   const committed = (state.schedule || []).filter(g =>
     g._committed && (spring ? g.isSpring : !g.isSpring && !g.isPlayoff) && (filter === 'wins' ? g.result === 'win' : g.result === 'loss')
   );
-  const title = `${spring ? 'Spring ' : ''}${filter === 'wins' ? 'Wins' : 'Losses'} (${committed.length})`;
+  const count = (r) => (state.schedule || []).filter(g => g._committed && (spring ? g.isSpring : !g.isSpring && !g.isPlayoff) && g.result === r).length;
   const MONTHS = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   const rows = !committed.length
@@ -1496,7 +1489,10 @@ function _openGameLogModal(state, filter) {
     <div class="modal-sheet" style="max-height:calc(80 * var(--vh));">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <div style="font-size:18px;font-weight:800;color:var(--text);">${title}</div>
+        <div class="log-tabs" role="tablist">
+          <button type="button" class="log-tab${filter === 'wins' ? ' on' : ''}" data-log="wins" role="tab" aria-selected="${filter === 'wins'}">${spring ? 'Spring ' : ''}Wins (${count('win')})</button>
+          <button type="button" class="log-tab${filter === 'losses' ? ' on' : ''}" data-log="losses" role="tab" aria-selected="${filter === 'losses'}">Losses (${count('loss')})</button>
+        </div>
         <button class="modal-close" id="dash-log-close">×</button>
       </div>
       <div class="modal-divider"></div>
@@ -1504,10 +1500,14 @@ function _openGameLogModal(state, filter) {
     </div>`;
 
   document.body.appendChild(overlay);
-  requestAnimationFrame(() => overlay.classList.add('open'));
+  if (quiet) overlay.classList.add('open'); else requestAnimationFrame(() => overlay.classList.add('open'));   // (a tab switch: no slide-in)
   overlay.querySelector('#dash-log-close')?.addEventListener('click', () => overlay.remove());
+  overlay.querySelectorAll('.log-tab[data-log]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.log === filter) return;
+    overlay.remove(); _openGameLogModal(StateManager.get(), b.dataset.log, true);
+  }));
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
-  App.playSoundOpen();
+  if (!quiet) App.playSoundOpen();
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1556,19 +1556,10 @@ function _refreshLeagueRow() {
 function _attachListeners(state) {
   wireLeagueGameTaps(document.getElementById('dash-league-live'));
   _wireRecent();
-  // §95 the Rating card opens the club's rating over time.
-  document.getElementById('dash-rating-card')?.addEventListener('click', async () => {
-    const { openRatingHistory } = await import('../components/RatingHistory.js');
-    openRatingHistory(StateManager.get());
-    App.playSoundOpen();
-  });
-  document.getElementById('dash-wins-card')?.addEventListener('click', () => {
+  // r446 §122.346 the Record card opens the game log (Wins and Losses inside); the rating's history moved to Team OVR
+  document.getElementById('dash-record-card')?.addEventListener('click', () => {
     App.playClick();
-    _openGameLogModal(state, 'wins');
-  });
-  document.getElementById('dash-losses-card')?.addEventListener('click', () => {
-    App.playClick();
-    _openGameLogModal(state, 'losses');
+    _openGameLogModal(StateManager.get(), 'wins');
   });
 
   document.querySelectorAll('.live-tab[data-tab]').forEach(tab => {

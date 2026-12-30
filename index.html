@@ -242,6 +242,28 @@ body[data-turn] .tab-content,body[data-turn] .modal-sheet,body[data-turn] .leagu
 .stat-card.c-accent .stat-value{color:var(--accent-ink);}
 .stat-card.c-green  .stat-value{color:var(--accent2-ink);}
 .stat-card.c-red    .stat-value{color:var(--danger);}
+/* r446 §122.346 the record with the owner's target, and Owner Trust */
+.stat-grid.stat-grid-record{grid-template-columns:2fr 1fr;}
+.stat-record{font:inherit;color:inherit;text-align:left;cursor:pointer;gap:8px;}
+.stat-record .rec-w{color:var(--accent2-ink);}
+.stat-record .rec-l{color:var(--danger);}
+.stat-record .rec-dash{color:var(--muted);margin:0 2px;}
+.stat-target{display:flex;flex-direction:column;align-items:flex-end;text-align:right;border-left:1px solid var(--border);padding-left:10px;}
+.stat-target .stat-label{margin-bottom:0;}
+.stat-target-val{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--text);}
+.stat-target-sub{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.stat-target-sub.t-good{color:var(--accent2-ink);}
+.stat-target-sub.t-close{color:#F59E0B;}
+.stat-target-sub.t-behind{color:var(--danger);}
+.stat-trust{flex-direction:column;align-items:center;justify-content:center;}
+.stat-trust .stat-label{text-align:center;white-space:nowrap;letter-spacing:1px;}
+.owner-target-sub{font-size:11px;font-weight:700;color:var(--muted);}
+.owner-target-sub.t-good{color:var(--accent2-ink);}
+.owner-target-sub.t-close{color:#F59E0B;}
+.owner-target-sub.t-behind{color:var(--danger);}
+.log-tabs{display:flex;gap:6px;}
+.log-tab{font:inherit;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;}
+.log-tab.on{background:var(--accent);color:var(--accent-txt);border-color:var(--accent);}
 .morale-section{margin-bottom:8px;}
 .morale-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
 .morale-label{font-size:13px;color:var(--soft);font-weight:500;}
@@ -523,7 +545,7 @@ body[data-turn] .tab-content,body[data-turn] .modal-sheet,body[data-turn] .leagu
 :root{--rcols:1fr 32px 46px 42px; --rcols-pos:1fr 38px 32px 46px 42px; --rgap:4px;}
 .roster-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;}
 .roster-ratings-pair{display:flex;gap:6px;}
-.roster-rating-card{background:var(--surface2);border-radius:8px;border:1px solid var(--border);
+.roster-rating-card{background:var(--surface2);border-radius:8px;border:1px solid var(--border);font:inherit;color:inherit;
   padding:4px 10px;display:flex;flex-direction:column;align-items:center;}
 .rrc-label{font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}
 .rrc-value{font-family:'Bebas Neue',sans-serif;font-size:20px;line-height:1.1;color:var(--text);}

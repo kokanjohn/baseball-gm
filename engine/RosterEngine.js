@@ -1513,14 +1513,18 @@ function _mergeMutations(a, b) {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * teamRating(state, teamId) — the Rating on the dashboard: the average OVR of
- * the club's healthy active roster (injured players and the IL left out).
- * The one definition; the dashboard, cards and the history all read it.
+ * teamRating(state, teamId) — Team OVR: the average OVR of the players who play, the lineup (lineupSlots), the
+ * rotation and the bullpen, healthy (r446 §122.346: the one club rating; it was the whole healthy roster, bench
+ * included, and the Team screen had its own). A club with no lineup yet: its healthy roster.
+ * The one definition; the Team screen, cards, the league and the history all read it.
  */
 export function teamRating(state, teamId = 'user') {
   const team = teamId === 'user' ? state?.userTeam : (state?.leagueTeams || []).find(t => t.id === teamId);
-  const active = (team?.rosterIds || []).map(id => state.players?.[id])
-    .filter(p => p && !p.isInjured && p.group !== PLAYER_GROUP.IL);
+  const P = (id) => state.players?.[id];
+  const ok = (p) => p && !p.isInjured && p.group !== PLAYER_GROUP.IL;
+  const seated = (team?.lineupSlots || []).map(s => P(s.playerId)).filter(ok);
+  const arms = (team?.rosterIds || []).map(P).filter(p => ok(p) && (p.group === PLAYER_GROUP.STARTING_PITCHERS || p.group === PLAYER_GROUP.BULLPEN));
+  const active = seated.length ? [...seated, ...arms] : (team?.rosterIds || []).map(P).filter(ok);
   if (!active.length) return 0;
   return Math.round(active.reduce((a, p) => a + (p.ovr || 0), 0) / active.length);
 }

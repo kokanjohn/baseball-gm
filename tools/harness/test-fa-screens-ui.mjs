@@ -216,7 +216,7 @@ const ltmW = await page.evaluate(() => { const e = document.querySelector('#leag
 check(`the club's sheet: the stats fit across (${ltmW}px over)`, ltmW <= 1);
 await page.screenshot({ path: `${out}/league-team-manager-${theme}.png` });
 check('Teams: tapping a club opens its sheet — standing, rating, payroll, lineup, rotation, bullpen, bench',
-      /Division/.test(tm.text) && /Team rating/i.test(tm.text) && /Payroll/i.test(tm.text) && /Lineup/i.test(tm.text) && /Rotation/i.test(tm.text) && /Bullpen/i.test(tm.text) && tm.rows >= 20, tm.text.slice(0, 300));
+      /Division/.test(tm.text) && /Team OVR/i.test(tm.text) && /Payroll/i.test(tm.text) && /Lineup/i.test(tm.text) && /Rotation/i.test(tm.text) && /Bullpen/i.test(tm.text) && tm.rows >= 20, tm.text.slice(0, 300));
 await page.screenshot({ path: `${out}/team-sheet-${theme}.png` });
 await page.click('#league-team-modal .ltm-row'); await page.waitForTimeout(500);
 check('a row on the sheet opens the player card', await page.evaluate(() => /Career|Season|OVR|Contract/i.test(document.querySelector('.pc-overlay, #player-card-overlay, .player-card')?.innerText || document.body.innerText)));

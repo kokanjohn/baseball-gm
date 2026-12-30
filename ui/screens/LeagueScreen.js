@@ -1023,7 +1023,7 @@ function _openLeagueTeamModal(team, state) {
         <button class="modal-close" id="league-team-close">×</button>
       </div>
       <div class="ltm-stats">
-        ${rating != null ? `<div><div class="ltm-k">Team rating</div><div class="ltm-v">${rating}</div></div>` : ''}
+        ${rating != null ? `<div><div class="ltm-k">Team OVR</div><div class="ltm-v">${rating}</div></div>` : ''}
         ${payroll != null ? `<div><div class="ltm-k">Payroll</div><div class="ltm-v">${_money(payroll)}</div></div>` : ''}
         <div><div class="ltm-k">Roster</div><div class="ltm-v">${roster.length}</div></div>
         ${mgr?.name ? `<div class="ltm-mgr"><div class="ltm-k">Manager</div><div class="ltm-v">${_escape(mgr.name)}${Number.isFinite(mgr.quality) ? ` <span class="ltm-mq">${mgr.quality}</span>` : ''}</div>${Managers.styleLabel(mgr) ? `<div class="ltm-ms">${_escape(Managers.styleLabel(mgr))}</div>` : ''}</div>` : ''}

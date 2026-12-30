@@ -39,7 +39,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r445';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r446';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -733,7 +733,7 @@ export function showToast(message, type = 'neutral', duration = 3500) {
 // ─────────────────────────────────────────────────────────────
 
 const _EFFECT_METRICS = [
-  { key: 'rating',     label: 'Team Rating' },
+  { key: 'rating',     label: 'Team OVR' },
   { key: 'morale',     label: 'Team Morale' },
   { key: 'atmosphere', label: 'Atmosphere'  },
   { key: 'ownerTrust', label: 'Owner Trust' },

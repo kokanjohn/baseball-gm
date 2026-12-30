@@ -54,7 +54,7 @@ export function diff(before, after, state) {
   if (!before || !after) return [];
   const out = [];
   const pts = (label, a, b) => { if (a != null && b != null && Math.round(b) !== Math.round(a)) out.push({ label, from: Math.round(a), to: Math.round(b), delta: Math.round(b - a), unit: 'pts' }); };
-  pts('Team rating', before.rating, after.rating);
+  pts('Team OVR', before.rating, after.rating);   // (r446 §122.346 the one club rating)
   pts('Team morale', before.morale, after.morale);
   pts('Stadium atmosphere', before.atmo, after.atmo);
   pts('Owner trust', before.ownerTrust, after.ownerTrust);

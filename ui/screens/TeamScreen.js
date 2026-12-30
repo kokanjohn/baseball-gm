@@ -31,11 +31,11 @@ import { statusOf } from '../../engine/PlayerStatus.js';   // r252 §122.131
 import { impOfStats } from '../../engine/IMPEngine.js';
 import { statSources, statsFor, validSource } from '../../engine/StatYears.js';   // r351 §122.252 the stats season, as League's
 import * as Finance from '../../engine/FinanceEngine.js';
-import { formatMoney, formatOVR, formatAge, formatSalary, formatOPS, ppMark } from '../formatters.js';
+import { formatMoney, formatOVR, formatAge, formatSalary, formatOPS, ppMark, winTargetInfo } from '../formatters.js';
 import { PLAYER_GROUP, ROSTER_LIMITS, PHASE, POSITION_RULES, LINEUP_PLAN } from '../../data/constants.js';
 import { clockNow } from '../../engine/Clock.js';   // r239 §122.118
 import { eligibleSlotsFor, moveOptions, tradedAway, managerFillAt, managerFillsNow, nextLineupGame,
-         lineupGames, lineupFor, hasOwnLineup, moveOptionsFor, availableFor }
+         lineupGames, lineupFor, hasOwnLineup, moveOptionsFor, availableFor, teamRating }
   from '../../engine/RosterEngine.js';
 import * as GameEngine from '../../engine/GameEngine.js';
 import { getRosterNeeds } from '../../engine/TransactionEngine.js';
@@ -167,9 +167,7 @@ function _calcRopt(state) {
   }
   const pitcherScore = pBestSum > 0 ? Math.floor(pActiveSum / pBestSum * 100) : 100;
 
-  const allActive = [...starters, ...rotation, ...bullpen];
-  const teamOvr   = allActive.length
-    ? Math.round(allActive.reduce((s,p) => s + p.ovr, 0) / allActive.length) : 0;
+  const teamOvr   = teamRating(state, 'user');   // r446 §122.346 the one club rating (RosterEngine)
 
   return { hitterScore, pitcherScore, hitterMoves: hitterMoves.slice(0, 3), pitcherMoves: pitcherMoves.slice(0, 3), teamOvr };
 }
@@ -243,10 +241,10 @@ export function refresh() {
             <div class="rrc-value" style="font-size:15px;margin-top:2px;">${formatMoney(payroll)}</div>
             <div class="rrc-sub">${formatMoney(cap)} target</div>
           </div>
-          <div class="roster-rating-card">
+          <button type="button" class="roster-rating-card" id="team-ovr-card" aria-label="Team OVR over time">
             <div class="rrc-label">Team OVR</div>
             <div class="rrc-value" style="font-size:22px;color:${ovrColor};">${ropt.teamOvr}</div>
-          </div>
+          </button>
         </div>
       </div>
       <!-- Ropt bars — hitters and pitchers separately -->
@@ -725,12 +723,14 @@ function _renderStaff(state) {
 
   // r284 §122.163 the owner (tap to rename)
   const u = state.userTeam || {};
+  const wt = winTargetInfo(state);   // r446 §122.346 the target, always in sight
   const owner = u.ownerName ? `
       <button class="staff-card staff-card-tap" data-staff="owner" aria-label="${_escape(u.ownerName)}, Owner">
         <div class="staff-card-left">
           <div class="staff-card-name">${_escape(u.ownerName)}</div>
           <div class="staff-card-role">Owner</div>
         </div>
+        ${wt ? `<div class="staff-card-meta"><span class="staff-salary">Expects ${wt.target} wins</span><span class="owner-target-sub${wt.tone ? ` t-${wt.tone}` : ''}">${_escape(wt.line)}</span></div>` : ''}
       </button>` : '';
   // r336 §122.237 the other offices' people: no salary or contract (club employees); tap for the relationship and to rename
   // (r341 §122.242 the relationship word is in the sheet only, not on the card)
@@ -745,7 +745,7 @@ function _renderStaff(state) {
         </div>
       </button>`;   // (r341 §122.242 the relationship only in the sheet, on a tap)
   }).join('');
-  return `<div style="padding:8px 16px 16px;">${cards}${office}${owner}</div>`;
+  return `<div style="padding:8px 16px 16px;">${owner}${cards}${office}</div>`;   // (r446 §122.346 the owner first)
 }
 
 /** The relationship, in a word (the staff sheet's). */
@@ -898,6 +898,13 @@ function _attachListeners(state) {
   // r145 a staff card opens the staff member's sheet.
   document.querySelectorAll('.staff-card-tap[data-staff]').forEach(el => {
     el.addEventListener('click', () => _openStaffSheet(StateManager.get(), el.dataset.staff));
+  });
+
+  // r446 §122.346 Team OVR opens the club's rating over time (it was the dashboard's Rating card)
+  document.getElementById('team-ovr-card')?.addEventListener('click', async () => {
+    const { openRatingHistory } = await import('../components/RatingHistory.js');
+    openRatingHistory(StateManager.get());
+    App.playSoundOpen?.();
   });
 
   // r172 the hitters' "?" and the pitchers' "?": each its own moves (up to three), or that it's as good as it gets.
@@ -1205,7 +1212,7 @@ function _openOwnerSheet(state) {
   const [stageName, stageText] = _OWNER_STAGE_TEXT[fin.owner?.stage || 'content'] || _OWNER_STAGE_TEXT.content;
   const trust = Math.round(u.ownerTrust ?? 50);
   const trustWord = trust >= 70 ? 'Strong' : trust >= 55 ? 'Good' : trust > 35 ? 'Uneasy' : 'Thin';
-  const wins = u._ownerWinTarget;
+  const wins = u._ownerWinTarget, wt0 = winTargetInfo(state);
   const reg = (state.schedule || []).filter(g => !g.isSpring && !g.isPlayoff && g._committed);
   const won = reg.filter(g => g.result === 'win').length;
   const target = Finance.seasonTarget(fin), payroll = Finance.payrollOf(state, 'user');
@@ -1213,7 +1220,7 @@ function _openOwnerSheet(state) {
   const rows = [
     row('Mood', _escape(stageName), _escape(stageText)),
     row('Trust in you', `${trustWord} (${trust})`),
-    Number.isFinite(wins) ? row('Expects', `${wins} wins this season`, reg.length ? `${won} so far, ${reg.length} games played` : '') : '',
+    Number.isFinite(wins) ? row('Expects', `${wins} wins this season`, reg.length ? `${won} so far, ${reg.length} games played${wt0?.pace != null ? ` · on pace for ${wt0.pace}` : ''}` : '') : '',
     target ? row('Payroll target', formatMoney(target), `Payroll now ${formatMoney(payroll)}`) : '',
     order ? row('Order', `${formatMoney(order.amountK || 0)} off the payroll`, Number.isFinite(order.dueAt) ? (() => { const d = When.untilDay(order.dueAt, Date.now(), { ui: true }); return _escape(d.startsWith('in ') ? `Due ${d}` : `Due by ${d}`); })() : '') : '',
   ].join('');
