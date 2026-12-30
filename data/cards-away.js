@@ -430,7 +430,7 @@ export const ROAD_POOL = [
    body:"{@open} {@more}",
    subject:["Our fans in {road_city}", "A section of our own in {road_city}", "Fans on the road"],
    preview:["A few hundred of our fans made the trip…", "Our fans traveled to {road_city}…"],autoResolve:'skip',_weight:0.7,type:'good',tag:'MARKETING',sender:'PR Dept.',avatar:'📣',
-   _requiresRoad:true,_oncePerSeries:true,_repeat:{gapDays:20,max:2},_result:true,_gmReason:'fans',_noRec:true,   // r330 §122.231 a meetup for them
+   _requiresRoad:true,_gameWithinH:30,_oncePerSeries:true,_repeat:{gapDays:20,max:2},_result:true,_gmReason:'fans',_noRec:true,   // r330 §122.231 a meetup for them (r443 §122.343 only with the game close)
    yesLabel:['A Meetup After the Game ({misc_cost_xs})', 'Buy Their Section a Round ({misc_cost_xs})', 'Something for Them From the Club ({misc_cost_xs})'],
    noLabel:['The Players Going Over Is Plenty', 'Just the Wave From the Dugout', 'Leave It to the Players'],
    yesMsg:['Set: a meetup by the visitors\' gate after the game.', 'Done. Their section gets a round on the club.'],

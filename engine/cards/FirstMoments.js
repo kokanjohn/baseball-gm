@@ -24,7 +24,8 @@ import { toInbox, VIA } from './Entry.js';   // r291 §122.172
 import { trimDue, trimAnswered } from '../MessageHistory.js';   // r292 §122.174
 import { staffHandles, staffWillHandle, fantasyAnswer } from '../MessageTiers.js';   // r296 §122.180 (r369 Fantasy's)
 import { expire } from './Promises.js';
-import { foldDayReports, writeDayReport } from './DayReportCards.js';   // r328 §122.228 the day reports
+import { foldDayReports, writeDayReport } from './DayReportCards.js';
+import { rebuildDue } from './Rebuild.js';   // r443 §122.343   // r328 §122.228 the day reports
 
 // ─────────────────────────────────────────────────────────────
 // FIRST MOMENTS (§80)
@@ -238,6 +239,7 @@ function _releaseDue(nowMs) {
   const was = due.map(c => c.instanceId);
   const folded = foldDayReports(state, due);
   due = folded.due.map(c => (c._dayReport && !c._dayReport.written && !c._dayReport.update ? writeDayReport(StateManager.get(), c) : c));
+  due = rebuildDue(StateManager.get(), due);   // r443 §122.343 a card that quotes the world is written again, from the world as it releases
   if (folded.updated.length && !StateManager.isSpeculating()) _released.push(...folded.updated.map(c => ({ ...c, subject: `Update: ${c.subject}` })));
   const ids = new Set([...was, ...due.map(c => c.instanceId)]);
   if (!due.length) { StateManager.mutate(s => { s.scheduledCards = (s.scheduledCards || []).filter(c => !ids.has(c.instanceId)); }); return []; }

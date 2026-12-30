@@ -14,6 +14,8 @@
  * PURE: takes state as input, never imports StateManager.
  */
 
+import { clockNow } from './Clock.js';   // r443 §122.343
+import { dayWord } from './ComposeFacts.js';
 import { isRetiring } from './Retirement.js';   // r222 §122.101
 import {
   PLAYER_GROUP,
@@ -154,6 +156,7 @@ export function buildTokenMap(cardDef, context, state) {
   values.bg11_team        = _teamName(_pick(teams)) || 'A division rival';
   values.next_home_opp    = _nextHomeOpponent(state) || values.next_opponent;
   values.road_city        = _nextRoadCity(state, nextGame) || 'on the road';
+  values.game_day         = nextGame && Number.isFinite(nextGame.gameTime) ? dayWord(nextGame.gameTime, clockNow()) : 'the next';   // r443 §122.343 'today', 'tonight', 'tomorrow' (never a day that isn't)
   // r217 §122.96 the road and the off day: how the park we're visiting plays, a player who grew up near it,
   // another club's GM (a round of golf), where the race stands.
   values.park_quirk       = parkQuirk(state, nextGame && !nextGame.isHome ? nextGame.opponent : '');

@@ -8,6 +8,7 @@
  *   - answered: its choice; slept through: the staff handle it (their way, their action), sometimes badly;
  *   - variety: a situation once a season, versions not repeated until the bank runs out.
  */
+import { composeFacts } from '../../engine/ComposeFacts.js';
 import { clock, seedRandom } from './shims.js';
 import * as SM from '../../store/StateManager.js';
 import { startNewGame, buildCardContext } from '../../engine/GameEngine.js';
@@ -101,6 +102,9 @@ console.log('\nAnswered; slept through');
         SM.mutate(s => { const x = s.schedule.find(y => y.gameTime === g.gameTime); x.isHome = def._needs && !def._needsLeg ? def._needs === 'home' : x.isHome; s.emergencies.situations = []; s.emergencies.used = EMERGENCIES.filter(d => d.id !== def.id).map(d => d.id); });
         // r256 a storm's version: on a weather where it stormed that night (another seed of the same save's weather)
         for (let k = 0; def._needsRain && k < 400 && !rainHolds(S(), def._needsRain, at); k++) SM.mutate(s => { s.weatherSeed = `storm-${k}`; });
+        // r443 §122.343 the snow one only where it is cold: another seed of the same save's weather, as for the storm's
+        const coldAt = () => { try { const f = composeFacts(S(), at), t = f.nowAt(f.venueId(nextGameAfter(S(), at)))?.tempF; return t != null && t <= 40; } catch { return false; } };
+        for (let k = 0; def._needsSnow && k < 800 && !coldAt(); k++) SM.mutate(s => { s.weatherSeed = `cold-${k}`; });
         const m0 = S().userTeam.morale ?? S().userTeam.clubhouseMorale;
         const c = CE.deliverEmergency(at, buildCardContext());
         if (!c || c.cardId !== def.id) { bad.push(`${def.id}: not delivered (${c?.cardId})`); return; }

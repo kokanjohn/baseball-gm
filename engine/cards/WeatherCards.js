@@ -16,6 +16,11 @@ import { reconcileRoster, applyRosterMutation } from '../RosterEngine.js';
 import { queueTrade, tradeWindow, wouldStart } from '../TradeEngine.js';
 import { dropPlayer } from '../TransactionEngine.js';
 import { formatK } from '../CardTokens.js';
+import { weatherContext, MS_HOUR as _H, civilDaysBetween } from '../WeatherClimate.js';
+import { dayWord } from '../ComposeFacts.js';   // r443 §122.343
+import { forecastForGame } from '../GameWeather.js';
+import { rainTotal } from '../WeatherConditions.js';
+import { prepCostK } from '../FieldCare.js';
 import * as Development from '../DevelopmentEngine.js';
 import * as Finance from '../FinanceEngine.js';
 import { isAvailable } from '../PlayerFactory.js';
@@ -129,6 +134,21 @@ export function deliverFieldPrepCard(info, atMs) {
     StateManager.mutate(s => { delete s.userTeam.fieldWalk; });
     state = StateManager.get();
   }
+  // r443 §122.343 written as it arrives, from the forecast then (Rebuild.rebuildFieldPrep at release); this is the first draft
+  return _deliverAt({ ..._fieldPrepCard(state, info, atMs), _rebuild: 'field_prep', _prepInfo: { gameTime: info.gameTime, opp: info.opp, drainage: info.drainage, walked: !!info.walked } }, atMs);
+}
+
+/** A first pitch as the reader meets it: "7:05 PM" today, "tomorrow at 7:05 PM", "on April 3 at 7:05 PM". */
+function _pitchAt(gameTime, atMs) {
+  if (civilDaysBetween(atMs, gameTime) === 0) return _clock(gameTime);
+  const w = dayWord(gameTime, atMs);
+  return `${/^[A-Z]/.test(w) ? 'on ' : ''}${w} at ${_clock(gameTime)}`;
+}
+
+/** The groundskeeper's offer for one home game, from a forecast (`info`) as of `atMs`. */
+export function _fieldPrepCard(state, info, atMs) {
+  // r443 §122.343 the first pitch as the reader meets it: a game tomorrow says so (the offer lands up to a day ahead)
+  const pitch = _pitchAt(info.gameTime, atMs);
   const what = info.kind === 'storms' ? 'storms' : info.kind === 'snow' ? 'snow' : 'rain';
   const wet = info.wetIn >= FIELD_CARE.prep.wetIn;
   const inches = (x) => `${(Math.round(x * 10) / 10).toFixed(1)} inch${Math.round(x * 10) === 10 ? '' : 'es'}`;
@@ -145,9 +165,9 @@ export function deliverFieldPrepCard(info, atMs) {
     preview: [`${_wxPct(info.chance)} chance of ${what}${wet ? `, and the field is already wet` : ''}. The extra crew and the full tarp setup: ${cost}.`,
               `${_wxPct(info.chance)} chance of ${what}. The extra crew: ${cost}.`, `The extra crew and the full tarp, ${cost}?`],
     parts: {
-      sky: [`The forecast for the game against the ${info.opp} (first pitch ${_clock(info.gameTime)}) gives a ${_wxPct(info.chance)} chance of ${what}${already}.`,
-            `There's a ${_wxPct(info.chance)} chance of ${what} for the ${info.opp} game at ${_clock(info.gameTime)}${already}.`,
-            `The ${info.opp} game (${_clock(info.gameTime)}) has a ${_wxPct(info.chance)} chance of ${what} in the forecast${already}.`],
+      sky: [`The forecast for the game against the ${info.opp} (first pitch ${pitch}) gives a ${_wxPct(info.chance)} chance of ${what}${already}.`,
+            `There's a ${_wxPct(info.chance)} chance of ${what} for the ${info.opp} game ${/^(tomorrow|on )/.test(pitch) ? pitch : `at ${pitch}`}${already}.`,
+            `The ${info.opp} game (${pitch}) has a ${_wxPct(info.chance)} chance of ${what} in the forecast${already}.`],
       offer: [`For ${cost} I can bring in the extra crew and set up the full tarp. If it rains before the game, the field is ready sooner. If play stops, we're back on the field faster. The infield stays firmer either way.`,
               `With ${cost} for the extra crew and the full tarp, a rain before the game clears sooner, a stoppage ends sooner, and the infield stays firmer.`,
               `${cost} gets us the extra crew and the full tarp: the field is ready sooner after rain, we're back faster after a stoppage, and the infield holds up.`,
@@ -170,7 +190,7 @@ export function deliverFieldPrepCard(info, atMs) {
               { tone: 'cool', text: `Answer by ${FIELD_CARE.prep.closeH} hours before first pitch.` },
               { tone: 'cool', text: `${FIELD_CARE.prep.closeH} hours before first pitch, I need an answer.` }],
     } }));
-  return _deliverAt(_rosterCard(state, {
+  return _rosterCard(state, {
     cardId: 'field_prep', tag: 'WEATHER', sender: 'Head Groundskeeper', avatar: '🌱', type: 'normal',
     _rosterKey: `wx:field:${state.seasonNum || 1}:${info.gameTime}`, _fieldGameTime: info.gameTime, _fieldCostK: info.costK,
     ...(fw || { subject: `${head} for the ${info.opp} game: the extra crew?`, preview: `The extra crew and the full tarp setup: ${cost}.`, body: `The forecast for the ${info.opp} game gives a ${_wxPct(info.chance)} chance of ${what}. The extra crew and the full tarp: ${cost}.` }),
@@ -178,7 +198,7 @@ export function deliverFieldPrepCard(info, atMs) {
     autoResolve: 'no', expiresAtMs: info.gameTime - FIELD_CARE.prep.closeH * 3_600_000,
     yesMsg: pickV(['The extra crew is booked.', 'The extra crew is on its way.']), noMsg: pickV(['The regular crew it is.', 'We\'ll manage with the regular crew.']),
     _raw: { onYes: 'field_prep', onNo: null },
-  }), atMs);
+  });
 }
 
 
@@ -710,4 +730,45 @@ export function _salaryCallOffer(st, team, atMs, { intro = null } = {}) {
     return true;
   }
   return false;
+}
+
+
+/**
+ * r443 §122.343 The groundskeeper's offer is written as it arrives (the release funnel, Rebuild.rebuildDue): the forecast
+ * then, the price from it. The first draft was written when the game came into the lead (FIELD_CARE.prep.leadH ahead), and
+ * the offer may land hours later: a forecast of 100% in the message over a 20% one on the radar (the audit's 46).
+ * If the forecast has cleared and the field is dry, the offer is no longer one: the groundskeeper says so (a thank-you,
+ * no cost), never a silence and never a number that isn't the radar's.
+ */
+export function rebuildFieldPrep(state, card, atMs) {
+  const pi = card._prepInfo;
+  const g = pi && (state.schedule || []).find(x => x.gameTime === pi.gameTime && x.isHome);
+  if (!g || g._committed || g.cancelled) return card;
+  const ctx = weatherContext(state);
+  let fc, wetIn = 0;
+  try {
+    fc = forecastForGame(ctx, atMs, g);
+    const park = ctx.map.parks.user;
+    wetIn = park ? rainTotal(ctx, park.x, park.y, atMs - 24 * _H, atMs, 30) : 0;
+  } catch { return card; }
+  const still = fc.chance >= FIELD_CARE.prep.minChance || wetIn >= FIELD_CARE.prep.wetIn;
+  if (still) {
+    const costK = Math.max(1, prepCostK(fc.chance, wetIn) - (pi.walked ? DAY_REPORT.walkOffK : 0));
+    const fresh = _fieldPrepCard(state, { ...pi, chance: fc.chance, kind: fc.kind, label: fc.label, wetIn, costK }, atMs);
+    const { subject, preview, body, yesLabel, noLabel, yesMsg, noMsg, _fieldCostK, _raw } = fresh;
+    return { ...card, subject, preview, body, yesLabel, noLabel, yesMsg, noMsg, _fieldCostK, _raw, _rebuilt: true };
+  }
+  const opp = pi.opp || 'visiting', pct = _wxPct(fc.chance);
+  const pick = (k, xs) => say(xs, staffTone(state, 'groundskeeper'), wordsFor(state, `wx:field-clear:${pi.gameTime}:${k}`));
+  const fp = _pitchAt(pi.gameTime, atMs);
+  return { ...card, _rebuilt: true,
+    subject: pick('s', [`The forecast cleared for the ${opp} game`, `The ${opp} game looks dry now`, `No extra crew needed for the ${opp} game`]),
+    preview: pick('p', [`Down to ${pct} chance of rain. The regular crew has it.`, `${pct} chance now, and the field is dry. No extra crew.`, `The rain has moved off: ${pct}. The regular crew will do.`]),
+    body: [pick('a', [`The forecast for the ${opp} game (first pitch ${fp}) has come down to a ${pct} chance of rain, and the field is dry.`,
+                      `The ${opp} game (${fp}) is down to a ${pct} chance of rain now, and the field is dry.`,
+                      `The rain that was in the forecast for the ${opp} game (${fp}) has backed off to ${pct}, and the field is dry.`]),
+           pick('b', [`I won't ask you for the extra crew. The regular crew has it covered.`, `No need for the extra crew; the regular crew has this.`, `The extra crew isn't needed: the regular crew can handle it.`]),
+           pick('c', [`If that changes before the game, you'll hear from me.`, `I'll tell you if the radar turns.`, `I'm watching it, and I'll write if it turns.`])].join(' '),
+    yesLabel: 'Thank You', noLabel: null, autoResolve: 'skip', _noRec: true, _fieldCostK: 0, _raw: { onYes: null, onNo: null },
+    yesMsg: pick('y', ['Glad to hear it.', 'Good. The field is ready.', 'Thanks. We\'re set.']), noMsg: null };
 }

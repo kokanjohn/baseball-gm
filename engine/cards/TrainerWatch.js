@@ -34,6 +34,7 @@ import { lastSitAsk, sitLastPart } from '../LastTime.js';   // r408 §122.306 th
 import { composeText } from '../MessageParts.js';
 import { ballDate } from '../BallDate.js';
 import { canSpare } from '../CardActions.js';
+import { composeFacts } from '../ComposeFacts.js';   // r443 §122.343 the heat is said only when it is hot
 
 const HOUR = 3_600_000, DAY = 86_400_000;
 const SEASON = [PHASE.REGULAR_SEASON, PHASE.TRADE_DEADLINE, PHASE.ALL_STAR_BREAK];
@@ -244,12 +245,20 @@ function _card(st, kind, cand, game, at) {
   }
 
   if (kind === 'summer') {
+    // r443 §122.343 the calendar says July or August; the park says how it feels. "The heat" is said only when it is hot there now.
+    let hot = false;
+    try { const f = composeFacts(st, at); const t = f.nowAt('user')?.tempF, hi = f.outlook('user', 0)?.hiF; hot = (t != null && t >= 82) || (hi != null && hi >= 88); } catch { hot = false; }
     const w = keepWords(composeText(st, at, { id: 'trainer_flag:summer', from, was: lastSitAsk(st, p.id, at), body: '{@see}{@last} {@ask} {@else}',
-      subject: [`${X} and the heat`, `${X} is wilting`, `A summer program for ${X}?`, `${X}'s legs in the heat`],
-      preview: [`The heat is getting to ${X}.`, `${X} has dropped weight and strength.`, `${X} is wilting.`],
+      subject: hot ? [`${X} and the heat`, `${X} is wilting`, `A summer program for ${X}?`, `${X}'s legs in the heat`]
+                   : [`${X} is wearing down`, `${X} is wilting`, `A summer program for ${X}?`, `${X}'s legs in July and August`],
+      preview: hot ? [`The heat is getting to ${X}.`, `${X} has dropped weight and strength.`, `${X} is wilting.`]
+                   : [`The summer is getting to ${X}.`, `${X} has dropped weight and strength.`, `${X} is wilting.`],
       parts: { last: sitLastPart(X),
-        see: [`The heat is getting to ${X}: down weight since the break, and the strength numbers are slipping.`,
+        see: hot ? [`The heat is getting to ${X}: down weight since the break, and the strength numbers are slipping.`,
               `${X} is wilting in this heat. We've seen it in the weigh-ins and on the bases: a step slower than in June.`,
+              `${X}'s body is losing the summer: lighter, slower in the recovery tests, and tired by the late innings.`]
+           : [`The long summer is getting to ${X}: down weight since the break, and the strength numbers are slipping.`,
+              `${X} is wilting. We've seen it in the weigh-ins and on the bases: a step slower than in June.`,
               `${X}'s body is losing the summer: lighter, slower in the recovery tests, and tired by the late innings.`],
         ask: [`We'd like ${X} on a short conditioning program. It means sitting ${when}, then the work goes on around the games.`,
               `A short conditioning program would turn it around. ${X} would sit ${when} to start it.`,

@@ -1153,8 +1153,8 @@ export const AROUND_POOL = [
         _budgetCost: null,
         parts: {
           open: [
-            'The children\'s hospital in {road_city} asked whether a few of our players could visit tomorrow morning.',
-            'A request from {road_city}: the pediatric ward hopes some of our players can come by before tomorrow\'s game.',
+            'The children\'s hospital in {road_city} asked whether a few of our players could visit before {game_day}\'s game.',
+            'A request from {road_city}: the pediatric ward hopes some of our players can come by before {game_day}\'s game.',
             'We\'re in {road_city} for the series, and their children\'s hospital called about a morning visit.',
             'A nurse at the hospital in {road_city} wrote to us. The kids there follow the league, and they\'d love a visit from a few players.',
           ],

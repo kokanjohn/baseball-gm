@@ -17,6 +17,7 @@
  *
  * PURE: no StateManager.
  */
+import { dayWord } from './ComposeFacts.js';   // r443 §122.343
 import { AFTER } from '../data/constants.js';
 import { dice, diceSeed } from './Dice.js';
 import { clubLine } from './IndieLeague.js';
@@ -369,7 +370,7 @@ export function homeBlowoutCandidate(state, context, atMs, log) {
   const by = L.g.score.them - L.g.score.us;
   if (by < AFTER.blowoutBy) return null;
   return { id: 'ag_home_blowout', kind: 'homeBlowout', key: `homeBlowout:${L.g.gameTime}`, also: ['homeBlowout'], rank: 1.7, preset: null,
-           facts: { values: { blowout_score: `${L.g.score.them}–${L.g.score.us}`, blowout_by: word(by) }, amountsK: {} } };
+           facts: { values: { blowout_score: `${L.g.score.them}–${L.g.score.us}`, blowout_by: word(by), blowout_when: dayWord(L.g.gameTime, atMs) }, amountsK: {} } };   // (r443 §122.343 "last night" after a night game, "yesterday" after a day one)
 }
 
 /** Three games of a run or none. */

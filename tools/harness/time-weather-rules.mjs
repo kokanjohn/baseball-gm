@@ -51,7 +51,7 @@ export function judgeCard(st, c, opts = {}) {
     const w = m[1].toLowerCase(), i = m.index;
     if (/tomorrow|last night|yesterday|after the game|postgame|post-game/i.test(all.slice(Math.max(0, i - 40), i + 40))) continue;
     const near = all.slice(Math.max(0, i - 70), i + 50);
-    if (/after breakfast|the bus after|in the morning|next morning|morning flight|before the bus/i.test(near) && h >= 12) continue;   // (the morning after)
+    if (/after breakfast|the bus after|in the morning|next morning|morning flight|before the bus/i.test(near) && (h >= 12 || /\btonight\b/i.test(all))) continue;   // (the morning after)
     const gone = (w === 'breakfast' && h >= 10.5 && h < 17) || (w === 'brunch' && h >= 13 && h < 17) || (w === 'lunch' && h >= 14.5 && h < 17);
     if (gone) flag('meal-gone', w, `lands at ${h.toFixed(1)}`);
   }
@@ -73,6 +73,8 @@ export function judgeCard(st, c, opts = {}) {
       const th = hourFrom(m[1], m[2]); if (!(th >= 5 && th <= 24)) continue;
       if (/\b(\d{1,2})-(\d{1,2})\b/.test(m[0]) || /\$|°|%|inning|run|game \d/i.test(s.slice(Math.max(0, m.index - 6), m.index + m[0].length + 8))) continue;
       if (/\btomorrow|yesterday|last night|next \w+|tonight/i.test(s)) continue;
+      if (/\btomorrow\b/i.test(text) && !/\btoday|tonight|this (morning|afternoon|evening)\b/i.test(text)) continue;   // (r443 a card about tomorrow's game: its "an hour out" is tomorrow's)
+      if (!m[2] && th < 12 && th + 12 >= h) continue;   // (r443 "after 8:05" with no AM/PM, read in the afternoon: the evening's, not the morning's)
       if (th < h - 0.01 && !PAST.test(s)) flag('time-already-gone', `${m[0]} in "${s.slice(0, 70)}"`, `lands at ${h.toFixed(2)}`);
     }
     for (const m of s.matchAll(/\bby (noon|midday|\d{1,2}(?::\d{2})?\s?(?:a\.?m\.?|p\.?m\.?)?)/gi)) {
@@ -91,7 +93,10 @@ export function judgeCard(st, c, opts = {}) {
 
   // ── weather ──────────────────────────────────────────────
   const venue = ng ? f.venueId(ng) : 'user';
-  const g0 = ng && ng.gameTime - at < 40 * MS_HOUR ? ng : null;
+  // (r443 a card about one game is judged against that game's forecast, not the next game's: an offer for tomorrow's game lands today)
+  const own = [c._fieldGameTime, c._wxGameTime].find(Number.isFinite);
+  const ownG = own != null ? (st.schedule || []).find(x => x.gameTime === own && x.gameTime > at) : null;
+  const g0 = ownG || (ng && ng.gameTime - at < 40 * MS_HOUR ? ng : null);
   let now = null, rain24 = null, fc = null;
   try { now = f.nowAt(venue); rain24 = f.rainPast(24, venue); fc = g0 ? f.forecastFor(g0) : null; } catch { /* */ }
   const raining = !!now && ((now.precip?.dbz ?? 0) > 15 || (now.precip?.rateMmH ?? 0) > 0.05);
@@ -102,7 +107,7 @@ export function judgeCard(st, c, opts = {}) {
   const RAIN = /\b(rain|rainy|raining|shower|showers|storm|storms|thunder|thunderstorm|downpour|drizzle|soaked|soggy|tarp|puddles?|mud|muddy|waterlogged|wet (field|grass|infield|outfield|dirt|ground|conditions)|the radar|the forecast)\b/gi;
   const hasWx = (w) => text.toLowerCase().includes(w);
   const NEG = /\b(no|nothing|not|isn't|aren't|won't|wouldn't|without|dry|clear|free|never|none|hasn't|haven't|don't|doesn't)\b|\bn't\b|\bif\b|\bwhether\b|\bwould\b|\bwhen\b/i;
-const rainWords = sents(text).flatMap(sn => (NEG.test(sn) || /\d\s?%/.test(sn)) ? [] : [...sn.matchAll(RAIN)].map(m => m[0].toLowerCase())).filter(w => w !== 'the forecast' && w !== 'the radar');
+const rainWords = sents(text).flatMap(sn => (NEG.test(sn) || /\d\s?%/.test(sn) || /of an inch|yesterday|last (night|game|time|week)|\bago\b|\bin the showers\b|rain delay|earlier this week/i.test(sn)) ? [] : [...sn.matchAll(RAIN)].map(m => m[0].toLowerCase())).filter(w => w !== 'the forecast' && w !== 'the radar');
   const owner = c.sender === 'Head Groundskeeper' || /groundskeeper|weather|forecast|radar/i.test(`${c.cardId} ${c.sender}`);
   if (rainWords.length && !wetSignal && !c._wxCrew && !c._wxDecision && c._wxGameTime == null) flag('rain-words-dry', rainWords[0], `dry: now ${raining}, last 24h ${rain24}, chance ${pct}`);
   // a forecast the message quotes for our next game, against the forecast at arrival
@@ -111,9 +116,10 @@ const rainWords = sents(text).flatMap(sn => (NEG.test(sn) || /\d\s?%/.test(sn)) 
   }
   const DRY = /\b(sunny|clear skies|blue skies|beautiful (day|weather)|perfect (day|weather)|dry (field|forecast|day)|not a cloud)\b/gi;
   for (const m of text.matchAll(DRY)) if (ng && ng.gameTime - at < 8 * MS_HOUR && (raining || (pct != null && pct >= 60)) && !/no rain|rain-free|nothing/i.test(text)) flag('dry-words-wet', m[0], `now raining ${raining}, chance ${pct}`);
+  let hiToday = null; try { hiToday = f.outlook('user', 0)?.hiF ?? null; } catch { /* */ }   // (r443 a night in a hot week: the day's high counts)
   if (temp != null) {
     for (const m of text.matchAll(/\b(sweltering|scorching|blistering|heat wave|heat index|humid|sticky|hot (day|weather|one|out))\b/gi)) if (temp < 78) flag('heat-words-cool', m[0], `${Math.round(temp)}°F`);
-    for (const m of all.matchAll(/\b(in this heat|this heat|the heat is getting|in the heat|and the heat)\b/gi)) if (temp < 80) flag('heat-phrase-mild', m[0], `${Math.round(temp)}°F (a calendar-gated card talking weather)`);
+    for (const m of all.matchAll(/\b(in this heat|this heat|the heat is getting|in the heat|and the heat)\b/gi)) if (Math.max(temp, hiToday ?? -99) < 80) flag('heat-phrase-mild', m[0], `${Math.round(temp)}°F (a calendar-gated card talking weather)`);
     for (const m of text.matchAll(/\b(freezing|frigid|bitter|snow|snowy|sleet|frost|icy|chilly|cold (day|weather|snap|one|out))\b/gi)) if (temp > 62) flag('cold-words-warm', m[0], `${Math.round(temp)}°F`);
   }
   return { id: opts.kind ? `${c.cardId}:${opts.kind}` : c.cardId, sender: c.sender, at, h: +h.toFixed(2), ngIn: ng ? +((ng.gameTime - at) / MS_HOUR).toFixed(1) : null, ngHour: ng ? +hrOf(ng).toFixed(2) : null, ngHome: ng?.isHome, ctx: { today, tomorrow, yesterday, lastNight, tonightGame, rain24, pct, raining, temp: temp == null ? null : Math.round(temp) }, subject: c.subject, body: (c.body || '').slice(0, 400), flags };

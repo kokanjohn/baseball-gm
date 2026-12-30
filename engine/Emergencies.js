@@ -13,6 +13,7 @@ import { EMERGENCY } from '../data/constants.js';
 import { EMERGENCIES } from '../data/cards-emergency.js';
 import { rainHolds } from './FieldCare.js';   // r256 §122.135 a storm only on a night it stormed
 import { gameDay } from './GameDay.js';   // r357 §122.258 the leg into the next game's city: a bus, or a long leg's flight
+import { composeFacts } from './ComposeFacts.js';   // r443 §122.343 snow only when it is cold there
 
 const MIN = 60_000, HOUR = 60 * MIN;
 
@@ -62,7 +63,9 @@ export function pickEmergency(state, atMs, rand) {
   const used = new Set(state.emergencies?.used || []);
   const sits = new Set(state.emergencies?.situations || []);
   const leg = gameDay(state, g)?.legIn?.by ?? null;
-  const cold = !!g.date && /-(0[34]|1[01])-/.test(g.date);   // (snow on the road: early spring and late fall)
+  // (snow on the road: early spring and late fall, and only when it is cold there: r443 §122.343 the park's own temperature, not the calendar's)
+  let cold = !!g.date && /-(0[34]|1[01])-/.test(g.date);
+  if (cold) { try { const f = composeFacts(state, atMs), v = f.venueId(g); const t = f.nowAt(v)?.tempF; cold = t != null && t <= 40; } catch { /* the calendar's word stands */ } }
   const fits = EMERGENCIES.filter(d => (!d._needs || (d._needs === 'home') === !!g.isHome) && rainHolds(state, d._needsRain, atMs)
     && (!d._needsLeg || d._needsLeg === leg) && (!d._needsSnow || cold));
   let pool = fits.filter(d => !sits.has(d._situation) && !used.has(d.id));

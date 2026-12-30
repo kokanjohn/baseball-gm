@@ -251,6 +251,8 @@ export function _filterEligible(pool, context, state, poolName = null) {
       if (!c || c.attendance < cap * card._bigHomestand) return false;
     }
     if (card._requiresRoad && context.nextGame?.isHome)  return false;
+    // r443 §122.343 a card that talks about being there (our fans behind our dugout, "before the game") comes with the game close: _gameWithinH hours
+    if (card._gameWithinH && !(context.nextGame && context.nextGame.gameTime - nowMs <= card._gameWithinH * 3_600_000)) return false;
     // We travel to a road series (a flight, a bus): the next game is away and opens its series.
     if (card._requiresAway && (!context.nextGame || context.nextGame.isHome || !stretch.seriesOpener)) return false;
     // The ballpark is ours to rent: at least this many road games from the next one.
