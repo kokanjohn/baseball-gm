@@ -57,6 +57,7 @@ import { liveText } from '../../engine/People.js';   // r284 §122.163
 let _mounted      = false;
 let _listeners    = [];       // { event, handler } pairs for cleanup
 let _liveTab      = 'pbp';
+let _liveCollapsed = false;   // r447 §122.347 the live card folded to its scoreboard (expanded each time the app opens)
 let _shownGameKey = null;   // which game the live card last showed (refresh keeps its tab/scroll)
 let _pbpRenderedIdx = 0;   // count of plays already placed in the live PBP feed
 let _firstPitchSounded  = false;
@@ -353,6 +354,8 @@ function _patchLiveCard(game, ds, view) {
     }
   }
   _pbpRenderedIdx = liveIdx;
+  const lpEl = document.getElementById('lgv-lastplay');   // r447 §122.347
+  if (lpEl) lpEl.textContent = _lastPlayText(game);
 
   // Score
   const awayScoreEl = document.getElementById('lgv-away-score');
@@ -876,6 +879,16 @@ function _wxBanner(game, ds) {
     </div>${radar}${_liveViewBtn(game) ? `<div class="lgv-view-row">${_liveViewBtn(game)}</div>` : ''}`;
 }
 
+/** r447 §122.347 the latest play, for the folded card's one line. */
+function _lastPlayText(game) {
+  const n = game?.livePlayIndex || 0;
+  for (let i = n - 1; i >= 0; i--) {
+    const p = game.plays?.[i];
+    if (p?.description && p.type !== 'inning_end' && p.type !== 'game_end') return p.description;
+  }
+  return game?.plays?.[n - 1]?.description || '';
+}
+
 function _renderLiveGameCard(game, state, view = null, ds = null, footer = '') {
   view = view || _userView(state, game);
   ds   = ds   || _deriveGameState(game);
@@ -883,7 +896,7 @@ function _renderLiveGameCard(game, state, view = null, ds = null, footer = '') {
   const { awayFull, homeFull, awayAbbr, homeAbbr, awayIsUser, homeIsUser } = view;
 
   return `
-    <div class="live-game-wrap" id="live-game-wrap">
+    <div class="live-game-wrap${_liveCollapsed ? ' collapsed' : ''}" id="live-game-wrap">
       <div class="live-score-header">
         <div class="live-teams">
           <div class="live-team-row">
@@ -904,7 +917,9 @@ function _renderLiveGameCard(game, state, view = null, ds = null, footer = '') {
           <span class="lgv-outs-label" id="lgv-outs">${ds.outsLabel}</span>
           <span class="lgv-status-pill ${ds.statusCls}" id="lgv-status-pill">${ds.statusLabel}</span>
         </div>
+        <button type="button" class="lgv-fold" id="lgv-fold" aria-expanded="${!_liveCollapsed}" aria-label="${_liveCollapsed ? 'Show the whole game' : 'Show only the score'}"><span class="lgv-fold-chev">⌃</span></button>
       </div>
+      <div class="lgv-lastplay" id="lgv-lastplay">${_escape(_lastPlayText(game))}</div>
 
       <div class="lgv-linescore-wrap" id="lgv-linescore">
         ${_renderLinescore({ ...ds, isHome: view.userIsHome }, awayAbbr, homeAbbr)}
@@ -1556,6 +1571,17 @@ function _refreshLeagueRow() {
 function _attachListeners(state) {
   wireLeagueGameTaps(document.getElementById('dash-league-live'));
   _wireRecent();
+  // r447 §122.347 fold the live card to its scoreboard, and back
+  document.getElementById('lgv-fold')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    App.playClick();
+    _liveCollapsed = !_liveCollapsed;
+    const wrap = document.getElementById('live-game-wrap'), b = e.currentTarget;
+    wrap?.classList.toggle('collapsed', _liveCollapsed);
+    b.setAttribute('aria-expanded', String(!_liveCollapsed));
+    b.setAttribute('aria-label', _liveCollapsed ? 'Show the whole game' : 'Show only the score');
+    _syncScrollRoom();
+  });
   // r446 §122.346 the Record card opens the game log (Wins and Losses inside); the rating's history moved to Team OVR
   document.getElementById('dash-record-card')?.addEventListener('click', () => {
     App.playClick();

@@ -21458,3 +21458,11 @@ Both are resolved and are not raised again.
 - **Staff tab:** the owner is first, above the manager, with "Expects N wins" and the same pace line; the owner's sheet adds "on pace for N".
 - **Shared:** `ui/formatters.winTargetInfo(state)` for both.
 - **App:** `tfo-v2-r446`.
+
+## §122.347 — The live game card folds (r447, Dec 30)
+- **The user's call (Dec 30):** a live game makes the dashboard scroll; the GM should be able to fold the live card, and open it again. Expanded when the app opens is fine.
+- **The card:** a round button (⌃/⌄) at the right of the score header. Folded, the card is the scoreboard (teams, score, bases, outs, inning, status) and one line with the latest play (it updates with each play); the linescore, the weather and crowd lines, and Play by Play / Stats are hidden and keep updating. 529px → 126px on a phone.
+- **When:** in memory only: it stays folded across redraws until tapped again, and every app open starts expanded.
+- **Noticed, not changed:** with the card folded the space below is empty (the radar shows only when no game is live). Bringing the radar back under a folded card is a separate choice for the user.
+- **Test:** `test-live-fold-ui` (opens expanded; folds to the scoreboard and the latest play; opens again; expanded after a reload).
+- **App:** `tfo-v2-r447`.

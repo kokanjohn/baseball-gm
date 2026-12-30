@@ -753,6 +753,15 @@ button.staff-card:active{background:var(--surface2);}
 ═══════════════════════════════════════════════════════════════ */
 
 .live-game-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:8px;overflow:hidden;}
+/* r447 §122.347 the live card folds to its scoreboard and the latest play */
+.lgv-fold{flex-shrink:0;align-self:flex-start;margin:-6px -8px 0 6px;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface2);color:var(--muted);font:inherit;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.lgv-fold-chev{display:inline-block;transition:transform .2s;transform:translateY(2px);}
+.live-game-wrap.collapsed .lgv-fold-chev{transform:rotate(180deg) translateY(1px);}
+.lgv-lastplay{display:none;padding:8px 16px 10px;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.live-game-wrap.collapsed .lgv-lastplay{display:block;}
+.live-game-wrap.collapsed .lgv-linescore-wrap,.live-game-wrap.collapsed #lgv-wx,.live-game-wrap.collapsed .lgv-crowd,
+.live-game-wrap.collapsed .live-tabs,.live-game-wrap.collapsed .live-tab-content{display:none !important;}
 .live-score-header{padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
 .live-teams{flex:1;}
 .live-team-row{display:flex;align-items:center;justify-content:space-between;padding:2px 0;}
