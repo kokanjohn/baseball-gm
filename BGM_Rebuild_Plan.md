@@ -21373,3 +21373,12 @@ Both are resolved and are not raised again.
 - **Options (`reportOption`):** breakfast is offered only before its meal ends and before the bus, the crew's lunch and the late checkout likewise (45 minutes' notice); a passed option is swapped for one that still fits (the ride-back meal, the per diem, the field walk); when none fits, the report is just the thank-you.
 - **Constants:** `TRAVEL` (bus speed, buffers, meal ends, notice).
 - **App:** `tfo-v2-r439`.
+
+## §122.340 — Time words follow the arrival (r440, Dec 29)
+- **Why:** the audit of a Hardcore year (pre-r439) found messages whose time words did not fit when they landed: 28 of 52 road reports offered breakfast at 10:30 or later, 12 of 16 groundskeeper reports offered the crew's lunch after 2:30, and cards said "this morning" or "this afternoon" at 2:30 PM, 5:54 PM and later ("we need an answer this morning", "a press conference this afternoon"). Cards are written ahead and delivered at a time chosen apart.
+- **`engine/DayParts.js`** (pure): applied to every card's subject, preview and body as it reaches Messages (`Entry.toInbox`, the one funnel): "this morning" → "today" from noon ("this morning's" → "today's"), "late this morning" from 11:00, "this afternoon" → "today" from 5 PM.
+- **The crew's lunch and the breakfast options** already follow the day's clock (r439).
+- **`check-time-sense`** (new; 120 days, seed 4273): DayParts rules; no "this morning" at noon or later, no "this afternoon" from 5 PM; a road report arrives before its bus; the bus time said is the timeline's; a spring bus leaves the ride + 2 h before first pitch; no breakfast after 10:15 on the day (the evening before is for tomorrow's), no crew lunch after 1:15 PM, none within 45 minutes of the bus. Result: 12 of 12 pass; 549 messages, 94 reports (48 on the road; 19 of those a thank-you only, no option that still fits).
+- **Rule added to `CLAUDE.md`:** a time in a message comes from the day's clock, never a constant.
+- **Open for the GM:** 19 of 48 road reports are a thank-you only, because the day's remaining options on the road are few (the per diem once a series). A post-game meal option would fill them; not added, to be decided.
+- **App:** `tfo-v2-r440`.

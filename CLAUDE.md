@@ -28,6 +28,7 @@ Read this before writing or changing any message.
 - Varied wording: write messages in parts (`MessageParts.compose`, `composeText`).
 - A department writes "we"; a person never names themselves. Staff tone follows the relationship (`Say.js`).
 - Use gender-neutral text. There are no minor leagues.
+- **A time in a message comes from the day's clock, never a constant** (§122.339–.340): a bus time, a meal, "this morning", an option tied to a moment come from `GameDay.dayTimeline` / the arrival time (`DayParts`), and an option is offered only while its moment is still ahead. `tools/harness/check-time-sense.mjs` fails otherwise; add to it when a message gets a new time word.
 
 ## Code
 

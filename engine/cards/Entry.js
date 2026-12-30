@@ -12,6 +12,8 @@
 import { stampSender } from '../Senders.js';
 import { _sortInbox } from './Inbox.js';
 import { recordUse } from '../MessageParts.js';   // r294 §122.177
+import { dayPartsOf } from '../DayParts.js';   // r440 §122.340
+import { weatherContext, localHour } from '../WeatherClimate.js';
 import { partyTags } from '../Memory.js';           // r298 §122.185
 import { tierOf, staffTakes, fantasyMode } from '../MessageTiers.js';   // r295 §122.178, r296 §122.180
 
@@ -53,7 +55,9 @@ export function toSchedule(s, cards, via) {
  * `sort: false` leaves the inbox's order as it is (expire() never sorted). Returns them as they arrived.
  */
 export function toInbox(s, cards, arrivedAt, via, { sort = true } = {}) {
-  const arrived = cards.map(c => stampSender({ ...c, ...(partyTags(c) ? { ...partyTags(c), _partySeason: c._season ?? s.seasonNum ?? 1 } : {}), arrivedAtMs: arrivedAt(c), _tier: c._tier || tierOf(c) }, s));   // (r295 its tier; r298 its party)
+  let tzMin = null;   // r440 §122.340 the local hour a card lands at, for its time-of-day words
+  const hourOf = (ms) => { if (tzMin == null) { try { tzMin = weatherContext(s).tzMin ?? 0; } catch { tzMin = 0; } } return localHour(ms, tzMin); };
+  const arrived = cards.map(c0 => { const at = arrivedAt(c0); const c = Number.isFinite(at) ? dayPartsOf(c0, hourOf(at)) : c0; return [c, at]; }).map(([c, at]) => stampSender({ ...c, ...(partyTags(c) ? { ...partyTags(c), _partySeason: c._season ?? s.seasonNum ?? 1 } : {}), arrivedAtMs: at, _tier: c._tier || tierOf(c) }, s));   // (r295 its tier; r298 its party)
   // r296 §122.180 Important only: an optional message arriving now is the staff's (answered at the release; shown nowhere)
   // r369 §122.270 Fantasy: what isn't the roster's is the staff's too (marked, for their answer)
   if (via !== VIA.EXPIRED && via !== VIA.DEBUG) for (const c of arrived) if (staffTakes(s, c)) { c._staffHandle = true; if (fantasyMode(s)) c._fantasyStaff = true; }
