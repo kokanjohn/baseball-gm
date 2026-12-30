@@ -310,15 +310,14 @@ export const radarLegendCSS = `
  * formatFrameTime(t, tzMin, nowMs) — "2:30 PM", with the day when it isn't
  * today ("Tomorrow 1:00 AM", r345 "3/16 4:00 PM"); in the save's clock.
  */
-export function formatFrameTime(t, tzMin, nowMs) {
-  const local = (ms) => new Date(ms + tzMin * 60_000);
-  const d = local(t), n = local(nowMs);
-  let h = d.getUTCHours();
-  const m = String(d.getUTCMinutes()).padStart(2, '0');
+export function formatFrameTime(t, _tzMin, nowMs) {   // (r441 §122.341 the civil clock: the device's, as the schedule's first pitch is)
+  const d = new Date(t), n = new Date(nowMs);
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
   const ampm = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
-  const dayDiff = Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())) / 86_400_000);
+  const dayDiff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86_400_000);
   // r345 §122.246 a day past tomorrow (or before yesterday) by the season's date ("3/16"), never a weekday
-  const day = dayDiff === 0 ? '' : dayDiff === 1 ? 'Tomorrow ' : dayDiff === -1 ? 'Yesterday ' : `${shortDate(t) || `${d.getUTCMonth() + 1}/${d.getUTCDate()}`} `;
+  const day = dayDiff === 0 ? '' : dayDiff === 1 ? 'Tomorrow ' : dayDiff === -1 ? 'Yesterday ' : `${shortDate(t) || `${d.getMonth() + 1}/${d.getDate()}`} `;
   return `${day}${h}:${m} ${ampm}`;
 }

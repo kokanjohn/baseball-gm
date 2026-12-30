@@ -14,7 +14,7 @@
 
 import { battingOrder, strategyOf } from './Strategy.js';   // r169
 import { PHASE, PLAYER_GROUP, PITCH_SP_REST_DAYS } from '../data/constants.js';
-import { weatherContext, MS_HOUR, MS_DAY, localHour, localDayStart, baseballDateIso } from './WeatherClimate.js';
+import { weatherContext, MS_HOUR, MS_DAY, civilHour, civilDayStart, civilDaysBetween, baseballDateIso } from './WeatherClimate.js';
 import { forecastForGame } from './GameWeather.js';
 import { dailyForecastDay } from './WeatherForecast.js';
 import { rainTotal, conditionsAt } from './WeatherConditions.js';
@@ -35,9 +35,9 @@ export const eraOf  = (er, ip) => (ip > 0 ? (9 * er) / ip : 0);
  * it's the baseball calendar's date, as the schedule shows it (the app never names weekdays: the real
  * calendar's weekday would not match the baseball date).
  */
-export function dayWord(t, atMs, tzMin, cal = null) {
-  const d = Math.round((localDayStart(t, tzMin) - localDayStart(atMs, tzMin)) / MS_DAY);
-  const h = localHour(t, tzMin);
+export function dayWord(t, atMs, _tzMin, cal = null) {   // (r441 the civil clock: the one the GM reads; the third argument stays for old callers)
+  const d = civilDaysBetween(atMs, t);
+  const h = civilHour(t);
   if (d === 0) return h >= 17 ? 'tonight' : 'today';
   if (d === 1) return h >= 17 ? 'tomorrow night' : 'tomorrow';
   if (d === -1) return h >= 17 ? 'last night' : 'yesterday';
@@ -47,9 +47,9 @@ export function dayWord(t, atMs, tzMin, cal = null) {
 }
 
 /** "7:05" — a first pitch in the club's local time. */
-export function clockWord(t, tzMin) {
-  const d = new Date(t + tzMin * 60_000);
-  const h = d.getUTCHours(), m = d.getUTCMinutes();
+export function clockWord(t, _tzMin) {   // (r441 the civil clock)
+  const d = new Date(t);
+  const h = d.getHours(), m = d.getMinutes();
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}`;
 }
 
@@ -60,7 +60,6 @@ export function composeFacts(state, atMs) {
   const players = state.players || {};
   const P = (id) => players[id];
   const wx = once('wx', () => weatherContext(state));
-  const tz = () => wx().tzMin;
   const year = baseballYear(state);
 
   // ── The calendar ──────────────────────────────────────────────
@@ -95,10 +94,9 @@ export function composeFacts(state, atMs) {
   /** Days with no game of ours in the next `days` days (local calendar days). */
   const offDays = (days = 10) => {
     const out = [];
-    const z = tz();
-    const busy = new Set(upcoming().map(g => localDayStart(g.gameTime, z)));
-    const d0 = localDayStart(atMs, z);
-    for (let d = 1; d <= days; d++) { const t = d0 + d * MS_DAY; if (!busy.has(t) && upcoming().some(g => g.gameTime > t)) out.push(t + 12 * MS_HOUR); }
+    const busy = new Set(upcoming().map(g => civilDayStart(g.gameTime)));
+    const d0 = new Date(civilDayStart(atMs));
+    for (let d = 1; d <= days; d++) { const day = new Date(d0); day.setDate(day.getDate() + d); const t = day.getTime(); if (!busy.has(t) && upcoming().some(g => g.gameTime > t)) out.push(t + 12 * MS_HOUR); }
     return out;
   };
 
@@ -212,7 +210,7 @@ export function composeFacts(state, atMs) {
   const fin = () => u.finances || {};
   const capacity = () => fin().market?.capacity || 0;
   const homeGates = once('gates', () => played().filter(g => atHome(g) && g.attendance).slice(0, 8)
-    .map(g => ({ g, n: g.attendance, sellout: !!g.sellout, gateK: g.gateK || 0, weekend: [0, 5, 6].includes(new Date(g.gameTime + tz() * 60_000).getUTCDay()) })));
+    .map(g => ({ g, n: g.attendance, sellout: !!g.sellout, gateK: g.gateK || 0, weekend: [0, 5, 6].includes(new Date(g.gameTime).getDay()) })));
   const ledger = (pred = () => true, days = 60) => (fin().ledger || []).filter(e => atMs - e.at < days * MS_DAY && pred(e)).sort((a, b) => b.at - a.at);
 
   // ── What the GM decided, and what happened ────────────────────
@@ -229,7 +227,7 @@ export function composeFacts(state, atMs) {
   const pastReplies = (topicId) => (state.composeLog || []).filter(r => r.topicId === topicId && r.atMs < atMs).sort((a, b) => b.atMs - a.atMs);
 
   return {
-    atMs, state, u, players, P, year, phase, season, tz, wx,
+    atMs, state, u, players, P, year, phase, season, wx,
     upcoming, played, nextGame, liveNow, lastGame, nextHome, nextSeries, homeGamesWithin, offDays, oppTeam, venueId, atHome,
     record, standing, lastN, oneRun, extraInnings,
     ourSide, recentBats, recentArms,
@@ -238,9 +236,9 @@ export function composeFacts(state, atMs) {
     fin, capacity, homeGates, ledger,
     decisions, gmLog, tradesSince, pastReplies,
     isAvailable,
-    when: (t) => dayWord(t, atMs, tz(), wx().cal),
+    when: (t) => dayWord(t, atMs, null, wx().cal),
     /** "on June 12" / "tonight" — for after a verb. */
-    onWhen: (t) => { const w = dayWord(t, atMs, tz(), wx().cal); return /^[A-Z]/.test(w) ? `on ${w}` : w; },
-    clock: (t) => clockWord(t, tz()),
+    onWhen: (t) => { const w = dayWord(t, atMs, null, wx().cal); return /^[A-Z]/.test(w) ? `on ${w}` : w; },
+    clock: (t) => clockWord(t),
   };
 }

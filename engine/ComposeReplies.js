@@ -136,7 +136,7 @@ function gameWords(f, g) {
 }
 
 /** "night" or "day", for a game. */
-const nightOf = (f, g) => (new Date(g.gameTime + f.tz() * 60_000).getUTCHours() >= 17 ? 'night' : 'day');
+const nightOf = (f, g) => (new Date(g.gameTime).getHours() >= 17 ? 'night' : 'day');   // (r441 the civil clock)
 
 /** The forecast for a game, the way the GM sees it on screen, in a sentence. */
 function forecastWords(f, g) {

@@ -45,7 +45,21 @@ export function newWeatherSeed(parts) {
 
 // ── Clock and calendar ──────────────────────────────────────────────────────
 
-/** Hour of the day (0–24, fractional) on the save's clock. */
+/**
+ * r441 §122.341 TWO CLOCKS, each with its own job.
+ *   The civil clock (civilHour, civilDayStart): the one the GM reads (the device's, with daylight saving). Every time
+ *     a message says, every waking-hours window, the schedule's first pitch, the radar's frame times.
+ *   The sun clock (localHour, localDayStart with the save's `tzMin`, fixed on the day the save began): the weather's own
+ *     physics only (the sun's warmth through the day, storms' timing), so a save's weather doesn't change with the
+ *     season's clocks or with a device that travels. Nothing the GM reads may use it: check-one-clock.
+ */
+export function civilHour(t) { const d = new Date(t); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; }
+/** The start of the civil day containing t. */
+export function civilDayStart(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+/** Whole civil days from t0's day to t1's day (a 23- or 25-hour day counts as one). */
+export function civilDaysBetween(t0, t1) { return Math.round((civilDayStart(t1) - civilDayStart(t0)) / MS_DAY); }
+
+/** Hour of the day (0–24, fractional) on the save's SUN clock (the weather's physics; see civilHour for the GM's). */
 export function localHour(t, tzMin) {
   const m = (((t / 60_000 + tzMin) % 1440) + 1440) % 1440;
   return m / 60;

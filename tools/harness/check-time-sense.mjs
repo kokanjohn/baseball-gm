@@ -15,7 +15,7 @@ import * as SM from '../../store/StateManager.js';
 import { startNewGame } from '../../engine/GameEngine.js';
 import { watchEntry } from '../../engine/cards/Entry.js';
 import { dayTimeline, gameDay } from '../../engine/GameDay.js';
-import { weatherContext, localHour } from '../../engine/WeatherClimate.js';
+import { civilHour } from '../../engine/WeatherClimate.js';
 import { clockWord } from '../../engine/ComposeFacts.js';
 import { liveUntil } from './drive.mjs';
 import { dayParts } from '../../engine/DayParts.js';
@@ -44,8 +44,7 @@ console.log(`\nEvery message over ${DAYS} days`);
   const start = clock.get();
   await liveUntil(start + DAYS * DAY, {});
   const st = S();
-  const tz = weatherContext(st).tzMin ?? 0;
-  const hr = (c) => localHour(c.arrivedAtMs, tz);
+  const hr = (c) => civilHour(c.arrivedAtMs);   // (r441 the clock the GM reads)
   const all = [...got.values()].filter(c => Number.isFinite(c.arrivedAtMs));
   const text = (c) => `${c.subject || ''}\n${c.body || ''}\n${c.preview || ''}`;
   const show = (xs) => xs.slice(0, 4).map(c => `${c.cardId}@${hr(c).toFixed(1)}`).join(', ');
@@ -61,12 +60,12 @@ console.log(`\nEvery message over ${DAYS} days`);
   const tl = (c) => { const g = games.get(c._dayReport.gameTime); return g ? dayTimeline(st, g) : null; };
   const afterBus = road.filter(c => { const t = tl(c); return t?.departAt && c.arrivedAtMs > t.departAt - 30 * 60_000; });
   check(`a road report arrives before its bus (${road.length} road reports)`, afterBus.length === 0, show(afterBus));
-  const wrongBus = road.filter(c => { const t = tl(c); if (!t?.departAt) return false; const w = clockWord(t.departAt, tz); return !new RegExp(`\\b${w}\\b`).test(c.body || ''); });
+  const wrongBus = road.filter(c => { const t = tl(c); if (!t?.departAt) return false; const w = clockWord(t.departAt); return !new RegExp(`\\b${w}\\b`).test(c.body || ''); });
   check('the bus time said is the day\'s clock\'s', wrongBus.length === 0, show(wrongBus));
   const spring = road.filter(c => tl(c)?.by === 'complex');
   const tooLate = spring.filter(c => { const t = tl(c), g = games.get(c._dayReport.gameTime); return g.gameTime - t.departAt < t.rideMs + 2 * 3_600_000; });
   check(`a spring bus leaves the ride and two hours before first pitch (${spring.length} of them)`, tooLate.length === 0, show(tooLate));
-  const sameDay = (c) => new Date(c.arrivedAtMs + tz * 60_000).toISOString().slice(0, 10) === new Date(c._dayReport.gameTime + tz * 60_000).toISOString().slice(0, 10);   // (the evening before is for tomorrow's breakfast)
+  const sameDay = (c) => new Date(c.arrivedAtMs).toDateString() === new Date(c._dayReport.gameTime).toDateString();   // (the evening before is for tomorrow's breakfast)
   const bf = reps.filter(c => sameDay(c) && /breakfast/i.test(`${c.noLabel || ''}`) && hr(c) >= 10.25);
   check('no breakfast offered after 10:15', bf.length === 0, show(bf));
   const lu = reps.filter(c => /lunch/i.test(`${c.noLabel || ''}`) && hr(c) >= 13.25);

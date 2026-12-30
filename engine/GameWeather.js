@@ -38,7 +38,7 @@
 
 import { precipAt, venueSample, forecastContext, PRECIP_RAIN, DBZ_MIN } from './WeatherSystems.js';
 import { LIGHTNING_KM, LIGHTNING_DBZ, conditionsAt, windAtPark, rainTotal } from './WeatherConditions.js';
-import { localHour } from './WeatherClimate.js';
+import { civilHour } from './WeatherClimate.js';
 import { hash01, hashString } from './WeatherNoise.js';
 import { chanceOfPrecip, gameForecast } from './WeatherForecast.js';
 import { venueOf, parkBearing } from './WeatherMap.js';
@@ -116,7 +116,7 @@ function _stopReason(s, soakMin, F = NO_FIELD) {
   return null;
 }
 
-const _afterCurfew = (ctx, t) => { const h = localHour(t, ctx.tzMin); return h >= GW.CURFEW_LOCAL_H && h < 9; };
+const _afterCurfew = (ctx, t) => { const h = civilHour(t); return h >= GW.CURFEW_LOCAL_H && h < 9; };   // (r441 §122.341 the curfew is by the park's clock on the wall)
 const LIGHTNING_CLEAR = GW.LIGHTNING_CLEAR_MIN * MIN;
 /** No more than a sprinkle (the field can take it with the tarp off). */
 const _sprinkle = (s, F, beforeStart = false, t = 0) => !s.lightning && s.rate < (beforeStart && F.startInRain && t >= (F.sayAt ?? -Infinity) ? GW.SOAK_RATE_MMH : F.dryRate) && !(s.kind !== PRECIP_RAIN && s.dbz > DBZ_MIN);
