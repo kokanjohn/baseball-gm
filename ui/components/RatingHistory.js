@@ -105,7 +105,7 @@ export function openRatingHistory(state) {
 
   let content;
   if (pts.length < 2 || pts[pts.length - 1].t - pts[0].t < 60_000) {
-    const r = pts[0]?.r ?? teamRating(state, 'user');
+    const r = teamRating(state, 'user') || pts[pts.length - 1]?.r;   // (r446 today's, never the first point: a change in the first minute showed the old number)
     content = `
       <div class="rh-summary"><div class="rh-now">${r}</div><div class="rh-sub">Team OVR today</div></div>
       <div class="rh-empty">The history starts the day you took over. Every time the rating moves — a trade, a signing, an injury, a player developing — it's added here, season after season.</div>`;
