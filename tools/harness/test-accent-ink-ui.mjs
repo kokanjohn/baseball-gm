@@ -32,7 +32,8 @@ for (const [primary, theme] of [['#1B2A4A', 'dark'], ['#E8D52A', 'light'], ['#F5
       .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
     const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0.5) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
     const ratio = (el) => { const a = lum(rgb(getComputedStyle(el).color)), b = lum(bgOf(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
-    const els = [...document.querySelectorAll('.week-text, .stat-card.c-accent .stat-value')].filter((e) => e.offsetParent);
+    // (r446 §122.346 the Rating card is gone; the Record card's wins are the team's second color)
+    const els = [...document.querySelectorAll('.week-text, .stat-card.c-accent .stat-value, .stat-record .rec-w')].filter((e) => e.offsetParent);
     return { accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
       ink: getComputedStyle(document.documentElement).getPropertyValue('--accent-ink').trim(),
       items: els.map((e) => ({ t: e.textContent.trim().slice(0, 20), r: +ratio(e).toFixed(2) })) };
