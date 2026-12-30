@@ -21442,3 +21442,10 @@ Both are resolved and are not raised again.
 - **Result (200 days, seed 4273):** road reports 75, thank-you only 1 (was 19 of 48): earlybus 3, lunchstop 1, water 2, sleepin 5, laundry 11, hotmeal 18, plus the old ones.
 - **Not done:** an earlier bus that changes anything on the road (no late-arrival mechanic exists; like the other options it is a cost and a little morale, and not taking it costs nothing).
 - **App:** `tfo-v2-r444`.
+
+## §122.345 — Settings: Push Notifications and League News collapse (r445, Dec 30)
+- **The user's call (Dec 30):** League News goes below the push settings; both sections collapsed by default, each opening to its individual settings.
+- **Settings modal:** Messages (the mode), then Notifications: a **Push Notifications** row (›) that opens the enable toggle, the status, the test button and the individual alerts; below it a **League News** row (›) that opens its switch, kinds and who. Both start closed each time the app loads; the chevron turns when open. The League News row left the Messages section.
+- **Code:** `index.html` (the two rows and panels, `settings-group-panel`), `ui/App.js` (one `wire()` block for both rows). No setting, default or push behavior changed.
+- **Tests:** `test-push-settings-ui` and `test-game-pushes-ui` open the push panel first.
+- **App:** `tfo-v2-r445`.

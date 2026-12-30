@@ -39,7 +39,7 @@ import { inboxCounts } from '../engine/CardEngine.js';   // r267 §122.146 the M
 // ─────────────────────────────────────────────────────────────
 
 // Build version shown in Settings / Debug. Bump alongside sw.js CACHE_VERSION.
-export const APP_VERSION = 'tfo-v2-r444';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
+export const APP_VERSION = 'tfo-v2-r445';   // r335 §122.236 kept equal to sw.js CACHE_VERSION by check-version
 
 let _activeTab       = 'dashboard';
 let _milestoneActive = false;
@@ -1569,6 +1569,15 @@ function _initSettingsPickers() {
     const isOpen = modePanel?.style.display !== 'none';
     if (modePanel) modePanel.style.display = isOpen ? 'none' : 'block';
   });
+  // r445 §122.345 Push Notifications and League News: collapsed until their row is tapped
+  for (const [rowId, panelId] of [['settings-push-row', 'settings-push-panel'], ['settings-news-row', 'settings-news-panel']]) {
+    const row = document.getElementById(rowId), panel = document.getElementById(panelId);
+    row?.addEventListener('click', () => {
+      const open = panel?.style.display === 'none';
+      if (panel) panel.style.display = open ? 'block' : 'none';
+      const ch = row.querySelector('.settings-row-chevron'); if (ch) ch.style.transform = open ? 'rotate(90deg)' : '';
+    });
+  }
   // r427 §122.325 League News (wire(): one listener each)
   document.getElementById('league-news-toggle')?.addEventListener('change', (e) => { const on = e.target.checked; _setLeagueNews(() => ({ on })); });
   document.getElementById('league-news-kinds')?.addEventListener('change', (e) => {

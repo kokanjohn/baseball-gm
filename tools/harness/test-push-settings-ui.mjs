@@ -90,6 +90,7 @@ const waitStatus = async (re) => { for (let i = 0; i < 40; i++) { if (re.test(aw
 
 // 1. Receiving: the app-open sync created the subscription and registered.
 await page.click('#settings-btn');
+await page.evaluate(() => { const p = document.getElementById('settings-push-panel'); if (p && p.style.display === 'none') document.getElementById('settings-push-row').click(); });   // (r445 §122.345 the push settings start collapsed)
 check('receiving on this device, with the schedule size', await waitStatus(/^Receiving on this device · \d+ alerts? scheduled$|nothing scheduled yet/), await statusText());
 check('no fix button while receiving', (await btnState()) === null);
 // r348 §122.249 the individual alerts show only while push notifications are on
@@ -103,6 +104,7 @@ await shoot('receiving');
 mode = 'stale';
 await page.evaluate(() => document.getElementById('settings-modal')?.classList.remove('open'));
 await page.click('#settings-btn');
+await page.evaluate(() => { const p = document.getElementById('settings-push-panel'); if (p && p.style.display === 'none') document.getElementById('settings-push-row').click(); });   // (r445 §122.345 the push settings start collapsed)
 check('a stale worker record reads "not registered"', await waitStatus(/^Not registered on this device/), await statusText());
 check('…with "Register This Device"', (await btnState()) === 'Register This Device');
 await shoot('unregistered');

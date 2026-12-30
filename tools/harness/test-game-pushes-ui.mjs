@@ -120,6 +120,7 @@ check('…within seconds (the worker, not a one-minute wait)', (regs.length > n0
 
 // 3. Settings.
 await page.click('#settings-btn');
+await page.evaluate(() => { const p = document.getElementById('settings-push-panel'); if (p && p.style.display === 'none') document.getElementById('settings-push-row').click(); });   // (r445 §122.345 the push settings start collapsed)
 await page.waitForTimeout(400);
 const toggles = await page.$$eval('.push-alert-toggle', els => els.map(e => ({ k: e.dataset.alert, on: e.checked })));
 check('Settings shows the seven kinds (r250 Game Start first), all on but League News (r428: on only in Hardcore until set)', toggles.length === 7 && toggles[0].k === 'start' && toggles.every(t => t.k === 'leagueNews' ? !t.on : t.on), JSON.stringify(toggles));
