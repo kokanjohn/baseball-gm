@@ -190,6 +190,13 @@ const reportOption = {
       case 'breakfast': pay('Team breakfast on the road'); warmSender(d, { staff: 'travel' }, R.breakfastRel, R.treatCap); return [];
       case 'perdiem': pay('A bigger per diem on the road'); morale(R.perDiemMorale); return [];
       case 'busmeal': pay('A meal on the bus home'); morale(R.busMealMorale); return [];   // r356 §122.257
+      // r444 §122.344 the road's situations: a small cost and a little morale
+      case 'earlybus': pay('An earlier bus, ahead of the rain'); morale(R.roadMorale); return [];
+      case 'lunchstop': pay('A lunch stop on the ride'); morale(R.roadMorale); return [];
+      case 'water': pay('Extra water and ice'); morale(R.roadMorale); return [];
+      case 'sleepin': pay('Breakfast held for a late wake-up'); morale(R.roadMorale); return [];
+      case 'laundry': pay('Laundry service on the road'); morale(R.roadMorale); return [];
+      case 'hotmeal': pay('A hot meal after the game'); morale(R.roadMorale); return [];
       case 'checkout': pay('A late checkout on getaway day'); morale(R.checkoutMorale); return [];
       default: return [];
     }

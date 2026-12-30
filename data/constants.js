@@ -2059,6 +2059,9 @@ export const DAY_REPORT = Object.freeze({
   // on the road: the morning flight on a getaway day (a hotel night, by the traveling party), breakfast at the hotel
   // (the relationship), the per diem for the series (morale)
   flightK: [6, 10], breakfastK: 1, breakfastRel: 3, perDiemK: 3, perDiemMorale: 1, flightMorale: 1, checkoutK: 2, checkoutMorale: 1,
+  // r444 §122.344 the road's situations: an earlier bus (rain at their park), a lunch stop (a ride of lunchStopRideH hours or more), water and ice
+  // (a day high of hotF), a late breakfast after a late arrival, laundry mid-series, a hot meal after a night game; each a small cost, a little morale
+  earlyBusK: 1, lunchStopK: 1, lunchStopRideH: 2.25, waterK: 1, hotF: 88, sleepInK: 1, laundryK: 2, hotMealK: 1, roadMorale: 1,
   busMealK: 1, busMealMorale: 1,   // r356 §122.257 a spring road day trip: a real meal on the bus home (morale)
 });
 

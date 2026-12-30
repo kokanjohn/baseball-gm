@@ -27,7 +27,9 @@
  */
 import { DAY_REPORT as R, TRAVEL } from '../data/constants.js';
 import { dice, diceSeed } from './Dice.js';
-import { gameDay, stretchWords, dayTimeline } from './GameDay.js';   // r356 §122.257 the day's shape
+import { gameDay, stretchWords, dayTimeline } from './GameDay.js';
+import { composeFacts } from './ComposeFacts.js';   // r444 §122.344 the park's own day (a hot one)
+import { civilDaysBetween, civilHour } from './WeatherClimate.js';   // r356 §122.257 the day's shape
 
 const H = 3_600_000, DAY = 86_400_000;
 const k = (n) => `$${n}K`;
@@ -81,6 +83,12 @@ export function isLate(state, card, nowMs) {
 
 /** Tomorrow's game is in another city (a getaway day). r356 §122.257 GameDay says it (never in spring). */
 const getaway = (state, g) => !!gameDay(state, g)?.getaway;
+
+
+/** r444 §122.344 the day's high at the park we play in (null when the weather can't be read). */
+function _dayHigh(state, g, atMs) {
+  try { const f = composeFacts(state, Number.isFinite(atMs) ? atMs : g.gameTime - 6 * H); return f.outlook(f.venueId(g), Math.max(0, civilDaysBetween(Number.isFinite(atMs) ? atMs : g.gameTime, g.gameTime)))?.hiF ?? null; } catch { return null; }
+}
 
 /** A pick from versions, by the report's own dice (`n` its slot). */
 const pick = (state, key, n, xs) => xs[Math.floor(rand(state, key, 'say', n) * xs.length) % xs.length];
@@ -148,6 +156,10 @@ export function reportOption(state, g, facts = {}) {
         line: pick(state, key, 'bm', [`It's a long ride back after the game. ${k(R.busMealK)} would put a real meal on the bus instead of sandwiches.`,
           `For ${k(R.busMealK)} the players get a proper meal for the ride home, not a cooler of sandwiches.`, null]) },
     ];
+    // r444 §122.344 situations of the day trip: rain at their park (leave earlier), a long ride (a lunch stop), a hot park (water and ice)
+    if (before && chance >= R.handsChance) spring.push(_earlyBus(state, key, k, tl));
+    if (before && (tl?.rideMs || 0) >= R.lunchStopRideH * H) spring.push(_lunchStop(state, key, k, tl));
+    if (before && (_dayHigh(state, g, facts.atMs) ?? 0) >= R.hotF) spring.push(_water(state, key, k, g, tl));
     return _rotate(state, key, spring.filter(hasTime), facts.lastKey);
   }
   const sw = stretchWords(gd);
@@ -163,6 +175,12 @@ export function reportOption(state, g, facts = {}) {
       label: pick(state, key, 'cl', [`Late Checkout for the Players (${k(R.checkoutK)})`, `Keep the Rooms Until the Bus (${k(R.checkoutK)})`]),
       line: pick(state, key, 'c', [`We leave town after the game. A late checkout keeps the players' rooms until the bus, for ${k(R.checkoutK)}.`,
         `It's getaway day. For ${k(R.checkoutK)} the hotel holds our rooms until the bus leaves, instead of everyone in the lobby by noon.`]) }] : []),
+    // r444 §122.344 the road's situations: only when they are real
+    ...(before && chance >= R.handsChance ? [_earlyBus(state, key, k, tl)] : []),
+    ...(before && gd?.opener && gd?.legIn ? [_sleepIn(state, key, k, meal)] : []),   // (we came in last night: breakfast sent up, a later wake-up)
+    ...(before && gd?.stretch === 'series' && gd.of >= 3 && gd.game === 2 ? [_laundry(state, key, k)] : []),
+    ...(before && (_dayHigh(state, g, facts.atMs) ?? 0) >= R.hotF ? [_water(state, key, k, g, tl)] : []),
+    ...(before && Number.isFinite(g?.gameTime) && civilHour(g.gameTime) >= 17 ? [_hotMeal(state, key, k)] : []),   // (a night game: the kitchen stays open)
   ].filter(o => !(o.key === 'perdiem' && facts.perDiemOffered) && hasTime(o));   // (once a series or a round)
   return _rotate(state, key, day, facts.lastKey);
 }
@@ -173,4 +191,49 @@ function _rotate(state, key, list, lastKey) {
   const fresh = list.filter(o => o.key !== lastKey);
   const pool = fresh.length ? fresh : list;
   return pool[Math.floor(rand(state, key, 'opt') * pool.length) % pool.length];
+}
+
+
+// ── r444 §122.344 the road's situations (each is offered only when the day makes it real) ──
+function _earlyBus(state, key, k, tl) {
+  return { key: 'earlybus', costK: R.earlyBusK, by: [tl?.departAt],
+    label: pick(state, key, 'ebl', [`An Earlier Bus (${k(R.earlyBusK)})`, `Leave an Hour Early (${k(R.earlyBusK)})`, `Get Ahead of the Rain (${k(R.earlyBusK)})`]),
+    line: pick(state, key, 'eb', [`The rain could slow the bus on the way. Leaving an hour early, with breakfast moved up to match, would run ${k(R.earlyBusK)}.`,
+      `With rain on the radar, the ride could take longer than it should. An hour's head start on the bus is ${k(R.earlyBusK)}.`,
+      `If the rain comes in before we leave, we'd be racing first pitch. ${k(R.earlyBusK)} gets us on the road an hour earlier, ahead of it.`]) };
+}
+function _lunchStop(state, key, k, tl) {
+  return { key: 'lunchstop', costK: R.lunchStopK, by: [tl?.departAt],
+    label: pick(state, key, 'lsl', [`A Lunch Stop on the Way (${k(R.lunchStopK)})`, `Stop for a Real Lunch (${k(R.lunchStopK)})`, `Feed Them Along the Road (${k(R.lunchStopK)})`]),
+    line: pick(state, key, 'ls', [`It's a long ride. A stop on the way for a real lunch is ${k(R.lunchStopK)}, and the bus gets a stretch.`,
+      `The ride is long enough to want a stop. ${k(R.lunchStopK)} puts a hot lunch in front of everyone on the way.`,
+      `A long bus ride, and sandwiches in a cooler. For ${k(R.lunchStopK)} we stop somewhere decent.`]) };
+}
+function _water(state, key, k, g, tl) {
+  return { key: 'water', costK: R.waterK,
+    label: pick(state, key, 'wtl', [`Extra Water and Ice (${k(R.waterK)})`, `Water and Ice for the Dugout (${k(R.waterK)})`, `Stock Up on Ice (${k(R.waterK)})`]),
+    line: pick(state, key, 'wt', [`It's going to be hot at the park today. ${k(R.waterK)} more in water and ice for the bus and the dugout keeps the players ahead of it.`,
+      `A hot day is coming. For ${k(R.waterK)} we load extra water and ice, so nobody is rationing it by the 7th.`,
+      `The park is going to bake. Extra water and ice runs ${k(R.waterK)}, and the trainers will thank you.`]) };
+}
+function _sleepIn(state, key, k, meal) {
+  return { key: 'sleepin', costK: R.sleepInK, by: [meal(TRAVEL.breakfastEnd)],
+    label: pick(state, key, 'sil', [`Let Them Sleep In (${k(R.sleepInK)})`, `Breakfast Sent Up Late (${k(R.sleepInK)})`, `Push Breakfast Back (${k(R.sleepInK)})`]),
+    line: pick(state, key, 'si', [`We got in late last night. ${k(R.sleepInK)} has the hotel hold breakfast and send it up later, so the players can sleep.`,
+      `After a late arrival, the players could use the sleep. Breakfast held and sent up late is ${k(R.sleepInK)}.`,
+      `The bus pulled in late. For ${k(R.sleepInK)} the hotel keeps breakfast going past the usual hour, and nobody has to be up for it.`]) };
+}
+function _laundry(state, key, k) {
+  return { key: 'laundry', costK: R.laundryK,
+    label: pick(state, key, 'lal', [`Laundry Service (${k(R.laundryK)})`, `Send Out the Laundry (${k(R.laundryK)})`, `Pay for a Laundry Run (${k(R.laundryK)})`]),
+    line: pick(state, key, 'la', [`We're a few days into this trip, and the laundry is piling up. A laundry service for the club is ${k(R.laundryK)}.`,
+      `Midway through the series, the clubhouse needs a wash. ${k(R.laundryK)} sends it out and brings it back by tonight.`,
+      `The uniforms and the towels are due. ${k(R.laundryK)} for a laundry run, and we're set for the rest of the trip.`]) };
+}
+function _hotMeal(state, key, k) {
+  return { key: 'hotmeal', costK: R.hotMealK,
+    label: pick(state, key, 'hml', [`A Hot Meal After the Game (${k(R.hotMealK)})`, `Keep the Kitchen Open (${k(R.hotMealK)})`, `Dinner Waiting at the Hotel (${k(R.hotMealK)})`]),
+    line: pick(state, key, 'hm', [`It's a night game, and the hotel kitchen closes early. ${k(R.hotMealK)} keeps it open for a hot meal when we get back.`,
+      `After a late game the players come back hungry to a closed kitchen. For ${k(R.hotMealK)} the hotel has a hot meal waiting.`,
+      `We won't be back until late. ${k(R.hotMealK)} has dinner waiting, so it isn't vending machines.`]) };
 }

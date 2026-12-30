@@ -78,7 +78,12 @@ console.log('\nThe second option');
   check('a dry day: the crew\'s lunch or walking the field, not the one offered last time', a.key === 'walk' && b.key === 'lunch', `${a.key} ${b.key}`);
   const road = st.schedule.find(x => !x.isHome && !x.isSpring && Number.isFinite(x.gameTime));
   const r1 = reportOption(st, road, { chance: 0, atMs: nine(road) - 2 * H, lastKey: 'breakfast' });
-  check('on the road: the per diem (once a series) or breakfast', r1.key === 'perdiem' && reportOption(st, road, { chance: 0, atMs: nine(road) - 2 * H, lastKey: 'breakfast', perDiemOffered: true }).key === 'breakfast');
+  // r444 §122.344 the day's options are many; a dry day has no rain-driven one, a bus never offered twice in a row, the per diem once a series
+  const ROAD = ['perdiem', 'breakfast', 'checkout', 'sleepin', 'laundry', 'water', 'hotmeal', 'flight', 'lunchstop'];
+  const noRain = [reportOption(st, road, { chance: 0, atMs: nine(road) - 2 * H, lastKey: 'breakfast' }), reportOption(st, road, { chance: 0, atMs: nine(road) - 2 * H, lastKey: 'perdiem', perDiemOffered: true })];
+  check('on the road, a dry day: one of the day\'s own options (never the earlier bus, never the one offered last time)', noRain.every(o => o && ROAD.includes(o.key) && o.key !== 'earlybus') && noRain[0].key !== 'breakfast' && noRain[1].key !== 'perdiem', noRain.map(o => o?.key).join(' '));
+  const wet = reportOption(st, road, { chance: 70, atMs: nine(road) - 2 * H });
+  check('on the road, rain at their park: an option that exists (the earlier bus among them)', !!wet && [...ROAD, 'earlybus'].includes(wet.key), wet?.key);
   // r439 §122.339 an option tied to a moment is offered while it is still ahead
   const late = (x, h) => { const d = new Date(x.gameTime); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d.getTime(); };
   const lateHome = reportOption(st, g, { chance: 0, atMs: late(g, 14.5), lastKey: 'walk' });

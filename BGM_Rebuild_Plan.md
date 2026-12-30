@@ -21427,3 +21427,18 @@ Both are resolved and are not raised again.
   - **Field-report contradictions** ("mostly sunny" with "drizzle here"): not seen again in the audit; open if it shows.
   - `lineup_return` / `road_report` "first pitch": already worded from the game's day (`When.untilFull`); not seen again.
 - **App:** `tfo-v2-r443`.
+
+## §122.344 — The road's situations (r444, Dec 30)
+- **Why:** 19 of 48 road reports were a thank-you only (r439). The user (Dec 29): turn them into decisions where the day gives one, not forced, not all about food, and no flights.
+- **New options on the Travel Coordinator's report** (`DayReports.reportOption`; each small, a little morale; each offered only when the day makes it real, and only while its moment is ahead):
+  - **An earlier bus** (`earlybus`, $1K): rain likely at their park (the game's chance ≥ 40%), a day trip or a hotel; the bus goes an hour early and breakfast moves up. Never offered on a dry day.
+  - **A lunch stop** (`lunchstop`, $1K): a spring day trip with a ride of 2¼ hours or more.
+  - **Extra water and ice** (`water`, $1K): the day's high at the park 88°F or more.
+  - **Let them sleep in** (`sleepin`, $1K): the first game of a series in a new city (we came in last night): breakfast held and sent up late.
+  - **Laundry service** (`laundry`, $2K): the second game of a series of three or more.
+  - **A hot meal after the game** (`hotmeal`, $1K): a night game on a hotel trip.
+  - The old ones stand (breakfast, per diem once a series, late checkout, the morning flight on a long leg, the bus meal). **No new flight options.**
+- **Answered:** each pays its small cost and lifts the club's morale by 1 (`CardActions.reportOption`), with its own reply line (three versions each; the lines are in versions by the report's dice).
+- **Result (200 days, seed 4273):** road reports 75, thank-you only 1 (was 19 of 48): earlybus 3, lunchstop 1, water 2, sleepin 5, laundry 11, hotmeal 18, plus the old ones.
+- **Not done:** an earlier bus that changes anything on the road (no late-arrival mechanic exists; like the other options it is a cost and a little morale, and not taking it costs nothing).
+- **App:** `tfo-v2-r444`.

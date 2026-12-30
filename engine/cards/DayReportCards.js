@@ -73,6 +73,12 @@ const OPT_MSG = {
   breakfast: ['Breakfast is set for the morning.', 'Breakfast is on us.'],   // (r356 §122.257 spring has no hotel)
   perdiem: ['The per diem is up for this stop.', 'A bigger per diem for this stop. The players noticed.'],
   busmeal: ['A real meal on the bus home, set.', 'The ride back will be a good one.'],
+  earlybus: ['The bus goes an hour early. Breakfast is moved up to match.', 'We leave an hour early, ahead of the rain.'],
+  lunchstop: ['A lunch stop is set on the way.', 'We stop for a real lunch on the ride.'],
+  water: ['Extra water and ice are loaded.', 'The ice is ordered, and the bus will be stocked.'],
+  sleepin: ['Breakfast goes up late. The players sleep in.', 'The hotel holds breakfast. Let them sleep.'],
+  laundry: ['The laundry goes out tonight and comes back clean.', 'The laundry service is booked.'],
+  hotmeal: ['The kitchen stays open. A hot meal will be waiting.', 'Dinner is waiting at the hotel when we get back.'],
   checkout: ['Late checkout, done. Rooms until the bus.', 'The hotel holds our rooms until we leave.'],
 };
 
