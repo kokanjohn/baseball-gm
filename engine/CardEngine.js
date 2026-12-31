@@ -60,7 +60,7 @@ export {
   deliverAllStarHostCard, deliverAllStarLobbyCard, deliverAllStarSelectionCard, scheduleAllStarWeekCards, deliverAllStarMvpCard, deliverAllStarTradeOffer, withdrawAllStarLobbyCard,
 } from './cards/AllStarCards.js';
 export {
-  deliverRainStartCard, deliverDoubleheaderCard, deliverFieldPrepCard, deliverDrainageCard, deliverCrewMessage, deliverWeatherDecision, noteWeatherCall, expireGameWeatherDecisions, withdrawNoWeatherHold, withdrawGameDayCards, retimeGameCards, STH_CARD_IDS, withdrawScheduledWeather, withdrawWeatherCards, deliverOwnerFinanceCard, deliverOwnerCutOrder, deliverOwnerOrderResult, deliverOwnerLateCut,
+  deliverRainStartCard, deliverOwnerStillConcerned, deliverDoubleheaderCard, deliverFieldPrepCard, deliverDrainageCard, deliverCrewMessage, deliverWeatherDecision, noteWeatherCall, expireGameWeatherDecisions, withdrawNoWeatherHold, withdrawGameDayCards, retimeGameCards, STH_CARD_IDS, withdrawScheduledWeather, withdrawWeatherCards, deliverOwnerFinanceCard, deliverOwnerCutOrder, deliverOwnerOrderResult, deliverOwnerLateCut,
 } from './cards/WeatherCards.js';
 export {
   planDayReport, hurryDayReport, lateDayReport, reportDayOf, onFold,   // r328 §122.228 the day reports

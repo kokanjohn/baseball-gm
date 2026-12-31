@@ -9,6 +9,7 @@
  * `via` says which way it came (VIA). Today they add exactly as the nine places they replace did; this is where
  * the message plan (§122.169: tiers, the day plan, the audit) takes hold. check-entry.mjs holds every path to it.
  */
+import { trustHint } from '../TrustHints.js';   // r449 §122.349
 import { stampSender } from '../Senders.js';
 import { _sortInbox } from './Inbox.js';
 import { recordUse } from '../MessageParts.js';   // r294 §122.177
@@ -59,6 +60,8 @@ export function toInbox(s, cards, arrivedAt, via, { sort = true } = {}) {
   const arrived = cards.map(c0 => { const at = arrivedAt(c0); const c = Number.isFinite(at) ? dayPartsOf(c0, hourOf(at)) : c0; return [c, at]; }).map(([c, at]) => stampSender({ ...c, ...(partyTags(c) ? { ...partyTags(c), _partySeason: c._season ?? s.seasonNum ?? 1 } : {}), arrivedAtMs: at, _tier: c._tier || tierOf(c) }, s));   // (r295 its tier; r298 its party)
   // r296 §122.180 Important only: an optional message arriving now is the staff's (answered at the release; shown nowhere)
   // r369 §122.270 Fantasy: what isn't the roster's is the staff's too (marked, for their answer)
+  // r449 §122.349 a staff message whose answer moves the owner's trust says that ownership will notice (never which way)
+  if (via !== VIA.EXPIRED) for (const c of arrived) { const h = trustHint(s, c); if (h) { c.body = `${(c.body || '').trimEnd()} ${h}`; c._trustHint = true; } }
   if (via !== VIA.EXPIRED && via !== VIA.DEBUG) for (const c of arrived) if (staffTakes(s, c)) { c._staffHandle = true; if (fantasyMode(s)) c._fantasyStaff = true; }
   // r422 §122.320 a deadline counted in games counts from the message's arrival: one made ahead (a GM's hello made at
   // the takeover, there a week later) has its deadline moved by the games played since it was made, never landing past it

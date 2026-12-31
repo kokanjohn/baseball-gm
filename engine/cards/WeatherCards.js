@@ -522,25 +522,55 @@ function _strainWords(strain) {
 }
 
 
-/** The owner's mood worsened (watching / concerned) — a note in his voice. */
+/** The owner's mood worsened (watching / concerned) — a note in his voice.
+ *  r449 §122.349 with what eases him: salary off the payroll, money coming in, or winning (FinanceEngine.patience). */
 export function deliverOwnerFinanceCard(stage, strain, atMs) {
   const state = StateManager.get();
   const owner = state.userTeam.ownerName || 'Ownership';
   const concerned = stage === 'concerned';
   const line = _voice(state, stage);
   const strainText = _strainWords(strain);
+  const parts = concerned
+    ? { said: [line], now: [`Right now ${strainText}.`],
+        hold: ['Until the books improve, I won\'t approve adding salary.', 'No new salary gets my approval until this turns around.', 'I\'m not approving any added salary until the books look better.'],
+        ease: ['Trimming the payroll would ease my mind, and so would a winning stretch.', 'Salary off the books, or a run of wins, is what would settle me.', 'Get some salary off the payroll, or win, and I\'ll relax.'],
+        next: ['If it doesn\'t turn around by the next payday or two, expect me to order a payroll cut.', 'If nothing changes in the next payday or two, I\'ll order a cut myself.', 'Another payday or two like this, and I\'ll be ordering a cut.'] }
+    : { said: [line], now: [`Right now ${strainText}.`],
+        hold: ['I\'m not asking anything of you yet.', 'There\'s nothing I need from you yet.', 'No orders from me yet.'],
+        ease: ['Winning is the best argument you have, and keeping salary in check helps.', 'Win, and watch what you add to the payroll; that keeps me quiet.', 'A winning club and a steady payroll are what keep me happy.'] };
+  const out = composeText(state, atMs, { id: `owner_${stage}`, from: 'owner', parts, body: concerned ? '{@said} {@now} {@hold} {@ease} {@next}' : '{@said} {@now} {@hold} {@ease}',
+    subject: concerned ? ["I'm concerned about the money", 'The money worries me', 'About the books'] : ["I'm watching the payroll", 'Keeping an eye on the payroll', 'The payroll has my attention'] });
   return _deliverNotice(`owner:${stage}:${state.seasonNum}:${atMs}`, {
     cardId: `owner_${stage}`, tag: 'OWNERSHIP', sender: owner, avatar: '💼', type: concerned ? 'urgent' : 'normal',
-    subject: concerned ? "I'm concerned about the money" : "I'm watching the payroll",
-    preview: line,
-    body: `${line} Right now ${strainText}. `
-        + (concerned
-          ? `Until the books improve, I won't approve adding salary. If it doesn't turn around by the next payday or two, expect me to order a payroll cut.`
-          : `I'm not asking anything of you yet. Winning is the best argument you have.`),
+    subject: concerned ? "I'm concerned about the money" : "I'm watching the payroll", body: `${line} Right now ${strainText}.`,
+    ..._wordsOf(out), preview: line,
     yesLabel: 'Understood', expiresAtMs: atMs + 3 * 86_400_000,
   }, atMs);
 }
 
+/**
+ * r449 §122.349 a payday with the owner still concerned (his trust slips every one): Finance says so, and what would
+ * ease him. No numbers about trust; dollars are fine.
+ */
+export function deliverOwnerStillConcerned(strain, atMs) {
+  const state = StateManager.get();
+  const owner = state.userTeam.ownerName || 'Ownership';
+  const out = composeText(state, atMs, { id: 'fin_owner_still', from: 'dept:finance', body: '{@still} {@why} {@ease}',
+    subject: ['The owner is still watching the money', 'Payday, and the owner is still uneasy', 'Still a worry upstairs'],
+    parts: {
+      still: [`Payday went out, and ${owner} is still uneasy about the books.`, `Another payday, and the books still have ${owner} worried.`, `${owner} looked at this payday's numbers and is still concerned.`],
+      why: [`The worry is the same: ${_strainWords(strain)}.`, `What's bothering ownership: ${_strainWords(strain)}.`, `It comes down to this: ${_strainWords(strain)}.`],
+      ease: ['Salary off the payroll, more money coming in, or a winning stretch would ease that, and every payday like this wears on that relationship.',
+             'Moving some salary, filling more seats, or winning would help, and each payday like this costs us goodwill upstairs.',
+             'What helps: less payroll, more revenue, or wins. Each payday that looks like this one wears on ownership\'s patience.'],
+    } });
+  if (!out) return null;
+  return _deliverNotice(`fin:owner-still:${state.seasonNum}:${atMs}`, {
+    cardId: 'fin_owner_still', tag: 'FINANCE', sender: 'Finance', avatar: '💵', type: 'normal',
+    ..._wordsOf(out), preview: out.subject,
+    yesLabel: 'Understood', expiresAtMs: atMs + 3 * 86_400_000,
+  }, atMs);
+}
 
 /**
  * The owner orders cuts: move a contract (named) by the next payday. §122 two

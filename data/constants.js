@@ -2240,6 +2240,8 @@ export const OWNER_WATCH = Object.freeze({
 // next season, a second strike in a row ends it; meeting the target or winning a series clears it. Money: a missed cut
 // order is a warning; after it, another missed order, or a payday deeper in the red than at the warning with the owner
 // ordering cuts, ends it; `forgiveDays` of clean paydays (funds above zero, no cuts) forgive the warning.
+// r449 §122.349 a staff message whose answer moves the owner's trust this much or more says ownership will notice
+export const TRUST_HINT = Object.freeze({ minPoints: 2 });
 export const OWNER_JUDGE = Object.freeze({
   margin: Object.freeze({ ember: 12, contender: 8, empire: 5, gambler: 8, lab: 8, institution: 8 }),
   firstSeason: 15,

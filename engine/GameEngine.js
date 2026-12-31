@@ -2898,6 +2898,8 @@ function _payday(i, atMs) {
     CardEngine.deliverOwnerLateCut(review.strain, atMs + _rng(30, 120) * 60_000);
   } else if (rank(review.stage) > rank(review.prev) && review.stage !== 'content') {
     CardEngine.deliverOwnerFinanceCard(review.stage, review.strain, atMs + _rng(30, 120) * 60_000);
+  } else if (review.stage === 'concerned' && review.prev === 'concerned') {   // r449 §122.349 still concerned: Finance says so, and what eases it
+    CardEngine.deliverOwnerStillConcerned(review.strain, atMs + _rng(30, 120) * 60_000);
   }
   return [{ type: 'PAYDAY', atMs, ...res }];
 }
