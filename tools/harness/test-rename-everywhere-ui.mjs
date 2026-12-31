@@ -69,7 +69,7 @@ await page.waitForTimeout(3000);   // (the toast gone)
 await click('.staff-card-tap[data-staff="owner"]'); await page.waitForTimeout(500);
 const own = await page.evaluate(() => ({ labels: [...document.querySelectorAll('#ts-swap-modal .staff-sheet-label')].map(e => e.textContent.trim()),
   rename: !!document.getElementById('staff-rename'), input: !!document.getElementById('rename-input') }));
-check(`the owner's card opens the owner's sheet (${own.labels.join(', ')}), with Rename`, own.rename && !own.input && ['Mood', 'Trust in you', 'Expects', 'Payroll target'].every(l => own.labels.includes(l)));
+check(`the owner's card opens the owner's sheet (${own.labels.join(', ')}), with Rename`, own.rename && !own.input && ['The books', 'Trust in you', 'Expects', 'Payroll target'].every(l => own.labels.includes(l)));
 await page.screenshot({ path: `${out}/owner-sheet-${theme}.png` });
 await click('#staff-rename'); await page.waitForTimeout(400);
 check('…Rename opens the rename sheet', await page.evaluate(() => !!document.getElementById('rename-input')));

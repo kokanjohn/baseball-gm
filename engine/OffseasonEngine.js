@@ -75,6 +75,7 @@ import {
 
 import { computeAge, computeOVR, ovrFor, createPlayer, baseballYear, _freshStats } from './PlayerFactory.js';
 import { planFor, settlePlans } from './Retirement.js';
+import { noteTrust } from './TrustLog.js';   // r450 §122.350
 import { originForKind } from './LeagueHistory.js';
 import { giveUntestedGap, seedUpside, markAvailable, cpuView } from './Diamonds.js';
 import { clearInjuryUpdate } from './InjuryEngine.js';
@@ -1157,7 +1158,7 @@ export function applyOwnership(draft, offer, mode) {
   u.finances.payrollTargetHistory = [...(u.finances.payrollTargetHistory || []), { seasonNum: (draft.seasonNum || 1) + 1, payrollTarget: target }];
   if (u.finances.owner) u.finances.owner.targetPenalty = 0;   // the missed orders were counted in this offer
   const trust = mode === 'push' ? OWNERSHIP_OFFER.pushTrust : mode === 'auto' ? OWNERSHIP_OFFER.autoTrust : 0;
-  if (trust) u.ownerTrust = Math.max(0, Math.min(100, (u.ownerTrust || 50) + trust));
+  if (trust) { const t0 = u.ownerTrust || 50; u.ownerTrust = Math.max(0, Math.min(100, t0 + trust)); noteTrust(draft, u.ownerTrust - t0, mode === 'push' ? 'Pushing back on the ownership offer' : 'Leaving the ownership offer unanswered', clockNow()); }
   return { payrollTarget: target, trust };
 }
 

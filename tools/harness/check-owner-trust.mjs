@@ -15,6 +15,8 @@ import { CARD_ACTIONS } from '../../engine/CardActions.js';
 import { trustHint, trustAtStake, fromOwner, OWNER_WORDS } from '../../engine/TrustHints.js';
 import { deliverOwnerFinanceCard, deliverOwnerStillConcerned } from '../../engine/cards/WeatherCards.js';
 import { watchEntry } from '../../engine/cards/Entry.js';
+import { noteTrust, recentTrust, ownerMoodWord } from '../../engine/TrustLog.js';
+import { redSpendNote } from '../../engine/Spending.js';
 import { liveUntil } from './drive.mjs';
 import { OWNER_TRUST_FX, OWNERSHIP_OFFER, OWNER_ANSWER, TRUST_HINT, OWNER_STAGE } from '../../data/constants.js';
 
@@ -112,6 +114,39 @@ console.log('\nTold before: the money');
   check('the owner, watching: winning and the payroll', /win/i.test(c2?.body) && /salary|payroll/i.test(c2?.body), c2?.body);
   check('Finance, a payday still concerned: the cause, what helps, and that it wears', /payroll|salary/i.test(c3?.body) && /win/i.test(c3?.body) && /(wears|costs us|patience|goodwill)/i.test(c3?.body), c3?.body);
   check('no trust numbers', all.every(c => !/trust/i.test(c.body)), all.map(c => c.body).join(' | '));
+}
+
+console.log('\nTold before: spending in the red (r450)');
+{
+  const d = fresh(); const c = { instanceId: 'r1', cardId: 'x', yesLabel: 'Pay', noLabel: 'Skip', _budgetCost: 3 };
+  d.userTeam.finances.funds = 500;
+  check('in the black: no note', !redSpendNote(d, c));
+  d.userTeam.finances.funds = -200;
+  check('in the red, an answer that spends: the note', redSpendNote(d, c));
+  check('in the red, nothing that spends: no note', !redSpendNote(d, { ...c, _budgetCost: 0 }));
+  check('answered: no note', !redSpendNote(d, { ...c, resolved: true }));
+}
+
+console.log('\nWhat moved it lately, and his mood (r450)');
+{
+  const d = fresh(); d.userTeam._trustLog = [];
+  noteTrust(d, -2, 'Paydays with the books strained', 1000); noteTrust(d, -2, 'Paydays with the books strained', 1000 + 14 * DAY);
+  check('two strained paydays are one line', d.userTeam._trustLog.length === 1 && d.userTeam._trustLog[0].d === -4, JSON.stringify(d.userTeam._trustLog));
+  noteTrust(d, 0, 'Nothing', 2000);
+  check('a move of nothing: not noted', d.userTeam._trustLog.length === 1);
+  d.inbox = [{ resolved: true, resolvedAtMs: 1000 + 20 * DAY, subject: 'A sponsor wants more', _impact: [{ label: 'Owner trust', delta: 3 }] },
+             { resolved: true, resolvedAtMs: 1000 + 21 * DAY, subject: 'No trust here', _impact: [{ label: 'Team morale', delta: 2 }] }];
+  const r = recentTrust(d, 3);
+  check(`the latest first, decisions by their subject (${r.map(x => `${x.d > 0 ? '+' : ''}${x.d} ${x.why}`).join('; ')})`, r.length === 2 && r[0].why === 'A sponsor wants more' && r[1].why === 'Paydays with the books strained');
+  const p = fresh(); p.userTeam._trustLog = []; const fin = p.userTeam.finances;
+  fin.owner = { stage: 'content', mood: 0, order: { amountK: 1000, fromPayroll: Finance.payrollOf(p), dueAt: 0 }, targetPenalty: 0 }; fin.payrollTarget = Finance.payrollOf(p) * 3;
+  Finance.ownerReview(p, 5 * DAY);
+  check('a missed cut order is noted for the owner\'s card', p.userTeam._trustLog[0]?.why === 'The payroll cut that didn\'t happen' && p.userTeam._trustLog[0].d === OWNER_TRUST_FX.orderMissed);
+  const e = fresh(); e.userTeam._trustLog = []; e.userTeam.finances.funds = -(e.userTeam.finances.payrollTarget * 0.1); Finance.seasonEndReview(e, 9 * DAY);
+  check('the season\'s red ink is noted', /red ink/.test(e.userTeam._trustLog[0]?.why || ''));
+  const o = fresh(); o.userTeam._trustLog = []; applyOwnership(o, { payrollTarget: 100000 }, 'push');
+  check('pushing back on the offer is noted', /Pushing back/.test(o.userTeam._trustLog[0]?.why || ''));
+  check(`mood words: ${[90, 60, 45, 30, 10].map(ownerMoodWord).join(', ')}`, [90, 60, 45, 30, 10].map(ownerMoodWord).join('|') === 'Pleased|Satisfied|Watching you|Losing patience|Out of patience');
 }
 
 console.log(`\nThe staff messages that move trust, over ${DAYS} days`);

@@ -48,7 +48,7 @@ import { openPickAny } from '../components/PickAnySheet.js';   // r431 §122.329
 import { pickAnyInfo } from '../../engine/cards/PickAny.js';
 import { askScoutingButton, askScouting } from '../components/AskScouting.js';   // r208 §122.86
 import { askable } from '../../engine/AskAdvice.js';   // r391 §122.289
-import { cantAfford } from '../../engine/Spending.js';   // r393 §122.291
+import { cantAfford, redSpendNote } from '../../engine/Spending.js';   // r393 §122.291, r450 §122.350
 import { senderLabel, fromScouting, viewOf } from '../../engine/Senders.js';
 import { supportPerson } from '../../engine/SupportStaff.js';   // r336 §122.237   // r212 §122.90, r235 §122.114, r283 §122.162
 import { newGms, gmsToWelcome } from '../../engine/FirstDay.js';
@@ -530,6 +530,8 @@ function _renderReading(card, inbox, state) {
           data-resolve="${card.instanceId}" data-choice="yes"${broke.yes ? ' disabled' : ''}>${_escape(card.yesLabel || 'Accept')}</button>
         ${!isSingleAction ? `<button class="btn-no" data-resolve="${card.instanceId}" data-choice="no"${broke.no ? ' disabled' : ''}>${_escape(card.noLabel)}</button>` : ''}
       </div>${broke.yes || broke.no ? '<div class="ask-late">The funds won\'t cover that right now.</div>' : ''}`;
+  // r450 §122.350 in the red: spending here is noticed upstairs (the GM is told before choosing; never a number)
+  const red = !broke.yes && !broke.no && redSpendNote(state, card) ? '<div class="ask-late red-spend-note" id="red-spend-note">The club is in the red. The owner notices every dollar spent right now.</div>' : '';
 
   return `
     <div class="mr${prominent}">
@@ -563,7 +565,7 @@ function _renderReading(card, inbox, state) {
           ${due ? `<span class="ml-label ${due.soon ? 'lbl-red' : 'lbl-amber'}"${due.ms ? ` data-due-ms="${due.ms}"` : ''}>${_escape(due.text)}</span>` : ''}
         </div>
         ${card._faRows ? _faRowsHtml(card, state) : ''}
-        ${reply}
+        ${reply}${red}
         ${card._reviseOffer ? `<button class="btn-revise" data-revise="${card.instanceId}">${card._reviseLabel || (card._ideaOffer ? 'Adjust the Offer' : 'Make a New Offer')}</button>` : ''}
       </div>
     </div>`;

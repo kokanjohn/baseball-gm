@@ -32,3 +32,14 @@ export function cantAfford(state, card, choice) {
   if (other >= k) return false;   // (the other answer costs as much: no way out by choosing it)
   return !canSpend(state, k);
 }
+
+/**
+ * r450 §122.350 the red note: the club is in the red and this decision has an answer that spends, so the GM is told
+ * before choosing (spending in the red costs the owner's trust: Resolution, SPEND.redTrust). Read when the message is
+ * shown, so it is never stale.
+ */
+export function redSpendNote(state, card) {
+  if (!card || card.resolved) return false;
+  if ((state?.userTeam?.finances?.funds ?? 0) >= 0) return false;
+  return spendOf(card, 'yes') > 0 || spendOf(card, 'no') > 0;
+}

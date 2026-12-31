@@ -16,7 +16,7 @@
  *   - If both cache and network fail, serve the offline fallback
  */
 
-const CACHE_VERSION  = 'tfo-v2-r449';
+const CACHE_VERSION  = 'tfo-v2-r450';
 const CACHE_NAME     = `the-front-office-${CACHE_VERSION}`;
 const OFFLINE_URL    = '/baseball-gm/index.html';
 
@@ -155,7 +155,8 @@ const PRECACHE_ASSETS = [
   '/baseball-gm/engine/cards/Rebuild.js',
   '/baseball-gm/engine/cards/OwnerJudgeCards.js',   // r448 §122.348
   '/baseball-gm/engine/OwnerJudge.js',   // r448 §122.348
-  '/baseball-gm/engine/TrustHints.js',   // r449 §122.349   // r443 §122.343 a card written as it releases
+  '/baseball-gm/engine/TrustHints.js',   // r449 §122.349
+  '/baseball-gm/engine/TrustLog.js',   // r450 §122.350   // r443 §122.343 a card written as it releases
   '/baseball-gm/engine/cards/Entry.js',   // r291 §122.172 the one way a message comes in
   '/baseball-gm/engine/cards/FirstMoments.js',   // r290 §122.171
   '/baseball-gm/engine/cards/Helpers.js',   // r290 §122.171

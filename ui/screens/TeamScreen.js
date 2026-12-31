@@ -37,6 +37,7 @@ import { clockNow } from '../../engine/Clock.js';   // r239 §122.118
 import { eligibleSlotsFor, moveOptions, tradedAway, managerFillAt, managerFillsNow, nextLineupGame,
          lineupGames, lineupFor, hasOwnLineup, moveOptionsFor, availableFor, teamRating }
   from '../../engine/RosterEngine.js';
+import { recentTrust, ownerMoodWord } from '../../engine/TrustLog.js';   // r450 §122.350
 import * as GameEngine from '../../engine/GameEngine.js';
 import { getRosterNeeds } from '../../engine/TransactionEngine.js';
 import { openPlayerCard } from '../components/PlayerCard.js';
@@ -728,7 +729,7 @@ function _renderStaff(state) {
       <button class="staff-card staff-card-tap" data-staff="owner" aria-label="${_escape(u.ownerName)}, Owner">
         <div class="staff-card-left">
           <div class="staff-card-name">${_escape(u.ownerName)}</div>
-          <div class="staff-card-role">Owner</div>
+          <div class="staff-card-role">Owner · ${_escape(ownerMoodWord(u.ownerTrust))}</div>
         </div>
         ${wt ? `<div class="staff-card-meta"><span class="staff-salary">${wt.hot ? 'Hot seat: ' : 'Expects '}${wt.target} wins</span><span class="owner-target-sub${wt.tone ? ` t-${wt.tone}` : ''}">${_escape(wt.line)}</span></div>` : ''}
       </button>` : '';
@@ -1212,14 +1213,16 @@ function _openOwnerSheet(state) {
   const [stageName, stageText] = _OWNER_STAGE_TEXT[fin.owner?.stage || 'content'] || _OWNER_STAGE_TEXT.content;
   const trust = Math.round(u.ownerTrust ?? 50);
   const trustWord = trust >= 70 ? 'Strong' : trust >= 55 ? 'Good' : trust > 35 ? 'Uneasy' : 'Thin';
+  const lately = recentTrust(state, 3);
   const wins = u._ownerWinTarget, wt0 = winTargetInfo(state);
   const reg = (state.schedule || []).filter(g => !g.isSpring && !g.isPlayoff && g._committed);
   const won = reg.filter(g => g.result === 'win').length;
   const target = Finance.seasonTarget(fin), payroll = Finance.payrollOf(state, 'user');
   const order = fin.owner?.order;
   const rows = [
-    row('Mood', _escape(stageName), _escape(stageText)),
-    row('Trust in you', `${trustWord} (${trust})`),
+    row('The books', _escape(stageName), _escape(stageText)),   // (r450 §122.350 the money's mood; his mood toward the GM is under Trust)
+    row('Trust in you', `${trustWord} (${trust})`, _escape(ownerMoodWord(trust))),
+    lately.length ? row('Lately', lately.map(m => `<div class="owner-lately"><span class="ol-arrow ${m.d > 0 ? 'up' : 'down'}" aria-label="${m.d > 0 ? 'raised it' : 'lowered it'}">${m.d > 0 ? '▲' : '▼'}</span>${_escape(m.why)}</div>`).join('')) : '',   // r450 §122.350 what moved it
     Number.isFinite(wins) ? row('Expects', `${wins} wins this season`, reg.length ? `${won} so far, ${reg.length} games played${wt0?.pace != null ? ` · on pace for ${wt0.pace}` : ''}` : '') : '',
     wt0?.hot ? row('Hot seat', `${wins} wins this season`, 'Miss badly again and the owner makes a change. A postseason series won also saves the job.') : '',   // r448 §122.348
     wt0?.moneyWarned ? row('Money warning', 'One more strike', 'Another missed cut order, or the books deeper in the red, and the owner makes a change.') : '',

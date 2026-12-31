@@ -50,6 +50,7 @@ import {
 import { knownRetiring } from './Retirement.js';   // r224 §122.103
 import { dayOf } from './PitchingEngine.js';
 import { eventRand } from './Dice.js';
+import { noteTrust } from './TrustLog.js';   // r450 §122.350 what moved the owner's trust, in words
 import { cityTerms } from './City.js';   // r299 §122.187 the city's lasting effects
 import { calendarTerms } from './Calendar.js';   // r300 §122.189 the calendar's
 import { crowdLift } from './Rivals.js';   // r302 §122.193 a rival's visit
@@ -655,7 +656,7 @@ export function ownerReview(draft, atMs, teamId = 'user') {
   if (o.order && atMs >= o.order.dueAt) {
     const cut = o.order.fromPayroll - payrollOf(draft, teamId);
     const met = cut >= o.order.amountK * 0.8;
-    if (isUser) u.ownerTrust = clamp((u.ownerTrust ?? 60) + (met ? OWNER_TRUST_FX.orderMet : OWNER_TRUST_FX.orderMissed), 0, 100);
+    if (isUser) { const t0 = u.ownerTrust ?? 60; u.ownerTrust = clamp(t0 + (met ? OWNER_TRUST_FX.orderMet : OWNER_TRUST_FX.orderMissed), 0, 100); noteTrust(draft, u.ownerTrust - t0, met ? 'The payroll cut the owner ordered' : 'The payroll cut that didn\'t happen', atMs); }
     if (!met) o.targetPenalty = (o.targetPenalty || 0) + OWNER_ORDER_TARGET_PENALTY;
     orderResult = { met, ...o.order, cutK: cut };
     o.order = null;
@@ -673,8 +674,10 @@ export function ownerReview(draft, atMs, teamId = 'user') {
     lateCut = true;
   }
   if (!isUser) return { stage, prev, strain: s, order: o.order, orderResult, lateCut };
-  if (stage === 'concerned') u.ownerTrust = clamp((u.ownerTrust ?? 60) + OWNER_TRUST_FX.concernedPerPayday, 0, 100);
-  if (stage === 'cuts')      u.ownerTrust = clamp((u.ownerTrust ?? 60) + OWNER_TRUST_FX.cutsPerPayday, 0, 100);
+  const t0 = u.ownerTrust ?? 60;
+  if (stage === 'concerned') u.ownerTrust = clamp(t0 + OWNER_TRUST_FX.concernedPerPayday, 0, 100);
+  if (stage === 'cuts')      u.ownerTrust = clamp(t0 + OWNER_TRUST_FX.cutsPerPayday, 0, 100);
+  noteTrust(draft, (u.ownerTrust ?? 60) - t0, 'Paydays with the books strained', atMs);
   return { stage, prev, strain: s, order: o.order, orderResult, lateCut };
 }
 
@@ -738,7 +741,9 @@ export function seasonEndReview(draft, atMs, teamId = 'user') {
     post(fin, covered, 'owner', 'Owner covered the shortfall', atMs);
     if (teamId === 'user') {
       const pct = covered / (fin.payrollTarget || 1) * 100;
-      t.ownerTrust = clamp((t.ownerTrust ?? 60) + Math.max(OWNER_TRUST_FX.redInkMax, pct * OWNER_TRUST_FX.redInkPerPct), 0, 100);
+      const t0 = t.ownerTrust ?? 60;
+      t.ownerTrust = clamp(t0 + Math.max(OWNER_TRUST_FX.redInkMax, pct * OWNER_TRUST_FX.redInkPerPct), 0, 100);
+      noteTrust(draft, t.ownerTrust - t0, 'The red ink the owner covered at season\'s end', atMs);
     }
   }
   const income = { ...(fin.season?.income || {}) }, spend = { ...(fin.season?.spend || {}) };
